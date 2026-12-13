@@ -28,7 +28,7 @@ import { CHARGED_CATEGORIES, TOPIC_CATEGORIES, type Category } from './taxonomy.
  * applies to hashtags, so terms that previously scored nothing when written
  * with a '#' are readable in history too.
  */
-export const LEXICON_VERSION = 12;
+export const LEXICON_VERSION = 13;
 
 export type ClassifiableCategory = Exclude<Category, 'neutral'>;
 
@@ -208,7 +208,6 @@ const CHARGED: Record<(typeof CHARGED_CATEGORIES)[number], CategoryLexicon> = {
       'bewafai',
       'judai',
       'juda',
-      'breakup',
       // Devanagari
       'धोखा',
       'बेवफ़ा',
@@ -288,7 +287,6 @@ const CHARGED: Record<(typeof CHARGED_CATEGORIES)[number], CategoryLexicon> = {
       'racing thoughts',
       'on edge',
       'freaking out',
-      'what if',
     ],
     hashtags: [
       'anxiety',
@@ -609,7 +607,7 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
       'dinner',
       'cafe',
     ],
-    phrases: ['street food', 'easy recipe', 'food review', 'how to make'],
+    phrases: ['street food', 'easy recipe', 'food review', 'how to cook', 'how to bake'],
     hashtags: [
       'food',
       'foodie',
@@ -718,14 +716,21 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
       'android',
       'laptop',
       'startup',
-      'tutorial',
-      'guide',
-      'hack',
       'productivity',
       'engineering',
-      'explained',
     ],
-    phrases: ['how to', 'tech review', 'coding tips', 'ai tools'],
+    // Generic instructional phrases ("how to", "guide", "explained", "hack")
+    // were removed in v13: they turned news, self-help and relationship
+    // advice into "tech". Only programming-specific phrasing remains.
+    phrases: [
+      'how to code',
+      'tech review',
+      'coding tips',
+      'ai tools',
+      'programming tutorial',
+      'coding tutorial',
+      'software engineering',
+    ],
     hashtags: [
       'tech',
       'coding',

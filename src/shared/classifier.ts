@@ -52,6 +52,90 @@ const NEUTRAL_CONFIDENCE = 0.5;
 
 const MAX_SUBTAGS = 5;
 
+/**
+ * Charged-vocabulary words that are often not emotional on their own: "your
+ * ex sees you thriving", "lost my keys", "mad skills", "crying at this 😂".
+ * A charged label resting only on these needs corroboration.
+ */
+const AMBIGUOUS_CHARGED = new Set(['ex', 'exes', 'lost', 'mad']);
+
+/** Ambiguous only beside laughter: "crying 😂", "dead lol", "dying haha". */
+const LAUGHTER_AMBIGUOUS = new Set(['crying', 'cry', 'dead', 'dying', 'tears']);
+const LAUGHTER = /😂|🤣|💀|😹|\b(?:lol|lmao|lmfao|rofl|haha+|hehe+)\b/iu;
+
+/**
+ * Lexical evidence a charged label needs when its only support is ambiguous
+ * words or the caption is promotional: two points, i.e. a second word, a
+ * phrase, or a curated hashtag. One clear emotional word ("heartbroken",
+ * "furious") is still enough on its own.
+ */
+const CORROBORATED_EVIDENCE = 2;
+
+/**
+ * Words that negate the emotional term after them ("not sad", "isn't
+ * anxious", "nahi gussa"). `can't` / `cannot` are deliberately absent: "can't
+ * stop crying" affirms the emotion.
+ */
+const NEGATORS = new Set([
+  'not', 'no', 'never', "isn't", "don't", "doesn't", "didn't", "wasn't", "aren't",
+  "weren't", "ain't", "won't", 'nahi', 'nahin', 'nah', 'nope', 'without',
+]);
+
+/** Tokens after a negator that it covers. */
+const NEGATION_WINDOW = 3;
+
+/** "never felt so", "never been this": intensifiers, not negation. */
+const NEVER_INTENSIFIERS = new Set(['so', 'this', 'such', 'more']);
+
+/** Clause breaks end a negation's reach: "not sad, I'm angry". */
+const CLAUSE_BREAK = /[.,!?;:\n\u2014\u2013|]+|\s(?:but|though|although|yet|however|par|lekin|magar)\s/giu;
+
+/** Markers of a sales or promotional caption. Matched on whole words/phrases. */
+const COMMERCIAL_MARKERS = [
+  'sale', 'discount', 'shop now', 'link in bio', 'limited offer', 'grab yours', 'order now',
+  'promo code', 'use code', 'buy now', 'giveaway', 'free shipping', 'off today',
+];
+
+function padded(text: string): string {
+  return ` ${text.replace(/[^\p{L}\p{N}\p{M}']+/gu, ' ').trim()} `;
+}
+
+/**
+ * The caption with negated emotional terms removed.
+ *
+ * Within each clause, the NEGATION_WINDOW tokens after a negator are dropped
+ * before charged categories are scored. "not only" is not a negation ("not
+ * only sad but also angry"), and "never" followed by an intensifier ("never
+ * felt so alone") is not either. Topic scoring uses the unmasked text.
+ */
+export function maskNegated(normalized: string): string {
+  return normalized
+    .replace(/[\u2018\u2019]/g, "'")
+    .split(CLAUSE_BREAK)
+    .map((clause) => {
+      const tokens = clause.split(/[^\p{L}\p{N}\p{M}']+/u).filter(Boolean);
+      const keep = tokens.map(() => true);
+      tokens.forEach((token, index) => {
+        if (!NEGATORS.has(token)) return;
+        const next = tokens.slice(index + 1, index + 1 + NEGATION_WINDOW);
+        if (next[0] === 'only') return;
+        if (token === 'never' && next.some((word) => NEVER_INTENSIFIERS.has(word))) return;
+        for (let offset = 1; offset <= NEGATION_WINDOW && index + offset < tokens.length; offset++) {
+          keep[index + offset] = false;
+        }
+      });
+      return tokens.filter((_, index) => keep[index]).join(' ');
+    })
+    .join(' . ');
+}
+
+/** True when the caption reads as a sales or promotional post. */
+export function isCommercial(captionText: string | null, hashtags: readonly string[]): boolean {
+  const text = padded(normalize(`${captionText ?? ''} ${hashtags.join(' ')}`));
+  if (/\d+\s*%\s*off\b/i.test(captionText ?? '')) return true;
+  return COMMERCIAL_MARKERS.some((marker) => text.includes(` ${marker} `));
+}
+
 function normalize(text: string): string {
   return text.toLowerCase().replace(/\s+/g, ' ').trim();
 }
@@ -138,11 +222,31 @@ function scoreText(
   }
 }
 
+function scoreEmojiOnly(
+  lexicon: (typeof LEXICON)[ClassifiableCategory],
+  raw: string,
+  into: Score,
+): void {
+  for (const emoji of lexicon.emoji) {
+    if (raw.includes(emoji)) {
+      into.score += WEIGHT_EMOJI;
+      into.matched.add(emoji);
+      into.authored = true;
+    }
+  }
+}
+
 function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): Score {
   const lexicon = LEXICON[category];
   const result: Score = { score: 0, lexical: 0, matched: new Set(), authored: false };
 
-  if (input.captionText) scoreText(lexicon, input.captionText, 1, true, result);
+  // Charged categories score the caption with negated terms removed: "I'm not
+  // sad" must not count as sad. Emoji are matched on the raw caption either way.
+  if (input.captionText) {
+    const caption = isCharged(category) ? maskNegated(normalize(input.captionText)) : input.captionText;
+    scoreText(lexicon, caption, 1, true, result, false);
+    scoreEmojiOnly(lexicon, input.captionText, result);
+  }
   // Audio matches count toward the score but not toward `authored`: the user
   // did not choose the song, and its title routinely mismatches the content.
   if (input.audioName) scoreText(lexicon, input.audioName, AUDIO_WEIGHT_FACTOR, false, result);
@@ -241,17 +345,40 @@ export function classify(raw: ClassifierInput): ClassificationResult | null {
 
   const confidence = confidenceFor(metric(best), runnerUp);
 
-  // Charged content is favoured for recall. A real emotional signal must not
-  // be dropped to neutral just because it is weak or ties with another charged
-  // category — for this product a charged reel misread as neutral is a miss
-  // the detector can never recover, whereas a topic reel is cosmetic. This is
-  // safe: the detection layer enforces precision (it requires dominance over
-  // the user's own baseline across many charged reels), so a single
-  // low-confidence charged label cannot by itself trigger anything. Topics
-  // keep the confidence floor so weak topic guesses do not flood the dashboard.
+  // Weak emotional evidence yields to the best topic, or to neutral. A charged
+  // label that rests only on ambiguous words, or appears in a sales caption,
+  // needs corroboration. "Sad that this sale ends" is an advert; "your ex sees
+  // you thriving" is not a breakup reel.
+  const commercial = isCommercial(input.captionText, input.hashtags);
+  const laughing = LAUGHTER.test(input.captionText ?? '');
+  const onlyAmbiguous =
+    best.matched.size > 0 &&
+    [...best.matched].every(
+      (term) => AMBIGUOUS_CHARGED.has(term) || (laughing && LAUGHTER_AMBIGUOUS.has(term)),
+    );
+  if (
+    isCharged(best.category) &&
+    (commercial || onlyAmbiguous) &&
+    metric(best) < CORROBORATED_EVIDENCE
+  ) {
+    const topic = scores
+      .filter((candidate) => !isCharged(candidate.category) && metric(candidate) > 0)
+      .sort((a, b) => metric(b) - metric(a))[0];
+    const topicConfidence = topic ? confidenceFor(metric(topic), 0) : 0;
+    if (!topic || topicConfidence < MIN_CONFIDENCE) {
+      return { category: 'neutral', confidence: NEUTRAL_CONFIDENCE, subtags: [] };
+    }
+    return {
+      category: topic.category,
+      confidence: topicConfidence,
+      subtags: [...topic.matched].sort().slice(0, MAX_SUBTAGS),
+    };
+  }
+
   // A below-floor result is rescued from neutral only when it is charged AND
-  // the signal was authored (caption/hashtag, not audio alone) — a lone
-  // half-weight song-title match is too unreliable to name a category from.
+  // the signal was authored (caption/hashtag, not audio alone). The rescue no
+  // longer assumes the detector supplies precision (DS-RES-002); the guards
+  // above and negation masking now remove the reproduced false positives.
   const belowFloor = confidence < MIN_CONFIDENCE;
   const rescueCharged = belowFloor && isCharged(best.category) && best.authored;
   if (best.score <= 0 || (belowFloor && !rescueCharged)) {
