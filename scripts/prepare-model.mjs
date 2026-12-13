@@ -1,4 +1,13 @@
 // Fetch pinned public weights at build time, never from an installed extension.
+//
+// Only the experimental build (DOOMSCROLL_MODEL=1) needs them. The default,
+// rules-only build must succeed offline, so this exits without touching the
+// network unless the flag is set.
+import { modelEnabled, MODEL_FLAG } from './lib/build-variant.mjs';
+if (!modelEnabled()) {
+  console.log(`Rules-only build: skipping model preparation (set ${MODEL_FLAG}=1 for the experimental model build).`);
+  process.exit(0);
+}
 import { readFile, writeFile, mkdir, copyFile, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';

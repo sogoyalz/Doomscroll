@@ -106,6 +106,23 @@ const WATCHABLE = new Set<string>(CHARGED_CATEGORIES);
 const MODES: UserSettings['classificationMode'][] = ['local-rules', 'local-ml'];
 
 /**
+ * The engine a stored setting may actually use in this build.
+ *
+ * The default store build ships no model. A profile that selected the model in
+ * an experimental build (or an older release that bundled it) keeps working by
+ * falling back to rules, rather than failing every classification.
+ */
+export function normalizeClassificationMode(
+  mode: unknown,
+  modelAvailable: boolean = __DOOMSCROLL_MODEL__,
+): UserSettings['classificationMode'] {
+  if (!MODES.includes(mode as UserSettings['classificationMode'])) {
+    return DEFAULT_SETTINGS.classificationMode;
+  }
+  return mode === 'local-ml' && !modelAvailable ? 'local-rules' : (mode as UserSettings['classificationMode']);
+}
+
+/**
  * Shallow merge, except for `interventionLevels` — a plain spread would let a
  * patch touching one threshold silently drop the other three — and except that
  * every field is checked before it is kept.
@@ -137,9 +154,7 @@ function mergeSettings(base: UserSettings, patch: unknown): UserSettings {
     interventionEnabled: bool(merged.interventionEnabled, DEFAULT_SETTINGS.interventionEnabled),
     timeReminderMinutes: Math.round(clamp(merged.timeReminderMinutes, { min: 0, max: 180 }, 0)),
     debugHud: bool(merged.debugHud, DEFAULT_SETTINGS.debugHud),
-    classificationMode: MODES.includes(merged.classificationMode)
-      ? merged.classificationMode
-      : DEFAULT_SETTINGS.classificationMode,
+    classificationMode: normalizeClassificationMode(merged.classificationMode),
     patternWindowSize: Math.round(
       clamp(
         merged.patternWindowSize,

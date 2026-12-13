@@ -22,6 +22,7 @@ import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { auditSourceTree } from './lib/store-permissions.mjs';
+import { isModelManifest } from './lib/build-variant.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const dist = join(root, 'dist');
@@ -72,32 +73,57 @@ function inspect(directory, prefix = '') {
   }
 }
 inspect(dist);
-const wasmHashes = new Set();
-for (const directory of ['assets', 'runtime']) {
-  for (const file of readdirSync(join(dist, directory)).filter(name => name.endsWith('.wasm'))) {
-    const hash = createHash('sha256').update(readFileSync(join(dist, directory, file))).digest('hex');
-    if (wasmHashes.has(hash)) problems.push(`duplicate WASM runtime: ${file}`);
-    wasmHashes.add(hash);
-  }
+// Variant-specific contents. The model build must carry every pinned, verified
+// model file; the default build must carry none of it — no weights, no WASM
+// runtime, no offscreen page.
+const model = isModelManifest(manifest);
+function filesUnder(directory, prefix = '') {
+  if (!existsSync(directory)) return [];
+  return readdirSync(directory).flatMap((name) => {
+    const path = join(directory, name);
+    return lstatSync(path).isDirectory() ? filesUnder(path, `${prefix}${name}/`) : [`${prefix}${name}`];
+  });
 }
-// Refuse a missing or tampered model even when packaging an existing dist.
-const modelAssets = JSON.parse(readFileSync(join(root, 'scripts/model-assets.json'), 'utf8'));
-for (const [file, expected] of Object.entries(modelAssets.files)) {
-  const path = join(dist, 'models/nli-deberta-v3-xsmall', file);
-  if (
-    !existsSync(path) ||
-    createHash('sha256').update(readFileSync(path)).digest('hex') !== expected
-  ) {
-    problems.push(`missing or altered model asset: ${file}`);
+if (model) {
+  const wasmHashes = new Set();
+  for (const directory of ['assets', 'runtime']) {
+    for (const file of filesUnder(join(dist, directory)).filter((name) => name.endsWith('.wasm'))) {
+      const hash = createHash('sha256').update(readFileSync(join(dist, directory, file))).digest('hex');
+      if (wasmHashes.has(hash)) problems.push(`duplicate WASM runtime: ${file}`);
+      wasmHashes.add(hash);
+    }
   }
-}
-for (const file of [
-  'src/model/index.html',
-  'runtime/ort-wasm-simd-threaded.asyncify.mjs',
-  'runtime/ort-wasm-simd-threaded.asyncify.wasm',
-  'MODEL-LICENSE.txt',
-]) {
-  if (!existsSync(join(dist, file))) problems.push(`missing model runtime: ${file}`);
+  // Refuse a missing or tampered model even when packaging an existing dist.
+  const modelAssets = JSON.parse(readFileSync(join(root, 'scripts/model-assets.json'), 'utf8'));
+  for (const [file, expected] of Object.entries(modelAssets.files)) {
+    const path = join(dist, 'models/nli-deberta-v3-xsmall', file);
+    if (
+      !existsSync(path) ||
+      createHash('sha256').update(readFileSync(path)).digest('hex') !== expected
+    ) {
+      problems.push(`missing or altered model asset: ${file}`);
+    }
+  }
+  for (const file of [
+    'src/model/index.html',
+    'runtime/ort-wasm-simd-threaded.asyncify.mjs',
+    'runtime/ort-wasm-simd-threaded.asyncify.wasm',
+    'MODEL-LICENSE.txt',
+  ]) {
+    if (!existsSync(join(dist, file))) problems.push(`missing model runtime: ${file}`);
+  }
+} else {
+  for (const file of filesUnder(dist)) {
+    if (/\.(?:wasm|onnx)$/.test(file) || /^(?:models|runtime)\//.test(file) || file === 'src/model/index.html') {
+      problems.push(`rules-only build contains experimental model file: ${file}`);
+    }
+  }
+  for (const file of filesUnder(join(dist, 'assets')).filter((name) => name.endsWith('.js'))) {
+    const text = readFileSync(join(dist, 'assets', file), 'utf8');
+    if (/onnxruntime|huggingface\.co|cdn\.jsdelivr/.test(text)) {
+      problems.push(`rules-only build bundles model runtime code: ${file}`);
+    }
+  }
 }
 
 if (manifest.version !== pkg.version) {

@@ -326,28 +326,31 @@ export function Options() {
         </label>
       </section>
 
-      <section className="section">
-        <h2 className="section-label">Classification engine</h2>
-        <label>
-          Engine{' '}
-          <select
-            value={settings.classificationMode}
-            onChange={(e) =>
-              void patch({
-                classificationMode: e.target.value as UserSettings['classificationMode'],
-              })
-            }
-          >
-            <option value="local-rules">Local keyword rules</option>
-            <option value="local-ml">Trained local model (DeBERTa)</option>
-          </select>
-        </label>
-        <p className="section-note">
-          The trained model reads captions and hashtags on this device. It does not see video or
-          hear speech, and is English-focused. Scores are not measured accuracy. Changes apply
-          to new views. Model failures fall back to rules and are marked in session reviews.
-        </p>
-      </section>
+      {__DOOMSCROLL_MODEL__ && (
+        <section className="section">
+          <h2 className="section-label">Classification engine</h2>
+          <label>
+            Engine{' '}
+            <select
+              value={settings.classificationMode}
+              onChange={(e) =>
+                void patch({
+                  classificationMode: e.target.value as UserSettings['classificationMode'],
+                })
+              }
+            >
+              <option value="local-rules">Local keyword rules</option>
+              <option value="local-ml">Experimental zero-shot language model</option>
+            </select>
+          </label>
+          <p className="section-note">
+            Experimental build only. A general-purpose zero-shot language model (DeBERTa NLI,
+            trained on SNLI/MultiNLI — not on Instagram Reels) reads captions and hashtags on this
+            device. It does not see video or hear speech, is English-focused, and has no measured
+            accuracy on real reels. Changes apply to new views. Failures fall back to rules.
+          </p>
+        </section>
+      )}
       <section className="section">
         <h2 className="section-label">Reels time reminder</h2>
         <label>
