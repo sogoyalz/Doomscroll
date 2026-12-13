@@ -155,6 +155,11 @@ export interface DetectionLogEntry {
   /** Which rule fired: 'dominance', or null when none did. */
   trigger: string | null;
   /**
+   * Multiplicity-adjusted concentration p-value (see patterns.ts). Absent on
+   * rows logged before the significance gate existed, null when not tested.
+   */
+  pValue?: number | null;
+  /**
    * The same category's share over a much longer horizon than the one the
    * decision used.
    *

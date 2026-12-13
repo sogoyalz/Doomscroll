@@ -135,6 +135,7 @@ const DETECTION_LOG_HEADER = [
   // than from intuition.
   'pacePerSec',
   'hourOfDay',
+  'pValue',
 ];
 
 /**
@@ -169,6 +170,8 @@ export function detectionLogToCSV(entries: DetectionLogEntry[]): string {
     // "not recorded", where 0 would read as "measured, and it was zero".
     e.pacePerSec === undefined ? '' : e.pacePerSec.toFixed(3),
     e.hourOfDay ?? '',
+    // Absent before the significance gate existed (v1.2); null when untested.
+    e.pValue === undefined || e.pValue === null ? '' : e.pValue.toPrecision(3),
   ]);
   return toCSV(DETECTION_LOG_HEADER, rows);
 }

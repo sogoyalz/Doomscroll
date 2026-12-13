@@ -22,7 +22,10 @@ export const DEFAULT_SETTINGS: UserSettings = {
   // Pattern detection looks at the last N reels and asks whether one category
   // holds more than `dominantThreshold` of them, at more than
   // `baselineMultiplier` times the user's own trailing rate for that category.
-  patternWindowSize: 15,
+  // 30, not 15: a 15-reel window holds only 3–4 emotional reels on a typical
+  // feed, too few for the significance gate to detect real shifts. See
+  // docs/implementation/06_DETECTOR_VALIDATION.md.
+  patternWindowSize: 30,
   patternDominantThreshold: 0.6,
   patternBaselineMultiplier: 1.5,
 

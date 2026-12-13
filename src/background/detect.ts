@@ -190,6 +190,7 @@ export async function runDetection(
     windowSample: detection.windowSample,
     chargedSample: detection.chargedSample,
     baselineSample: detection.baselineSample,
+    pValue: detection.pValue ?? null,
     // detectPattern already computes this for the category it reports; falling
     // back keeps the field populated on the early returns that name none.
     streak: detection.streak,
