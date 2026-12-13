@@ -39,7 +39,7 @@ The audit's rubric is unchanged and applied category by category. A point is add
 | UX & accessibility | 5 | 3 | 3 | **4** | axe-core 0 violations, text alternatives, contradictory retention text fixed. No insight sentence; no manual screen-reader pass | Medium |
 | Product differentiation | 5 | 2 | 2 | **2** | No user evidence | Medium |
 | Documentation | 3 | 2 | 3 | **3** | Register, scorecard, validation write-up and manual protocol current | High |
-| DevOps | 3 | 2 | 3 | **3** | Pinned split CI has run green on GitHub for earlier PRs; reproducible package. Sprint-2 run: see the PR | Medium |
+| DevOps | 3 | 2 | 3 | **3** | Pinned split CI green on PR #11, including the experimental model build; the release package is byte-identical between the local build and GitHub's | High |
 | Production readiness | 4 | 2 | 2 | **2** | Live gates, license, name and version decision open | High |
 | **Total** | **100** | **61** | **73** | **75** | Evaluation coverage ≈80%; ±5 | |
 

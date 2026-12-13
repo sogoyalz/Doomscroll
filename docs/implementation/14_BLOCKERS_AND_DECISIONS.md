@@ -7,8 +7,8 @@
 | Real classifier evaluation | Needs your own export and blind labels; a second annotator | **You** (+ one person) — `docs/research/EVALUATION.md` |
 | Detector false-alarm rate on real feeds | Needs weeks of real logs | Export the detection log after 2+ weeks; replay with `scripts/replay-detection.mjs` |
 | IRB/HRPP status of self-study; any cohort | Institutional decision | **You** + supervising faculty (`docs/research/ETHICS.md`) |
-| Experimental model build/e2e | huggingface.co unreachable here | CI `experimental-model` job, or locally with network |
-| CI on GitHub | Not pushed (per instruction) | **You:** push the branch when ready and check all five jobs |
+| Experimental model build/e2e | huggingface.co unreachable here | **Done in CI on PR #11:** passed |
+| CI on GitHub | — | **Done:** all jobs green on PR #11 |
 | Clean-profile install on Windows/macOS Chrome | Not available here | **You** |
 
 ## Owner decisions required
@@ -64,7 +64,7 @@ Known limitations seen:            Redacted evidence (health panel counts only):
 | 1 | Live Instagram validation not done | You | `docs/validation/MANUAL_INSTAGRAM_TEST_PROTOCOL.md`, at least 2 sessions on 2 days, all P0 checks passing |
 | 2 | No independent real-world classifier evaluation | You + a second annotator | Frozen blind-labelled set from your own export (`docs/research/EVALUATION.md`), κ and per-category P/R with CIs |
 | 3 | Detector false-alarm rate on real feeds unknown; simulated clustered ρ=0.3 is 5.6% (above the 5% target) | You | 2+ weeks of detection logs reviewed before interruptions are enabled for anyone else |
-| 4 | Experimental model build | CI | The `experimental-model` job on the sprint-2 PR (see PR) |
+| 4 | ~~Experimental model build~~ **Resolved** | CI | Passed on PR #11 (push and pull_request runs): 20/20 packaged-browser tests, including the bundled-model test |
 | 5 | License (DS-LEG-001), store name (DS-NAME-001), version (above) | You | Decisions recorded |
 | 6 | Clean-profile install on Windows/macOS Chrome | You | Protocol section 1 on each |
 | 7 | PR #10 is open and its commit is included in the sprint-2 branch | You | Close #10 as superseded once sprint 2 merges, or merge #10 first; either is conflict-free |

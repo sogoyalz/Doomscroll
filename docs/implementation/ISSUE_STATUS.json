@@ -194,9 +194,9 @@
   },
   {
    "id": "DS-CI-001",
-   "status": "PENDING_CI",
-   "evidence": "Actions pinned to full SHAs; workflow ran green on GitHub for PR #4 and PR #10 (incl. experimental-model job). Sprint-2 run: see PR.",
-   "remaining": "Confirm the sprint-2 PR run.",
+   "status": "VERIFIED",
+   "evidence": "Actions pinned to full SHAs. On the sprint-2 PR (#11, head 0bb1d87) every job passed on both push (run 49157244642) and pull_request (run 49164100620): dependency and secret checks; typecheck, lint, unit tests (52 files); rules-only build + packaged browser tests (19 passed, 1 skipped) with release SHA-256 8ca76db9...41efa, identical to the local build and reproducible; experimental model build (DOOMSCROLL_MODEL=1) with 20/20 browser tests passing, including the bundled-model test; sensitive-data scan.",
+   "remaining": "",
    "commits": "080099f"
   }
  ],

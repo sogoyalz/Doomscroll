@@ -31,9 +31,9 @@ Source of truth: `ISSUE_STATUS.json` (same data). The 28 issues are those of the
 | DS-PRIV-002 | P4 | Personal email address in public commit metadata | ⏸ Owner decision | Instructions in 14_BLOCKERS_AND_DECISIONS.md; no git config changed. | — | — |
 | DS-SEC-002 | P4 | The page can spoof `data-reel-code` / `data-reel-code-src` | 🟡 Partially verified | Shape validation retained; sprint 2 security suite covers malformed reel views (bounds, types, minimized-with-text) at the worker boundary. | No content-script test of a page spoofing data-reel-code; residual poisoning risk documented. | 8183bf7 |
 | DS-SEC-003 | P4 | `SHOW_TIME_REMINDER` payload not shape-validated in the content script | ✅ Verified | readTimeReminder() validation (sprint 1, 15 tests) plus orchestrator tests rejecting malformed and foreign-sender reminders and interventions; INTERVENE now requires this extension's id exactly. | — | fb0fc9c, 7bcee8a |
-| DS-CI-001 | P4 | GitHub Actions pinned by tag except gitleaks | ⏳ Pending CI | Actions pinned to full SHAs; workflow ran green on GitHub for PR #4 and PR #10 (incl. experimental-model job). Sprint-2 run: see PR. | Confirm the sprint-2 PR run. | 080099f |
+| DS-CI-001 | P4 | GitHub Actions pinned by tag except gitleaks | ✅ Verified | Actions pinned to full SHAs. On the sprint-2 PR (#11, head 0bb1d87) every job passed on both push (run 49157244642) and pull_request (run 49164100620): dependency and secret checks; typecheck, lint, unit tests (52 files); rules-only build + packaged browser tests (19 passed, 1 skipped) with release SHA-256 8ca76db9...41efa, identical to the local build and reproducible; experimental model build (DOOMSCROLL_MODEL=1) with 20/20 browser tests passing, including the bundled-model test; sensitive-data scan. | — | 080099f |
 
-**Totals (28):** 🟡 Partially verified 6, ✅ Verified 16, ⏸ Owner decision 3, ⏭ Deferred 2, ⏳ Pending CI 1
+**Totals (28):** 🟡 Partially verified 6, ✅ Verified 17, ⏸ Owner decision 3, ⏭ Deferred 2
 
 ## Additional findings during sprint 2 (not among the original 28)
 
