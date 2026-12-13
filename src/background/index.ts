@@ -546,8 +546,20 @@ async function syncDeliveryAlarm(): Promise<void> {
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
-  if (Object.keys(changes).some((key) => key.startsWith(PENDING_VIEW_PREFIX))) {
+  const pendingKeys = Object.keys(changes).filter((key) => key.startsWith(PENDING_VIEW_PREFIX));
+  if (pendingKeys.length) {
     void syncDeliveryAlarm().catch(() => undefined);
+    // A page that had not yet seen a switch to minimal mode can write a full
+    // copy after the scrub below ran. Catch it as it lands.
+    const fullCopy = pendingKeys.some((key) => {
+      const value = changes[key]?.newValue as { event?: { minimized?: unknown } } | undefined;
+      return value?.event !== undefined && value.event.minimized !== true;
+    });
+    if (fullCopy) {
+      void readSettings()
+        .then((current) => (current.collectionMode === 'minimal' ? scrubPendingViews() : 0))
+        .catch(() => undefined);
+    }
   }
   // Switching minimal collection on must not leave text in copies that were
   // queued a moment before the switch.

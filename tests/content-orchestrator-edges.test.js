@@ -372,7 +372,12 @@ describe('page lifecycle', () => {
     await scrollTo(0);
     await tick(3000);
     const before = logged().length;
+    const keysBefore = Object.keys(storage).filter((k) => k.startsWith('doomscroll:pendingView:')).length;
     window.dispatchEvent(new Event('pagehide'));
+    // Inside the handler, before anything is awaited: an unloading page does
+    // not run continuations, so both writes must already have been issued.
+    expect(logged().length).toBe(before + 1);
+    expect(Object.keys(storage).filter((k) => k.startsWith('doomscroll:pendingView:')).length).toBe(keysBefore + 1);
     await tick(50);
     const flushed = logged().slice(before);
     expect(flushed).toHaveLength(1);

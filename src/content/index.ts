@@ -86,6 +86,12 @@ let syncScheduled = false;
 let observing = false;
 let unloaded = false;
 let trackingEnabled = false;
+/**
+ * Whether the durable backup copy must be text-free. Starts true (fail closed)
+ * and is set from settings with tracking; an unreadable setting keeps it true,
+ * which costs only the category of a view whose live delivery also fails.
+ */
+let minimalCollection = true;
 let limitMinutes = 0;
 let timeDialogId: string | null = null;
 let activeSince: number | null = null;
@@ -294,17 +300,13 @@ async function reportView(
   // identical to a quiet week.
   pushHudRow(reel, event.watchDurationMs);
   try {
-    // Read at delivery, not from the cached setting, so a switch to minimal
-    // mode applies to the very next view. If settings cannot be read, fail
-    // closed: the text-free copy loses only the category of a view whose live
-    // delivery also fails.
-    const minimal = await readSettings().then(
-      (settings) => settings.collectionMode === 'minimal',
-      () => true,
-    );
+    // The cached mode, never a fresh read: nothing may be awaited before
+    // deliverReelView issues both writes, or a view finished by pagehide is
+    // never sent (the unloading page does not run the continuation). The
+    // worker scrubs any full copy that lands after a switch to minimal mode.
     const delivered = await deliverReelView(
       event,
-      minimal ? (e) => keepPendingView(textlessCopy(e)) : keepPendingView,
+      minimalCollection ? (e) => keepPendingView(textlessCopy(e)) : keepPendingView,
       () => send('REEL_VIEW_LOGGED', event),
     );
     if (!delivered.stored) await noteStorageFailure(new Error('pending view was not stored'));
@@ -385,6 +387,7 @@ async function applyTrackingSetting(): Promise<void> {
   if (request !== settingsRequest || unloaded) return;
   if (!settings) {
     trackingEnabled = false;
+    minimalCollection = true;
     activeSince = null;
     document.documentElement.setAttribute(TRACKING_ATTR, 'off');
     stopObserving();
@@ -396,6 +399,7 @@ async function applyTrackingSetting(): Promise<void> {
   retryDelay = 1000;
   if (limitMinutes !== settings.timeReminderMinutes || !settings.trackingEnabled) activeSince = null;
   limitMinutes = settings.timeReminderMinutes;
+  minimalCollection = settings.collectionMode === 'minimal';
   trackingEnabled = settings.trackingEnabled;
   const { debugHud } = settings;
   if (debugHud) {

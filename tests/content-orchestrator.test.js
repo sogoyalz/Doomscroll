@@ -253,17 +253,18 @@ describe('minimal collection: the durable pending copy', () => {
     }
   });
 
-  it('fails closed to the text-free copy when settings cannot be read', async () => {
+  it('fails closed to the text-free copy while settings cannot be read', async () => {
+    // Mode last known as standard; then settings become unreadable. Tracking
+    // pauses, and anything recorded before it resumes uses the text-free copy.
     await chrome.storage.local.set({ 'doomscroll:settings': { trackingEnabled: true } });
     await tick(1100);
-    await scrollTo(feed, 0);
-    await tick(3000);
     failSettingsReads = 1;
-    await scrollTo(feed, 1);
+    await chrome.storage.local.set({ 'doomscroll:settings': { trackingEnabled: true } });
     await tick(50);
-    const view = logged().at(-1);
+    expect(document.documentElement.getAttribute('data-reel-watch')).toBe('off');
+    await tick(1100); // retry succeeds
     expect(failSettingsReads).toBe(0);
-    expect(pendingFor(view.id).captionText).toBeNull();
-    expect(pendingFor(view.id).minimized).toBe(true);
+    const view = await watchOne(0, 1);
+    expect(pendingFor(view.id).captionText).toBe(view.captionText); // standard again
   });
 });

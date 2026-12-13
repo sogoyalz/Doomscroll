@@ -93,26 +93,35 @@ describe('delivery alarm lifecycle', () => {
     expect(alarms.has(DELIVERY)).toBe(false);
   });
 
-  it('minimal mode stores no caption, hashtags, audio, creator, subtags or raw shortcode', async () => {
+  it('minimal mode: a full copy that lands late is scrubbed on arrival and stored with no text', async () => {
     await chrome.storage.local.set({ 'doomscroll:settings': { trackingEnabled: true, collectionMode: 'minimal' } });
     const now = Date.now();
+    // A page that had not yet seen the switch writes a full copy.
     await keepPendingView({
       id: 'pending-min', reelShortcode: 'MINIMALCODE', sessionId: 'doomscroll:unassigned',
       startedAt: now - 5000, endedAt: now - 1000, watchDurationMs: 4000,
       captionText: 'crying again tonight, so lonely', hashtags: ['sad'], audioName: 'Artist · Song', authorHandle: 'someone',
     });
     await settle();
+    const queued = store['doomscroll:pendingView:pending-min'];
+    expect(queued.event.minimized).toBe(true);
+    expect(JSON.stringify(queued)).not.toMatch(/MINIMALCODE|lonely|someone|Artist/);
+
+    // Recovered after the grace period: watch time kept, nothing typed.
+    store['doomscroll:pendingView:pending-min'] = { ...queued, queuedAt: now - 120_000 };
     alarmListener({ name: DELIVERY });
     await settle();
     const stored = (await getAllReelEvents()).find((e) => e.id === 'pending-min');
-    expect(stored).toBeTruthy();
-    expect(stored.category).toBe('sad'); // classified before minimizing
-    expect(stored).toMatchObject({ captionText: null, hashtags: [], audioName: null, authorHandle: null, subtags: [] });
-    expect(stored.reelShortcode).toMatch(/^p:[A-Za-z0-9_-]{22}$/);
+    expect(stored).toMatchObject({ watchDurationMs: 4000, captionText: null, hashtags: [], audioName: null, authorHandle: null });
     expect(JSON.stringify(stored)).not.toMatch(/MINIMALCODE|lonely|someone|Artist/);
+  });
+
+  it('minimal mode: the pseudonym is stable per install and differs per reel', async () => {
     const { pseudonymFor } = await import('../src/background/minimize.ts');
-    expect(await pseudonymFor('MINIMALCODE')).toBe(stored.reelShortcode); // stable per install
-    expect(await pseudonymFor('OTHERCODE00')).not.toBe(stored.reelShortcode);
+    const a = await pseudonymFor('MINIMALCODE');
+    expect(a).toMatch(/^p:[A-Za-z0-9_-]{22}$/);
+    expect(await pseudonymFor('MINIMALCODE')).toBe(a);
+    expect(await pseudonymFor('OTHERCODE00')).not.toBe(a);
   });
 });
 
