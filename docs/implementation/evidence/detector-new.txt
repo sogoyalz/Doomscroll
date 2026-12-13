@@ -1,18 +1,21 @@
-config: alpha=0.01, minCharged=5 · seed 9001 · 1000 sessions/scenario
+config: alpha=0.01, minCharged=5 · window 30 · seed 9001 · 1000 sessions/scenario
 scenario                                      sessions alarmed          reach notify (streak≥5)   shift detected            median delay  µs/check
-stationary 5% charged                         0.1% [0.0–0.6]            0.0% [0.0–0.4]            —                         —             29.0
-stationary 13% charged                        1.4% [0.8–2.3]            0.0% [0.0–0.4]            —                         —             34.5
-stationary 20% charged                        2.2% [1.5–3.3]            0.0% [0.0–0.4]            —                         —             36.1
-stationary 30% charged                        4.3% [3.2–5.7]            0.1% [0.0–0.6]            —                         —             38.3
-stationary 40% charged, sad-heavy             3.4% [2.4–4.7]            0.3% [0.1–0.9]            —                         —             36.3
-stationary 60% charged                        4.7% [3.6–6.2]            0.4% [0.2–1.0]            —                         —             48.3
-stationary 30% charged, uniform mix           5.1% [3.9–6.6]            0.0% [0.0–0.4]            —                         —             46.5
-stationary 30% charged, sticky ρ=0.3          32.5% [29.7–35.5]         7.5% [6.0–9.3]            —                         —             43.3
-stationary 30% charged, 10% label noise       7.9% [6.4–9.7]            0.0% [0.0–0.4]            —                         —             47.4
-stationary 30% charged, 30-reel sessions      1.2% [0.7–2.1]            0.0% [0.0–0.4]            —                         —             55.1
-stationary 30% charged, sparse baseline (7d×20)3.3% [2.4–4.6]            0.0% [0.0–0.4]            —                         —             22.9
-sudden shift 13%→33% charged, sad 30%→75%     90.0% [88.0–91.7]         3.8% [2.8–5.2]            90.0% [88.0–91.7]         23            44.8
-sudden shift 30%→50% charged, sad 30%→75%     96.2% [94.8–97.2]         20.3% [17.9–22.9]         96.2% [94.8–97.2]         18            51.4
-gradual shift over 50 reels to sad 75%        61.2% [58.1–64.2]         2.1% [1.4–3.2]            61.2% [58.1–64.2]         51            43.2
-temporary spike, 15 reels                     55.1% [52.0–58.2]         1.9% [1.2–2.9]            54.9% [51.8–58.0]         10            42.6
-mild shift sad 30%→50%                        24.2% [21.6–27.0]         0.0% [0.0–0.4]            24.0% [21.5–26.7]         36            44.5
+stationary 5% charged                         0.2% [0.1–0.7]            0.0% [0.0–0.4]            —                         —             33.6
+stationary 13% charged                        1.0% [0.5–1.8]            0.0% [0.0–0.4]            —                         —             41.9
+stationary 20% charged                        1.1% [0.6–2.0]            0.0% [0.0–0.4]            —                         —             47.3
+stationary 30% charged                        1.8% [1.1–2.8]            0.0% [0.0–0.4]            —                         —             50.5
+stationary 40% charged, sad-heavy             1.6% [1.0–2.6]            0.0% [0.0–0.4]            —                         —             48.9
+stationary 60% charged                        1.8% [1.1–2.8]            0.0% [0.0–0.4]            —                         —             52.3
+stationary 30% charged, uniform mix           2.2% [1.5–3.3]            0.0% [0.0–0.4]            —                         —             51.3
+stationary 30% charged, sticky ρ=0.3          4.0% [3.0–5.4]            1.1% [0.6–2.0]            —                         —             47.3
+stationary 13% charged, sticky ρ=0.3          3.3% [2.4–4.6]            0.9% [0.5–1.7]            —                         —             40.4
+stationary 30% charged, sticky ρ=0.5          6.4% [5.0–8.1]            2.9% [2.0–4.1]            —                         —             46.5
+stationary 30% charged, 10% label noise       1.8% [1.1–2.8]            0.0% [0.0–0.4]            —                         —             55.4
+stationary 30% charged, 30-reel sessions      0.6% [0.3–1.3]            0.0% [0.0–0.4]            —                         —             55.0
+stationary 30% charged, sparse baseline (7d×20)1.6% [1.0–2.6]            0.0% [0.0–0.4]            —                         —             24.7
+sudden shift 13%→33% charged, sad 30%→75%     94.1% [92.5–95.4]         3.5% [2.5–4.8]            94.1% [92.5–95.4]         25            60.3
+sudden shift 30%→50% charged, sad 30%→75%     97.2% [96.0–98.1]         17.8% [15.6–20.3]         97.2% [96.0–98.1]         24            65.7
+gradual shift over 50 reels to sad 75%        70.4% [67.5–73.1]         1.8% [1.1–2.8]            70.4% [67.5–73.1]         53            53.3
+temporary spike, 15 reels                     43.0% [40.0–46.1]         1.0% [0.5–1.8]            43.0% [40.0–46.1]         12            51.5
+mild shift sad 30%→50%                        27.2% [24.5–30.0]         0.0% [0.0–0.4]            27.2% [24.5–30.0]         39            52.6
+sudden shift 13%→33%, sticky ρ=0.3            72.2% [69.3–74.9]         19.6% [17.3–22.2]         72.1% [69.2–74.8]         32            64.8

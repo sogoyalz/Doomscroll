@@ -113,6 +113,37 @@ describe('runDetection', () => {
     expect(detection.streak).toBe(20);
   });
 
+  it('estimates clustering from session history beyond the window and logs it', async () => {
+    // sad, sad, joyful repeating: sad dominant at 2/3, and neighbours are no
+    // more alike than reels further apart — an unclustered feed. The far-lag
+    // comparison needs reels older than the 30-reel window to be usable.
+    await seedBaseline({ joyful: 40, sad: 8 });
+    for (let i = 0; i < 72; i++) await seedRecentReels(i % 3 === 2 ? 'joyful' : 'sad', 1);
+
+    const detection = await runDetection('session-1', DEFAULT_SETTINGS, NOW);
+    const [entry] = await getDetectionLog();
+
+    expect(detection.windowSample).toBe(DEFAULT_SETTINGS.patternWindowSize);
+    expect(detection.clustering).toBe(0);
+    expect(entry.clustering).toBe(0);
+    expect(entry.pValue).not.toBeNull();
+  });
+
+  it('logs a clustered session as clustered', async () => {
+    // Same 2/3 sad share, delivered as runs of eight and four.
+    await seedBaseline({ joyful: 40, sad: 8 });
+    for (let r = 0; r < 6; r++) {
+      await seedRecentReels('sad', 8);
+      await seedRecentReels('joyful', 4);
+    }
+
+    const detection = await runDetection('session-1', DEFAULT_SETTINGS, NOW);
+    const [entry] = await getDetectionLog();
+
+    expect(detection.clustering).toBeGreaterThan(0.3);
+    expect(entry.clustering).toBeCloseTo(detection.clustering);
+  });
+
   it('records wouldHaveActed as false while intervention is off', async () => {
     // The default. Log-only means the decision is recorded and nothing else.
     await seedBaseline({ joyful: 40, sad: 8 });

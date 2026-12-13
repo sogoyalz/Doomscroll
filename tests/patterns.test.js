@@ -13,6 +13,10 @@ import {
   MIN_BASELINE_SAMPLE,
   MIN_CHARGED_SAMPLE,
   MIN_WINDOW_SAMPLE,
+  MAX_CLUSTERING,
+  concentrationPValue,
+  effectiveCounts,
+  windowClustering,
 } from '../src/shared/patterns.ts';
 import { UNCLASSIFIED } from '../src/shared/aggregation.ts';
 import { localDateKey, startOfLocalDayBefore } from '../src/shared/time.ts';
@@ -67,6 +71,28 @@ const event = (category) => ({
 
 /** `count` events of `category`, newest first as the detector expects. */
 const runOf = (category, count) => Array.from({ length: count }, () => event(category));
+
+/**
+ * The same counts as runOf blocks, but spread out the way an unclustered feed
+ * delivers them: each step takes the category furthest behind its fair share.
+ */
+function spread(counts) {
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const used = Object.fromEntries(Object.keys(counts).map((c) => [c, 0]));
+  const out = [];
+  for (let i = 1; i <= total; i++) {
+    let best = null;
+    let bestDeficit = -Infinity;
+    for (const [c, n] of Object.entries(counts)) {
+      if (used[c] >= n) continue;
+      const deficit = (n * i) / total - used[c];
+      if (deficit > bestDeficit) [best, bestDeficit] = [c, deficit];
+    }
+    used[best]++;
+    out.push(event(best === 'null' ? null : best));
+  }
+  return out;
+}
 
 /** Baseline days where each day has the given category counts. */
 function days(count, breakdown) {
@@ -253,7 +279,7 @@ describe('detectPattern', () => {
   });
 
   it('honours a stricter dominance threshold', () => {
-    const window = [...runOf('sad', 9), ...runOf('joyful', 6)];
+    const window = spread({ sad: 9, joyful: 6 });
     const lenient = detectPattern(window, normalDays, { ...config, dominantThreshold: 0.5 });
     const strict = detectPattern(window, normalDays, { ...config, dominantThreshold: 0.9 });
     expect(lenient.detected).toBe(true);
@@ -291,13 +317,11 @@ describe('detectPattern', () => {
 describe('detection on a realistic mixed feed', () => {
   // A window shaped like the user's actual feed: mostly topical/neutral, with
   // a real breakup loop buried in it. Newest-first, 15 reels.
+  // The breakup reels arrive as a burst, the way a loop does; the rest of the
+  // feed is interleaved the way an ordinary feed is.
   const mixedWindow = [
     ...runOf('breakup', 5),
-    ...runOf('sad', 1),
-    ...runOf('food', 3),
-    ...runOf('comedy', 2),
-    ...runOf('neutral', 2),
-    ...runOf(null, 2),
+    ...spread({ sad: 1, food: 3, comedy: 2, neutral: 2, null: 2 }),
   ];
 
   // Baseline: breakup is rare for this user (a handful across a week).
@@ -438,5 +462,75 @@ describe('recency-weighted baseline', () => {
     // negative age would give it more than full weight.
     const { shares } = chargedBaselineShares([dayAged(NOW, -3, { sad: 50 })], NOW);
     expect(shares.sad).toBe(1);
+  });
+});
+
+describe('clustered feeds', () => {
+  const baseline = days(MIN_BASELINE_DAYS, { joyful: 40, sad: 8, motivational: 12 });
+
+  it('reads an interleaved window as unclustered', () => {
+    expect(windowClustering(spread({ sad: 9, joyful: 6 }))).toBe(0);
+  });
+
+  it('reads sorted blocks as heavily clustered, capped', () => {
+    const rho = windowClustering([...runOf('sad', 9), ...runOf('joyful', 6)]);
+    expect(rho).toBe(MAX_CLUSTERING);
+  });
+
+  it('has nothing to estimate from one category or a tiny sample', () => {
+    expect(windowClustering(runOf('sad', 20))).toBe(0);
+    expect(windowClustering(runOf('sad', 1).concat(runOf('joyful', 1)))).toBe(0);
+    expect(windowClustering([])).toBe(0);
+  });
+
+  it('skips unreadable reels rather than letting them break or extend runs', () => {
+    const plain = spread({ sad: 6, joyful: 6 });
+    const withGaps = plain.flatMap((e) => [e, event(null)]);
+    expect(windowClustering(withGaps)).toBe(windowClustering(plain));
+  });
+
+  it('does not mistake a genuine change of mix for clustering', () => {
+    // 60 reels of an even mix, then 60 that are mostly sad: both halves
+    // interleaved. Near and far pairs are equally alike, so there is no
+    // clustering to discount even though the window is sad-heavy.
+    const before = spread({ sad: 15, joyful: 15, motivational: 15, neutral: 15 });
+    const after = spread({ sad: 45, joyful: 5, motivational: 5, neutral: 5 });
+    expect(windowClustering([...after, ...before])).toBeLessThan(0.1);
+  });
+
+  it('keeps the share exact when discounting', () => {
+    const { k, n } = effectiveCounts(14, 23, 0.3);
+    expect(Number.isInteger(n)).toBe(true);
+    expect(k / n).toBeCloseTo(14 / 23, 12);
+    expect(n).toBeLessThan(23);
+    expect(effectiveCounts(14, 23, 0)).toEqual({ k: 14, n: 23 });
+  });
+
+  it('interpolates the p-value for a fractional count', () => {
+    const lo = concentrationPValue(5, 12, 0.2, 500, 4);
+    const hi = concentrationPValue(6, 12, 0.2, 500, 4);
+    const mid = concentrationPValue(5.5, 12, 0.2, 500, 4);
+    expect(mid).toBeLessThan(lo);
+    expect(mid).toBeGreaterThan(hi);
+  });
+
+  it('needs stronger evidence when the same counts arrive in runs', () => {
+    // Identical counts, identical baseline: only the ordering differs.
+    const counts = { sad: 10, joyful: 4, motivational: 3, null: 3 };
+    const interleaved = detectPattern(spread(counts), baseline, {
+      ...config,
+      dominantThreshold: 0.4,
+    });
+    const blocky = detectPattern(
+      [...runOf('sad', 10), ...runOf('joyful', 4), ...runOf('motivational', 3), ...runOf(null, 3)],
+      baseline,
+      { ...config, dominantThreshold: 0.4 },
+    );
+    expect(interleaved.share).toBeCloseTo(blocky.share);
+    expect(interleaved.clustering).toBe(0);
+    expect(interleaved.detected).toBe(true);
+    expect(blocky.clustering).toBeGreaterThan(0.5);
+    expect(blocky.pValue).toBeGreaterThan(interleaved.pValue);
+    expect(blocky.reason).toBe('not-significant');
   });
 });

@@ -158,6 +158,12 @@ export interface PatternDetection {
    * is wrong — a measure of how surprising the window is under "no change".
    */
   pValue?: number | null;
+  /**
+   * Estimated clustering of the window (0 = independent-looking, up to
+   * MAX_CLUSTERING), used to discount runs in the significance test. Absent
+   * when the detector stopped before testing.
+   */
+  clustering?: number;
   /** Why nothing was flagged. Null when `detected` is true. */
   reason: NotDetectedReason | null;
 }
@@ -243,7 +249,111 @@ export function concentrationPValue(
 ): number {
   const a = baselineShare * baselineSample + 1;
   const b = (1 - baselineShare) * baselineSample + 1;
-  return Math.min(1, betaBinomialTail(k, n, a, b) * Math.max(1, comparisons));
+  // k may be fractional after a clustering discount (see effectiveCounts):
+  // interpolate between the neighbouring whole counts rather than rounding,
+  // which would move the share.
+  const lo = Math.floor(k);
+  const frac = k - lo;
+  const tail =
+    frac === 0
+      ? betaBinomialTail(lo, n, a, b)
+      : (1 - frac) * betaBinomialTail(lo, n, a, b) + frac * betaBinomialTail(lo + 1, n, a, b);
+  return Math.min(1, tail * Math.max(1, comparisons));
+}
+
+/** Upper bound on the estimated clustering, so one long run cannot zero the sample. */
+export const MAX_CLUSTERING = 0.8;
+
+/**
+ * How clustered the window is: estimated lag-1 autocorrelation of category.
+ *
+ * Feeds are not independent draws. A recommender that just served a sad reel
+ * is more likely to serve another, so categories arrive in runs even when the
+ * overall mix has not changed. The significance test assumes independent
+ * reels; fed a clustered window it treats a run of six sad reels as six pieces
+ * of evidence when it is closer to two, and alarms far more often than alpha
+ * promises (19% of simulated 100-reel sessions with ρ = 0.3, against ~2% for
+ * the same mix without runs).
+ *
+ * The estimate compares how often ADJACENT readable reels share a category
+ * with how often reels a few places apart do. Clustering makes neighbours
+ * alike but fades within a few reels (ρ^k), while a genuine change in the mix
+ * — a feed that really has shifted to 75% sad — makes near and far pairs alike
+ * equally. Comparing against far pairs rather than against the overall mix is
+ * what keeps a real shift from being mistaken for clustering and discounted.
+ *
+ * It is estimated over the session history passed in (up to
+ * CLUSTERING_HISTORY reels), not just the test window: twenty-odd readable
+ * reels give an estimate too noisy to rely on, and an underestimate in exactly
+ * the window that happens to hold a long run is what produces false alarms.
+ * With too little history for far pairs it falls back to the window's own mix
+ * (the unbiased Σ k(k−1) / n(n−1)). Unclassified reels are skipped, matching
+ * how streaks treat them.
+ *
+ * Returns 0 for independent-looking sequences, up to MAX_CLUSTERING.
+ */
+export function windowClustering(events: ReelEvent[]): number {
+  const readable: string[] = [];
+  // Events arrive newest first; order does not matter for pair counting.
+  for (const event of events.slice(0, CLUSTERING_HISTORY)) {
+    if (event.category !== null) readable.push(event.category);
+  }
+  const n = readable.length;
+  if (n < 3) return 0;
+
+  const sameAt = (lag: number): { same: number; pairs: number } => {
+    let same = 0;
+    for (let i = lag; i < n; i++) if (readable[i] === readable[i - lag]) same++;
+    return { same, pairs: Math.max(0, n - lag) };
+  };
+
+  let expected: number;
+  let farSame = 0;
+  let farPairs = 0;
+  for (let lag = FAR_LAG_MIN; lag <= FAR_LAG_MAX; lag++) {
+    const { same, pairs } = sameAt(lag);
+    farSame += same;
+    farPairs += pairs;
+  }
+  if (farPairs >= MIN_FAR_PAIRS) {
+    expected = farSame / farPairs;
+  } else {
+    const counts = new Map<string, number>();
+    for (const c of readable) counts.set(c, (counts.get(c) ?? 0) + 1);
+    expected = 0;
+    for (const k of counts.values()) expected += (k * (k - 1)) / (n * (n - 1));
+  }
+  if (expected >= 1) return 0; // one category throughout: nothing to compare
+
+  const near = sameAt(1);
+  const observed = near.same / near.pairs;
+  const rho = (observed - expected) / (1 - expected);
+  return Math.min(MAX_CLUSTERING, Math.max(0, rho));
+}
+
+/** Reels of session history the clustering estimate may use. */
+export const CLUSTERING_HISTORY = 120;
+/** Lags treated as "far": clustering of ρ ≤ 0.5 has faded below 7% by lag 4. */
+const FAR_LAG_MIN = 4;
+const FAR_LAG_MAX = 8;
+/** Far pairs needed before they are trusted over the window's own mix. */
+const MIN_FAR_PAIRS = 60;
+
+/**
+ * Shrinks a count and its sample to what they are worth as independent draws.
+ *
+ * For a Markov chain that repeats its last state with probability ρ, the
+ * variance of a category count is inflated by (1 + ρ) / (1 − ρ), so n
+ * clustered reels carry the information of n(1 − ρ) / (1 + ρ) independent
+ * ones. n is rounded to a whole sample and k is scaled to keep the observed
+ * share EXACTLY as it was; k is left fractional on purpose. Rounding it as
+ * well pushed the share up about half the time (14 of 23 became 8 of 12,
+ * 61% → 67%), which leaked false alarms straight back in.
+ */
+export function effectiveCounts(k: number, n: number, rho: number): { k: number; n: number } {
+  if (rho <= 0 || n <= 0) return { k, n };
+  const nEff = Math.max(1, Math.round((n * (1 - rho)) / (1 + rho)));
+  return { k: (k * nEff) / n, n: nEff };
 }
 
 /**
@@ -547,18 +657,22 @@ export function detectPattern(
   // charged-only view discards it.
   const readableBaseline = categoryShares(decayedBaseline(baselineDays, now)).shares;
   const { classified: readableBaselineSample } = categoryShares(pooledBaseline(baselineDays));
+  // Runs of the same category are partly the recommender repeating itself, not
+  // independent evidence of a shift; discount them (see windowClustering).
+  const clustering = windowClustering(recentEvents);
+  const effective = effectiveCounts(counts[dominant.category] ?? 0, windowSample, clustering);
   const pValue = concentrationPValue(
-    counts[dominant.category] ?? 0,
-    windowSample,
+    effective.k,
+    effective.n,
     readableBaseline[dominant.category] ?? 0,
     readableBaselineSample,
     config.watchedCategories.length,
   );
   if (pValue > (config.alpha ?? DETECTION_ALPHA)) {
-    return { ...base, pValue, detected: false, reason: 'not-significant' };
+    return { ...base, pValue, clustering, detected: false, reason: 'not-significant' };
   }
 
-  return { ...base, pValue, detected: true, trigger: 'dominance', reason: null };
+  return { ...base, pValue, clustering, detected: true, trigger: 'dominance', reason: null };
 }
 
 /**

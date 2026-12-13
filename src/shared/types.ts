@@ -186,6 +186,11 @@ export interface DetectionLogEntry {
    */
   pValue?: number | null;
   /**
+   * Estimated clustering of the session's categories (0–0.8) that discounted
+   * the significance test. Absent on older rows, null when not tested.
+   */
+  clustering?: number | null;
+  /**
    * The same category's share over a much longer horizon than the one the
    * decision used.
    *

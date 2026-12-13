@@ -145,6 +145,7 @@ const DETECTION_LOG_HEADER = [
   'pacePerSec',
   'hourOfDay',
   'pValue',
+  'clustering',
 ];
 
 /**
@@ -181,6 +182,7 @@ export function detectionLogToCSV(entries: DetectionLogEntry[]): string {
     e.hourOfDay ?? '',
     // Absent before the significance gate existed (v1.2); null when untested.
     e.pValue === undefined || e.pValue === null ? '' : e.pValue.toPrecision(3),
+    e.clustering === undefined || e.clustering === null ? '' : e.clustering.toFixed(2),
   ]);
   return toCSV(DETECTION_LOG_HEADER, rows);
 }

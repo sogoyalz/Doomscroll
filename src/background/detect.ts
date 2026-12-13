@@ -17,6 +17,7 @@ import {
 } from './db.js';
 import {
   BASELINE_WINDOW_DAYS,
+  CLUSTERING_HISTORY,
   chargedBaselineShares,
   detectPattern,
   type PatternDetection,
@@ -140,14 +141,19 @@ export async function runDetection(
 
   // The window and the baseline are independent reads. Waiting for one before
   // starting the other made every reel pay two database round trips in a row.
-  const [recent, longDays] = await Promise.all([
-    getRecentSessionEvents(sessionId, settings.patternWindowSize),
+  // More of the session than the window: the clustering estimate needs the
+  // longer run to be stable (see windowClustering). The detector slices the
+  // window itself.
+  const historyLimit = Math.max(settings.patternWindowSize, CLUSTERING_HISTORY);
+  const [history, longDays] = await Promise.all([
+    getRecentSessionEvents(sessionId, historyLimit),
     getDailyAggregates(longFrom, to),
   ]);
+  const recent = history.slice(0, settings.patternWindowSize);
   const baselineDays = longDays.filter((d) => d.date >= shortFrom);
 
   const detection = detectPattern(
-    recent,
+    history,
     baselineDays,
     {
       windowSize: settings.patternWindowSize,
@@ -161,8 +167,8 @@ export async function runDetection(
     sessionId,
     detection.category,
     detection.streak,
-    recent,
-    settings.patternWindowSize,
+    history,
+    historyLimit,
   );
 
   // A live retry can reconsider delivery without counting another view.
@@ -191,6 +197,7 @@ export async function runDetection(
     chargedSample: detection.chargedSample,
     baselineSample: detection.baselineSample,
     pValue: detection.pValue ?? null,
+    clustering: detection.clustering ?? null,
     // detectPattern already computes this for the category it reports; falling
     // back keeps the field populated on the early returns that name none.
     streak: detection.streak,
