@@ -174,7 +174,12 @@ it('keeps stored model predictions and reviews during a rules lexicon refresh', 
   };
   await recordReelView(event, classification);
   await reclassifyAll('local-rules');
-  expect((await getAllReelEvents())[0].classificationDetails).toMatchObject(classification.details);
+  // Kept exactly, plus the raw model confidences recorded on first rewrite.
+  expect((await getAllReelEvents())[0].classificationDetails).toEqual({
+    ...classification.details,
+    topicConfidence: 0.9,
+    toneConfidence: 0,
+  });
   expect(await reclassifyAll('local-ml')).toBe(0);
 });
 
@@ -192,7 +197,7 @@ it('re-combines a saved model prediction with the current word lists without inf
   expect(stored.category).toBe('learning');
   // The model's own reading is kept for the review screen (with its raw
   // confidences recorded, for rows saved before they were stored).
-  expect(stored.classificationDetails).toMatchObject(details);
+  expect(stored.classificationDetails).toEqual({ ...details, topicConfidence: 0.7, toneConfidence: 0 });
 });
 
 it('repairs stale summaries when the raw labels were already committed', async () => {
