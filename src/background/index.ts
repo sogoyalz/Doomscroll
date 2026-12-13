@@ -39,7 +39,7 @@ import { classifyReel } from './classify.js';
 import { runDetection } from './detect.js';
 import { beginBreak, endBreak, maybeIntervene, recordOutcome } from './intervene.js';
 import { reclassifyIfLexiconChanged } from './reclassify.js';
-import { getSettings, readSettings, SETTINGS_KEY, updateSettings } from '@shared/settings.js';
+import { getSettings, readSettings, retentionMigration, SETTINGS_KEY, updateSettings } from '@shared/settings.js';
 import { noteStorageFailure, noteStorageWorking } from '@shared/storage-health.js';
 import { recordExtraction } from '@shared/health.js';
 import { detectionLogToCSV, interventionLogToCSV, reelEventsToCSV } from '@shared/csv.js';
@@ -531,10 +531,8 @@ chrome.runtime.onInstalled.addListener((details) => {
   // already had history was promised 90 days; keep that until the user changes it.
   if (details.reason === 'update') {
     void chrome.storage.local.get(SETTINGS_KEY).then(async (data) => {
-      const stored = data[SETTINGS_KEY];
-      if (stored && typeof stored === 'object' && !('retentionDays' in stored)) {
-        await updateSettings({ retentionDays: 90 });
-      }
+      const patch = retentionMigration(data[SETTINGS_KEY]);
+      if (patch) await updateSettings(patch);
     }).catch(() => undefined);
   }
 

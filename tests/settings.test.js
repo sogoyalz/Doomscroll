@@ -334,3 +334,16 @@ describe('retention setting (DS-PRIV-001)', () => {
     expect((await updateSettings({ retentionDays: '7' })).retentionDays).toBe(30);
   });
 });
+
+describe('retention migration on update', () => {
+  it('keeps 90 days for users who never saved settings and for older saved settings', async () => {
+    const { retentionMigration } = await import('../src/shared/settings.ts');
+    expect(retentionMigration(undefined)).toEqual({ retentionDays: 90 });
+    expect(retentionMigration({ trackingEnabled: true })).toEqual({ retentionDays: 90 });
+  });
+  it('never overrides a choice already made', async () => {
+    const { retentionMigration } = await import('../src/shared/settings.ts');
+    expect(retentionMigration({ retentionDays: 7 })).toBeNull();
+    expect(retentionMigration({ retentionDays: 30 })).toBeNull();
+  });
+});

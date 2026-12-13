@@ -104,6 +104,17 @@ function mergeLevels(
 
 const WATCHABLE = new Set<string>(CHARGED_CATEGORIES);
 export const RETENTION_CHOICES: UserSettings['retentionDays'][] = [7, 30, 90];
+
+/**
+ * The settings patch an extension UPDATE must apply so existing history is not
+ * shortened silently. Releases up to 1.1.2 kept 90 days; the new default is 30.
+ * Applies whether or not a settings object was ever saved — someone who never
+ * opened Settings still has 90 days of history.
+ */
+export function retentionMigration(stored: unknown): Partial<UserSettings> | null {
+  if (stored && typeof stored === 'object' && 'retentionDays' in stored) return null;
+  return { retentionDays: 90 };
+}
 const MODES: UserSettings['classificationMode'][] = ['local-rules', 'local-ml'];
 
 /**
