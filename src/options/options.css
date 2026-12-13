@@ -148,7 +148,9 @@ input[type='number']:focus {
 
 .toggle {
   display: flex;
-  align-items: center;
+  /* Top-aligned: centred, a switch beside a label with a hint under it sat
+     level with the hint, a line below the words it switches. */
+  align-items: flex-start;
   gap: 11px;
   cursor: pointer;
   user-select: none;
@@ -165,6 +167,7 @@ input[type='number']:focus {
   width: 34px;
   height: 20px;
   flex: none;
+  margin-top: -1px;
   border-radius: 999px;
   background: var(--line);
   transition: background 0.15s;
@@ -623,7 +626,8 @@ button.action.danger:hover {
   font-variant-numeric: tabular-nums;
 }
 .session-run.is-quiet {
-  color: var(--faint);
+  /* --faint failed contrast (2.9:1) on the highlighted open row. */
+  color: var(--muted);
 }
 .session-body {
   padding: 4px 2px 16px;
@@ -731,4 +735,40 @@ summary:focus-visible {
 }
 .reel-review p {
   line-height: 1.5;
+}
+
+/* Consecutive switches were stacked with no space, so a label read as the
+   hint of the switch above it. */
+.toggle + .toggle,
+.row + .toggle {
+  margin-top: 16px;
+}
+
+/* Dropdowns matched nothing else on the page: a white system control in a
+   dark layout. Styled like the number inputs. */
+select {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 13px;
+}
+
+/* Text for screen readers where the visible form is colour only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.toggle.retention + .retention {
+  margin-top: 18px;
 }

@@ -1,0 +1,28 @@
+// Text alternatives for the colour-only parts of the dashboard (sprint 2).
+import { describe, expect, it } from 'vitest';
+import { describeMix, describeRuns } from '../src/options/Sessions.tsx';
+
+const reel = (category) => ({ category });
+
+describe('session strip as text', () => {
+  it('reads the runs in viewing order, so a loop is audible', () => {
+    const text = describeRuns([reel('sad'), reel('sad'), reel('sad'), reel('joyful'), reel(null), reel('sad')]);
+    expect(text).toBe('6 reels in the order seen: sad ×3, joyful ×1, no text ×1, sad ×1');
+  });
+
+  it('stays bounded on a very long session', () => {
+    const alternating = Array.from({ length: 200 }, (_, i) => reel(i % 2 ? 'sad' : 'joyful'));
+    const text = describeRuns(alternating, 10);
+    expect(text).toMatch(/and 190 more runs$/);
+  });
+});
+
+describe('session mix as text', () => {
+  it('names the largest bands with their counts', () => {
+    expect(describeMix([{ key: 'sad', count: 3 }, { key: 'joyful', count: 9 }, { key: 'neutral', count: 1 }, { key: 'angry', count: 2 }]))
+      .toBe('Mostly joyful (9), sad (3), angry (2)');
+  });
+  it('says nothing for an empty session', () => {
+    expect(describeMix([])).toBe('');
+  });
+});
