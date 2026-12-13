@@ -484,3 +484,12 @@ body {
   opacity: 0.7;
   margin-top: 2px;
 }
+
+/* Each fact stays on one line; the row wraps between facts, not inside them. */
+.hero-meta {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.hero-meta > span {
+  white-space: nowrap;
+}
