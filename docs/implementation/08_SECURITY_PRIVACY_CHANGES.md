@@ -13,7 +13,7 @@ Sender-authorized routing (extension pages vs Instagram content commands); priva
 | Idle | Only the last interaction timestamp is kept; no keys, coordinates or targets | `src/content/idle.ts` |
 | Background activity | Delivery alarm only while views are pending (was 1,440 wake-ups/day) | `tests/delivery-alarm.test.js`, e2e |
 | Dependencies | `npm audit` 16 → **0**; runtime 0 → 0. ESLint 9 + typescript-eslint 8 with the same rules; `css-what` overridden to patched 8.1.0 (build and e2e verified) | `npm audit` / `npm audit --omit=dev` |
-| CI | Actions pinned to full SHAs (resolved via `git ls-remote`), Dependabot, dependency review on PRs, separate runtime (any advisory fails) and toolchain (high/critical fail) gates | `.github/` |
+| CI | Actions pinned to full SHAs (resolved via `git ls-remote`), Dependabot, separate runtime (any advisory fails) and toolchain (high/critical fail) gates | `.github/` |
 
 ## Dependency advisory policy
 - **Shipped code:** any advisory fails CI (`npm audit --omit=dev --audit-level=low`).

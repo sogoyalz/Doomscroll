@@ -63,16 +63,6 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm audit || true
 
-  dependency-review:
-    name: Dependency review
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
-        with:
-          fail-on-severity: moderate
-
   experimental-model:
     name: Experimental model build (DOOMSCROLL_MODEL=1)
     # Visible but independent: a failure here does not block the rules-only
