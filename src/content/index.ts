@@ -12,7 +12,7 @@ import {
   activeReelContainer,
   bridgeStatus,
   findReelContainers,
-  findScrollContainer,
+  findScrollContainerFor,
   startOnTrackingSurface,
   TRACKING_ATTR,
   isTrackingSurface,
@@ -228,7 +228,8 @@ function ensureObservationTargets(now: number): void {
 
   // Cheap attribute-only check, no layout reads. No reels on the page means
   // there is nothing to bind to and no reason to pay for the scan at all.
-  if (!findReelContainers().length) return;
+  const reels = findReelContainers();
+  if (!reels.length) return;
 
   // A reels page whose scroll container still will not resolve must not retry
   // every second either.
@@ -236,7 +237,7 @@ function ensureObservationTargets(now: number): void {
   lastScrollScanAt = now;
 
   scrollContainer?.removeEventListener('scroll', scheduleSync);
-  scrollContainer = findScrollContainer();
+  scrollContainer = findScrollContainerFor(reels[0]);
   scrollContainer?.addEventListener('scroll', scheduleSync, { passive: true });
 
   // Scope mutations to the feed where possible; document.body fires on every
