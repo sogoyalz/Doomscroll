@@ -1,203 +1,248 @@
 {
-  "branch": "engineering/production-readiness",
-  "base": "33d3208",
-  "date": "2026-12-13",
-  "issues": [
-    {
-      "id": "DS-RES-001",
-      "status": "PARTIALLY_VERIFIED",
-      "evidence": "Unsupported accuracy claims removed or annotated in README and PAPER; frozen-dataset evaluation (scripts/eval-classifier.mjs), metrics with CIs and kappa (tested), annotation guidelines, evaluation protocol, Python pipeline.",
-      "remaining": "Real blind-labeled data and a second annotator (owner).",
-      "commits": "19536b4, 6ca8e01"
-    },
-    {
-      "id": "DS-RES-002",
-      "status": "PARTIALLY_VERIFIED",
-      "evidence": "Beta-binomial significance gate (readable denominator, Bonferroni, alpha 0.01), window 30. Held-out seed: stationary 30% charged 45.7% -> 4.3%; 40% sad-heavy 72.7% -> 3.4%; sudden shift detection 94.8% -> 90.0%. Seeded regression tests.",
-      "remaining": "Assumes independent reels: sticky (rho 0.3) feed 32.5% false alarms; 10% label noise 7.9%. Real-feed behaviour unmeasured.",
-      "commits": "ba8dec9"
-    },
-    {
-      "id": "DS-RES-003",
-      "status": "VERIFIED",
-      "evidence": "shared/measurement.ts (exposure >=250 ms, sustained >=3 s, version 2). New views carry measurementVersion; aggregates add sustained/unique/legacy counts; export columns; popup labels.",
-      "remaining": "3 s is operational, not calibrated; calibrate from real dwell histogram.",
-      "commits": "e542465"
-    },
-    {
-      "id": "DS-CLS-001",
-      "status": "VERIFIED",
-      "evidence": "Removed 'how to', 'guide', 'hack', 'explained', 'tutorial' (tech), 'what if' (anxious), 'how to make' (food); dedupe; lexicon v13. Regression tests; benchmark unchanged 58/67, 42/48.",
-      "remaining": "Lexicon reviewed by script for duplicates/generic terms, not exhaustively by hand.",
-      "commits": "6b5a35c"
-    },
-    {
-      "id": "DS-CLS-002",
-      "status": "VERIFIED",
-      "evidence": "3-token clause-scoped negation masking for charged categories; commercial context and ambiguous-only matches need corroboration. 31-case challenge suite (development data).",
-      "remaining": "'Educational about anxiety' still reads anxious (low confidence); emoji-only charged reads still allowed.",
-      "commits": "6b5a35c"
-    },
-    {
-      "id": "DS-CLS-003",
-      "status": "PARTIALLY_VERIFIED",
-      "evidence": "captionCompleteness recorded/validated/exported ('complete' = no '... more' marker).",
-      "remaining": "Not live-verified on Instagram; confidence not yet reduced for truncated captions.",
-      "commits": "31da5c3"
-    },
-    {
-      "id": "DS-CLS-004",
-      "status": "VERIFIED",
-      "evidence": "UI, README, PRIVACY describe 'Experimental zero-shot language model', developer build only.",
-      "remaining": "",
-      "commits": "3f3e1c3"
-    },
-    {
-      "id": "DS-PERF-001",
-      "status": "VERIFIED",
-      "evidence": "Default store zip 110,925 bytes (25 files, 303 KB unpacked, 0 WASM, 0 model files). Was ~7 MB zip / 27 MB dist without weights, ~110 MB with.",
-      "remaining": "",
-      "commits": "3f3e1c3"
-    },
-    {
-      "id": "DS-DEV-001",
-      "status": "VERIFIED",
-      "evidence": "prepare-model exits unless DOOMSCROLL_MODEL=1; clean build + package + reproducibility check pass with huggingface.co unreachable.",
-      "remaining": "",
-      "commits": "3f3e1c3"
-    },
-    {
-      "id": "DS-DEV-002",
-      "status": "VERIFIED",
-      "evidence": "npm audit 16 -> 0 (runtime 0 -> 0): audit fix, ESLint 9 + typescript-eslint 8 flat config (same rules), css-what override 8.1.0 (build + e2e verified). CI: runtime gate low, toolchain gate high, full report visible.",
-      "remaining": "",
-      "commits": "080099f"
-    },
-    {
-      "id": "DS-TRK-001",
-      "status": "VERIFIED",
-      "evidence": "Idle clock (last interaction time only); 90 s cap; pause dated to idle boundary; non-negative spans. Unit + orchestrator harness tests.",
-      "remaining": "Long reels watched hands-off lose time after 90 s; live behaviour unverified.",
-      "commits": "a9ad662"
-    },
-    {
-      "id": "DS-TRK-002",
-      "status": "PARTIALLY_VERIFIED",
-      "evidence": "jsdom timeline harness (7 scenarios) for content/index.ts; coverage 40% -> 72% statements, 38% -> 65% branches.",
-      "remaining": "Below 80% target: intervention/break-reminder message paths untested at this level (covered by e2e). Live Instagram blocked.",
-      "commits": "280fd64"
-    },
-    {
-      "id": "DS-PRIV-001",
-      "status": "VERIFIED",
-      "evidence": "Retention 7/30/90 (new installs 30, updates keep 90 incl. never-saved settings), immediate prune on shortening after confirmation; minimal collection mode with HMAC pseudonyms; reclassification protected.",
-      "remaining": "Pending-delivery copy (<=24 h) still holds full text until saved; aggregate retention unchanged (until deletion).",
-      "commits": "fb0fc9c, 31da5c3, 881a68a, e992b45"
-    },
-    {
-      "id": "DS-LEG-001",
-      "status": "OWNER_DECISION_REQUIRED",
-      "evidence": "Comparison in 14_BLOCKERS_AND_DECISIONS.md. README now says 'source-available, not open source'.",
-      "remaining": "Owner must choose.",
-      "commits": ""
-    },
-    {
-      "id": "DS-SEC-001",
-      "status": "DEFERRED_WITH_JUSTIFICATION",
-      "evidence": "use_dynamic_url:true implemented and tested: broke CRXJS content-script loading (16/20 e2e failed); reverted. Detectability disclosed in README/PRIVACY.",
-      "remaining": "Real fix = content scripts without module loader (replace CRXJS content pipeline).",
-      "commits": "3f3e1c3 (message)"
-    },
-    {
-      "id": "DS-SUP-001",
-      "status": "VERIFIED",
-      "evidence": "Nightly onnxruntime-web and CDN fallback URL absent from default build (package check enforces).",
-      "remaining": "Experimental build still uses the pre-release runtime pinned by @huggingface/transformers.",
-      "commits": "3f3e1c3"
-    },
-    {
-      "id": "DS-MV3-001",
-      "status": "VERIFIED",
-      "evidence": "Delivery alarm only while pending; storage.onChanged + worker start recovery; exactly-once tests; e2e updated.",
-      "remaining": "",
-      "commits": "fb0fc9c"
-    },
-    {
-      "id": "DS-PERF-002",
-      "status": "DEFERRED_WITH_JUSTIFICATION",
-      "evidence": "Measured 132 us/reel; 30-day default cuts typical history ~3x.",
-      "remaining": "Chunked, checkpointed reclassification not implemented.",
-      "commits": ""
-    },
-    {
-      "id": "DS-TRK-003",
-      "status": "VERIFIED",
-      "evidence": "findScrollContainerFor(): nearest scrollable ancestor of a reel, fallback to scan; fixture test reproduces the sidebar mis-binding.",
-      "remaining": "Not live-verified.",
-      "commits": "b8758b2"
-    },
-    {
-      "id": "DS-UX-001",
-      "status": "VERIFIED",
-      "evidence": "'Focused viewing', 'reels shown', '3s+', 'longest session (clock time)' with tooltips; screenshots regenerated.",
-      "remaining": "",
-      "commits": "e542465, 657b976"
-    },
-    {
-      "id": "DS-UX-002",
-      "status": "PARTIALLY_VERIFIED",
-      "evidence": "Duplicate ring removed.",
-      "remaining": "'vs. your usual' insight sentence not built; contrast/axe not run.",
-      "commits": "e542465"
-    },
-    {
-      "id": "DS-DOC-001",
-      "status": "VERIFIED",
-      "evidence": "README, PRIVACY, store listing, architecture, PAPER, detect.ts comments synced; evidence-status note.",
-      "remaining": "INTERNALS.md not fully re-read.",
-      "commits": "6ca8e01"
-    },
-    {
-      "id": "DS-NAME-001",
-      "status": "OWNER_DECISION_REQUIRED",
-      "evidence": "See 14_BLOCKERS_AND_DECISIONS.md.",
-      "remaining": "",
-      "commits": ""
-    },
-    {
-      "id": "DS-TEST-001",
-      "status": "DEFERRED_WITH_JUSTIFICATION",
-      "evidence": "New tests use real TS modules via Vitest.",
-      "remaining": "JS tests still not type-checked; converting brings little benefit vs. effort now.",
-      "commits": ""
-    },
-    {
-      "id": "DS-PRIV-002",
-      "status": "OWNER_DECISION_REQUIRED",
-      "evidence": "Instructions in 14_BLOCKERS_AND_DECISIONS.md; no git config changed.",
-      "remaining": "",
-      "commits": ""
-    },
-    {
-      "id": "DS-SEC-002",
-      "status": "PARTIALLY_VERIFIED",
-      "evidence": "Existing shape validation (isPublishedShortcode) retained; residual poisoning risk documented.",
-      "remaining": "No new tampering tests added.",
-      "commits": ""
-    },
-    {
-      "id": "DS-SEC-003",
-      "status": "VERIFIED",
-      "evidence": "readTimeReminder() validates type/id/minutes; 15 tests.",
-      "remaining": "",
-      "commits": "fb0fc9c"
-    },
-    {
-      "id": "DS-CI-001",
-      "status": "IMPLEMENTED",
-      "evidence": "All actions pinned to full SHAs (verified via git ls-remote); Dependabot; split jobs; experimental model job separate.",
-      "remaining": "Workflow not executed on GitHub (no push authorized).",
-      "commits": "080099f"
-    }
-  ]
+ "branch": "engineering/sprint-2",
+ "base": "33d3208 (audit) / origin/main 194c358",
+ "date": "2026-12-13",
+ "issues": [
+  {
+   "id": "DS-RES-001",
+   "status": "PARTIALLY_VERIFIED",
+   "evidence": "Unsupported accuracy claims removed or annotated in README and PAPER; frozen-dataset evaluation (scripts/eval-classifier.mjs), metrics with CIs and kappa (tested), annotation guidelines, evaluation protocol, Python pipeline.",
+   "remaining": "Real blind-labeled data and a second annotator (owner).",
+   "commits": "19536b4, 6ca8e01"
+  },
+  {
+   "id": "DS-RES-002",
+   "status": "PARTIALLY_VERIFIED",
+   "evidence": "Sprint 1: beta-binomial gate (alpha 0.01, Bonferroni, window 30). Sprint 2: clustering correction - feedClustering() pooled over charged-category indicators from up to 120 reels OLDER than the window, across sessions; effective-sample discount keeping the share exact. Correction: the sprint-1 table (incl. sticky 32.5%) was produced at window 15, not the shipped 30. Held-out seed 9001, 1000 sessions, shipped config: clustered rho=0.3 17.3% -> 5.6% [4.3-7.2]; 13%/rho=0.3 13.9% -> 4.8%; rho=0.5 35.3% -> 7.1%; unclustered nulls 0.5-3.0%; loop detection unchanged in all 6 loop scenarios; sudden shift 95.3% -> 94.0%; clustered shift 91.4% -> 70.9%. First design rejected in independent review (topic runs discounted real loops; two fixtures had been altered) and replaced; fixtures restored.",
+   "remaining": "Clustered rho=0.3 false alarms 5.6% exceed the 5% target (not tuned on evaluation data); rho=0.5 7.1%; needs ~40 readable reels of earlier history; all results synthetic - real-feed rho and false-alarm rate unmeasured.",
+   "commits": "ba8dec9, 10fa5da, c240d3b, f386acb"
+  },
+  {
+   "id": "DS-RES-003",
+   "status": "VERIFIED",
+   "evidence": "shared/measurement.ts (exposure >=250 ms, sustained >=3 s, version 2). New views carry measurementVersion; aggregates add sustained/unique/legacy counts; export columns; popup labels.",
+   "remaining": "3 s is operational, not calibrated; calibrate from real dwell histogram.",
+   "commits": "e542465"
+  },
+  {
+   "id": "DS-CLS-001",
+   "status": "VERIFIED",
+   "evidence": "Removed 'how to', 'guide', 'hack', 'explained', 'tutorial' (tech), 'what if' (anxious), 'how to make' (food); dedupe; lexicon v13. Regression tests; benchmark unchanged 58/67, 42/48.",
+   "remaining": "Lexicon reviewed by script for duplicates/generic terms, not exhaustively by hand.",
+   "commits": "6b5a35c"
+  },
+  {
+   "id": "DS-CLS-002",
+   "status": "VERIFIED",
+   "evidence": "3-token clause-scoped negation masking for charged categories; commercial context and ambiguous-only matches need corroboration. 31-case challenge suite (development data).",
+   "remaining": "'Educational about anxiety' still reads anxious (low confidence); emoji-only charged reads still allowed.",
+   "commits": "6b5a35c"
+  },
+  {
+   "id": "DS-CLS-003",
+   "status": "PARTIALLY_VERIFIED",
+   "evidence": "Completeness recorded (sprint 1). Sprint 2: truncated captions need corroboration for an emotional label, no below-floor rescue, unknown instead of neutral when unreadable; stored confidence x0.75 (truncated) and capped 0.4 (soundtrack only), same rules in the model build at save and re-label; lexicon v14. 10 classifier-completeness tests, model-row tests.",
+   "remaining": "Not live-verified; effect on real labelled captions unmeasured. Confidence values are not read by detection (documented).",
+   "commits": "31da5c3, 5e0cd3e, 792107a, f386acb"
+  },
+  {
+   "id": "DS-CLS-004",
+   "status": "VERIFIED",
+   "evidence": "UI, README, PRIVACY describe 'Experimental zero-shot language model', developer build only.",
+   "remaining": "",
+   "commits": "3f3e1c3"
+  },
+  {
+   "id": "DS-PERF-001",
+   "status": "VERIFIED",
+   "evidence": "Default store zip 110,925 bytes (25 files, 303 KB unpacked, 0 WASM, 0 model files). Was ~7 MB zip / 27 MB dist without weights, ~110 MB with.",
+   "remaining": "",
+   "commits": "3f3e1c3"
+  },
+  {
+   "id": "DS-DEV-001",
+   "status": "VERIFIED",
+   "evidence": "prepare-model exits unless DOOMSCROLL_MODEL=1; clean build + package + reproducibility check pass with huggingface.co unreachable.",
+   "remaining": "",
+   "commits": "3f3e1c3"
+  },
+  {
+   "id": "DS-DEV-002",
+   "status": "VERIFIED",
+   "evidence": "npm audit 16 -> 0 (runtime 0 -> 0): audit fix, ESLint 9 + typescript-eslint 8 flat config (same rules), css-what override 8.1.0 (build + e2e verified). CI: runtime gate low, toolchain gate high, full report visible.",
+   "remaining": "",
+   "commits": "080099f"
+  },
+  {
+   "id": "DS-TRK-001",
+   "status": "VERIFIED",
+   "evidence": "Idle clock (last interaction time only); 90 s cap; pause dated to idle boundary; non-negative spans. Unit + orchestrator harness tests.",
+   "remaining": "Long reels watched hands-off lose time after 90 s; live behaviour unverified.",
+   "commits": "a9ad662"
+  },
+  {
+   "id": "DS-TRK-002",
+   "status": "PARTIALLY_VERIFIED",
+   "evidence": "Second jsdom harness (21 cases: foreign/malformed messages, prompts pausing the clock, time limit, breaks, unreadable settings, failed backup write, pagehide/pageshow, private routes, layout detection). content/index.ts coverage 72% -> 94% statements, 65% -> 89% branches. Found and fixed an id-less sender being accepted for INTERVENE. A sprint-2 regression (last view lost on pagehide) was caught in independent review and fixed with a synchronous-delivery test.",
+   "remaining": "Live Instagram validation not done.",
+   "commits": "280fd64, 7bcee8a, e4a1993"
+  },
+  {
+   "id": "DS-PRIV-001",
+   "status": "VERIFIED",
+   "evidence": "Retention 7/30/90 and minimal mode (sprint 1). Sprint 2: in minimal mode the page writes a text-free backup copy (no caption, hashtags, audio, creator or reel id); switching minimal on scrubs queued copies; the worker scrubs a full copy that lands late; validation rejects minimized records with text; unidentified reels not pseudonymized together. Tests incl. on-disk content checks and mutation checks.",
+   "remaining": "Aggregate category counts kept until deletion; CSV exports leave the extension's control; not verified on a live profile.",
+   "commits": "fb0fc9c, 31da5c3, 881a68a, e992b45, 821ba18, e4a1993"
+  },
+  {
+   "id": "DS-LEG-001",
+   "status": "OWNER_DECISION_REQUIRED",
+   "evidence": "Comparison in 14_BLOCKERS_AND_DECISIONS.md. README now says 'source-available, not open source'.",
+   "remaining": "Owner must choose.",
+   "commits": ""
+  },
+  {
+   "id": "DS-SEC-001",
+   "status": "DEFERRED_WITH_JUSTIFICATION",
+   "evidence": "use_dynamic_url:true implemented and tested: broke CRXJS content-script loading (16/20 e2e failed); reverted. Detectability disclosed in README/PRIVACY.",
+   "remaining": "Real fix = content scripts without module loader (replace CRXJS content pipeline).",
+   "commits": "3f3e1c3 (message)"
+  },
+  {
+   "id": "DS-SUP-001",
+   "status": "VERIFIED",
+   "evidence": "Nightly onnxruntime-web and CDN fallback URL absent from default build (package check enforces).",
+   "remaining": "Experimental build still uses the pre-release runtime pinned by @huggingface/transformers.",
+   "commits": "3f3e1c3"
+  },
+  {
+   "id": "DS-MV3-001",
+   "status": "VERIFIED",
+   "evidence": "Delivery alarm only while pending; storage.onChanged + worker start recovery; exactly-once tests; e2e updated.",
+   "remaining": "",
+   "commits": "fb0fc9c"
+  },
+  {
+   "id": "DS-PERF-002",
+   "status": "VERIFIED",
+   "evidence": "Re-labelling runs in 200-event locked chunks in start-time order with saved progress; views are written between chunks; summaries rebuilt from the store; session gap read per chunk; one pass per worker. Tests: view interleaves between chunks, mid-pass view counted, resume after interruption, stale progress ignored, gap change mid-pass.",
+   "remaining": "Not profiled in a real browser with a large history.",
+   "commits": "5ae0252, 792107a"
+  },
+  {
+   "id": "DS-TRK-003",
+   "status": "VERIFIED",
+   "evidence": "findScrollContainerFor(): nearest scrollable ancestor of a reel, fallback to scan; fixture test reproduces the sidebar mis-binding.",
+   "remaining": "Not live-verified.",
+   "commits": "b8758b2"
+  },
+  {
+   "id": "DS-UX-001",
+   "status": "VERIFIED",
+   "evidence": "'Focused viewing', 'reels shown', '3s+', 'longest session (clock time)' with tooltips; screenshots regenerated.",
+   "remaining": "",
+   "commits": "e542465, 657b976"
+  },
+  {
+   "id": "DS-UX-002",
+   "status": "PARTIALLY_VERIFIED",
+   "evidence": "Duplicate ring removed (sprint 1). Sprint 2: axe-core 0 violations on popup and settings (built extension, synthetic data, session open); main landmarks; text alternatives for session strip and bars; contrast fix; retention text now matches the setting.",
+   "remaining": "\"vs. your usual\" insight sentence not built (feature freeze). No manual screen-reader pass.",
+   "commits": "e542465, a507e4b"
+  },
+  {
+   "id": "DS-DOC-001",
+   "status": "VERIFIED",
+   "evidence": "Sprint 2: CHANGELOG 1.3.0, detector validation rewritten with corrections, EVALUATION.md, PRIVACY.md, README retention row, this register, manual protocol.",
+   "remaining": "INTERNALS.md and docs/live-session-protocol.md not fully re-read; the latter references removed constants and is superseded by docs/validation/MANUAL_INSTAGRAM_TEST_PROTOCOL.md for 1.3.0.",
+   "commits": "6ca8e01, docs commit following f386acb"
+  },
+  {
+   "id": "DS-NAME-001",
+   "status": "OWNER_DECISION_REQUIRED",
+   "evidence": "See 14_BLOCKERS_AND_DECISIONS.md.",
+   "remaining": "",
+   "commits": ""
+  },
+  {
+   "id": "DS-TEST-001",
+   "status": "DEFERRED_WITH_JUSTIFICATION",
+   "evidence": "New tests use real TS modules via Vitest.",
+   "remaining": "JS tests still not type-checked; converting brings little benefit vs. effort now.",
+   "commits": ""
+  },
+  {
+   "id": "DS-PRIV-002",
+   "status": "OWNER_DECISION_REQUIRED",
+   "evidence": "Instructions in 14_BLOCKERS_AND_DECISIONS.md; no git config changed.",
+   "remaining": "",
+   "commits": ""
+  },
+  {
+   "id": "DS-SEC-002",
+   "status": "PARTIALLY_VERIFIED",
+   "evidence": "Shape validation retained; sprint 2 security suite covers malformed reel views (bounds, types, minimized-with-text) at the worker boundary.",
+   "remaining": "No content-script test of a page spoofing data-reel-code; residual poisoning risk documented.",
+   "commits": "8183bf7"
+  },
+  {
+   "id": "DS-SEC-003",
+   "status": "VERIFIED",
+   "evidence": "readTimeReminder() validation (sprint 1, 15 tests) plus orchestrator tests rejecting malformed and foreign-sender reminders and interventions; INTERVENE now requires this extension's id exactly.",
+   "remaining": "",
+   "commits": "fb0fc9c, 7bcee8a"
+  },
+  {
+   "id": "DS-CI-001",
+   "status": "PENDING_CI",
+   "evidence": "Actions pinned to full SHAs; workflow ran green on GitHub for PR #4 and PR #10 (incl. experimental-model job). Sprint-2 run: see PR.",
+   "remaining": "Confirm the sprint-2 PR run.",
+   "commits": "080099f"
+  }
+ ],
+ "note": "Sprint 1 = engineering/production-readiness (PR #4, merged) + a8bc40b (PR #10). Sprint 2 = 10fa5da..HEAD on engineering/sprint-2. VERIFIED means verified by automated tests or packaged-browser tests in this repository; nothing here is verified on live Instagram.",
+ "additional_findings_sprint2": [
+  {
+   "id": "S2-SEC-A",
+   "severity": "P3",
+   "title": "INTERVENE accepted a sender with no extension id",
+   "status": "VERIFIED",
+   "commits": "7bcee8a"
+  },
+  {
+   "id": "S2-SEC-B",
+   "severity": "P4",
+   "title": "EXTRACTION_OBSERVED stored any string as audioChannel key; several handlers lacked type/range checks",
+   "status": "VERIFIED",
+   "commits": "8183bf7, 8a7943d"
+  },
+  {
+   "id": "S2-REG-A",
+   "severity": "P1",
+   "title": "Regression introduced in sprint 2: last view before page close/navigation lost (await before delivery)",
+   "status": "VERIFIED (fixed before push)",
+   "commits": "e4a1993"
+  },
+  {
+   "id": "S2-REG-B",
+   "severity": "P2",
+   "title": "Regression introduced in sprint 2: first clustering design discounted genuine loops; fixtures altered",
+   "status": "VERIFIED (redesigned, fixtures restored)",
+   "commits": "c240d3b"
+  },
+  {
+   "id": "S2-REG-C",
+   "severity": "P3",
+   "title": "Regression introduced in sprint 2: omitted list limit rejected (5 e2e failures)",
+   "status": "VERIFIED (fixed before push)",
+   "commits": "8a7943d"
+  },
+  {
+   "id": "S2-UX-A",
+   "severity": "P3",
+   "title": "Settings stated 90-day retention regardless of the setting",
+   "status": "VERIFIED",
+   "commits": "a507e4b"
+  }
+ ]
 }
