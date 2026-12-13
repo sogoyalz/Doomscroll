@@ -26,9 +26,10 @@ import { CHARGED_CATEGORIES, TOPIC_CATEGORIES, type Category } from './taxonomy.
  * stored labels are just as stale either way, and this is the only mechanism
  * that re-derives them. v4 is a scoring change — the general vocabulary now
  * applies to hashtags, so terms that previously scored nothing when written
- * with a '#' are readable in history too.
+ * with a '#' are readable in history too. v14 is a scoring change: truncated
+ * captions and soundtrack-only reads are no longer labelled confidently.
  */
-export const LEXICON_VERSION = 13;
+export const LEXICON_VERSION = 14;
 
 export type ClassifiableCategory = Exclude<Category, 'neutral'>;
 

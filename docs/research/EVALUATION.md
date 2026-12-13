@@ -20,3 +20,12 @@
 
 ## Acceptance bar for changing the production classifier
 A replacement (e.g. TF-IDF + logistic regression, or the experimental NLI model) must beat the rules on the frozen test set in **macro-F1 and charged precision**, with non-overlapping or clearly separated CIs. It must also keep charged recall within 5 points, run under 50 ms p95 per reel in the worker, add under 2 MB to the store package, and need no network. Nothing meets this today because no frozen real test set exists.
+
+
+## Incomplete captions (1.3.0, lexicon v14)
+The extractor records whether a caption was complete, truncated ("… more" visible) or missing. Since v14 the rules classifier uses it:
+- **Truncated:** an emotional label from the visible first line needs corroborating evidence (a curated hashtag, a phrase, or two terms), the same bar as ambiguous or commercial captions. Without it the reel takes a visible topic or is left **unclassified**. It is not called neutral, because nothing is known about the hidden text. The below-floor rescue never applies. All confidences are ×0.75.
+- **Nothing authored** (no caption words, no hashtags, soundtrack title only): confidence is capped at 0.4.
+- **No completeness field** (history before 1.2.0): classified as before.
+
+Evaluation sets should keep the `truncated` column (see ANNOTATION_GUIDELINES.md) and report accuracy separately for truncated rows. The effect has not yet been measured on labelled real captions.
