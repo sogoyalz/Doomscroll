@@ -16,7 +16,7 @@ import {
   MAX_CLUSTERING,
   concentrationPValue,
   effectiveCounts,
-  windowClustering,
+  feedClustering,
 } from '../src/shared/patterns.ts';
 import { UNCLASSIFIED } from '../src/shared/aggregation.ts';
 import { localDateKey, startOfLocalDayBefore } from '../src/shared/time.ts';
@@ -279,7 +279,7 @@ describe('detectPattern', () => {
   });
 
   it('honours a stricter dominance threshold', () => {
-    const window = spread({ sad: 9, joyful: 6 });
+    const window = [...runOf('sad', 9), ...runOf('joyful', 6)];
     const lenient = detectPattern(window, normalDays, { ...config, dominantThreshold: 0.5 });
     const strict = detectPattern(window, normalDays, { ...config, dominantThreshold: 0.9 });
     expect(lenient.detected).toBe(true);
@@ -317,11 +317,13 @@ describe('detectPattern', () => {
 describe('detection on a realistic mixed feed', () => {
   // A window shaped like the user's actual feed: mostly topical/neutral, with
   // a real breakup loop buried in it. Newest-first, 15 reels.
-  // The breakup reels arrive as a burst, the way a loop does; the rest of the
-  // feed is interleaved the way an ordinary feed is.
   const mixedWindow = [
     ...runOf('breakup', 5),
-    ...spread({ sad: 1, food: 3, comedy: 2, neutral: 2, null: 2 }),
+    ...runOf('sad', 1),
+    ...runOf('food', 3),
+    ...runOf('comedy', 2),
+    ...runOf('neutral', 2),
+    ...runOf(null, 2),
   ];
 
   // Baseline: breakup is rare for this user (a handful across a week).
@@ -467,35 +469,57 @@ describe('recency-weighted baseline', () => {
 
 describe('clustered feeds', () => {
   const baseline = days(MIN_BASELINE_DAYS, { joyful: 40, sad: 8, motivational: 12 });
+  const CHARGED = ['sad', 'joyful', 'motivational', 'romantic'];
+  const TOPIC = ['food', 'comedy', 'music', 'neutral'];
 
-  it('reads an interleaved window as unclustered', () => {
-    expect(windowClustering(spread({ sad: 9, joyful: 6 }))).toBe(0);
+  /** Emotional reels in runs of `run`, a topic between runs. */
+  function stickyHistory(length, run = 3) {
+    const out = [];
+    for (let b = 0; out.length < length; b++) {
+      out.push(...runOf(CHARGED[b % CHARGED.length], run), event(TOPIC[b % TOPIC.length]));
+    }
+    return out.slice(0, length);
+  }
+  /** Topics in runs of four, single emotional reels between them. */
+  function topicRunsHistory(length) {
+    const out = [];
+    for (let b = 0; out.length < length; b++) {
+      out.push(...runOf(TOPIC[b % TOPIC.length], 4), event(CHARGED[b % CHARGED.length]));
+    }
+    return out.slice(0, length);
+  }
+  const mixedHistory = (length) =>
+    spread({ sad: 15, joyful: 15, motivational: 15, food: 25, comedy: 25, neutral: 25 }).slice(0, length);
+
+  it('estimates nothing from too little history', () => {
+    expect(feedClustering([])).toBe(0);
+    expect(feedClustering(stickyHistory(30))).toBe(0);
   });
 
-  it('reads sorted blocks as heavily clustered, capped', () => {
-    const rho = windowClustering([...runOf('sad', 9), ...runOf('joyful', 6)]);
-    expect(rho).toBe(MAX_CLUSTERING);
+  it('reads an interleaved feed as unclustered', () => {
+    expect(feedClustering(mixedHistory(120))).toBeLessThan(0.1);
   });
 
-  it('has nothing to estimate from one category or a tiny sample', () => {
-    expect(windowClustering(runOf('sad', 20))).toBe(0);
-    expect(windowClustering(runOf('sad', 1).concat(runOf('joyful', 1)))).toBe(0);
-    expect(windowClustering([])).toBe(0);
+  it('reads emotional runs as clustered, capped', () => {
+    const rho = feedClustering(stickyHistory(120));
+    expect(rho).toBeGreaterThan(0.3);
+    expect(rho).toBeLessThanOrEqual(MAX_CLUSTERING);
+  });
+
+  it('is not moved by topics arriving in runs (review finding)', () => {
+    expect(feedClustering(topicRunsHistory(120))).toBeLessThan(0.05);
   });
 
   it('skips unreadable reels rather than letting them break or extend runs', () => {
-    const plain = spread({ sad: 6, joyful: 6 });
-    const withGaps = plain.flatMap((e) => [e, event(null)]);
-    expect(windowClustering(withGaps)).toBe(windowClustering(plain));
+    const plain = stickyHistory(80); // stays under the 120-reel cap with the gaps added
+    const withGaps = plain.flatMap((e, i) => (i % 3 ? [e] : [e, event(null)]));
+    expect(feedClustering(withGaps)).toBeCloseTo(feedClustering(plain), 10);
   });
 
   it('does not mistake a genuine change of mix for clustering', () => {
-    // 60 reels of an even mix, then 60 that are mostly sad: both halves
-    // interleaved. Near and far pairs are equally alike, so there is no
-    // clustering to discount even though the window is sad-heavy.
-    const before = spread({ sad: 15, joyful: 15, motivational: 15, neutral: 15 });
-    const after = spread({ sad: 45, joyful: 5, motivational: 5, neutral: 5 });
-    expect(windowClustering([...after, ...before])).toBeLessThan(0.1);
+    const before = spread({ sad: 10, joyful: 10, motivational: 10, food: 30 });
+    const after = spread({ sad: 40, joyful: 5, motivational: 5, food: 10 });
+    expect(feedClustering([...after, ...before])).toBeLessThan(0.1);
   });
 
   it('keeps the share exact when discounting', () => {
@@ -514,23 +538,28 @@ describe('clustered feeds', () => {
     expect(mid).toBeGreaterThan(hi);
   });
 
-  it('needs stronger evidence when the same counts arrive in runs', () => {
-    // Identical counts, identical baseline: only the ordering differs.
-    const counts = { sad: 10, joyful: 4, motivational: 3, null: 3 };
-    const interleaved = detectPattern(spread(counts), baseline, {
-      ...config,
-      dominantThreshold: 0.4,
-    });
-    const blocky = detectPattern(
-      [...runOf('sad', 10), ...runOf('joyful', 4), ...runOf('motivational', 3), ...runOf(null, 3)],
-      baseline,
-      { ...config, dominantThreshold: 0.4 },
-    );
-    expect(interleaved.share).toBeCloseTo(blocky.share);
-    expect(interleaved.clustering).toBe(0);
-    expect(interleaved.detected).toBe(true);
-    expect(blocky.clustering).toBeGreaterThan(0.5);
-    expect(blocky.pValue).toBeGreaterThan(interleaved.pValue);
-    expect(blocky.reason).toBe('not-significant');
+  const window = [...runOf('sad', 10), ...runOf('joyful', 4), ...runOf('motivational', 3), ...runOf(null, 3)];
+  const loose = { ...config, dominantThreshold: 0.4 };
+
+  it('needs stronger evidence when this feed is known to repeat itself', () => {
+    const independent = detectPattern(window, baseline, { ...loose, clusteringHistory: mixedHistory(120) });
+    const clustered = detectPattern(window, baseline, { ...loose, clusteringHistory: stickyHistory(120) });
+    expect(independent.clustering).toBeLessThan(0.1);
+    expect(independent.detected).toBe(true);
+    expect(clustered.clustering).toBeGreaterThan(0.3);
+    expect(clustered.pValue).toBeGreaterThan(independent.pValue);
+    expect(clustered.reason).toBe('not-significant');
+  });
+
+  it('does not let the loop under test discount itself', () => {
+    // A ten-reel run in the window, an unclustered feed before it.
+    const result = detectPattern(window, baseline, { ...loose, clusteringHistory: mixedHistory(120) });
+    expect(result.clustering).toBeLessThan(0.1);
+    expect(result.detected).toBe(true);
+  });
+
+  it('defaults to the session beyond the window when no history is supplied', () => {
+    const result = detectPattern([...window, ...stickyHistory(120)], baseline, loose);
+    expect(result.clustering).toBeGreaterThan(0.3);
   });
 });

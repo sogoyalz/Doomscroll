@@ -3,7 +3,7 @@
 ## 1.3.0 — unreleased
 
 ### Pattern detection
-- Runs of the same category count as weaker evidence. Recommenders repeat themselves, and the test treated each repeat as independent. Clustering is estimated from up to 120 reels of the session and the test uses the equivalent independent sample. Simulated clustered feeds (ρ = 0.3): chance detections 20.1% → 4.0%. Clean sudden shifts are still caught 94% of the time. Shifts that themselves arrive in runs are caught less often (94% → 72%). See docs/implementation/06_DETECTOR_VALIDATION.md.
+- Runs count as weaker evidence when this feed is known to repeat emotional categories back to back. That is estimated from earlier reels, across sessions, never from the window being judged, so a loop cannot discount itself and topic runs do not affect it. In simulated clustered feeds (ρ = 0.3), chance detections fell from 17.3% to 5.6%. Loop detection is unchanged, and clean shifts are caught 94% of the time. Shifts in a feed known to cluster are caught less often (91% → 71%). See docs/implementation/06_DETECTOR_VALIDATION.md.
 - The validation script now uses the shipped settings (window 30). The 1.2.0 table had been produced with window 15.
 - Detection logs and exports include the clustering estimate.
 

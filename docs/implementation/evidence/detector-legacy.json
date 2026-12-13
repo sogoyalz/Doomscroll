@@ -8,10 +8,10 @@
       "kind": "null",
       "sessions": 1000,
       "alarm": {
-        "rate": 0.006,
+        "rate": 0.012,
         "ci": [
-          0.0027526315709082323,
-          0.013028344232445607
+          0.006877579092159562,
+          0.020857473928157594
         ]
       },
       "notify": {
@@ -23,17 +23,17 @@
       },
       "detection": null,
       "medianDelayReels": null,
-      "usPerCheck": 33.48128389
+      "usPerCheck": 36.58631933
     },
     {
       "scenario": "stationary 13% charged",
       "kind": "null",
       "sessions": 1000,
       "alarm": {
-        "rate": 0.192,
+        "rate": 0.177,
         "ci": [
-          0.1687844428851688,
-          0.21757292664404781
+          0.15459299077028155,
+          0.20187918571652674
         ]
       },
       "notify": {
@@ -45,17 +45,17 @@
       },
       "detection": null,
       "medianDelayReels": null,
-      "usPerCheck": 42.97302435
+      "usPerCheck": 42.78920825
     },
     {
       "scenario": "stationary 20% charged",
       "kind": "null",
       "sessions": 1000,
       "alarm": {
-        "rate": 0.366,
+        "rate": 0.412,
         "ci": [
-          0.33670891500090516,
-          0.39631669382024753
+          0.3818867661559336,
+          0.4427867679952712
         ]
       },
       "notify": {
@@ -67,61 +67,17 @@
       },
       "detection": null,
       "medianDelayReels": null,
-      "usPerCheck": 48.341150830000004
+      "usPerCheck": 48.83706533000001
     },
     {
       "scenario": "stationary 30% charged",
       "kind": "null",
       "sessions": 1000,
       "alarm": {
-        "rate": 0.476,
+        "rate": 0.487,
         "ci": [
-          0.44519639624712226,
-          0.5069872948850245
-        ]
-      },
-      "notify": {
-        "rate": 0,
-        "ci": [
-          0,
-          0.003826898586390522
-        ]
-      },
-      "detection": null,
-      "medianDelayReels": null,
-      "usPerCheck": 51.34636226000001
-    },
-    {
-      "scenario": "stationary 40% charged, sad-heavy",
-      "kind": "null",
-      "sessions": 1000,
-      "alarm": {
-        "rate": 0.604,
-        "ci": [
-          0.573344915551407,
-          0.6338590895426237
-        ]
-      },
-      "notify": {
-        "rate": 0.004,
-        "ci": [
-          0.0015565629678934289,
-          0.010239720429805971
-        ]
-      },
-      "detection": null,
-      "medianDelayReels": null,
-      "usPerCheck": 48.05613572999999
-    },
-    {
-      "scenario": "stationary 60% charged",
-      "kind": "null",
-      "sessions": 1000,
-      "alarm": {
-        "rate": 0.311,
-        "ci": [
-          0.2830780897909645,
-          0.3403684778746912
+          0.4561292002724138,
+          0.5179702990908325
         ]
       },
       "notify": {
@@ -133,17 +89,61 @@
       },
       "detection": null,
       "medianDelayReels": null,
-      "usPerCheck": 52.452897400000005
+      "usPerCheck": 52.698471789999985
+    },
+    {
+      "scenario": "stationary 40% charged, sad-heavy",
+      "kind": "null",
+      "sessions": 1000,
+      "alarm": {
+        "rate": 0.62,
+        "ci": [
+          0.5895103176750073,
+          0.649571226664259
+        ]
+      },
+      "notify": {
+        "rate": 0.006,
+        "ci": [
+          0.0027526315709082323,
+          0.013028344232445607
+        ]
+      },
+      "detection": null,
+      "medianDelayReels": null,
+      "usPerCheck": 47.964970769999994
+    },
+    {
+      "scenario": "stationary 60% charged",
+      "kind": "null",
+      "sessions": 1000,
+      "alarm": {
+        "rate": 0.282,
+        "ci": [
+          0.2549855455295957,
+          0.3106829822540706
+        ]
+      },
+      "notify": {
+        "rate": 0.005,
+        "ci": [
+          0.00213750399576525,
+          0.011651125604761366
+        ]
+      },
+      "detection": null,
+      "medianDelayReels": null,
+      "usPerCheck": 55.406670879999986
     },
     {
       "scenario": "stationary 30% charged, uniform mix",
       "kind": "null",
       "sessions": 1000,
       "alarm": {
-        "rate": 0.301,
+        "rate": 0.287,
         "ci": [
-          0.2733757183519434,
-          0.33014738728544
+          0.2598192989849158,
+          0.3158109598128866
         ]
       },
       "notify": {
@@ -155,17 +155,17 @@
       },
       "detection": null,
       "medianDelayReels": null,
-      "usPerCheck": 52.54773551000002
+      "usPerCheck": 54.31510967000002
     },
     {
       "scenario": "stationary 30% charged, sticky ρ=0.3",
       "kind": "null",
       "sessions": 1000,
       "alarm": {
-        "rate": 0.642,
+        "rate": 0.622,
         "ci": [
-          0.6117942411746614,
-          0.6711189196268038
+          0.5915334005989225,
+          0.6515328361459982
         ]
       },
       "notify": {
@@ -177,83 +177,83 @@
       },
       "detection": null,
       "medianDelayReels": null,
-      "usPerCheck": 49.26637475000003
+      "usPerCheck": 53.80530165999996
     },
     {
       "scenario": "stationary 13% charged, sticky ρ=0.3",
       "kind": "null",
       "sessions": 1000,
       "alarm": {
-        "rate": 0.297,
+        "rate": 0.322,
         "ci": [
-          0.26949921031879487,
-          0.32605451050727974
+          0.2937686092185678,
+          0.3515937666781873
         ]
       },
       "notify": {
-        "rate": 0.022,
+        "rate": 0.021,
         "ci": [
-          0.014572598673771597,
-          0.03308591637481774
+          0.013775634089646441,
+          0.03189053475611569
         ]
       },
       "detection": null,
       "medianDelayReels": null,
-      "usPerCheck": 40.834379560000016
+      "usPerCheck": 44.015757840000006
     },
     {
       "scenario": "stationary 30% charged, sticky ρ=0.5",
       "kind": "null",
       "sessions": 1000,
       "alarm": {
-        "rate": 0.712,
+        "rate": 0.702,
         "ci": [
-          0.6831639454351636,
-          0.7392134495642069
+          0.6729220295046439,
+          0.7295319034664544
         ]
       },
       "notify": {
-        "rate": 0.219,
+        "rate": 0.223,
         "ci": [
-          0.19446861518725161,
-          0.24568210181829991
+          0.1982876964779375,
+          0.24983240533892287
         ]
       },
       "detection": null,
       "medianDelayReels": null,
-      "usPerCheck": 47.108265370000005
+      "usPerCheck": 50.33466383
     },
     {
       "scenario": "stationary 30% charged, 10% label noise",
       "kind": "null",
       "sessions": 1000,
       "alarm": {
-        "rate": 0.352,
+        "rate": 0.344,
         "ci": [
-          0.3230160671618591,
-          0.3821166948197125
+          0.3152039757998436,
+          0.3739900165591103
         ]
       },
       "notify": {
-        "rate": 0,
+        "rate": 0.001,
         "ci": [
-          0,
-          0.003826898586390522
+          0.00017654182905727116,
+          0.0056427029601604705
         ]
       },
       "detection": null,
       "medianDelayReels": null,
-      "usPerCheck": 47.97130726999996
+      "usPerCheck": 51.48015786999997
     },
     {
       "scenario": "stationary 30% charged, 30-reel sessions",
       "kind": "null",
       "sessions": 1000,
       "alarm": {
-        "rate": 0.154,
+        "rate": 0.157,
         "ci": [
-          0.1329558947664042,
-          0.17769231905537808
+          0.13576896097657717,
+          0.18085629145368676
         ]
       },
       "notify": {
@@ -265,17 +265,17 @@
       },
       "detection": null,
       "medianDelayReels": null,
-      "usPerCheck": 50.50990556666681
+      "usPerCheck": 61.3607792666667
     },
     {
       "scenario": "stationary 30% charged, sparse baseline (7d×20)",
       "kind": "null",
       "sessions": 1000,
       "alarm": {
-        "rate": 0.444,
+        "rate": 0.468,
         "ci": [
-          0.41347720463850846,
-          0.47495140800316743
+          0.4372546636341143,
+          0.49899025787541484
         ]
       },
       "notify": {
@@ -287,7 +287,7 @@
       },
       "detection": null,
       "medianDelayReels": null,
-      "usPerCheck": 24.742631200000034
+      "usPerCheck": 27.340056079999997
     },
     {
       "scenario": "sudden shift 13%→33% charged, sad 30%→75%",
@@ -301,10 +301,10 @@
         ]
       },
       "notify": {
-        "rate": 0.039,
+        "rate": 0.033,
         "ci": [
-          0.02865879919608807,
-          0.052869601300564
+          0.023592783250793954,
+          0.045981540028894805
         ]
       },
       "detection": {
@@ -314,148 +314,316 @@
           0.9989792345945557
         ]
       },
-      "medianDelayReels": 16,
-      "usPerCheck": 58.74291538999998
+      "medianDelayReels": 15,
+      "usPerCheck": 68.71577264
     },
     {
       "scenario": "sudden shift 30%→50% charged, sad 30%→75%",
       "kind": "shift",
       "sessions": 1000,
       "alarm": {
-        "rate": 0.998,
+        "rate": 1,
         "ci": [
-          0.9927370411104123,
-          0.9994513678975429
+          0.9961731014136096,
+          1
         ]
       },
       "notify": {
-        "rate": 0.198,
+        "rate": 0.207,
         "ci": [
-          0.17447715201169273,
-          0.2238342947344872
+          0.1830325088651358,
+          0.23321005370648906
         ]
       },
       "detection": {
-        "rate": 0.998,
+        "rate": 1,
         "ci": [
-          0.9927370411104123,
-          0.9994513678975429
+          0.9961731014136096,
+          1
         ]
       },
       "medianDelayReels": 13,
-      "usPerCheck": 67.40048362000002
+      "usPerCheck": 76.09832580000003
     },
     {
       "scenario": "gradual shift over 50 reels to sad 75%",
       "kind": "shift",
       "sessions": 1000,
       "alarm": {
-        "rate": 0.936,
+        "rate": 0.938,
         "ci": [
-          0.9190989242389269,
-          0.9495640201937408
+          0.9213116000993365,
+          0.9513360367389853
         ]
       },
       "notify": {
-        "rate": 0.021,
+        "rate": 0.016,
         "ci": [
-          0.013775634089646441,
-          0.03189053475611569
+          0.009872155867426248,
+          0.025832281964199785
         ]
       },
       "detection": {
-        "rate": 0.936,
+        "rate": 0.938,
         "ci": [
-          0.9190989242389269,
-          0.9495640201937408
+          0.9213116000993365,
+          0.9513360367389853
         ]
       },
-      "medianDelayReels": 42,
-      "usPerCheck": 52.35420383000004
+      "medianDelayReels": 41,
+      "usPerCheck": 63.612678959999904
     },
     {
       "scenario": "temporary spike, 15 reels",
       "kind": "shift",
       "sessions": 1000,
       "alarm": {
-        "rate": 0.845,
+        "rate": 0.87,
         "ci": [
-          0.8212527009779519,
-          0.8661067389974387
+          0.8477315380448507,
+          0.8894365570012204
         ]
       },
       "notify": {
-        "rate": 0.018,
+        "rate": 0.029,
         "ci": [
-          0.011415645858738456,
-          0.02827348437854201
+          0.020266315636487793,
+          0.04133862283189209
         ]
       },
       "detection": {
-        "rate": 0.845,
+        "rate": 0.87,
         "ci": [
-          0.8212527009779519,
-          0.8661067389974387
+          0.8477315380448507,
+          0.8894365570012204
         ]
       },
-      "medianDelayReels": 10,
-      "usPerCheck": 48.982649440000095
+      "medianDelayReels": 9,
+      "usPerCheck": 58.38836840999996
     },
     {
       "scenario": "mild shift sad 30%→50%",
       "kind": "shift",
       "sessions": 1000,
       "alarm": {
-        "rate": 0.737,
+        "rate": 0.797,
         "ci": [
-          0.7088424436928642,
-          0.7633436063771868
+          0.7709545857064829,
+          0.8207722365332013
         ]
       },
       "notify": {
-        "rate": 0,
+        "rate": 0.002,
         "ci": [
-          0,
-          0.003826898586390522
+          0.000548632102457155,
+          0.007262958889587807
         ]
       },
       "detection": {
-        "rate": 0.737,
+        "rate": 0.794,
         "ci": [
-          0.7088424436928642,
-          0.7633436063771868
+          0.7678307565977308,
+          0.8179190270334717
         ]
       },
       "medianDelayReels": 29,
-      "usPerCheck": 50.25860899000007
+      "usPerCheck": 60.14938702999992
+    },
+    {
+      "scenario": "6-reel breakup loop, topics sticky 0",
+      "kind": "shift",
+      "sessions": 1000,
+      "alarm": {
+        "rate": 0.704,
+        "ci": [
+          0.6749691107828159,
+          0.7314695145939368
+        ]
+      },
+      "notify": {
+        "rate": 0.363,
+        "ci": [
+          0.33377243706453497,
+          0.3932761331481361
+        ]
+      },
+      "detection": {
+        "rate": 0.377,
+        "ci": [
+          0.3474865616414689,
+          0.40745485541078325
+        ]
+      },
+      "medianDelayReels": 4,
+      "usPerCheck": 54.87347073275857
+    },
+    {
+      "scenario": "8-reel breakup loop, topics sticky 0",
+      "kind": "shift",
+      "sessions": 1000,
+      "alarm": {
+        "rate": 0.853,
+        "ci": [
+          0.8297018143400393,
+          0.873596395257969
+        ]
+      },
+      "notify": {
+        "rate": 0.71,
+        "ci": [
+          0.6811142525473721,
+          0.7372784500463437
+        ]
+      },
+      "detection": {
+        "rate": 0.713,
+        "ci": [
+          0.6841890401871134,
+          0.7401807010150843
+        ]
+      },
+      "medianDelayReels": 5,
+      "usPerCheck": 52.926618491525375
+    },
+    {
+      "scenario": "6-reel breakup loop, topics sticky 0.3",
+      "kind": "shift",
+      "sessions": 1000,
+      "alarm": {
+        "rate": 0.798,
+        "ci": [
+          0.7719963323687683,
+          0.8217228360737431
+        ]
+      },
+      "notify": {
+        "rate": 0.567,
+        "ci": [
+          0.5360905157158375,
+          0.597396679873586
+        ]
+      },
+      "detection": {
+        "rate": 0.579,
+        "ci": [
+          0.5481537333387585,
+          0.6092416166845918
+        ]
+      },
+      "medianDelayReels": 4,
+      "usPerCheck": 48.83823268965515
+    },
+    {
+      "scenario": "8-reel breakup loop, topics sticky 0.3",
+      "kind": "shift",
+      "sessions": 1000,
+      "alarm": {
+        "rate": 0.909,
+        "ci": [
+          0.8895740291786208,
+          0.9252955677777119
+        ]
+      },
+      "notify": {
+        "rate": 0.815,
+        "ci": [
+          0.7897434604481716,
+          0.8378455934424024
+        ]
+      },
+      "detection": {
+        "rate": 0.819,
+        "ci": [
+          0.7939299861359917,
+          0.8416284525658911
+        ]
+      },
+      "medianDelayReels": 4,
+      "usPerCheck": 53.34295861864395
+    },
+    {
+      "scenario": "6-reel breakup loop, topics sticky 0.5",
+      "kind": "shift",
+      "sessions": 1000,
+      "alarm": {
+        "rate": 0.876,
+        "ci": [
+          0.8541218223197016,
+          0.8950003499433328
+        ]
+      },
+      "notify": {
+        "rate": 0.742,
+        "ci": [
+          0.713991353059201,
+          0.768156428024986
+        ]
+      },
+      "detection": {
+        "rate": 0.747,
+        "ci": [
+          0.7191448530975133,
+          0.7729646590008098
+        ]
+      },
+      "medianDelayReels": 4,
+      "usPerCheck": 48.3528612672413
+    },
+    {
+      "scenario": "8-reel breakup loop, topics sticky 0.5",
+      "kind": "shift",
+      "sessions": 1000,
+      "alarm": {
+        "rate": 0.949,
+        "ci": [
+          0.9335641957120492,
+          0.9609992493573721
+        ]
+      },
+      "notify": {
+        "rate": 0.908,
+        "ci": [
+          0.8884908764642334,
+          0.9243863742892721
+        ]
+      },
+      "detection": {
+        "rate": 0.912,
+        "ci": [
+          0.892827366550245,
+          0.9280192690145694
+        ]
+      },
+      "medianDelayReels": 4,
+      "usPerCheck": 49.20991931355931
     },
     {
       "scenario": "sudden shift 13%→33%, sticky ρ=0.3",
       "kind": "shift",
       "sessions": 1000,
       "alarm": {
-        "rate": 0.986,
+        "rate": 0.982,
         "ci": [
-          0.9766377520234698,
-          0.9916425025505586
+          0.971726515621458,
+          0.9885843541412616
         ]
       },
       "notify": {
-        "rate": 0.287,
+        "rate": 0.28,
         "ci": [
-          0.2598192989849158,
-          0.3158109598128866
+          0.2530532224981304,
+          0.3086306128798815
         ]
       },
       "detection": {
-        "rate": 0.986,
+        "rate": 0.981,
         "ci": [
-          0.9766377520234698,
-          0.9916425025505586
+          0.9705153112972965,
+          0.9878032122625958
         ]
       },
-      "medianDelayReels": 18,
-      "usPerCheck": 69.17673372000004
+      "medianDelayReels": 17,
+      "usPerCheck": 60.659043479999816
     }
   ]
 }

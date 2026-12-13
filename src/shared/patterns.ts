@@ -159,9 +159,10 @@ export interface PatternDetection {
    */
   pValue?: number | null;
   /**
-   * Estimated clustering of the window (0 = independent-looking, up to
-   * MAX_CLUSTERING), used to discount runs in the significance test. Absent
-   * when the detector stopped before testing.
+   * Estimated clustering of the feed's emotional categories (0 =
+   * independent-looking, up to MAX_CLUSTERING), from history older than the
+   * window; used to discount runs in the significance test. Absent when the
+   * detector stopped before testing.
    */
   clustering?: number;
   /** Why nothing was flagged. Null when `detected` is true. */
@@ -173,6 +174,11 @@ export interface DetectionConfig {
   dominantThreshold: number;
   baselineMultiplier: number;
   watchedCategories: string[];
+  /**
+   * Reels older than the window, newest first, for the clustering estimate.
+   * May span earlier sessions. Defaults to `recentEvents` beyond the window.
+   */
+  clusteringHistory?: ReelEvent[];
   /** Overrides for simulation and tests; production uses the constants. */
   alpha?: number;
   minChargedSample?: number;
@@ -265,79 +271,78 @@ export function concentrationPValue(
 export const MAX_CLUSTERING = 0.8;
 
 /**
- * How clustered the window is: estimated lag-1 autocorrelation of category.
+ * How strongly this feed repeats emotional categories back to back: the
+ * estimated lag-1 autocorrelation of "this reel is in category c", pooled over
+ * the charged categories.
  *
  * Feeds are not independent draws. A recommender that just served a sad reel
- * is more likely to serve another, so categories arrive in runs even when the
- * overall mix has not changed. The significance test assumes independent
- * reels; fed a clustered window it treats a run of six sad reels as six pieces
- * of evidence when it is closer to two, and alarms far more often than alpha
- * promises (19% of simulated 100-reel sessions with ρ = 0.3, against ~2% for
- * the same mix without runs).
+ * is more likely to serve another, so categories arrive in runs even when
+ * their shares have not changed. The significance test assumes independent
+ * reels; fed a clustered sequence it treats a run of six sad reels as six
+ * pieces of evidence when it is closer to two, and alarms far more often than
+ * alpha promises.
  *
- * The estimate compares how often ADJACENT readable reels share a category
- * with how often reels a few places apart do. Clustering makes neighbours
- * alike but fades within a few reels (ρ^k), while a genuine change in the mix
- * — a feed that really has shifted to 75% sad — makes near and far pairs alike
- * equally. Comparing against far pairs rather than against the overall mix is
- * what keeps a real shift from being mistaken for clustering and discounted.
+ * Three choices, each forced by a failure of the simpler version:
+ * - Estimated from reels OLDER than the window under test (`history`), never
+ *   from the window. Otherwise the loop being judged reads as clustering and
+ *   discounts itself.
+ * - On the charged-category indicators only. An estimate over every category
+ *   let food and comedy arriving in runs discount a genuine breakup loop.
+ * - Pooled across charged categories, so a rare category (breakup at 1%) is
+ *   not estimated from a handful of reels.
  *
- * It is estimated over the session history passed in (up to
- * CLUSTERING_HISTORY reels), not just the test window: twenty-odd readable
- * reels give an estimate too noisy to rely on, and an underestimate in exactly
- * the window that happens to hold a long run is what produces false alarms.
- * With too little history for far pairs it falls back to the window's own mix
- * (the unbiased Σ k(k−1) / n(n−1)). Unclassified reels are skipped, matching
- * how streaks treat them.
+ * For each category, near agreement (adjacent readable reels) is compared
+ * with far agreement (4–8 apart). Clustering fades within a few reels (ρ^k),
+ * while a genuine change in the mix makes near and far pairs agree equally.
+ * For a chain that repeats its last category with probability ρ, the pooled
+ * Σ(near − far) / Σ(1 − far) recovers ρ.
  *
- * Returns 0 for independent-looking sequences, up to MAX_CLUSTERING.
+ * With too little history (fewer than MIN_FAR_PAIRS far pairs) nothing is
+ * estimated and no discount is applied — the pre-1.3 behaviour.
+ *
+ * Returns 0 for independent-looking history, up to MAX_CLUSTERING.
  */
-export function windowClustering(events: ReelEvent[]): number {
+export function feedClustering(history: ReelEvent[]): number {
   const readable: string[] = [];
-  // Events arrive newest first; order does not matter for pair counting.
-  for (const event of events.slice(0, CLUSTERING_HISTORY)) {
+  for (const event of history.slice(0, CLUSTERING_HISTORY)) {
     if (event.category !== null) readable.push(event.category);
   }
   const n = readable.length;
-  if (n < 3) return 0;
-
-  const sameAt = (lag: number): { same: number; pairs: number } => {
-    let same = 0;
-    for (let i = lag; i < n; i++) if (readable[i] === readable[i - lag]) same++;
-    return { same, pairs: Math.max(0, n - lag) };
-  };
-
-  let expected: number;
-  let farSame = 0;
   let farPairs = 0;
-  for (let lag = FAR_LAG_MIN; lag <= FAR_LAG_MAX; lag++) {
-    const { same, pairs } = sameAt(lag);
-    farSame += same;
-    farPairs += pairs;
-  }
-  if (farPairs >= MIN_FAR_PAIRS) {
-    expected = farSame / farPairs;
-  } else {
-    const counts = new Map<string, number>();
-    for (const c of readable) counts.set(c, (counts.get(c) ?? 0) + 1);
-    expected = 0;
-    for (const k of counts.values()) expected += (k * (k - 1)) / (n * (n - 1));
-  }
-  if (expected >= 1) return 0; // one category throughout: nothing to compare
+  for (let lag = FAR_LAG_MIN; lag <= FAR_LAG_MAX; lag++) farPairs += Math.max(0, n - lag);
+  if (farPairs < MIN_FAR_PAIRS) return 0;
 
-  const near = sameAt(1);
-  const observed = near.same / near.pairs;
-  const rho = (observed - expected) / (1 - expected);
-  return Math.min(MAX_CLUSTERING, Math.max(0, rho));
+  let excess = 0;
+  let room = 0;
+  for (const category of new Set(readable)) {
+    if (!isCharged(category)) continue;
+    const agreeAt = (lag: number): number => {
+      let agree = 0;
+      for (let i = lag; i < n; i++) {
+        if ((readable[i] === category) === (readable[i - lag] === category)) agree++;
+      }
+      return agree / (n - lag);
+    };
+    let farAgree = 0;
+    for (let lag = FAR_LAG_MIN; lag <= FAR_LAG_MAX; lag++) farAgree += agreeAt(lag);
+    const far = farAgree / (FAR_LAG_MAX - FAR_LAG_MIN + 1);
+    excess += agreeAt(1) - far;
+    room += 1 - far;
+  }
+  if (room <= 0) return 0;
+  return Math.min(MAX_CLUSTERING, Math.max(0, excess / room));
 }
 
-/** Reels of session history the clustering estimate may use. */
+/** Reels of history (older than the window) the clustering estimate may use. */
 export const CLUSTERING_HISTORY = 120;
 /** Lags treated as "far": clustering of ρ ≤ 0.5 has faded below 7% by lag 4. */
 const FAR_LAG_MIN = 4;
 const FAR_LAG_MAX = 8;
-/** Far pairs needed before they are trusted over the window's own mix. */
-const MIN_FAR_PAIRS = 60;
+/**
+ * Far pairs needed before clustering is estimated at all: about 40 readable
+ * reels of history.
+ */
+export const MIN_FAR_PAIRS = 160;
 
 /**
  * Shrinks a count and its sample to what they are worth as independent draws.
@@ -658,8 +663,12 @@ export function detectPattern(
   const readableBaseline = categoryShares(decayedBaseline(baselineDays, now)).shares;
   const { classified: readableBaselineSample } = categoryShares(pooledBaseline(baselineDays));
   // Runs of the same category are partly the recommender repeating itself, not
-  // independent evidence of a shift; discount them (see windowClustering).
-  const clustering = windowClustering(recentEvents);
+  // independent evidence of a shift; discount them (see feedClustering).
+  // From reels older than the window: the current session beyond the window,
+  // or earlier sessions when the caller supplies them (see feedClustering).
+  const clustering = feedClustering(
+    config.clusteringHistory ?? recentEvents.slice(config.windowSize),
+  );
   const effective = effectiveCounts(counts[dominant.category] ?? 0, windowSample, clustering);
   const pValue = concentrationPValue(
     effective.k,

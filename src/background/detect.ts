@@ -11,6 +11,7 @@
 import {
   getDailyAggregates,
   getDetectionLog,
+  getRecentReelEvents,
   getRecentSessionEvents,
   getSessionStreak,
   putDetectionLog,
@@ -139,27 +140,34 @@ export async function runDetection(
   const longFrom = localDateKey(startOfLocalDayBefore(now, LONG_BASELINE_DAYS));
   const shortFrom = localDateKey(startOfLocalDayBefore(now, BASELINE_WINDOW_DAYS));
 
-  // The window and the baseline are independent reads. Waiting for one before
-  // starting the other made every reel pay two database round trips in a row.
-  // More of the session than the window: the clustering estimate needs the
-  // longer run to be stable (see windowClustering). The detector slices the
-  // window itself.
-  const historyLimit = Math.max(settings.patternWindowSize, CLUSTERING_HISTORY);
-  const [history, longDays] = await Promise.all([
-    getRecentSessionEvents(sessionId, historyLimit),
+  // The window, the clustering history and the baseline are independent
+  // reads. Waiting for one before starting the next made every reel pay
+  // several database round trips in a row.
+  //
+  // Clustering is estimated from the reels BEFORE the window, across sessions
+  // (see feedClustering): how much this feed repeats itself is a property of
+  // the feed, and an earlier session is the only history a short current
+  // session has. Detection needs a week of history, so there always is one.
+  const [recent, latest, longDays] = await Promise.all([
+    getRecentSessionEvents(sessionId, settings.patternWindowSize),
+    getRecentReelEvents(settings.patternWindowSize + CLUSTERING_HISTORY),
     getDailyAggregates(longFrom, to),
   ]);
-  const recent = history.slice(0, settings.patternWindowSize);
+  const inWindow = new Set(recent.map((e) => e.id));
+  const clusteringHistory = latest
+    .filter((e) => !inWindow.has(e.id) && e.startedAt <= (recent.at(-1)?.startedAt ?? Infinity))
+    .slice(0, CLUSTERING_HISTORY);
   const baselineDays = longDays.filter((d) => d.date >= shortFrom);
 
   const detection = detectPattern(
-    history,
+    recent,
     baselineDays,
     {
       windowSize: settings.patternWindowSize,
       dominantThreshold: settings.patternDominantThreshold,
       baselineMultiplier: settings.patternBaselineMultiplier,
       watchedCategories: settings.watchedCategories,
+      clusteringHistory,
     },
     now,
   );
@@ -167,8 +175,8 @@ export async function runDetection(
     sessionId,
     detection.category,
     detection.streak,
-    history,
-    historyLimit,
+    recent,
+    settings.patternWindowSize,
   );
 
   // A live retry can reconsider delivery without counting another view.

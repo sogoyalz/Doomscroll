@@ -91,10 +91,26 @@ function run(scenario, config, seed, sessions) {
   const t0 = performance.now();
   for (let s = 0; s < sessions; s++) {
     const days = baseline(scenario.baselineDist ?? scenario.feedAt(0), r, scenario.days ?? 14, scenario.perDay ?? 120, now);
+    // An earlier session from the same feed: detection needs a week of
+    // history, so a user it runs for always has one. Newest first.
+    const baseFeed = scenario.baselineDist ?? scenario.feedAt(0);
+    const prior = [];
+    for (let i = 0, p = null; i < 120; i++) {
+      const stickiness = scenario.stickTopics !== undefined
+        ? (p in TOPICS ? scenario.stickTopics : 0)
+        : (scenario.stick ?? 0);
+      const c = p && r() < stickiness ? p : draw(baseFeed, r);
+      p = c;
+      prior.unshift({ category: c === 'unclassified' ? null : c });
+    }
     const events = [];
     let prev = null, streakCat = null, streak = 0, fired = false, notify = false, firstAfterShift = null;
     for (let i = 0; i < scenario.length; i++) {
-      let c = prev && r() < (scenario.stick ?? 0) ? prev : draw(scenario.feedAt(i), r);
+      const forced = scenario.exactAfterShift && i >= scenario.shiftAt;
+      const stickiness = scenario.stickTopics !== undefined
+        ? (prev in TOPICS ? scenario.stickTopics : 0)
+        : (scenario.stick ?? 0);
+      let c = !forced && prev && r() < stickiness ? prev : draw(scenario.feedAt(i), r);
       prev = c;
       if (scenario.noise && r() < scenario.noise) c = cats[Math.floor(r() * cats.length)];
       const category = c === 'unclassified' ? null : c;
@@ -103,7 +119,10 @@ function run(scenario, config, seed, sessions) {
         streak = category === streakCat ? streak + 1 : 1;
         streakCat = category;
       }
-      const result = P.detectPattern(events, days, config, now);
+      const result = P.detectPattern(events, days, {
+        ...config,
+        clusteringHistory: noPrior ? undefined : [...events.slice(config.windowSize), ...prior],
+      }, now);
       checks++;
       if (result.detected && WATCHED.includes(result.category)) {
         fired = true;
@@ -180,6 +199,17 @@ export const SCENARIOS = [
     i >= 30 && i < 45 ? shifted(0.13, CHARGED_MIX, 0.8, 0.3) : distribution(0.13, CHARGED_MIX)),
   shift('mild shift sad 30%→50%', 0.13, (i) =>
     i < 30 ? distribution(0.13, CHARGED_MIX) : shifted(0.13, CHARGED_MIX, 0.5, 0.1)),
+  // A real loop inside a feed whose TOPICS arrive in runs (review finding):
+  // clustering of food/comedy must not discount a breakup loop.
+  ...[0, 0.3, 0.5].flatMap((stickTopics) => [6, 8].map((run) => ({
+    name: `${run}-reel breakup loop, topics sticky ${stickTopics}`,
+    length: 110 + run,
+    shiftAt: 110,
+    exactAfterShift: true,
+    stickTopics,
+    baselineDist: distribution(0.3, CHARGED_MIX),
+    feedAt: (i) => (i < 110 ? distribution(0.3, CHARGED_MIX) : { breakup: 1 }),
+  }))),
   {
     ...shift('sudden shift 13%→33%, sticky ρ=0.3', 0.13, (i) =>
       i < 30 ? distribution(0.13, CHARGED_MIX) : shifted(0.13, CHARGED_MIX, 0.75, 0.2)),
@@ -197,6 +227,10 @@ const base = {
   watchedCategories: WATCHED,
 };
 const only = argValue('--only') ? new RegExp(argValue('--only')) : null;
+// Without an earlier session (a worst case the extension never reaches, since
+// detection needs a week of history): clustering is estimated from the
+// current session beyond the window only.
+const noPrior = args.includes('--no-prior');
 
 if (args.includes('--windows')) {
   const subset = SCENARIOS.filter((s) => /stationary (13|30|40)% charged($|, sad)|sudden shift 13|gradual/.test(s.name));
