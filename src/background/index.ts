@@ -587,11 +587,7 @@ void (async () => {
   // Not inside serializeHistory: each chunk takes the lock on its own, so new
   // views are saved between chunks instead of waiting for the whole pass.
   const settings = await getSettings();
-  await reclassifyIfLexiconChanged(
-    settings.classificationMode,
-    settings.sessionGapThresholdMs,
-    serializeHistory,
-  );
+  await reclassifyIfLexiconChanged(settings.classificationMode, serializeHistory);
 })().catch((err: unknown) => {
   console.error('Doomscroll: worker recovery failed', err);
 });
@@ -629,11 +625,11 @@ chrome.runtime.onInstalled.addListener((details) => {
     // Rolls up history recorded before aggregation existed.
     await backfillMissingAggregates(sessionGapThresholdMs);
     await flushDirtyDays(sessionGapThresholdMs);
-    return { sessionGapThresholdMs, classificationMode };
-  }).then(({ sessionGapThresholdMs, classificationMode }) =>
+    return { classificationMode };
+  }).then(({ classificationMode }) =>
     // Re-labels history if the lexicon moved since the last load, one locked
     // chunk at a time. Joins the startup pass if that one is already running.
-    reclassifyIfLexiconChanged(classificationMode, sessionGapThresholdMs, serializeHistory),
+    reclassifyIfLexiconChanged(classificationMode, serializeHistory),
   ).catch((err: unknown) => {
     console.error('Doomscroll: install tasks failed', err);
   });

@@ -8,8 +8,9 @@
 - Detection logs and exports include the clustering estimate.
 
 ### Classification (lexicon v14)
-- Truncated captions ("… more"): an emotional label from the visible first line needs corroboration, and confidence is reduced. With nothing usable the reel is left unclassified rather than called neutral.
-- Labels resting only on the soundtrack title are capped at 0.4 confidence.
+- Truncated captions ("… more"): an emotional label from the visible first line needs corroboration (a curated hashtag, a phrase or two terms). Without it the reel takes a visible topic or is left unclassified rather than called neutral. **This is the part that changes detection:** such reels no longer count as emotional evidence, and, like every unreadable reel, leave the share's denominator and do not break streaks.
+- Stored confidence is reduced for truncated captions (×0.75) and capped at 0.4 for labels resting only on the soundtrack title. Confidence is shown in review and exports; **detection does not use it**, so a soundtrack-only sad label still counts as sad there (by design: runs of heartbreak tracks are the narrowing the detector looks for).
+- The experimental model build applies the same rules, at save time and when history is re-labelled.
 - History is relabelled once after updating.
 
 ### Privacy

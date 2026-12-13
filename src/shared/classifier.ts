@@ -459,6 +459,11 @@ export function classify(raw: ClassifierInput): ClassificationResult | null {
 /**
  * Lowers a label's confidence for what could not be read.
  *
+ * Confidence is stored, shown in review and exported. Pattern detection does
+ * not read it — only the category — so this is a statement about the label,
+ * not a change to what counts as evidence. What changes detection for a
+ * truncated caption is the corroboration rule in classify().
+ *
  * Exported so the experimental model path applies the same discount: the
  * model sees the same partial caption.
  */

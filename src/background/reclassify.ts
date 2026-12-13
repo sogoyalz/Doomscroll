@@ -16,9 +16,10 @@ import {
 import { flushDirtyDays, markDayDirty } from './aggregator.js';
 import { classifyReel } from './classify.js';
 import { classify } from '@shared/classifier.js';
-import { combineWithRules, MODEL_VERSION } from '@shared/model-labels.js';
+import { combineForInput, MODEL_VERSION } from '@shared/model-labels.js';
 import { aggregateDay, groupByLocalDay } from '@shared/aggregation.js';
 import { LEXICON_VERSION } from '@shared/lexicon.js';
+import { getSettings } from '@shared/settings.js';
 import { localDateKey } from '@shared/time.js';
 import type { ReelEvent, UserSettings } from '@shared/types.js';
 
@@ -41,17 +42,26 @@ async function relabel(event: ReelEvent): Promise<ReelEvent | null> {
   if (event.minimized) return null;
   if (event.classificationDetails) {
     const details = event.classificationDetails;
-    const combined =
-      details.engine === MODEL_VERSION
-        ? combineWithRules(classify({ ...event, audioName: null }), {
-            category: event.category ?? 'neutral',
-            confidence: event.categoryConfidence ?? 0,
-            subtags: event.subtags,
-            details,
-          })
-        : null;
+    // Rules-fallback rows keep their label: they were already the rules'.
+    if (details.engine !== MODEL_VERSION) return null;
+    const combined = combineForInput(
+      classify({ ...event, audioName: null }),
+      {
+        category: event.category ?? 'neutral',
+        confidence: event.categoryConfidence ?? 0,
+        subtags: event.subtags,
+        details,
+      },
+      event,
+    );
+    // Null here means "unknown" (a truncated caption the model could only
+    // call neutral), and that is a change when the row says otherwise.
+    if (!combined) {
+      return event.category === null
+        ? null
+        : { ...event, category: null, categoryConfidence: null, subtags: [], classificationDetails: details };
+    }
     if (
-      !combined ||
       (combined.category === event.category &&
         combined.confidence === event.categoryConfidence &&
         JSON.stringify(combined.subtags) === JSON.stringify(event.subtags))
@@ -145,8 +155,11 @@ function readProgress(value: unknown): Progress | null {
  */
 async function reclassifyStep(
   after: EventCursor | null,
-  gapMs: number | undefined,
 ): Promise<{ next: EventCursor | null; changed: number; done: boolean }> {
+  // Read under the lock, per step: the pass spans many steps, and a session
+  // gap changed between them (which rebuilds every day under the new gap)
+  // must not be undone by later steps rebuilding days under the old one.
+  const gapMs = (await getSettings()).sessionGapThresholdMs;
   const page = await getReelEventsPage(after, RECLASSIFY_CHUNK);
   const rewrites: ReelEvent[] = [];
   for (const event of page) {
@@ -191,18 +204,17 @@ let running: Promise<number> | null = null;
  */
 export function reclassifyIfLexiconChanged(
   mode: UserSettings['classificationMode'] = 'local-rules',
-  gapMs?: number,
   runStep: StepRunner = direct,
 ): Promise<number> {
   void mode;
   if (running) return running;
-  running = runPass(gapMs, runStep).finally(() => {
+  running = runPass(runStep).finally(() => {
     running = null;
   });
   return running;
 }
 
-async function runPass(gapMs: number | undefined, runStep: StepRunner): Promise<number> {
+async function runPass(runStep: StepRunner): Promise<number> {
   let stored: Record<string, unknown>;
   try {
     stored = await chrome.storage.local.get([LEXICON_VERSION_KEY, RECLASSIFY_PROGRESS_KEY]);
@@ -214,7 +226,7 @@ async function runPass(gapMs: number | undefined, runStep: StepRunner): Promise<
   let after = readProgress(stored[RECLASSIFY_PROGRESS_KEY])?.after ?? null;
   let changed = 0;
   for (;;) {
-    const step = await runStep(() => reclassifyStep(after, gapMs));
+    const step = await runStep(() => reclassifyStep(after));
     changed += step.changed;
     after = step.next;
     if (step.done) break;

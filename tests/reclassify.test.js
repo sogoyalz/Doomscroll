@@ -273,7 +273,7 @@ describe('incremental pass (does not block new views)', () => {
         return result;
       });
 
-    const changed = await reclassifyIfLexiconChanged('local-rules', undefined, runner);
+    const changed = await reclassifyIfLexiconChanged('local-rules', runner);
     await viewQueued;
 
     expect(steps).toBe(4);
@@ -296,7 +296,7 @@ describe('incremental pass (does not block new views)', () => {
         }
         return result;
       });
-    await reclassifyIfLexiconChanged('local-rules', undefined, runner);
+    await reclassifyIfLexiconChanged('local-rules', runner);
 
     const [day] = await getDailyAggregates('2026-08-07', '2026-08-07');
     expect(day.totalReels).toBe(seeded.length + 1);
@@ -311,7 +311,7 @@ describe('incremental pass (does not block new views)', () => {
       if (++steps === 2) return Promise.reject(new Error('worker terminated'));
       return step();
     };
-    await expect(reclassifyIfLexiconChanged('local-rules', undefined, dies)).rejects.toThrow();
+    await expect(reclassifyIfLexiconChanged('local-rules', dies)).rejects.toThrow();
     expect(store[RECLASSIFY_PROGRESS_KEY].after).not.toBeNull();
     expect(store['doomscroll:lexiconVersionWithSummaries']).toBe(LEXICON_VERSION - 1);
 
@@ -334,4 +334,61 @@ describe('incremental pass (does not block new views)', () => {
     expect(a).toBe(RECLASSIFY_CHUNK + 1);
     expect(b).toBe(a);
   });
+});
+
+describe('model-build labels on truncated captions (review finding)', () => {
+  const details = { topic: null, tone: 'sad', toneConfidence: 0.95, engine: 'deberta-nli-q8-v1', status: 'classified' };
+
+  it('discounts a model label once, at save and on every re-label alike', async () => {
+    const { combineForInput } = await import('../src/shared/model-labels.ts');
+    const saved = combineForInput(null, { category: 'sad', confidence: 0.95, subtags: [], details }, { captionCompleteness: 'truncated' });
+    expect(saved.confidence).toBeCloseTo(0.95 * 0.75);
+
+    const event = { ...makeEvent({ captionText: 'watch till the end' }), captionCompleteness: 'truncated' };
+    await recordReelView(event, saved);
+    await reclassifyAll();
+    await reclassifyAll();
+    const [stored] = await getAllReelEvents();
+    expect(stored.category).toBe('sad');
+    expect(stored.categoryConfidence).toBeCloseTo(0.95 * 0.75); // not compounded, not lost
+  });
+
+  it('leaves a complete caption at the model confidence', async () => {
+    const { combineForInput } = await import('../src/shared/model-labels.ts');
+    const result = combineForInput(null, { category: 'sad', confidence: 0.95, subtags: [], details }, { captionCompleteness: 'complete' });
+    expect(result.confidence).toBeCloseTo(0.95);
+  });
+
+  it('calls a truncated caption the model could only call neutral unknown, as the rules path does', async () => {
+    const { combineForInput } = await import('../src/shared/model-labels.ts');
+    const neutral = { topic: null, tone: null, engine: 'deberta-nli-q8-v1', status: 'classified' };
+    expect(combineForInput(null, { category: 'neutral', confidence: 0.5, subtags: [], details: neutral }, { captionCompleteness: 'truncated' })).toBeNull();
+
+    const event = { ...makeEvent({ captionText: 'watch till the end' }), captionCompleteness: 'truncated' };
+    await recordReelView(event, { category: 'neutral', confidence: 0.5, subtags: [], details: neutral });
+    expect(await reclassifyAll()).toBe(1);
+    expect((await getAllReelEvents())[0].category).toBeNull();
+  });
+});
+
+it('rebuilds each chunk under the session gap in force at that step (review finding)', async () => {
+  const DAY = new Date(2026, 7, 7, 9).getTime();
+  // Two bursts 5 minutes apart: one binge under a 10-minute gap, two under 2.
+  const events = [];
+  for (let i = 0; i < RECLASSIFY_CHUNK + 3; i++) {
+    const at = DAY + i * 1000 + (i > RECLASSIFY_CHUNK / 2 ? 5 * 60_000 : 0);
+    events.push({ ...makeEvent({ captionText: 'so much anxiety', startedAt: at }), category: null, categoryConfidence: null, subtags: [] });
+  }
+  await putReelEvents(events);
+  store['doomscroll:lexiconVersionWithSummaries'] = LEXICON_VERSION - 1;
+  store['doomscroll:settings'] = { sessionGapThresholdMs: 10 * 60_000 };
+  let steps = 0;
+  const runner = async (step) => {
+    // The user shortens the gap between the first and second step.
+    if (++steps === 2) store['doomscroll:settings'] = { sessionGapThresholdMs: 2 * 60_000 };
+    return step();
+  };
+  await reclassifyIfLexiconChanged('local-rules', runner);
+  const [day] = await getDailyAggregates('2026-08-07', '2026-08-07');
+  expect(day.longestBingeMs).toBeLessThan(5 * 60_000); // rebuilt under the 2-minute gap
 });
