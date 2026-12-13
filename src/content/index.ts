@@ -46,6 +46,7 @@ import { syncLayoutWarning } from './layout-warning.js';
 import { readSettings, SETTINGS_KEY } from '@shared/settings.js';
 import { SAMPLE_MS, TIME_REMINDER_KEY, readTimeBudget } from '@shared/time-reminder.js';
 import { send } from '@shared/client.js';
+import { ACTIVITY_EVENTS, createIdleClock } from './idle.js';
 import type { ExtensionMessage } from '@shared/messages.js';
 import type { NewReelEvent } from '@shared/types.js';
 
@@ -87,9 +88,11 @@ let trackingEnabled = false;
 let limitMinutes = 0;
 let timeDialogId: string | null = null;
 let activeSince: number | null = null;
+const idle = createIdleClock(Date.now());
 
-function focusedExposure(): boolean {
+function focusedExposure(now: number = Date.now()): boolean {
   return observing && !unloaded && !document.hidden && document.hasFocus() &&
+    !idle.isIdle(now) &&
     isTrackingSurface(location.pathname) && !isOverlayShowing() &&
     !(activeBreak && Date.now() < activeBreak.endsAt);
 }
@@ -420,8 +423,10 @@ async function applyTrackingSetting(): Promise<void> {
  */
 function syncDwellClock(now: number = Date.now()): void {
   syncTimeBudget(now);
-  if (!focusedExposure()) tracker.pause(now);
-  else tracker.resume(now);
+  if (focusedExposure(now)) tracker.resume(now);
+  // Idle: viewing stopped counting when the threshold passed, not when the
+  // heartbeat noticed. Other pause reasons take effect now.
+  else tracker.pause(idle.isIdle(now) ? Math.min(now, idle.idleSince()) : now);
 }
 
 /**
@@ -565,6 +570,18 @@ function start(): void {
     syncDwellClock(now);
   };
   let heartbeat = setInterval(onHeartbeat, HEARTBEAT_MS);
+
+  // Only the time of the interaction is kept (see idle.ts). Capture phase so
+  // Instagram's own handlers cannot hide it; passive so scrolling is never held.
+  const onActivity = () => {
+    const now = Date.now();
+    const wasIdle = idle.isIdle(now);
+    idle.noteActivity(now);
+    if (wasIdle) syncDwellClock(now);
+  };
+  for (const type of ACTIVITY_EVENTS) {
+    window.addEventListener(type, onActivity, { capture: true, passive: true });
+  }
 
   window.addEventListener('focus', () => syncDwellClock());
   window.addEventListener('blur', () => syncDwellClock());
