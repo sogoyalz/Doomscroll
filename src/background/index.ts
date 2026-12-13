@@ -80,6 +80,31 @@ const STATS_RANGE_DAYS: Record<'today' | '7d' | '30d', number> = {
   '30d': 29,
 };
 
+// Input checks for message payloads. Only this extension's pages and its
+// content script on Instagram reach the handlers (see the router below), so
+// these guard against bugs and a compromised page context rather than against
+// arbitrary senders. Each handler that takes input checks it here; a handler
+// that cannot use its input throws, which the router reports as ok: false.
+
+/** A non-empty string of at most `max` characters. */
+function boundedId(value: unknown, max = 128): string {
+  if (typeof value !== 'string' || value.length === 0 || value.length > max) {
+    throw new Error('Invalid id');
+  }
+  return value;
+}
+
+/** A positive whole number up to `max`; requests for more are capped. */
+function listLimit(value: unknown, max = 1000): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
+    throw new Error('Invalid limit');
+  }
+  return Math.min(value, max);
+}
+
+/** The audio selectors the extractor reports; anything else is not a channel name. */
+const AUDIO_CHANNELS = new Set(['href-reels-audio', 'href-audio', 'href-music', 'icon']);
+
 /**
  * Handlers receive the sender as well as the payload.
  *
@@ -214,7 +239,10 @@ const handlers: HandlerMap = {
       typeof payload?.hasText !== 'boolean' ||
       typeof payload?.hasAudio !== 'boolean' ||
       typeof payload?.fromFiber !== 'boolean' ||
-      (payload.audioChannel != null && typeof payload.audioChannel !== 'string') ||
+      // An enum, not free text: the value becomes a key in stored health, so
+      // an arbitrary string would put page text into storage and let the
+      // object grow without bound.
+      (payload.audioChannel != null && !AUDIO_CHANNELS.has(payload.audioChannel)) ||
       (bridge !== 'ok' &&
         bridge !== 'no-fiber' &&
         bridge !== 'no-code' &&
@@ -234,6 +262,7 @@ const handlers: HandlerMap = {
   },
 
   async GET_STATS({ range }) {
+    if (!Object.hasOwn(STATS_RANGE_DAYS, range)) throw new Error('Invalid range');
     const now = Date.now();
     const { sessionGapThresholdMs } = await getSettings();
 
@@ -256,6 +285,9 @@ const handlers: HandlerMap = {
   // are different objects whenever the caller sent something out of range —
   // and the page that sent it has no other way to learn the difference.
   async UPDATE_SETTINGS(payload) {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      throw new Error('Invalid settings patch');
+    }
     const before = await getSettings();
     const after = await updateSettings(payload);
     if (!after.trackingEnabled || after.timeReminderMinutes !== before.timeReminderMinutes) {
@@ -293,37 +325,39 @@ const handlers: HandlerMap = {
   },
 
   async GET_DETECTION_LOG({ limit }) {
-    return getDetectionLog(limit);
+    return getDetectionLog(listLimit(limit));
   },
 
   async GET_INTERVENTION_LOG({ limit }) {
-    return getInterventionLog(limit);
+    return getInterventionLog(listLimit(limit));
   },
 
   async INTERVENTION_DISMISSED({ id, userAction }) {
-    await recordOutcome(id, userAction);
+    if (userAction !== 'accepted' && userAction !== 'bypassed') throw new Error('Invalid action');
+    await recordOutcome(boundedId(id), userAction);
     return { ok: true };
   },
 
   async START_BREAK({ id }) {
-    return beginBreak(id);
+    return beginBreak(boundedId(id));
   },
 
   async END_BREAK({ early }) {
+    if (typeof early !== 'boolean') throw new Error('Invalid break end');
     await endBreak(early);
     return { ok: true };
   },
 
   async GET_TUNING_REPORT({ limit }) {
-    return buildTuningReport(await getAllReelEvents(), limit);
+    return buildTuningReport(await getAllReelEvents(), listLimit(limit, 200));
   },
 
   async GET_AUTHOR_STATS({ limit }) {
-    return authorBreakdown(await getAllReelEvents(), limit);
+    return authorBreakdown(await getAllReelEvents(), listLimit(limit, 200));
   },
 
   async GET_SESSIONS({ limit }) {
-    const sessions = await getRecentSessions(limit);
+    const sessions = await getRecentSessions(listLimit(limit, 200));
     // Summarised here rather than in the page: the alternative is shipping
     // every reel of every session across the message boundary so the UI can
     // count them itself.
@@ -343,7 +377,7 @@ const handlers: HandlerMap = {
   },
 
   async GET_SESSION_REELS({ sessionId }) {
-    return getSessionEvents(sessionId);
+    return getSessionEvents(boundedId(sessionId, 256));
   },
 
   // One export per call. Building all three and letting the caller pick meant
