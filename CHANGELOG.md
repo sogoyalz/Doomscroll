@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.3.0 — unreleased
+
+### Pattern detection
+- Runs of the same category count as weaker evidence. Recommenders repeat themselves, and the test treated each repeat as independent. Clustering is estimated from up to 120 reels of the session and the test uses the equivalent independent sample. Simulated clustered feeds (ρ = 0.3): chance detections 20.1% → 4.0%. Clean sudden shifts are still caught 94% of the time. Shifts that themselves arrive in runs are caught less often (94% → 72%). See docs/implementation/06_DETECTOR_VALIDATION.md.
+- The validation script now uses the shipped settings (window 30). The 1.2.0 table had been produced with window 15.
+- Detection logs and exports include the clustering estimate.
+
+### Classification (lexicon v14)
+- Truncated captions ("… more"): an emotional label from the visible first line needs corroboration, and confidence is reduced. With nothing usable the reel is left unclassified rather than called neutral.
+- Labels resting only on the soundtrack title are capped at 0.4 confidence.
+- History is relabelled once after updating.
+
+### Privacy
+- Minimal collection mode now keeps page text out of the delivery backup copy as well. Switching it on strips text from copies already waiting.
+- Unidentified reels are no longer counted as one shared "unique" reel in minimal mode.
+
+### Reliability
+- Relabelling history after an update runs in small chunks and resumes if interrupted. New views are saved between chunks instead of waiting for the whole pass, and are included in their day's totals.
+
+### Security
+- Interruption prompts require this extension's sender id exactly; a sender with no id was accepted before.
+- Stricter checks on message inputs (ids, limits, break and dismissal values, settings patches). Health samples accept only known audio-selector names.
+- New regression suite covering forged senders, malformed messages and privacy boundaries.
+
+### Dashboard
+- "Your data" states the configured retention (it said 90 days regardless).
+- Text alternatives for the session strip and session colour bars; main landmarks; contrast fix; consistent switches and dropdowns. axe-core: 0 violations on the popup and settings page.
+
 ## 1.2.0 — unreleased
 
 ### Measurement
