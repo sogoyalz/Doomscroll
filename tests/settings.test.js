@@ -317,3 +317,20 @@ it('drops unknown settings from both storage and incoming patches', async () => 
   expect(result).not.toHaveProperty('obsoleteFlag');
   expect(store['doomscroll:settings']).not.toHaveProperty('unknownFlag');
 });
+
+describe('retention setting (DS-PRIV-001)', () => {
+  beforeEach(() => {
+    store = {};
+  });
+
+  it('defaults new installs to 30 days', async () => {
+    expect((await getSettings()).retentionDays).toBe(30);
+  });
+
+  it('accepts only 7, 30 or 90 days', async () => {
+    expect((await updateSettings({ retentionDays: 7 })).retentionDays).toBe(7);
+    expect((await updateSettings({ retentionDays: 90 })).retentionDays).toBe(90);
+    expect((await updateSettings({ retentionDays: 365 })).retentionDays).toBe(30);
+    expect((await updateSettings({ retentionDays: '7' })).retentionDays).toBe(30);
+  });
+});

@@ -103,6 +103,7 @@ function mergeLevels(
 }
 
 const WATCHABLE = new Set<string>(CHARGED_CATEGORIES);
+export const RETENTION_CHOICES: UserSettings['retentionDays'][] = [7, 30, 90];
 const MODES: UserSettings['classificationMode'][] = ['local-rules', 'local-ml'];
 
 /**
@@ -154,6 +155,9 @@ function mergeSettings(base: UserSettings, patch: unknown): UserSettings {
     interventionEnabled: bool(merged.interventionEnabled, DEFAULT_SETTINGS.interventionEnabled),
     timeReminderMinutes: Math.round(clamp(merged.timeReminderMinutes, { min: 0, max: 180 }, 0)),
     debugHud: bool(merged.debugHud, DEFAULT_SETTINGS.debugHud),
+    retentionDays: RETENTION_CHOICES.includes(merged.retentionDays)
+      ? merged.retentionDays
+      : DEFAULT_SETTINGS.retentionDays,
     classificationMode: normalizeClassificationMode(merged.classificationMode),
     patternWindowSize: Math.round(
       clamp(

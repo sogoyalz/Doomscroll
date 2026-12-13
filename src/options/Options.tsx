@@ -723,6 +723,33 @@ export function Options() {
           {saved && <span className="saved">Saved</span>}
         </div>
         {actionError && <p className="action-error">{actionError}</p>}
+        <label className="retention">
+          Keep reel history for{' '}
+          <select
+            aria-describedby="retention-note"
+            value={settings.retentionDays}
+            onChange={(e) => {
+              const next = Number(e.target.value) as UserSettings['retentionDays'];
+              if (
+                next < settings.retentionDays &&
+                !confirm(`Delete reel history older than ${next} days now? This cannot be undone.`)
+              ) {
+                return;
+              }
+              void patch({ retentionDays: next });
+            }}
+          >
+            <option value={7}>7 days</option>
+            <option value={30}>30 days</option>
+            <option value={90}>90 days</option>
+          </select>
+        </label>
+        <p className="section-note" id="retention-note">
+          Reel history means captions, hashtags, audio names, creator handles, timings and
+          content labels, stored only in this browser. Older reels are removed automatically;
+          daily summaries (counts per category) are kept until you delete history. Exported
+          CSV files are outside the extension&apos;s control once downloaded.
+        </p>
       </section>
     </div>
   );

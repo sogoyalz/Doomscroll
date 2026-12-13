@@ -17,6 +17,10 @@ export const DEFAULT_SETTINGS: UserSettings = {
   // running a live validation session.
   debugHud: false,
 
+  // Privacy-oriented default for new installs. Existing installs keep 90 days
+  // on update so no history disappears without the user choosing it.
+  retentionDays: 30,
+
   classificationMode: 'local-rules',
 
   // Pattern detection looks at the last N reels and asks whether one category

@@ -39,7 +39,7 @@ import { classifyReel } from './classify.js';
 import { runDetection } from './detect.js';
 import { beginBreak, endBreak, maybeIntervene, recordOutcome } from './intervene.js';
 import { reclassifyIfLexiconChanged } from './reclassify.js';
-import { getSettings, readSettings, updateSettings } from '@shared/settings.js';
+import { getSettings, readSettings, SETTINGS_KEY, updateSettings } from '@shared/settings.js';
 import { noteStorageFailure, noteStorageWorking } from '@shared/storage-health.js';
 import { recordExtraction } from '@shared/health.js';
 import { detectionLogToCSV, interventionLogToCSV, reelEventsToCSV } from '@shared/csv.js';
@@ -57,6 +57,7 @@ import {
   isNewReelEvent,
   readPendingViews,
   DISCARD_VIEWS_BEFORE_KEY,
+  PENDING_VIEW_PREFIX,
 } from '@shared/pending-views.js';
 
 import { tickBudget, respondToTimer } from './time-reminder.js';
@@ -264,6 +265,12 @@ const handlers: HandlerMap = {
     // Compared before-to-after rather than against the patch, because the
     // patch is clamped on the way in: re-sending an out-of-range value stores
     // the same number twice and must not rebuild twice.
+    // Shortening retention takes effect now, not at the next daily prune.
+    if (after.retentionDays < before.retentionDays) {
+      await flushPending();
+      await pruneOldData(Date.now(), after.retentionDays);
+    }
+
     if (after.sessionGapThresholdMs !== before.sessionGapThresholdMs) {
       // Keep this inside the history queue so a later delete or write cannot
       // race a rebuild based on an older snapshot.
@@ -452,17 +459,40 @@ async function retryPendingViews(): Promise<void> {
       console.error('Doomscroll: a pending view could not be saved; will retry');
     }
   }
+  await syncDeliveryAlarm();
 }
+
+/**
+ * Keeps the one-minute delivery retry alarm only while there is pending work
+ * (audit DS-MV3-001: it used to wake the worker 1,440 times a day forever).
+ *
+ * Durability does not depend on the alarm alone: a pending write also fires
+ * storage.onChanged (which wakes the worker), and every worker start runs
+ * recovery. Checked after each retry and after each queue change, so a view
+ * queued while the alarm was being cleared re-creates it.
+ */
+async function syncDeliveryAlarm(): Promise<void> {
+  const pending = (await readPendingViews()).length > 0;
+  const existing = await chrome.alarms.get(DELIVERY_ALARM);
+  if (pending && !existing) await chrome.alarms.create(DELIVERY_ALARM, { periodInMinutes: 1 });
+  else if (!pending && existing) await chrome.alarms.clear(DELIVERY_ALARM);
+}
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local') return;
+  if (Object.keys(changes).some((key) => key.startsWith(PENDING_VIEW_PREFIX))) {
+    void syncDeliveryAlarm().catch(() => undefined);
+  }
+});
 
 // Restore missing alarms without postponing existing deadlines whenever the
 // worker wakes. Browsers may discard alarms across restarts.
 async function ensureMaintenanceAlarms(): Promise<void> {
-  for (const [name, periodInMinutes] of [
-    [DELIVERY_ALARM, 1],
-    [PRUNE_ALARM, PRUNE_PERIOD_MINUTES],
-  ] as const) {
-    if (!(await chrome.alarms.get(name))) await chrome.alarms.create(name, { periodInMinutes });
+  if (!(await chrome.alarms.get(PRUNE_ALARM))) {
+    await chrome.alarms.create(PRUNE_ALARM, { periodInMinutes: PRUNE_PERIOD_MINUTES });
   }
+  // The delivery alarm exists only while views are pending.
+  await syncDeliveryAlarm();
 }
 // A worker can start after an extension reload or process eviction without
 // runtime.onStartup firing. Recover durable deliveries on every worker start;
@@ -489,6 +519,17 @@ chrome.runtime.onInstalled.addListener((details) => {
   // from broken, and the natural response to a tool that appears to do nothing
   // is to remove it. The options page opens with a panel explaining what
   // happens next, which disappears on its own once there is history.
+  // Retention became configurable in 1.2 with a 30-day default. A profile that
+  // already had history was promised 90 days; keep that until the user changes it.
+  if (details.reason === 'update') {
+    void chrome.storage.local.get(SETTINGS_KEY).then(async (data) => {
+      const stored = data[SETTINGS_KEY];
+      if (stored && typeof stored === 'object' && !('retentionDays' in stored)) {
+        await updateSettings({ retentionDays: 90 });
+      }
+    }).catch(() => undefined);
+  }
+
   if (details.reason === 'install') {
     chrome.runtime.openOptionsPage(() => {
       // Ignored: failing to open a tab is not a reason to abort the install
@@ -529,7 +570,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
     // so a day rolled up after its events are gone would read as empty.
     void serializeHistory(async () => {
       await flushPending();
-      await pruneOldData();
+      await pruneOldData(Date.now(), (await getSettings()).retentionDays);
     }).catch((err: unknown) => {
       console.error('Doomscroll: prune failed', err);
     });

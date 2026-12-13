@@ -107,6 +107,11 @@ export interface UserSettings {
    * See docs/live-session-protocol.md.
    */
   debugHud: boolean;
+  /**
+   * Days of per-reel history (captions, hashtags, creators, timings, labels)
+   * to keep. Daily summaries (counts only) are kept until history is deleted.
+   */
+  retentionDays: 7 | 30 | 90;
   classificationMode: 'local-rules' | 'local-ml';
   patternWindowSize: number; // e.g. 15
   patternDominantThreshold: number; // e.g. 0.6

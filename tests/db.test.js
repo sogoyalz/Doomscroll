@@ -498,3 +498,27 @@ describe('session drill-down reads', () => {
     expect(await getSessionEvents('gone')).toEqual([]);
   });
 });
+
+describe('configurable retention (DS-PRIV-001)', () => {
+  it('prunes by the chosen number of days and keeps newer history', async () => {
+    const now = Date.UTC(2026, 11, 13, 12);
+    const day = 24 * 60 * 60 * 1000;
+    const mk = (id, ageDays) => ({
+      id, reelShortcode: 'ABCDEFGHIJK', sessionId: 's', startedAt: now - ageDays * day, endedAt: now - ageDays * day + 1000,
+      watchDurationMs: 1000, captionText: 'x', hashtags: [], audioName: null, authorHandle: 'someone',
+      category: 'neutral', categoryConfidence: 0.5, subtags: [],
+    });
+    await recordReelView(mk('r-3', 3), null);
+    await recordReelView(mk('r-10', 10), null);
+    await recordReelView(mk('r-40', 40), null);
+    await pruneOldData(now, 30);
+    let ids = (await getAllReelEvents()).map((e) => e.id);
+    expect(ids).toContain('r-3');
+    expect(ids).toContain('r-10');
+    expect(ids).not.toContain('r-40');
+    await pruneOldData(now, 7);
+    ids = (await getAllReelEvents()).map((e) => e.id);
+    expect(ids).toEqual(expect.arrayContaining(['r-3']));
+    expect(ids).not.toContain('r-10');
+  });
+});

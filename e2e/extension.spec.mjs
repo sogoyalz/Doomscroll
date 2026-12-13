@@ -519,11 +519,18 @@ test('browser restart recovers pending views exactly once and restores missing a
       ),
     )
     .toBe(0);
-  expect(
-    await options.evaluate(async () =>
-      (await chrome.alarms.getAll()).map((alarm) => alarm.name),
-    ),
-  ).toEqual(expect.arrayContaining(['doomscroll:delivery', 'doomscroll:prune']));
+  // The prune alarm is always restored. The delivery retry alarm exists only
+  // while views are pending (DS-MV3-001), and recovery just emptied the queue.
+  await expect
+    .poll(async () =>
+      options.evaluate(async () => (await chrome.alarms.getAll()).map((alarm) => alarm.name)),
+    )
+    .toEqual(expect.arrayContaining(['doomscroll:prune']));
+  await expect
+    .poll(async () =>
+      options.evaluate(async () => Boolean(await chrome.alarms.get('doomscroll:delivery'))),
+    )
+    .toBe(false);
   await send('CLEAR_DATA');
   // Simulate an old content script writing its durable copy after deletion.
   await options.evaluate(async (event) => {

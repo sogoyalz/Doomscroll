@@ -47,6 +47,7 @@ import { readSettings, SETTINGS_KEY } from '@shared/settings.js';
 import { SAMPLE_MS, TIME_REMINDER_KEY, readTimeBudget } from '@shared/time-reminder.js';
 import { send } from '@shared/client.js';
 import { ACTIVITY_EVENTS, createIdleClock } from './idle.js';
+import { readTimeReminder } from './reminder-message.js';
 import type { ExtensionMessage } from '@shared/messages.js';
 import type { NewReelEvent } from '@shared/types.js';
 
@@ -624,15 +625,16 @@ function start(): void {
       return false;
     }
     if (message?.type !== 'SHOW_TIME_REMINDER') return false;
-    if (!timerEligible()) {
+    const reminder = readTimeReminder(message);
+    if (!reminder || !timerEligible()) {
       respond(false);
       return false;
     }
-    const id: string = message.id;
+    const { id, minutes } = reminder;
     timeDialogId = id;
     showOverlay({
       level: 'overlay', streak: 0, category: null,
-      timeLimit: { minutes: message.minutes, onSnooze: () => {
+      timeLimit: { minutes, onSnooze: () => {
         timeDialogId = null;
         syncDwellClock();
         void send('TIME_RESPONSE', { id, action: 'snooze' }).catch(() => undefined);

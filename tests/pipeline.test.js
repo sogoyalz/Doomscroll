@@ -33,6 +33,7 @@ globalThis.chrome = {
   },
   alarms: {
     create() {},
+    async clear() {},
     async get() {},
     onAlarm: {
       addListener(fn) {
@@ -41,6 +42,7 @@ globalThis.chrome = {
     },
   },
   storage: {
+    onChanged: { addListener() {} },
     local: {
       async get(key) {
         return key === null ? { ...store } : { [key]: store[key] };
