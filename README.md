@@ -22,7 +22,7 @@ Publishing to the Chrome Web Store follows [docs/store-listing.md](docs/store-li
 Copy that listing as written. Do not add claims the privacy policy does not
 already make.
 
-**Version 1.1.2 (+ unreleased `engineering/production-readiness` changes) · Manifest V3 · Chrome 116+ · All rights reserved (source-available, not open source)**
+**Version 1.2.0 · Manifest V3 · Chrome 116+ · All rights reserved (source-available, not open source)**
 
 > **Evidence status.** No real-world classifier accuracy has been measured. The only reproducible figure is 42/48 (87.5%, 95% CI 75–94%) on author-written *synthetic* captions, which is a regression check, not an accuracy estimate. The pattern detector's false-alarm rate has been validated **in simulation only** ([detector validation](docs/implementation/06_DETECTOR_VALIDATION.md)). See [evaluation protocol](docs/research/EVALUATION.md).
 
@@ -304,6 +304,7 @@ make Instagram browsing offline.
 | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | Per-view identifiers, captions, hashtags, audio names, creators, timings, and categories | IndexedDB; kept for 7, 30 or 90 days (Settings). New installs default to 30; installs updated from ≤1.1.2 keep 90 |
 | Sessions, detection logs, intervention logs                                              | IndexedDB; pruned with the same retention setting                                  |
+| Minimal collection mode (optional)                                                      | Saves only category, confidence, timings, session and a keyed reel pseudonym; no caption, hashtags, audio or creator |
 | Daily summaries                                                                          | IndexedDB; retained until you delete history                                     |
 | Settings, session state, cooldowns, diagnostics, break state                             | Chrome local storage                                                             |
 | Pending completed views                                                                  | Chrome local storage; expire after 24 hours and are removed on pause or deletion |

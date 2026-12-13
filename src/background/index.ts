@@ -49,7 +49,7 @@ import { localDateKey, startOfLocalDayBefore } from '@shared/time.js';
 import type { ExtensionMessage, MessageResponses } from '@shared/messages.js';
 import { createSerialQueue } from '@shared/serial.js';
 import { MEASUREMENT_VERSION } from '@shared/measurement.js';
-import { minimizeEvent } from './minimize.js';
+import { minimizeEvent, PSEUDONYM_KEY } from './minimize.js';
 import { currentSessionId, SESSION_KEY } from './session.js';
 import {
   clearPendingViews,
@@ -379,6 +379,9 @@ const handlers: HandlerMap = {
       'doomscroll:dirtyDays',
       'doomscroll:interventionState',
       'doomscroll:interventionRetryAfter',
+      // Minimal mode's pseudonym secret. Keeping it would let pseudonyms
+      // created after the wipe be matched to exports made before it.
+      PSEUDONYM_KEY,
     ]);
     await clearAllData();
     return { ok: true };

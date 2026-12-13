@@ -20,6 +20,18 @@ in Settings. New installs default to 30 days; installs updated from version
 1.1.2 or earlier keep 90 days until changed. Daily summaries (counts per
 category) are kept until you delete history.
 
+**Minimal collection mode.** Off by default (Settings → Privacy and data). When
+on, each new reel is classified on your device and then saved with only its
+category, confidence, timings and session. The caption, hashtags, audio name,
+creator handle and matched keywords are not saved. The reel itself is stored as
+a keyed pseudonym (HMAC-SHA-256 with a random secret kept in this browser), so
+repeat views can be counted without storing the reel's ID. This is
+pseudonymization, not anonymization: someone with both the secret and a reel ID
+could test for a match. Deleting all history also deletes the secret. Reels
+saved before you switched it on keep their text until retention removes them.
+While a view is waiting to be saved (at most 24 hours, normally under a second),
+a temporary copy with its text sits in this browser's extension storage.
+
 **Activity.** To stop counting time when nobody is interacting, the page script
 keeps only the time of your most recent scroll, key, pointer or touch event. It
 does not record which key, where, or on what.

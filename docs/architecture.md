@@ -126,7 +126,7 @@ compares against is more useful the further back it reaches.
 ## Aggregation
 
 Aggregates are **materialized, not computed on read**: raw events are pruned
-at 90 days and the aggregates outlive them, so a day never rolled up is lost
+after the retention setting (7/30/90 days) and the aggregates outlive them, so a day never rolled up is lost
 once its events age out. The prune alarm flushes pending rollups before
 deleting anything.
 

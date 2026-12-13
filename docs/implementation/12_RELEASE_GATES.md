@@ -15,7 +15,7 @@
 | | License and name decided | ⬜ owner |
 | | Store policy review | ⬜ re-check current CWS policy text at submission (`docs/store-listing.md` permissions updated) |
 | | Clean-profile install | ⬜ |
-| | Version bump (1.2.0) and changelog | ⬜ owner |
+| | Version bump (1.2.0) and changelog | ✅ |
 | **Stable** | No open high-impact blockers, reliable updates/migrations, verified artifacts, support procedure, evidence for every public claim | ⬜ needs real evaluation data and a beta |
 
 **Private alpha: CONDITIONAL GO**, on these conditions:

@@ -164,9 +164,12 @@ export function Sessions({ sessions }: Props) {
                       included in Export reels. They do not train a model automatically or
                       change historical alerts.
                     </p>
-                    {reels.map((reel) => (
-                      <ReelReview key={reel.id} reel={reel} />
-                    ))}
+                    {/* Minimal-mode reels kept no text or link, so there is nothing to review. */}
+                    {reels
+                      .filter((reel) => !reel.minimized)
+                      .map((reel) => (
+                        <ReelReview key={reel.id} reel={reel} />
+                      ))}
                     <div className="strip">
                       {reels.map((reel) => (
                         <span

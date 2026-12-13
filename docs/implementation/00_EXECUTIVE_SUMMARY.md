@@ -53,7 +53,7 @@
 20. **Needs real data:** classifier accuracy, dwell-threshold calibration, detector false-alarm rate on real feeds, RQ1–RQ4.
 21. **Needs human annotation:** ~400 blind-labeled reels, with ≥100 double-coded.
 22. **Needs live browser testing:** detection, captions, audio, idle, scroll binding and caption-completeness markers on real Instagram (two sessions minimum).
-23. **Needs owner approval:** license, name, pushing and merging, the version bump to 1.2.0, the IRB/HRPP consult, and the second annotator.
+23. **Needs owner approval:** license, name, merging, the IRB/HRPP consult, and the second annotator.
 24. **Release blockers:** see [12](12_RELEASE_GATES.md).
 25. **Private alpha:** CONDITIONAL GO (conditions in 12).
 26. **Public beta:** NO-GO.

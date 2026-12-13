@@ -23,7 +23,7 @@ Datasets (if ever published) need a separate license (e.g. CC BY 4.0 for *aggreg
 
 **Name (DS-NAME-001).** The Chrome Web Store already has "Doomscroll Blocker" and "Doom Scroll", a DOOMSCROLLR trademark application is pending, and the word signals "blocker". A neutral store name that fits feed transparency could keep "Doomscroll" as the project name. This needs a trademark search; no rename was made.
 
-**Version.** Bump to 1.2.0 before any distribution (the retention migration keys on the update event).
+**Version.** Bumped to 1.2.0 with `CHANGELOG.md`; the retention migration runs on that update.
 
 ## Engineering decisions (and rejected recommendations)
 1. **Rules-only default build.** Accuracy evidence for the model is nil, and it cost 99% of the package plus WASM CSP and `offscreen`.
