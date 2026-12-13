@@ -57,6 +57,11 @@ export interface ReelEvent {
   category: string | null; // null until classified
   /** Heuristic 0-1 score, not a calibrated probability. */
   categoryConfidence: number | null; // 0-1
+  /**
+   * Saved in minimal collection mode: no text was kept, so the stored
+   * category is final and history reclassification must leave it alone.
+   */
+  minimized?: true;
   /** "… more" marker seen at capture (see caption.ts). Absent on older views = unknown. */
   captionCompleteness?: 'complete' | 'truncated' | 'missing';
   /** Measurement rules this view was recorded under (see measurement.ts). Absent = 1. */

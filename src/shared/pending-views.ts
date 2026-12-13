@@ -41,6 +41,7 @@ export function isNewReelEvent(value: unknown): value is NewReelEvent {
     nullableText(e.captionText, 30_000) &&
     nullableText(e.audioName, 4000) &&
     nullableText(e.authorHandle, 256) &&
+    (e.minimized === undefined || e.minimized === true) &&
     (e.captionCompleteness === undefined ||
       ['complete', 'truncated', 'missing'].includes(e.captionCompleteness)) &&
     Array.isArray(e.hashtags) &&

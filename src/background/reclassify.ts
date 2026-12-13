@@ -39,6 +39,11 @@ export async function reclassifyAll(
   const rewrites: ReelEvent[] = [];
 
   for (const event of events) {
+    // Minimal-mode views kept no text; re-scoring would erase their category.
+    if (event.minimized) {
+      current.push(event);
+      continue;
+    }
     if (event.classificationDetails) {
       const details = event.classificationDetails;
       const combined =

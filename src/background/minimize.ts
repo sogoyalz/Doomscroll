@@ -50,5 +50,6 @@ export async function minimizeEvent(event: NewReelEvent): Promise<NewReelEvent> 
     audioName: null,
     authorHandle: null,
     captionCompleteness: undefined,
+    minimized: true,
   };
 }

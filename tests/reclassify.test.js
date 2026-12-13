@@ -191,3 +191,24 @@ it('repairs stale summaries when the raw labels were already committed', async (
   expect(day.categoryBreakdown).toEqual({ sad: 1 });
   expect(store['doomscroll:lexiconVersionWithSummaries']).toBe(LEXICON_VERSION);
 });
+
+describe('minimal-mode history (regression found in self-review)', () => {
+  it('keeps the category of a minimized view when the lexicon changes', async () => {
+    const t = Date.UTC(2026, 7, 7, 12);
+    await recordReelView(
+      {
+        ...makeEvent({ startedAt: t }),
+        reelShortcode: 'p:AAAAAAAAAAAAAAAAAAAAAA',
+        category: 'sad',
+        categoryConfidence: 0.67,
+        subtags: [],
+        minimized: true,
+      },
+      { category: 'sad', confidence: 0.67, subtags: [] },
+    );
+    await reclassifyAll();
+    const stored = (await getAllReelEvents()).find((e) => e.reelShortcode.startsWith('p:'));
+    expect(stored.category).toBe('sad');
+    expect(stored.captionText).toBeNull();
+  });
+});
