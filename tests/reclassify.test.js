@@ -174,7 +174,7 @@ it('keeps stored model predictions and reviews during a rules lexicon refresh', 
   };
   await recordReelView(event, classification);
   await reclassifyAll('local-rules');
-  expect((await getAllReelEvents())[0].classificationDetails).toEqual(classification.details);
+  expect((await getAllReelEvents())[0].classificationDetails).toMatchObject(classification.details);
   expect(await reclassifyAll('local-ml')).toBe(0);
 });
 
@@ -190,8 +190,9 @@ it('re-combines a saved model prediction with the current word lists without inf
   expect(await reclassifyIfLexiconChanged('local-ml')).toBe(1);
   const [stored] = await getAllReelEvents();
   expect(stored.category).toBe('learning');
-  // The model's own reading is kept for the review screen.
-  expect(stored.classificationDetails).toEqual(details);
+  // The model's own reading is kept for the review screen (with its raw
+  // confidences recorded, for rows saved before they were stored).
+  expect(stored.classificationDetails).toMatchObject(details);
 });
 
 it('repairs stale summaries when the raw labels were already committed', async () => {
@@ -391,4 +392,16 @@ it('rebuilds each chunk under the session gap in force at that step (review find
   await reclassifyIfLexiconChanged('local-rules', runner);
   const [day] = await getDailyAggregates('2026-08-07', '2026-08-07');
   expect(day.longestBingeMs).toBeLessThan(5 * 60_000); // rebuilt under the 2-minute gap
+});
+
+it('discounts an early model row once, however many re-labels follow (re-review finding)', async () => {
+  // Saved before toneConfidence/topicConfidence were stored.
+  const legacy = { topic: null, tone: 'sad', engine: 'deberta-nli-q8-v1', status: 'classified' };
+  const event = { ...makeEvent({ captionText: 'watch till the end' }), captionCompleteness: 'truncated' };
+  await recordReelView(event, { category: 'sad', confidence: 0.95, subtags: [], details: legacy });
+  for (let pass = 0; pass < 3; pass++) await reclassifyAll();
+  const [stored] = await getAllReelEvents();
+  expect(stored.category).toBe('sad');
+  expect(stored.categoryConfidence).toBeCloseTo(0.95 * 0.75);
+  expect(stored.classificationDetails.toneConfidence).toBeCloseTo(0.95);
 });

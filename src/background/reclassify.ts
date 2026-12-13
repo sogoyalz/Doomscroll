@@ -41,9 +41,21 @@ async function relabel(event: ReelEvent): Promise<ReelEvent | null> {
   // Minimal-mode views kept no text; re-scoring would erase their category.
   if (event.minimized) return null;
   if (event.classificationDetails) {
-    const details = event.classificationDetails;
+    const stored = event.classificationDetails;
     // Rules-fallback rows keep their label: they were already the rules'.
-    if (details.engine !== MODEL_VERSION) return null;
+    if (stored.engine !== MODEL_VERSION) return null;
+    // Rows saved by the earliest model builds carry no separate model
+    // confidences, so combineWithRules derives them from categoryConfidence.
+    // Once that has been discounted for a truncated caption, deriving again
+    // would discount it again on every re-label (and drop a tone label below
+    // its threshold). Record the raw values the first time instead.
+    const details = {
+      ...stored,
+      toneConfidence:
+        stored.toneConfidence ?? (event.category === stored.tone ? (event.categoryConfidence ?? 0) : 0),
+      topicConfidence:
+        stored.topicConfidence ?? (event.category === stored.topic ? (event.categoryConfidence ?? 0) : 0),
+    };
     const combined = combineForInput(
       classify({ ...event, audioName: null }),
       {

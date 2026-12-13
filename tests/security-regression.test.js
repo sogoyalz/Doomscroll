@@ -330,6 +330,8 @@ describe('privacy boundaries', () => {
     expect(reply.ok).toBe(true);
     const [stored] = await getAllReelEvents();
     expect(stored.category).toBe('sad');
+    // A real reel identity becomes a keyed pseudonym, so repeats still count.
+    expect(stored.reelShortcode).toMatch(/^p:[A-Za-z0-9_-]{22}$/);
     const csv = (await send({ type: 'EXPORT_DATA', payload: { which: 'reels' } }, OPTIONS)).data.csv;
     for (const secret of ['lonely', 'someone.private', 'Artist', 'ABCDEFGHIJK']) {
       expect(JSON.stringify(stored)).not.toContain(secret);

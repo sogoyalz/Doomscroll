@@ -145,6 +145,21 @@ describe('runDetection', () => {
     expect(entry.clustering).toBeCloseTo(detection.clustering);
   });
 
+  it('leaves newer reels from another session out of the clustering history', async () => {
+    // An unclustered earlier session; then this session's window, with a
+    // second tab's clustered reels interleaved in time. Only reels older than
+    // the window may inform the estimate.
+    await seedBaseline({ joyful: 40, sad: 8 });
+    await seedEarlierSession(false);
+    const other = ['sad', 'joyful', 'motivational', 'romantic'];
+    for (let i = 0; i < 30; i++) {
+      await seedRecentReels(i % 3 === 2 ? 'joyful' : 'sad', 1);
+      await seedRecentReels(other[Math.floor(i / 2) % 4], 4, 'session-2');
+    }
+    const detection = await runDetection('session-1', DEFAULT_SETTINGS, NOW, false);
+    expect(detection.clustering).toBeLessThan(0.1);
+  });
+
   it('the same window is weaker evidence after a clustered feed than after an unclustered one', async () => {
     await seedBaseline({ joyful: 40, sad: 8 });
     await seedEarlierSession(false);
