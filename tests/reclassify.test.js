@@ -7,7 +7,15 @@ import {
   recordReelView,
   putDailyAggregate,
 } from '../src/background/db.ts';
-import { reclassifyAll, reclassifyIfLexiconChanged } from '../src/background/reclassify.ts';
+import {
+  reclassifyAll,
+  reclassifyIfLexiconChanged,
+  RECLASSIFY_CHUNK,
+  RECLASSIFY_PROGRESS_KEY,
+} from '../src/background/reclassify.ts';
+import { putReelEvents, getReelEventsPage } from '../src/background/db.ts';
+import { markDayDirty } from '../src/background/aggregator.ts';
+import { createSerialQueue } from '../src/shared/serial.ts';
 import { classifyReel } from '../src/background/classify.ts';
 import { LEXICON_VERSION } from '../src/shared/lexicon.ts';
 import { UNCLASSIFIED } from '../src/shared/aggregation.ts';
@@ -18,10 +26,15 @@ globalThis.chrome = {
   storage: {
     local: {
       async get(key) {
-        return key in store ? { [key]: store[key] } : {};
+        if (key == null) return { ...store };
+        const keys = [key].flat();
+        return Object.fromEntries(keys.filter((k) => k in store).map((k) => [k, store[k]]));
       },
       async set(entries) {
         Object.assign(store, entries);
+      },
+      async remove(keys) {
+        for (const k of [keys].flat()) delete store[k];
       },
     },
   },
@@ -161,7 +174,12 @@ it('keeps stored model predictions and reviews during a rules lexicon refresh', 
   };
   await recordReelView(event, classification);
   await reclassifyAll('local-rules');
-  expect((await getAllReelEvents())[0].classificationDetails).toEqual(classification.details);
+  // Kept exactly, plus the raw model confidences recorded on first rewrite.
+  expect((await getAllReelEvents())[0].classificationDetails).toEqual({
+    ...classification.details,
+    topicConfidence: 0.9,
+    toneConfidence: 0,
+  });
   expect(await reclassifyAll('local-ml')).toBe(0);
 });
 
@@ -177,8 +195,9 @@ it('re-combines a saved model prediction with the current word lists without inf
   expect(await reclassifyIfLexiconChanged('local-ml')).toBe(1);
   const [stored] = await getAllReelEvents();
   expect(stored.category).toBe('learning');
-  // The model's own reading is kept for the review screen.
-  expect(stored.classificationDetails).toEqual(details);
+  // The model's own reading is kept for the review screen (with its raw
+  // confidences recorded, for rows saved before they were stored).
+  expect(stored.classificationDetails).toEqual({ ...details, topicConfidence: 0.7, toneConfidence: 0 });
 });
 
 it('repairs stale summaries when the raw labels were already committed', async () => {
@@ -211,4 +230,183 @@ describe('minimal-mode history (regression found in self-review)', () => {
     expect(stored.category).toBe('sad');
     expect(stored.captionText).toBeNull();
   });
+});
+
+describe('incremental pass (does not block new views)', () => {
+  const DAY = new Date(2026, 7, 7, 9).getTime();
+
+  async function seedStale(count) {
+    // Stored before the lexicon learned "anxiety": unclassified, needs a relabel.
+    const events = Array.from({ length: count }, (_, i) => ({
+      ...makeEvent({ captionText: 'so much anxiety', startedAt: DAY + i * 1000 }),
+      category: null,
+      categoryConfidence: null,
+      subtags: [],
+    }));
+    await putReelEvents(events);
+    store['doomscroll:lexiconVersionWithSummaries'] = LEXICON_VERSION - 1;
+    return events;
+  }
+
+  it('pages through history in start order without repeats or gaps, ties included', async () => {
+    const t = DAY;
+    await putReelEvents(['b', 'a', 'c'].map((id) => ({ ...makeEvent({ startedAt: t }), id })));
+    await putReelEvents([{ ...makeEvent({ startedAt: t + 1 }), id: 'd' }]);
+    const first = await getReelEventsPage(null, 2);
+    const rest = await getReelEventsPage({ startedAt: first[1].startedAt, id: first[1].id }, 10);
+    expect([...first, ...rest].map((e) => e.id)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('lets a view queued during the pass run between chunks, not after the whole pass', async () => {
+    await seedStale(RECLASSIFY_CHUNK * 3 + 7);
+    const serial = createSerialQueue();
+    const order = [];
+    let steps = 0;
+    let viewQueued;
+    const runner = (step) =>
+      serial(async () => {
+        const result = await step();
+        order.push(`step${++steps}`);
+        if (steps === 1) {
+          // A live view arrives while the pass is mid-way.
+          viewQueued = serial(async () => {
+            const view = { ...makeEvent({ captionText: 'crying again tonight', startedAt: DAY + 999_999 }) };
+            await recordReelView(view, await classifyReel(view));
+            await markDayDirty(view.startedAt);
+            order.push('view');
+          });
+        }
+        return result;
+      });
+
+    const changed = await reclassifyIfLexiconChanged('local-rules', runner);
+    await viewQueued;
+
+    expect(steps).toBe(4);
+    expect(order.indexOf('view')).toBeGreaterThan(order.indexOf('step1'));
+    expect(order.indexOf('view')).toBeLessThan(order.indexOf('step4'));
+    expect(changed).toBe(RECLASSIFY_CHUNK * 3 + 7);
+  });
+
+  it('builds summaries from the store, so a view saved mid-pass is counted', async () => {
+    const seeded = await seedStale(RECLASSIFY_CHUNK + 5);
+    const serial = createSerialQueue();
+    let steps = 0;
+    const runner = (step) =>
+      serial(async () => {
+        const result = await step();
+        if (++steps === 1) {
+          const view = makeEvent({ captionText: 'crying again tonight', startedAt: DAY + 500 });
+          await recordReelView(view, await classifyReel(view));
+          await markDayDirty(view.startedAt);
+        }
+        return result;
+      });
+    await reclassifyIfLexiconChanged('local-rules', runner);
+
+    const [day] = await getDailyAggregates('2026-08-07', '2026-08-07');
+    expect(day.totalReels).toBe(seeded.length + 1);
+    expect(day.categoryBreakdown).toEqual({ anxious: seeded.length, sad: 1 });
+  });
+
+  it('resumes from its saved position after the worker stops mid-pass', async () => {
+    const total = RECLASSIFY_CHUNK * 2 + 3;
+    await seedStale(total);
+    let steps = 0;
+    const dies = (step) => {
+      if (++steps === 2) return Promise.reject(new Error('worker terminated'));
+      return step();
+    };
+    await expect(reclassifyIfLexiconChanged('local-rules', dies)).rejects.toThrow();
+    expect(store[RECLASSIFY_PROGRESS_KEY].after).not.toBeNull();
+    expect(store['doomscroll:lexiconVersionWithSummaries']).toBe(LEXICON_VERSION - 1);
+
+    // The second run only has the remaining events left to change.
+    expect(await reclassifyIfLexiconChanged()).toBe(total - RECLASSIFY_CHUNK);
+    expect((await getAllReelEvents()).every((e) => e.category === 'anxious')).toBe(true);
+    expect(store['doomscroll:lexiconVersionWithSummaries']).toBe(LEXICON_VERSION);
+    expect(store[RECLASSIFY_PROGRESS_KEY]).toBeUndefined();
+  });
+
+  it('ignores saved progress from an older lexicon version', async () => {
+    await seedStale(5);
+    store[RECLASSIFY_PROGRESS_KEY] = { version: LEXICON_VERSION - 1, after: { startedAt: DAY + 10_000_000, id: 'zzz' } };
+    expect(await reclassifyIfLexiconChanged()).toBe(5);
+  });
+
+  it('runs one pass per worker even when startup and install both ask', async () => {
+    await seedStale(RECLASSIFY_CHUNK + 1);
+    const [a, b] = await Promise.all([reclassifyIfLexiconChanged(), reclassifyIfLexiconChanged()]);
+    expect(a).toBe(RECLASSIFY_CHUNK + 1);
+    expect(b).toBe(a);
+  });
+});
+
+describe('model-build labels on truncated captions (review finding)', () => {
+  const details = { topic: null, tone: 'sad', toneConfidence: 0.95, engine: 'deberta-nli-q8-v1', status: 'classified' };
+
+  it('discounts a model label once, at save and on every re-label alike', async () => {
+    const { combineForInput } = await import('../src/shared/model-labels.ts');
+    const saved = combineForInput(null, { category: 'sad', confidence: 0.95, subtags: [], details }, { captionCompleteness: 'truncated' });
+    expect(saved.confidence).toBeCloseTo(0.95 * 0.75);
+
+    const event = { ...makeEvent({ captionText: 'watch till the end' }), captionCompleteness: 'truncated' };
+    await recordReelView(event, saved);
+    await reclassifyAll();
+    await reclassifyAll();
+    const [stored] = await getAllReelEvents();
+    expect(stored.category).toBe('sad');
+    expect(stored.categoryConfidence).toBeCloseTo(0.95 * 0.75); // not compounded, not lost
+  });
+
+  it('leaves a complete caption at the model confidence', async () => {
+    const { combineForInput } = await import('../src/shared/model-labels.ts');
+    const result = combineForInput(null, { category: 'sad', confidence: 0.95, subtags: [], details }, { captionCompleteness: 'complete' });
+    expect(result.confidence).toBeCloseTo(0.95);
+  });
+
+  it('calls a truncated caption the model could only call neutral unknown, as the rules path does', async () => {
+    const { combineForInput } = await import('../src/shared/model-labels.ts');
+    const neutral = { topic: null, tone: null, engine: 'deberta-nli-q8-v1', status: 'classified' };
+    expect(combineForInput(null, { category: 'neutral', confidence: 0.5, subtags: [], details: neutral }, { captionCompleteness: 'truncated' })).toBeNull();
+
+    const event = { ...makeEvent({ captionText: 'watch till the end' }), captionCompleteness: 'truncated' };
+    await recordReelView(event, { category: 'neutral', confidence: 0.5, subtags: [], details: neutral });
+    expect(await reclassifyAll()).toBe(1);
+    expect((await getAllReelEvents())[0].category).toBeNull();
+  });
+});
+
+it('rebuilds each chunk under the session gap in force at that step (review finding)', async () => {
+  const DAY = new Date(2026, 7, 7, 9).getTime();
+  // Two bursts 5 minutes apart: one binge under a 10-minute gap, two under 2.
+  const events = [];
+  for (let i = 0; i < RECLASSIFY_CHUNK + 3; i++) {
+    const at = DAY + i * 1000 + (i > RECLASSIFY_CHUNK / 2 ? 5 * 60_000 : 0);
+    events.push({ ...makeEvent({ captionText: 'so much anxiety', startedAt: at }), category: null, categoryConfidence: null, subtags: [] });
+  }
+  await putReelEvents(events);
+  store['doomscroll:lexiconVersionWithSummaries'] = LEXICON_VERSION - 1;
+  store['doomscroll:settings'] = { sessionGapThresholdMs: 10 * 60_000 };
+  let steps = 0;
+  const runner = async (step) => {
+    // The user shortens the gap between the first and second step.
+    if (++steps === 2) store['doomscroll:settings'] = { sessionGapThresholdMs: 2 * 60_000 };
+    return step();
+  };
+  await reclassifyIfLexiconChanged('local-rules', runner);
+  const [day] = await getDailyAggregates('2026-08-07', '2026-08-07');
+  expect(day.longestBingeMs).toBeLessThan(5 * 60_000); // rebuilt under the 2-minute gap
+});
+
+it('discounts an early model row once, however many re-labels follow (re-review finding)', async () => {
+  // Saved before toneConfidence/topicConfidence were stored.
+  const legacy = { topic: null, tone: 'sad', engine: 'deberta-nli-q8-v1', status: 'classified' };
+  const event = { ...makeEvent({ captionText: 'watch till the end' }), captionCompleteness: 'truncated' };
+  await recordReelView(event, { category: 'sad', confidence: 0.95, subtags: [], details: legacy });
+  for (let pass = 0; pass < 3; pass++) await reclassifyAll();
+  const [stored] = await getAllReelEvents();
+  expect(stored.category).toBe('sad');
+  expect(stored.categoryConfidence).toBeCloseTo(0.95 * 0.75);
+  expect(stored.classificationDetails.toneConfidence).toBeCloseTo(0.95);
 });

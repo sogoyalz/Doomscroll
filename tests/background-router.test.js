@@ -210,6 +210,13 @@ describe('the router itself', () => {
 });
 
 describe('CLEAR_DATA', () => {
+  it('rotates the minimal-mode pseudonym secret', async () => {
+    // Old exports must not be linkable to reels saved after a full deletion.
+    store['doomscroll:pseudonymSecret'] = 'a'.repeat(64);
+    await send({ type: 'CLEAR_DATA', payload: {} });
+    expect(store['doomscroll:pseudonymSecret']).toBeUndefined();
+  });
+
   it('forgets the days still queued for a rollup', async () => {
     // Left behind, the queue rolls the deleted days up as empty aggregates on
     // the next alarm — putting days back on the charts after a wipe.

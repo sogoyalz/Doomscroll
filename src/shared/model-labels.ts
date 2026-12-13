@@ -1,5 +1,5 @@
 import { captionSignals } from './caption.js';
-import type { ClassifierInput } from './classifier.js';
+import { TRUNCATED_CONFIDENCE, type ClassifierInput } from './classifier.js';
 import type { ClassificationResult } from './types.js';
 
 export const MODEL_ID = 'nli-deberta-v3-xsmall';
@@ -118,4 +118,27 @@ export function combineWithRules(
   }
   if (topic) return { category: topic, confidence: topicConfidence, subtags: [], details };
   return rules ? { ...rules, details } : { ...model, category: 'neutral', details };
+}
+
+/**
+ * combineWithRules, plus what a partly read caption requires. Used both when a
+ * view is saved and when history is re-labelled, so the two cannot drift.
+ *
+ * A rules label is already discounted for a truncated caption by the rules
+ * classifier. A label the model supplied is not, and it read the same partial
+ * text: its confidence is reduced the same way. And where the model offers
+ * nothing but "neutral" for a truncated caption, the result is unknown (null),
+ * matching the rules path.
+ */
+export function combineForInput(
+  rules: ClassificationResult | null,
+  model: ClassificationResult | null,
+  input: Pick<ClassifierInput, 'captionCompleteness'>,
+): ClassificationResult | null {
+  const combined = combineWithRules(rules, model);
+  if (!combined || input.captionCompleteness !== 'truncated') return combined;
+  const fromRules = rules !== null && rules.category !== 'neutral';
+  if (fromRules) return combined;
+  if (combined.category === 'neutral') return null;
+  return { ...combined, confidence: combined.confidence * TRUNCATED_CONFIDENCE };
 }

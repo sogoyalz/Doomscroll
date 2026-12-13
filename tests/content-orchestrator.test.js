@@ -13,6 +13,7 @@ const storage = {};
 const changeListeners = [];
 let focused = true;
 let activeIndex = 0;
+let failSettingsReads = 0;
 
 function reel(i, { code, caption, author = 'creator_one' }) {
   const section = document.createElement('section');
@@ -78,6 +79,10 @@ beforeAll(async () => {
     storage: {
       local: {
         async get(key) {
+          if (key === 'doomscroll:settings' && failSettingsReads > 0) {
+            failSettingsReads--;
+            throw new Error('storage unavailable');
+          }
           if (key == null) return { ...storage };
           return key in storage ? { [key]: storage[key] } : {};
         },
@@ -98,7 +103,12 @@ beforeAll(async () => {
   await import('../src/content/index.ts');
   await tick(1100); // settings read + first heartbeat binds the scroll container
 });
-afterAll(() => vi.useRealTimers());
+afterAll(() => {
+  // Stop the tracker's observers before the environment is torn down, or a
+  // queued mutation callback runs against a missing document.
+  window.dispatchEvent(new Event('pagehide'));
+  vi.useRealTimers();
+});
 
 describe('content orchestrator timeline', () => {
   it('records the reel at the midpoint with its own caption when it is left', async () => {
@@ -192,5 +202,69 @@ describe('content orchestrator timeline', () => {
       expect(e.endedAt).toBeGreaterThanOrEqual(e.startedAt);
       expect(e.watchDurationMs).toBeLessThanOrEqual(10 * 60_000);
     }
+  });
+});
+
+describe('minimal collection: the durable pending copy', () => {
+  const pendingFor = (id) => storage[`doomscroll:pendingView:${id}`]?.event;
+
+  async function watchOne(from, to) {
+    const before = logged().length;
+    await scrollTo(feed, from);
+    await tick(3000);
+    await scrollTo(feed, to);
+    await tick(50);
+    return logged().slice(before).at(-1);
+  }
+
+  it('keeps the full text in standard mode (baseline for the cases below)', async () => {
+    await chrome.storage.local.set({ 'doomscroll:settings': { trackingEnabled: true } });
+    await tick(1100);
+    const view = await watchOne(0, 1);
+    expect(view.captionText).toBeTruthy();
+    expect(pendingFor(view.id).captionText).toBe(view.captionText);
+  });
+
+  it('writes no page text to disk in minimal mode, while the live message still carries it', async () => {
+    await chrome.storage.local.set({
+      'doomscroll:settings': { trackingEnabled: true, collectionMode: 'minimal' },
+    });
+    await tick(1100);
+    const view = await watchOne(1, 2);
+    // Live, in-memory message: full text, so the worker can classify it.
+    expect(view.captionText).toBeTruthy();
+    expect(view.authorHandle).toBeTruthy();
+    // Disk copy: timing only.
+    const stored = pendingFor(view.id);
+    expect(stored).toMatchObject({
+      id: view.id,
+      startedAt: view.startedAt,
+      watchDurationMs: view.watchDurationMs,
+      reelShortcode: 'unknown|',
+      captionText: null,
+      hashtags: [],
+      audioName: null,
+      authorHandle: null,
+      minimized: true,
+    });
+    const disk = JSON.stringify(stored);
+    for (const secret of [view.captionText, view.authorHandle, view.reelShortcode, ...view.hashtags]) {
+      expect(disk).not.toContain(secret);
+    }
+  });
+
+  it('fails closed to the text-free copy while settings cannot be read', async () => {
+    // Mode last known as standard; then settings become unreadable. Tracking
+    // pauses, and anything recorded before it resumes uses the text-free copy.
+    await chrome.storage.local.set({ 'doomscroll:settings': { trackingEnabled: true } });
+    await tick(1100);
+    failSettingsReads = 1;
+    await chrome.storage.local.set({ 'doomscroll:settings': { trackingEnabled: true } });
+    await tick(50);
+    expect(document.documentElement.getAttribute('data-reel-watch')).toBe('off');
+    await tick(1100); // retry succeeds
+    expect(failSettingsReads).toBe(0);
+    const view = await watchOne(0, 1);
+    expect(pendingFor(view.id).captionText).toBe(view.captionText); // standard again
   });
 });

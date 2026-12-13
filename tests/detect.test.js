@@ -29,7 +29,7 @@ let nextId = 0;
 // earlier ones, and "most recent N" means what the test intends.
 let clock = 0;
 
-async function seedRecentReels(category, count) {
+async function seedRecentReels(category, count, sessionId = 'session-1') {
   for (let i = 0; i < count; i++) {
     const startedAt = clock;
     clock += 10_000;
@@ -37,7 +37,7 @@ async function seedRecentReels(category, count) {
       {
         id: `e${nextId++}`,
         reelShortcode: 'abc',
-        sessionId: 'session-1',
+        sessionId,
         startedAt,
         endedAt: startedAt + 5000,
         watchDurationMs: 5000,
@@ -111,6 +111,75 @@ describe('runDetection', () => {
     const detection = await runDetection('session-1', DEFAULT_SETTINGS, NOW);
 
     expect(detection.streak).toBe(20);
+  });
+
+  /** An earlier session of 120 reels: emotional runs of three, or the same reels spread out. */
+  async function seedEarlierSession(clustered) {
+    const charged = ['sad', 'joyful', 'motivational', 'romantic'];
+    const topics = ['food', 'comedy', 'music', 'neutral'];
+    for (let b = 0; b < 30; b++) {
+      if (clustered) {
+        await seedRecentReels(charged[b % 4], 3, 'session-0');
+        await seedRecentReels(topics[b % 4], 1, 'session-0');
+      } else {
+        for (let k = 0; k < 3; k++) await seedRecentReels(charged[(b + k) % 4], 1, 'session-0');
+        await seedRecentReels(topics[b % 4], 1, 'session-0');
+      }
+    }
+  }
+  /** The current session's window: sad-heavy but interleaved. */
+  async function seedWindow() {
+    for (let i = 0; i < 30; i++) await seedRecentReels(i % 3 === 2 ? 'joyful' : 'sad', 1);
+  }
+
+  it('discounts runs using earlier sessions, and logs the estimate', async () => {
+    await seedBaseline({ joyful: 40, sad: 8 });
+    await seedEarlierSession(true);
+    await seedWindow();
+
+    const detection = await runDetection('session-1', DEFAULT_SETTINGS, NOW);
+    const [entry] = await getDetectionLog();
+
+    expect(detection.windowSample).toBe(DEFAULT_SETTINGS.patternWindowSize);
+    expect(detection.clustering).toBeGreaterThan(0.3);
+    expect(entry.clustering).toBeCloseTo(detection.clustering);
+  });
+
+  it('leaves newer reels from another session out of the clustering history', async () => {
+    // An unclustered earlier session; then this session's window, with a
+    // second tab's clustered reels interleaved in time. Only reels older than
+    // the window may inform the estimate.
+    await seedBaseline({ joyful: 40, sad: 8 });
+    await seedEarlierSession(false);
+    const other = ['sad', 'joyful', 'motivational', 'romantic'];
+    for (let i = 0; i < 30; i++) {
+      await seedRecentReels(i % 3 === 2 ? 'joyful' : 'sad', 1);
+      await seedRecentReels(other[Math.floor(i / 2) % 4], 4, 'session-2');
+    }
+    const detection = await runDetection('session-1', DEFAULT_SETTINGS, NOW, false);
+    expect(detection.clustering).toBeLessThan(0.1);
+  });
+
+  it('the same window is weaker evidence after a clustered feed than after an unclustered one', async () => {
+    await seedBaseline({ joyful: 40, sad: 8 });
+    await seedEarlierSession(false);
+    await seedWindow();
+    const unclustered = await runDetection('session-1', DEFAULT_SETTINGS, NOW, false);
+
+    // Same window, same baseline; only the earlier session differs.
+    await closeDB();
+    await new Promise((resolve) => {
+      const r = indexedDB.deleteDatabase('doomscroll');
+      r.onsuccess = r.onerror = r.onblocked = () => resolve();
+    });
+    await seedBaseline({ joyful: 40, sad: 8 });
+    await seedEarlierSession(true);
+    await seedWindow();
+    const clustered = await runDetection('session-1', DEFAULT_SETTINGS, NOW, false);
+
+    expect(unclustered.clustering).toBeLessThan(0.1);
+    expect(clustered.clustering).toBeGreaterThan(0.3);
+    expect(clustered.pValue).toBeGreaterThan(unclustered.pValue);
   });
 
   it('records wouldHaveActed as false while intervention is off', async () => {

@@ -271,7 +271,7 @@ export function Options() {
   const textless = health ? textlessShare(health) : 0;
 
   return (
-    <div className="page">
+    <main className="page">
       <header className="masthead">
         <h1>Doomscroll</h1>
         <p>
@@ -679,7 +679,8 @@ export function Options() {
       <section className="section">
         <h2 className="section-label">Your data</h2>
         <p className="section-note">
-          Reel history is kept for 90 days. Daily summaries remain until you delete your data.
+          Reel history is kept for {settings.retentionDays} days (change it below). Daily
+          summaries remain until you delete your data.
         </p>
         <div className="row">
           <button
@@ -723,20 +724,23 @@ export function Options() {
           {saved && <span className="saved">Saved</span>}
         </div>
         {actionError && <p className="action-error">{actionError}</p>}
-        <label className="retention">
+        <label className="toggle retention">
           <input
             type="checkbox"
             checked={settings.collectionMode === 'minimal'}
             onChange={(e) => void patch({ collectionMode: e.target.checked ? 'minimal' : 'standard' })}
-          />{' '}
-          Minimal collection: keep only categories and timings
+          />
+          <span className="switch" />
+          <span className="toggle-text">
+            Minimal collection: keep only categories and timings
+            <span className="fine">
+              New reels are classified on this device, then saved without their caption,
+              hashtags, audio name or creator; the reel itself is stored as a keyed pseudonym so
+              repeats can be counted. Reviews, creator statistics and text in exports are
+              unavailable for those reels. Already-saved history is not changed.
+            </span>
+          </span>
         </label>
-        <p className="section-note">
-          New reels are classified on this device, then saved without their caption, hashtags,
-          audio name or creator; the reel itself is stored as a keyed pseudonym so repeats can be
-          counted. Reviews, creator statistics and text in exports are unavailable for those reels.
-          Already-saved history is not changed.
-        </p>
         <label className="retention">
           Keep reel history for{' '}
           <select
@@ -765,6 +769,6 @@ export function Options() {
           CSV files are outside the extension&apos;s control once downloaded.
         </p>
       </section>
-    </div>
+    </main>
   );
 }

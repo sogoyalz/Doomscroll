@@ -282,6 +282,42 @@ export async function getAllReelEvents(): Promise<ReelEvent[]> {
   return db.getAllFromIndex('reelEvents', 'by-startedAt');
 }
 
+/** Position in start-time order: the last event a paged scan has seen. */
+export interface EventCursor {
+  startedAt: number;
+  id: string;
+}
+
+/**
+ * Up to `limit` events in start-time order, strictly after `after`.
+ *
+ * For passes over the whole history that must not hold the history lock for
+ * their whole length (see reclassify.ts). Events sharing a start time are
+ * ordered by id within the index, so (startedAt, id) is a total order and a
+ * scan resumed from a saved cursor neither repeats nor skips an event.
+ */
+export async function getReelEventsPage(
+  after: EventCursor | null,
+  limit: number,
+): Promise<ReelEvent[]> {
+  const db = await getDB();
+  const tx = db.transaction('reelEvents', 'readonly');
+  const index = tx.store.index('by-startedAt');
+  const range = after ? IDBKeyRange.lowerBound(after.startedAt) : undefined;
+  const page: ReelEvent[] = [];
+  for (
+    let cursor = await index.openCursor(range);
+    cursor && page.length < limit;
+    cursor = await cursor.continue()
+  ) {
+    const event = cursor.value;
+    if (after && event.startedAt === after.startedAt && event.id <= after.id) continue;
+    page.push(event);
+  }
+  await tx.done;
+  return page;
+}
+
 /** Rows per transaction for bulk writes. Large enough to amortise the
  *  transaction cost, small enough to stay responsive. */
 const WRITE_CHUNK = 500;

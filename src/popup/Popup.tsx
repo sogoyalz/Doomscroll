@@ -262,6 +262,7 @@ export function Popup() {
           ))}
         </div>
       </header>
+      <main>
 
       {!tracking && (
         <div className="paused">
@@ -323,7 +324,7 @@ export function Popup() {
                   <>
                     <span className="sep">·</span>
                     <span title="Reels kept on screen for 3 seconds or more. Not a measure of attention.">
-                      {totals.sustained} for 3s+
+                      {totals.sustained} watched 3s+
                     </span>
                   </>
                 )}
@@ -336,7 +337,8 @@ export function Popup() {
           </section>
 
           <section className="mix">
-            <div className="mix-bar">
+            {/* Decorative: the list below gives every category's count and share. */}
+            <div className="mix-bar" aria-hidden="true">
               {totals.slices.map(({ category, share }) => (
                 <span
                   key={category}
@@ -424,6 +426,7 @@ export function Popup() {
       </section>
 
       {actionError && <p className="action-error">{actionError}</p>}
+      </main>
 
       <footer className="foot">
         <button className="link" onClick={() => chrome.runtime.openOptionsPage()}>

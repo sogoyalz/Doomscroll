@@ -43,6 +43,26 @@ function colorFor(key: string): string {
   return BAND_COLORS[key] ?? colorForCategory(key);
 }
 
+/** "sad ×6, joyful ×1, …": the order and runs a colour strip shows, as text. */
+export function describeRuns(reels: ReelEvent[], max = 40): string {
+  const runs: { key: string; length: number }[] = [];
+  for (const reel of reels) {
+    const key = reel.category ?? UNCLASSIFIED;
+    const last = runs[runs.length - 1];
+    if (last && last.key === key) last.length++;
+    else runs.push({ key, length: 1 });
+  }
+  const shown = runs.slice(0, max).map((run) => `${labelFor(run.key)} ×${run.length}`);
+  if (runs.length > max) shown.push(`and ${runs.length - max} more runs`);
+  return `${reels.length} reels in the order seen: ${shown.join(', ')}`;
+}
+
+/** The session's largest bands, for a row whose mix is otherwise colour only. */
+export function describeMix(bands: { key: string; count: number }[]): string {
+  const top = [...bands].sort((a, b) => b.count - a.count).slice(0, 3);
+  return top.length ? `Mostly ${top.map((b) => `${labelFor(b.key)} (${b.count})`).join(', ')}` : '';
+}
+
 function labelFor(key: string): string {
   if (key === TOPICS_BAND) return 'topics';
   if (key === UNCLASSIFIED) return 'no text';
@@ -126,6 +146,7 @@ export function Sessions({ sessions }: Props) {
               <span className="session-meta">
                 {session.reelCount} reels · {formatDuration(session.totalDurationMs)}
               </span>
+              <span className="sr-only">{describeMix(session.bands)}</span>
               <span className="session-mix" aria-hidden="true">
                 {session.bands.map((band) => (
                   <span
@@ -164,10 +185,13 @@ export function Sessions({ sessions }: Props) {
                       included in Export reels. They do not train a model automatically or
                       change historical alerts.
                     </p>
-                    {reels.map((reel) => (
-                      <ReelReview key={reel.id} reel={reel} />
-                    ))}
-                    <div className="strip">
+                    {/* Minimal-mode reels kept no text or link, so there is nothing to review. */}
+                    {reels
+                      .filter((reel) => !reel.minimized)
+                      .map((reel) => (
+                        <ReelReview key={reel.id} reel={reel} />
+                      ))}
+                    <div className="strip" role="img" aria-label={describeRuns(reels)}>
                       {reels.map((reel) => (
                         <span
                           key={reel.id}
@@ -184,7 +208,8 @@ export function Sessions({ sessions }: Props) {
                     </div>
                     <p className="strip-note">
                       Each cell is one reel, in the order you saw them — a run shows up as a
-                      block of one colour. Hover for the caption.
+                      block of one colour. Hover a cell for its caption; the same order is
+                      read out as text to screen readers.
                     </p>
                   </>
                 )}

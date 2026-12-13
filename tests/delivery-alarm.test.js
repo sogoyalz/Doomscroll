@@ -93,25 +93,90 @@ describe('delivery alarm lifecycle', () => {
     expect(alarms.has(DELIVERY)).toBe(false);
   });
 
-  it('minimal mode stores no caption, hashtags, audio, creator, subtags or raw shortcode', async () => {
+  it('minimal mode: a full copy that lands late is scrubbed on arrival and stored with no text', async () => {
     await chrome.storage.local.set({ 'doomscroll:settings': { trackingEnabled: true, collectionMode: 'minimal' } });
     const now = Date.now();
+    // A page that had not yet seen the switch writes a full copy.
     await keepPendingView({
       id: 'pending-min', reelShortcode: 'MINIMALCODE', sessionId: 'doomscroll:unassigned',
       startedAt: now - 5000, endedAt: now - 1000, watchDurationMs: 4000,
       captionText: 'crying again tonight, so lonely', hashtags: ['sad'], audioName: 'Artist · Song', authorHandle: 'someone',
     });
     await settle();
+    const queued = store['doomscroll:pendingView:pending-min'];
+    expect(queued.event.minimized).toBe(true);
+    expect(JSON.stringify(queued)).not.toMatch(/MINIMALCODE|lonely|someone|Artist/);
+
+    // Recovered after the grace period: watch time kept, nothing typed.
+    store['doomscroll:pendingView:pending-min'] = { ...queued, queuedAt: now - 120_000 };
     alarmListener({ name: DELIVERY });
     await settle();
     const stored = (await getAllReelEvents()).find((e) => e.id === 'pending-min');
-    expect(stored).toBeTruthy();
-    expect(stored.category).toBe('sad'); // classified before minimizing
-    expect(stored).toMatchObject({ captionText: null, hashtags: [], audioName: null, authorHandle: null, subtags: [] });
-    expect(stored.reelShortcode).toMatch(/^p:[A-Za-z0-9_-]{22}$/);
+    expect(stored).toMatchObject({ watchDurationMs: 4000, captionText: null, hashtags: [], audioName: null, authorHandle: null });
     expect(JSON.stringify(stored)).not.toMatch(/MINIMALCODE|lonely|someone|Artist/);
+  });
+
+  it('minimal mode: the pseudonym is stable per install and differs per reel', async () => {
     const { pseudonymFor } = await import('../src/background/minimize.ts');
-    expect(await pseudonymFor('MINIMALCODE')).toBe(stored.reelShortcode); // stable per install
-    expect(await pseudonymFor('OTHERCODE00')).not.toBe(stored.reelShortcode);
+    const a = await pseudonymFor('MINIMALCODE');
+    expect(a).toMatch(/^p:[A-Za-z0-9_-]{22}$/);
+    expect(await pseudonymFor('MINIMALCODE')).toBe(a);
+    expect(await pseudonymFor('OTHERCODE00')).not.toBe(a);
+  });
+});
+
+describe('minimal mode: pending copies on disk', () => {
+  const queued = (id) => store[`doomscroll:pendingView:${id}`];
+  const fullView = (id, now) => ({
+    id, reelShortcode: 'SCRUBCODE01', sessionId: 'doomscroll:unassigned',
+    startedAt: now - 5000, endedAt: now - 1000, watchDurationMs: 4000,
+    captionText: 'so lonely tonight', hashtags: ['sad'], audioName: 'Artist · Song', authorHandle: 'someone',
+  });
+
+  it('scrubs text from copies already queued when minimal mode is switched on', async () => {
+    await chrome.storage.local.set({ 'doomscroll:settings': { trackingEnabled: true } });
+    const now = Date.now();
+    // Queued as standard; delivery alarm not fired yet.
+    store['doomscroll:pendingView:scrub-1'] = { event: fullView('scrub-1', now), queuedAt: now - 1000 };
+
+    await chrome.storage.local.set({ 'doomscroll:settings': { trackingEnabled: true, collectionMode: 'minimal' } });
+    await settle();
+
+    const copy = queued('scrub-1');
+    expect(copy.queuedAt).toBe(now - 1000); // expiry unchanged
+    expect(copy.event).toMatchObject({
+      id: 'scrub-1', watchDurationMs: 4000, reelShortcode: 'unknown|',
+      captionText: null, hashtags: [], audioName: null, authorHandle: null, minimized: true,
+    });
+    expect(JSON.stringify(copy)).not.toMatch(/lonely|SCRUBCODE|someone|Artist|"sad"/);
+  });
+
+  it('leaves a fresh text-free copy for the live message, then recovers it after the grace period', async () => {
+    const { textlessCopy } = await import('../src/shared/pending-views.ts');
+    const now = Date.now();
+    store['doomscroll:pendingView:young'] = { event: textlessCopy(fullView('young', now)), queuedAt: now - 5_000 };
+    store['doomscroll:pendingView:old'] = { event: textlessCopy(fullView('old', now)), queuedAt: now - 120_000 };
+
+    alarmListener({ name: DELIVERY });
+    await settle();
+
+    const events = await getAllReelEvents();
+    expect(events.find((e) => e.id === 'young')).toBeUndefined();
+    expect(queued('young')).toBeTruthy();
+
+    const recovered = events.find((e) => e.id === 'old');
+    expect(recovered).toMatchObject({ watchDurationMs: 4000, category: null, captionText: null, reelShortcode: 'unknown|' });
+    expect(queued('old')).toBeUndefined();
+  });
+
+  it('does not count recovered placeholders as one shared "unique" reel', async () => {
+    const { minimizeEvent } = await import('../src/background/minimize.ts');
+    const now = Date.now();
+    const a = await minimizeEvent({ ...fullView('u1', now), reelShortcode: 'unknown|clip-a.mp4' });
+    const b = await minimizeEvent({ ...fullView('u2', now), reelShortcode: 'unknown|' });
+    expect(a.reelShortcode).toBe('unknown|');
+    expect(b.reelShortcode).toBe('unknown|');
+    const { uniqueIdentity } = await import('../src/shared/measurement.ts');
+    expect(uniqueIdentity(a.reelShortcode)).toBeNull();
   });
 });

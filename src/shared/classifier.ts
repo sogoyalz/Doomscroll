@@ -20,7 +20,30 @@ export interface ClassifierInput {
   captionText: string | null;
   hashtags: string[];
   audioName: string | null;
+  /**
+   * What the extractor could see of the caption. 'truncated' means Instagram
+   * showed only the first line and a "… more" control; the hidden rest can
+   * negate or reframe what is visible. Absent on older history: treated as
+   * complete, which is how it was always classified.
+   */
+  captionCompleteness?: 'complete' | 'truncated' | 'missing';
 }
+
+/**
+ * Confidence multiplier for a label read from a truncated caption.
+ *
+ * The visible first line is a sample of the caption, not the caption. 0.75
+ * keeps a strongly worded first line above MIN_CONFIDENCE while making every
+ * truncated read rank below the same words read in full.
+ */
+export const TRUNCATED_CONFIDENCE = 0.75;
+
+/**
+ * Ceiling on confidence when nothing was authored: no caption words, no
+ * hashtags, only the soundtrack's title. The creator did not write it and it
+ * routinely mismatches the video.
+ */
+export const UNAUTHORED_CONFIDENCE_CAP = 0.4;
 
 // A hashtag is a deliberate authorial label, so it outweighs a word that
 // merely appears in prose. Audio sits between the two: song titles are a
@@ -350,6 +373,10 @@ export function classify(raw: ClassifierInput): ClassificationResult | null {
   // needs corroboration. "Sad that this sale ends" is an advert; "your ex sees
   // you thriving" is not a breakup reel.
   const commercial = isCommercial(input.captionText, input.hashtags);
+  // A cut-off caption is read like an ambiguous one: an emotional label from
+  // its first line alone needs corroboration, because "so sad…" may continue
+  // "…that this sale ends Sunday".
+  const truncated = raw.captionCompleteness === 'truncated';
   const laughing = LAUGHTER.test(input.captionText ?? '');
   const onlyAmbiguous =
     best.matched.size > 0 &&
@@ -358,7 +385,7 @@ export function classify(raw: ClassifierInput): ClassificationResult | null {
     );
   if (
     isCharged(best.category) &&
-    (commercial || onlyAmbiguous) &&
+    (commercial || onlyAmbiguous || truncated) &&
     metric(best) < CORROBORATED_EVIDENCE
   ) {
     const topic = scores
@@ -366,22 +393,35 @@ export function classify(raw: ClassifierInput): ClassificationResult | null {
       .sort((a, b) => metric(b) - metric(a))[0];
     const topicConfidence = topic ? confidenceFor(metric(topic), 0) : 0;
     if (!topic || topicConfidence < MIN_CONFIDENCE) {
+      // Neutral is a claim that the reel has no emotional register. For a
+      // caption we could only partly read, that is not known: say so, and
+      // the detector leaves the reel out rather than counting it either way.
+      if (truncated) return null;
       return { category: 'neutral', confidence: NEUTRAL_CONFIDENCE, subtags: [] };
     }
-    return {
-      category: topic.category,
-      confidence: topicConfidence,
-      subtags: [...topic.matched].sort().slice(0, MAX_SUBTAGS),
-    };
+    return adjustConfidence(
+      {
+        category: topic.category,
+        confidence: topicConfidence,
+        subtags: [...topic.matched].sort().slice(0, MAX_SUBTAGS),
+      },
+      raw,
+      topic.authored,
+    );
   }
 
   // A below-floor result is rescued from neutral only when it is charged AND
   // the signal was authored (caption/hashtag, not audio alone). The rescue no
   // longer assumes the detector supplies precision (DS-RES-002); the guards
   // above and negation masking now remove the reproduced false positives.
+  // Never for a truncated caption: the rescue trusts a weak authored signal,
+  // and a cut-off first line is exactly where that trust is least earned.
   const belowFloor = confidence < MIN_CONFIDENCE;
-  const rescueCharged = belowFloor && isCharged(best.category) && best.authored;
+  const rescueCharged = belowFloor && isCharged(best.category) && best.authored && !truncated;
   if (best.score <= 0 || (belowFloor && !rescueCharged)) {
+    // Nothing recognisable in a visible first line says nothing about the
+    // rest of the caption: unknown, not neutral.
+    if (truncated) return null;
     return { category: 'neutral', confidence: NEUTRAL_CONFIDENCE, subtags: [] };
   }
 
@@ -393,19 +433,49 @@ export function classify(raw: ClassifierInput): ClassificationResult | null {
       .filter((candidate) => SONG_TOPICS.includes(candidate.category))
       .sort((a, b) => metric(b) - metric(a))[0];
     if (song && metric(song) > 0 && metric(song) >= metric(best)) {
-      return {
-        category: song.category,
-        confidence,
-        subtags: [...song.matched].sort().slice(0, MAX_SUBTAGS),
-      };
+      return adjustConfidence(
+        {
+          category: song.category,
+          confidence,
+          subtags: [...song.matched].sort().slice(0, MAX_SUBTAGS),
+        },
+        raw,
+        song.authored,
+      );
     }
   }
 
-  return {
-    category: best.category,
-    confidence,
-    subtags: [...best.matched].sort().slice(0, MAX_SUBTAGS),
-  };
+  return adjustConfidence(
+    {
+      category: best.category,
+      confidence,
+      subtags: [...best.matched].sort().slice(0, MAX_SUBTAGS),
+    },
+    raw,
+    best.authored,
+  );
+}
+
+/**
+ * Lowers a label's confidence for what could not be read.
+ *
+ * Confidence is stored, shown in review and exported. Pattern detection does
+ * not read it — only the category — so this is a statement about the label,
+ * not a change to what counts as evidence. What changes detection for a
+ * truncated caption is the corroboration rule in classify().
+ *
+ * Exported so the experimental model path applies the same discount: the
+ * model sees the same partial caption.
+ */
+export function adjustConfidence(
+  result: ClassificationResult,
+  raw: ClassifierInput,
+  authored: boolean,
+): ClassificationResult {
+  let { confidence } = result;
+  if (raw.captionCompleteness === 'truncated') confidence *= TRUNCATED_CONFIDENCE;
+  if (!authored) confidence = Math.min(confidence, UNAUTHORED_CONFIDENCE_CAP);
+  return confidence === result.confidence ? result : { ...result, confidence };
 }
 
 /**

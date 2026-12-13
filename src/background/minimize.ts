@@ -10,9 +10,12 @@
 // pseudonymization, not anonymization: anyone holding both the secret (in
 // chrome.storage) and a candidate shortcode can test for a match.
 //
-// Limitation: the page's pending-delivery copy (chrome.storage, ≤24 h, deleted
-// on successful save) still holds the full text until the worker saves it.
+// The page's durable pending-delivery copy is written text-free in this mode
+// (see textlessCopy in pending-views.ts): full text only ever reaches the
+// worker in memory.
 
+import { uniqueIdentity } from '@shared/measurement.js';
+import { TEXTLESS_SHORTCODE } from '@shared/pending-views.js';
 import type { NewReelEvent } from '@shared/types.js';
 
 export const PSEUDONYM_KEY = 'doomscroll:pseudonymSecret';
@@ -44,7 +47,13 @@ export async function pseudonymFor(identity: string): Promise<string> {
 export async function minimizeEvent(event: NewReelEvent): Promise<NewReelEvent> {
   return {
     ...event,
-    reelShortcode: await pseudonymFor(event.reelShortcode),
+    // Only a real reel identity is pseudonymized. A placeholder such as
+    // `unknown|` or `unknown|clip.mp4` is not one; hashing it would turn every
+    // unidentified reel into the same "unique" reel, and the video file name
+    // is page text that has no place in minimal storage.
+    reelShortcode: uniqueIdentity(event.reelShortcode)
+      ? await pseudonymFor(event.reelShortcode)
+      : TEXTLESS_SHORTCODE,
     captionText: null,
     hashtags: [],
     audioName: null,

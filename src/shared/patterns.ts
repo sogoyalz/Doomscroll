@@ -158,6 +158,13 @@ export interface PatternDetection {
    * is wrong — a measure of how surprising the window is under "no change".
    */
   pValue?: number | null;
+  /**
+   * Estimated clustering of the feed's emotional categories (0 =
+   * independent-looking, up to MAX_CLUSTERING), from history older than the
+   * window; used to discount runs in the significance test. Absent when the
+   * detector stopped before testing.
+   */
+  clustering?: number;
   /** Why nothing was flagged. Null when `detected` is true. */
   reason: NotDetectedReason | null;
 }
@@ -167,6 +174,11 @@ export interface DetectionConfig {
   dominantThreshold: number;
   baselineMultiplier: number;
   watchedCategories: string[];
+  /**
+   * Reels older than the window, newest first, for the clustering estimate.
+   * May span earlier sessions. Defaults to `recentEvents` beyond the window.
+   */
+  clusteringHistory?: ReelEvent[];
   /** Overrides for simulation and tests; production uses the constants. */
   alpha?: number;
   minChargedSample?: number;
@@ -243,7 +255,110 @@ export function concentrationPValue(
 ): number {
   const a = baselineShare * baselineSample + 1;
   const b = (1 - baselineShare) * baselineSample + 1;
-  return Math.min(1, betaBinomialTail(k, n, a, b) * Math.max(1, comparisons));
+  // k may be fractional after a clustering discount (see effectiveCounts):
+  // interpolate between the neighbouring whole counts rather than rounding,
+  // which would move the share.
+  const lo = Math.floor(k);
+  const frac = k - lo;
+  const tail =
+    frac === 0
+      ? betaBinomialTail(lo, n, a, b)
+      : (1 - frac) * betaBinomialTail(lo, n, a, b) + frac * betaBinomialTail(lo + 1, n, a, b);
+  return Math.min(1, tail * Math.max(1, comparisons));
+}
+
+/** Upper bound on the estimated clustering, so one long run cannot zero the sample. */
+export const MAX_CLUSTERING = 0.8;
+
+/**
+ * How strongly this feed repeats emotional categories back to back: the
+ * estimated lag-1 autocorrelation of "this reel is in category c", pooled over
+ * the charged categories.
+ *
+ * Feeds are not independent draws. A recommender that just served a sad reel
+ * is more likely to serve another, so categories arrive in runs even when
+ * their shares have not changed. The significance test assumes independent
+ * reels; fed a clustered sequence it treats a run of six sad reels as six
+ * pieces of evidence when it is closer to two, and alarms far more often than
+ * alpha promises.
+ *
+ * Three choices, each forced by a failure of the simpler version:
+ * - Estimated from reels OLDER than the window under test (`history`), never
+ *   from the window. Otherwise the loop being judged reads as clustering and
+ *   discounts itself.
+ * - On the charged-category indicators only. An estimate over every category
+ *   let food and comedy arriving in runs discount a genuine breakup loop.
+ * - Pooled across charged categories, so a rare category (breakup at 1%) is
+ *   not estimated from a handful of reels.
+ *
+ * For each category, near agreement (adjacent readable reels) is compared
+ * with far agreement (4–8 apart). Clustering fades within a few reels (ρ^k),
+ * while a genuine change in the mix makes near and far pairs agree equally.
+ * For a chain that repeats its last category with probability ρ, the pooled
+ * Σ(near − far) / Σ(1 − far) recovers ρ.
+ *
+ * With too little history (fewer than MIN_FAR_PAIRS far pairs) nothing is
+ * estimated and no discount is applied — the pre-1.3 behaviour.
+ *
+ * Returns 0 for independent-looking history, up to MAX_CLUSTERING.
+ */
+export function feedClustering(history: ReelEvent[]): number {
+  const readable: string[] = [];
+  for (const event of history.slice(0, CLUSTERING_HISTORY)) {
+    if (event.category !== null) readable.push(event.category);
+  }
+  const n = readable.length;
+  let farPairs = 0;
+  for (let lag = FAR_LAG_MIN; lag <= FAR_LAG_MAX; lag++) farPairs += Math.max(0, n - lag);
+  if (farPairs < MIN_FAR_PAIRS) return 0;
+
+  let excess = 0;
+  let room = 0;
+  for (const category of new Set(readable)) {
+    if (!isCharged(category)) continue;
+    const agreeAt = (lag: number): number => {
+      let agree = 0;
+      for (let i = lag; i < n; i++) {
+        if ((readable[i] === category) === (readable[i - lag] === category)) agree++;
+      }
+      return agree / (n - lag);
+    };
+    let farAgree = 0;
+    for (let lag = FAR_LAG_MIN; lag <= FAR_LAG_MAX; lag++) farAgree += agreeAt(lag);
+    const far = farAgree / (FAR_LAG_MAX - FAR_LAG_MIN + 1);
+    excess += agreeAt(1) - far;
+    room += 1 - far;
+  }
+  if (room <= 0) return 0;
+  return Math.min(MAX_CLUSTERING, Math.max(0, excess / room));
+}
+
+/** Reels of history (older than the window) the clustering estimate may use. */
+export const CLUSTERING_HISTORY = 120;
+/** Lags treated as "far": clustering of ρ ≤ 0.5 has faded below 7% by lag 4. */
+const FAR_LAG_MIN = 4;
+const FAR_LAG_MAX = 8;
+/**
+ * Far pairs needed before clustering is estimated at all: about 40 readable
+ * reels of history.
+ */
+export const MIN_FAR_PAIRS = 160;
+
+/**
+ * Shrinks a count and its sample to what they are worth as independent draws.
+ *
+ * For a Markov chain that repeats its last state with probability ρ, the
+ * variance of a category count is inflated by (1 + ρ) / (1 − ρ), so n
+ * clustered reels carry the information of n(1 − ρ) / (1 + ρ) independent
+ * ones. n is rounded to a whole sample and k is scaled to keep the observed
+ * share EXACTLY as it was; k is left fractional on purpose. Rounding it as
+ * well pushed the share up about half the time (14 of 23 became 8 of 12,
+ * 61% → 67%), which leaked false alarms straight back in.
+ */
+export function effectiveCounts(k: number, n: number, rho: number): { k: number; n: number } {
+  if (rho <= 0 || n <= 0) return { k, n };
+  const nEff = Math.max(1, Math.round((n * (1 - rho)) / (1 + rho)));
+  return { k: (k * nEff) / n, n: nEff };
 }
 
 /**
@@ -547,18 +662,26 @@ export function detectPattern(
   // charged-only view discards it.
   const readableBaseline = categoryShares(decayedBaseline(baselineDays, now)).shares;
   const { classified: readableBaselineSample } = categoryShares(pooledBaseline(baselineDays));
+  // Runs of the same category are partly the recommender repeating itself, not
+  // independent evidence of a shift; discount them (see feedClustering).
+  // From reels older than the window: the current session beyond the window,
+  // or earlier sessions when the caller supplies them (see feedClustering).
+  const clustering = feedClustering(
+    config.clusteringHistory ?? recentEvents.slice(config.windowSize),
+  );
+  const effective = effectiveCounts(counts[dominant.category] ?? 0, windowSample, clustering);
   const pValue = concentrationPValue(
-    counts[dominant.category] ?? 0,
-    windowSample,
+    effective.k,
+    effective.n,
     readableBaseline[dominant.category] ?? 0,
     readableBaselineSample,
     config.watchedCategories.length,
   );
   if (pValue > (config.alpha ?? DETECTION_ALPHA)) {
-    return { ...base, pValue, detected: false, reason: 'not-significant' };
+    return { ...base, pValue, clustering, detected: false, reason: 'not-significant' };
   }
 
-  return { ...base, pValue, detected: true, trigger: 'dominance', reason: null };
+  return { ...base, pValue, clustering, detected: true, trigger: 'dominance', reason: null };
 }
 
 /**

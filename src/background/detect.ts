@@ -11,12 +11,14 @@
 import {
   getDailyAggregates,
   getDetectionLog,
+  getRecentReelEvents,
   getRecentSessionEvents,
   getSessionStreak,
   putDetectionLog,
 } from './db.js';
 import {
   BASELINE_WINDOW_DAYS,
+  CLUSTERING_HISTORY,
   chargedBaselineShares,
   detectPattern,
   type PatternDetection,
@@ -138,12 +140,23 @@ export async function runDetection(
   const longFrom = localDateKey(startOfLocalDayBefore(now, LONG_BASELINE_DAYS));
   const shortFrom = localDateKey(startOfLocalDayBefore(now, BASELINE_WINDOW_DAYS));
 
-  // The window and the baseline are independent reads. Waiting for one before
-  // starting the other made every reel pay two database round trips in a row.
-  const [recent, longDays] = await Promise.all([
+  // The window, the clustering history and the baseline are independent
+  // reads. Waiting for one before starting the next made every reel pay
+  // several database round trips in a row.
+  //
+  // Clustering is estimated from the reels BEFORE the window, across sessions
+  // (see feedClustering): how much this feed repeats itself is a property of
+  // the feed, and an earlier session is the only history a short current
+  // session has. Detection needs a week of history, so there always is one.
+  const [recent, latest, longDays] = await Promise.all([
     getRecentSessionEvents(sessionId, settings.patternWindowSize),
+    getRecentReelEvents(settings.patternWindowSize + CLUSTERING_HISTORY),
     getDailyAggregates(longFrom, to),
   ]);
+  const inWindow = new Set(recent.map((e) => e.id));
+  const clusteringHistory = latest
+    .filter((e) => !inWindow.has(e.id) && e.startedAt <= (recent.at(-1)?.startedAt ?? Infinity))
+    .slice(0, CLUSTERING_HISTORY);
   const baselineDays = longDays.filter((d) => d.date >= shortFrom);
 
   const detection = detectPattern(
@@ -154,6 +167,7 @@ export async function runDetection(
       dominantThreshold: settings.patternDominantThreshold,
       baselineMultiplier: settings.patternBaselineMultiplier,
       watchedCategories: settings.watchedCategories,
+      clusteringHistory,
     },
     now,
   );
@@ -191,6 +205,7 @@ export async function runDetection(
     chargedSample: detection.chargedSample,
     baselineSample: detection.baselineSample,
     pValue: detection.pValue ?? null,
+    clustering: detection.clustering ?? null,
     // detectPattern already computes this for the category it reports; falling
     // back keeps the field populated on the early returns that name none.
     streak: detection.streak,

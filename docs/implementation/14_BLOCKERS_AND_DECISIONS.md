@@ -7,8 +7,8 @@
 | Real classifier evaluation | Needs your own export and blind labels; a second annotator | **You** (+ one person) — `docs/research/EVALUATION.md` |
 | Detector false-alarm rate on real feeds | Needs weeks of real logs | Export the detection log after 2+ weeks; replay with `scripts/replay-detection.mjs` |
 | IRB/HRPP status of self-study; any cohort | Institutional decision | **You** + supervising faculty (`docs/research/ETHICS.md`) |
-| Experimental model build/e2e | huggingface.co unreachable here | CI `experimental-model` job, or locally with network |
-| CI on GitHub | Not pushed (per instruction) | **You:** push the branch when ready and check all five jobs |
+| Experimental model build/e2e | huggingface.co unreachable here | **Done in CI on PR #11:** passed |
+| CI on GitHub | — | **Done:** all jobs green on PR #11 |
 | Clean-profile install on Windows/macOS Chrome | Not available here | **You** |
 
 ## Owner decisions required
@@ -23,7 +23,11 @@ Datasets (if ever published) need a separate license (e.g. CC BY 4.0 for *aggreg
 
 **Name (DS-NAME-001).** The Chrome Web Store already has "Doomscroll Blocker" and "Doom Scroll", a DOOMSCROLLR trademark application is pending, and the word signals "blocker". A neutral store name that fits feed transparency could keep "Doomscroll" as the project name. This needs a trademark search; no rename was made.
 
-**Version.** Bump to 1.2.0 before any distribution (the retention migration keys on the update event).
+**Version (decision needed before tagging).** Project history prepares one version per release: 1.0.0, 1.1.0, 1.1.1, 1.1.2. No git tags or GitHub releases exist. `main` is still at 1.1.2. The branch's 1.2.0 (PR #10) was **never released**, and sprint 2 bumped to 1.3.0. Two options:
+- **(a)** Ship everything as **1.2.0**. Merge the two unreleased CHANGELOG sections and rename "1.2.0"/"1.3.0" in the detector write-up to "sprint 1"/"sprint 2".
+- **(b)** Keep 1.3.0 and note that 1.2.0 was never published.
+
+Chrome Web Store only requires a higher version, so both are valid. Recommendation: (a), because users never saw 1.2.0. The retention migration keys on "updated from ≤1.1.2" and works either way.
 
 ## Engineering decisions (and rejected recommendations)
 1. **Rules-only default build.** Accuracy evidence for the model is nil, and it cost 99% of the package plus WASM CSP and `offscreen`.
@@ -52,3 +56,15 @@ Instagram UI language:
 | 9 | Export reels | rows match what was scrolled | | | |
 Known limitations seen:            Redacted evidence (health panel counts only):
 ```
+
+
+## Release blockers after sprint 2 (1.3.0 candidate)
+| # | Blocker | Owner | Evidence needed |
+|---|---|---|---|
+| 1 | Live Instagram validation not done | You | `docs/validation/MANUAL_INSTAGRAM_TEST_PROTOCOL.md`, at least 2 sessions on 2 days, all P0 checks passing |
+| 2 | No independent real-world classifier evaluation | You + a second annotator | Frozen blind-labelled set from your own export (`docs/research/EVALUATION.md`), κ and per-category P/R with CIs |
+| 3 | Detector false-alarm rate on real feeds unknown; simulated clustered ρ=0.3 is 5.6% (above the 5% target) | You | 2+ weeks of detection logs reviewed before interruptions are enabled for anyone else |
+| 4 | ~~Experimental model build~~ **Resolved** | CI | Passed on PR #11 (push and pull_request runs): 20/20 packaged-browser tests, including the bundled-model test |
+| 5 | License (DS-LEG-001), store name (DS-NAME-001), version (above) | You | Decisions recorded |
+| 6 | Clean-profile install on Windows/macOS Chrome | You | Protocol section 1 on each |
+| 7 | PR #10 is open and its commit is included in the sprint-2 branch | You | Close #10 as superseded once sprint 2 merges, or merge #10 first; either is conflict-free |
