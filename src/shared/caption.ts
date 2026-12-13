@@ -6,6 +6,20 @@
  * That suffix is interface text, not the creator's words, and stored history
  * still contains it, so it is removed wherever a caption is read.
  */
+/**
+ * What the extractor could see of the caption (audit DS-CLS-003).
+ * 'complete' means no "… more" control was visible — Instagram can still
+ * clamp text by CSS, so this is "no truncation marker", not a guarantee.
+ */
+export type CaptionCompleteness = 'complete' | 'truncated' | 'missing';
+
+const TRUNCATION_MARKER = /\s*(?:…|\.\.\.)\s*more\s*$/iu;
+
+export function captionCompleteness(raw: string | null): CaptionCompleteness {
+  if (raw == null || !raw.trim()) return 'missing';
+  return TRUNCATION_MARKER.test(raw) ? 'truncated' : 'complete';
+}
+
 export function cleanCaption(caption: string | null): string | null {
   if (caption == null) return null;
   const cleaned = caption.replace(/\s*(?:…|\.\.\.)\s*more\s*$/iu, '').trim();

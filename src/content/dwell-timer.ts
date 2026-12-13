@@ -102,7 +102,9 @@ export function createDwellTracker<T>(
       calendar: view.calendar,
       target: view.target,
       startedAt: view.startedAt,
-      endedAt: pausedAt ?? now,
+      // A pause dated back to an idle boundary can precede a view that opened
+      // after it; a span must never be negative.
+      endedAt: Math.max(view.startedAt, pausedAt ?? now),
       watchDurationMs,
     });
   }

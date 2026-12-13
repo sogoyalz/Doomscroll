@@ -1,8 +1,8 @@
 // Runs pattern detection after each reel and records the outcome.
 //
 // LOG ONLY. Nothing here notifies, overlays, or blocks — it writes what it
-// would have done and stops. Intervention is Phase 7b and stays behind
-// interventionEnabled, which ships off.
+// would have done and stops. Interruptions are decided separately in
+// intervene.ts, behind interventionEnabled (off by default) and a streak gate.
 //
 // That is not caution for its own sake: the thresholds are guesses until they
 // have been checked against a real week of one person's scrolling, and the
@@ -120,7 +120,7 @@ function pacePerSec(events: ReelEvent[]): number {
  * same outcome collapses into a single row that counts its occurrences and
  * carries the most recent numbers.
  *
- * Returns the detection so Phase 7b can act on it without redoing the work.
+ * Returns the detection so intervene.ts can act on it without redoing the work.
  */
 export async function runDetection(
   sessionId: string,
@@ -190,6 +190,7 @@ export async function runDetection(
     windowSample: detection.windowSample,
     chargedSample: detection.chargedSample,
     baselineSample: detection.baselineSample,
+    pValue: detection.pValue ?? null,
     // detectPattern already computes this for the category it reports; falling
     // back keeps the field populated on the early returns that name none.
     streak: detection.streak,

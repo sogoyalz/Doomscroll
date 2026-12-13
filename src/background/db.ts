@@ -440,8 +440,11 @@ export async function getInterventionById(
  * baseline that pattern detection compares against is more useful the longer
  * it reaches back.
  */
-export async function pruneOldData(now: number = Date.now()): Promise<number> {
-  const cutoff = startOfLocalDayBefore(now, RETENTION_DAYS);
+export async function pruneOldData(
+  now: number = Date.now(),
+  retentionDays: number = RETENTION_DAYS,
+): Promise<number> {
+  const cutoff = startOfLocalDayBefore(now, retentionDays);
   const db = await getDB();
   const tx = db.transaction(
     ['reelEvents', 'sessions', 'detectionLog', 'interventionLog'],

@@ -4,7 +4,11 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-export const DECLARED_PERMISSIONS = ['alarms', 'storage', 'offscreen'];
+import { isModelManifest } from './build-variant.mjs';
+
+// The store (rules-only) build. The experimental model build adds `offscreen`.
+export const DECLARED_PERMISSIONS = ['alarms', 'storage'];
+export const MODEL_PERMISSIONS = [...DECLARED_PERMISSIONS, 'offscreen'];
 export const OPTIONAL_PERMISSIONS = ['notifications'];
 export const HOST_PERMISSIONS = ['https://www.instagram.com/*'];
 
@@ -55,11 +59,17 @@ function sameSet(actual, expected) {
  */
 export function auditStorePermissions({ manifest, sources }) {
   const problems = [];
-  if (!sameSet(manifest.permissions, DECLARED_PERMISSIONS)) {
+  const expected = isModelManifest(manifest) ? MODEL_PERMISSIONS : DECLARED_PERMISSIONS;
+  if (!sameSet(manifest.permissions, expected)) {
     problems.push(
-      `permissions must be exactly ${DECLARED_PERMISSIONS.join(', ')} (got ${(manifest.permissions ?? []).join(', ') || 'none'})`,
+      `permissions must be exactly ${expected.join(', ')} (got ${(manifest.permissions ?? []).join(', ') || 'none'})`,
     );
   }
+  const csp = manifest.content_security_policy?.extension_pages ?? '';
+  if (!isModelManifest(manifest) && csp.includes('wasm-unsafe-eval')) {
+    problems.push('rules-only build must not allow wasm-unsafe-eval');
+  }
+
   if (!sameSet(manifest.optional_permissions, OPTIONAL_PERMISSIONS)) {
     problems.push(`optional_permissions must be exactly ${OPTIONAL_PERMISSIONS.join(', ')}`);
   }

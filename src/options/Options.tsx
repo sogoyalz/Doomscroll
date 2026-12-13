@@ -326,28 +326,31 @@ export function Options() {
         </label>
       </section>
 
-      <section className="section">
-        <h2 className="section-label">Classification engine</h2>
-        <label>
-          Engine{' '}
-          <select
-            value={settings.classificationMode}
-            onChange={(e) =>
-              void patch({
-                classificationMode: e.target.value as UserSettings['classificationMode'],
-              })
-            }
-          >
-            <option value="local-rules">Local keyword rules</option>
-            <option value="local-ml">Trained local model (DeBERTa)</option>
-          </select>
-        </label>
-        <p className="section-note">
-          The trained model reads captions and hashtags on this device. It does not see video or
-          hear speech, and is English-focused. Scores are not measured accuracy. Changes apply
-          to new views. Model failures fall back to rules and are marked in session reviews.
-        </p>
-      </section>
+      {__DOOMSCROLL_MODEL__ && (
+        <section className="section">
+          <h2 className="section-label">Classification engine</h2>
+          <label>
+            Engine{' '}
+            <select
+              value={settings.classificationMode}
+              onChange={(e) =>
+                void patch({
+                  classificationMode: e.target.value as UserSettings['classificationMode'],
+                })
+              }
+            >
+              <option value="local-rules">Local keyword rules</option>
+              <option value="local-ml">Experimental zero-shot language model</option>
+            </select>
+          </label>
+          <p className="section-note">
+            Experimental build only. A general-purpose zero-shot language model (DeBERTa NLI,
+            trained on SNLI/MultiNLI — not on Instagram Reels) reads captions and hashtags on this
+            device. It does not see video or hear speech, is English-focused, and has no measured
+            accuracy on real reels. Changes apply to new views. Failures fall back to rules.
+          </p>
+        </section>
+      )}
       <section className="section">
         <h2 className="section-label">Reels time reminder</h2>
         <label>
@@ -720,6 +723,47 @@ export function Options() {
           {saved && <span className="saved">Saved</span>}
         </div>
         {actionError && <p className="action-error">{actionError}</p>}
+        <label className="retention">
+          <input
+            type="checkbox"
+            checked={settings.collectionMode === 'minimal'}
+            onChange={(e) => void patch({ collectionMode: e.target.checked ? 'minimal' : 'standard' })}
+          />{' '}
+          Minimal collection: keep only categories and timings
+        </label>
+        <p className="section-note">
+          New reels are classified on this device, then saved without their caption, hashtags,
+          audio name or creator; the reel itself is stored as a keyed pseudonym so repeats can be
+          counted. Reviews, creator statistics and text in exports are unavailable for those reels.
+          Already-saved history is not changed.
+        </p>
+        <label className="retention">
+          Keep reel history for{' '}
+          <select
+            aria-describedby="retention-note"
+            value={settings.retentionDays}
+            onChange={(e) => {
+              const next = Number(e.target.value) as UserSettings['retentionDays'];
+              if (
+                next < settings.retentionDays &&
+                !confirm(`Delete reel history older than ${next} days now? This cannot be undone.`)
+              ) {
+                return;
+              }
+              void patch({ retentionDays: next });
+            }}
+          >
+            <option value={7}>7 days</option>
+            <option value={30}>30 days</option>
+            <option value={90}>90 days</option>
+          </select>
+        </label>
+        <p className="section-note" id="retention-note">
+          Reel history means captions, hashtags, audio names, creator handles, timings and
+          content labels, stored only in this browser. Older reels are removed automatically;
+          daily summaries (counts per category) are kept until you delete history. Exported
+          CSV files are outside the extension&apos;s control once downloaded.
+        </p>
       </section>
     </div>
   );

@@ -116,6 +116,7 @@ export const NOT_DETECTED_REASONS = [
   'not-dominant',
   'within-baseline',
   'category-not-watched',
+  'not-significant',
 ] as const;
 
 export type NotDetectedReason = (typeof NOT_DETECTED_REASONS)[number];
@@ -150,6 +151,13 @@ export interface PatternDetection {
   chargedSample: number;
   /** Charged reels the baseline was computed from. */
   baselineSample: number;
+  /**
+   * Multiplicity-adjusted tail probability of a window at least this
+   * concentrated, given the user's baseline (see concentrationPValue). Null
+   * when the detector stopped before testing. Not a probability that anything
+   * is wrong — a measure of how surprising the window is under "no change".
+   */
+  pValue?: number | null;
   /** Why nothing was flagged. Null when `detected` is true. */
   reason: NotDetectedReason | null;
 }
@@ -159,6 +167,83 @@ export interface DetectionConfig {
   dominantThreshold: number;
   baselineMultiplier: number;
   watchedCategories: string[];
+  /** Overrides for simulation and tests; production uses the constants. */
+  alpha?: number;
+  minChargedSample?: number;
+}
+
+/**
+ * Per-check significance level for the concentration test.
+ *
+ * Detection runs after every reel on overlapping windows, so a nominal 5% per
+ * check would alarm in most long sessions by chance alone. This value was
+ * chosen with scripts/simulate-detector.mjs (tuning seed) and then checked on a
+ * separate seed: with the default 30-reel window, a 100-reel session drawn from
+ * an unchanged feed alarms in under 5% of sessions across the simulated
+ * stationary mixes (5–60% charged), while most sudden shifts are still caught.
+ * See docs/implementation/06_DETECTOR_VALIDATION.md for the tradeoff table.
+ */
+export const DETECTION_ALPHA = 0.01;
+
+function logBeta(a: number, b: number): number {
+  return lgamma(a) + lgamma(b) - lgamma(a + b);
+}
+
+// Lanczos approximation; exact enough (≈1e-10 relative) for tail sums of n ≤ 50.
+const LANCZOS = [
+  0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+  -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6,
+  1.5056327351493116e-7,
+];
+function lgamma(x: number): number {
+  if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - lgamma(1 - x);
+  x -= 1;
+  let a = LANCZOS[0]!;
+  const t = x + 7.5;
+  for (let i = 1; i < 9; i++) a += LANCZOS[i]! / (x + i);
+  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+}
+
+/**
+ * P(X ≥ k) for X ~ BetaBinomial(n, a, b).
+ *
+ * The window's count of one category is binomial given the true rate, and the
+ * true rate is uncertain: the baseline estimates it from a finite history. A
+ * Beta(a, b) posterior over that rate, integrated out, gives the beta-binomial
+ * predictive. A thin baseline therefore makes a window *less* surprising than
+ * a plain binomial would, which is the honest direction to err.
+ */
+export function betaBinomialTail(k: number, n: number, a: number, b: number): number {
+  if (k <= 0) return 1;
+  if (k > n) return 0;
+  let tail = 0;
+  for (let x = k; x <= n; x++) {
+    const logChoose = lgamma(n + 1) - lgamma(x + 1) - lgamma(n - x + 1);
+    tail += Math.exp(logChoose + logBeta(x + a, n - x + b) - logBeta(a, b));
+  }
+  return Math.min(1, Math.max(0, tail));
+}
+
+/**
+ * Multiplicity-adjusted p-value for "this category is over-represented in the
+ * window relative to this user's baseline".
+ *
+ * - k of n charged window reels belong to the category;
+ * - the baseline says its share among charged reels is `baselineShare`,
+ *   estimated from `baselineSample` charged reels (uniform prior);
+ * - the category was picked as the window's dominant one out of the watched
+ *   list, so the p-value is Bonferroni-multiplied by that list's length.
+ */
+export function concentrationPValue(
+  k: number,
+  n: number,
+  baselineShare: number,
+  baselineSample: number,
+  comparisons: number,
+): number {
+  const a = baselineShare * baselineSample + 1;
+  const b = (1 - baselineShare) * baselineSample + 1;
+  return Math.min(1, betaBinomialTail(k, n, a, b) * Math.max(1, comparisons));
 }
 
 /**
@@ -403,7 +488,7 @@ export function detectPattern(
     };
   }
 
-  if (chargedSample < MIN_CHARGED_SAMPLE) {
+  if (chargedSample < (config.minChargedSample ?? MIN_CHARGED_SAMPLE)) {
     return {
       ...EMPTY,
       windowSample,
@@ -452,7 +537,28 @@ export function detectPattern(
     return { ...base, detected: false, reason: 'within-baseline' };
   }
 
-  return { ...base, detected: true, trigger: 'dominance', reason: null };
+  // Effect size alone is not evidence: with five charged reels, three of one
+  // category is 60% and happens by chance constantly. Require the window to be
+  // improbable under the user's own baseline, corrected for picking the
+  // dominant category and for checking after every reel (via the alpha).
+  //
+  // The test is on ALL readable reels, not just the charged slice: a jump in
+  // how much of the feed is emotional at all is part of the evidence, and the
+  // charged-only view discards it.
+  const readableBaseline = categoryShares(decayedBaseline(baselineDays, now)).shares;
+  const { classified: readableBaselineSample } = categoryShares(pooledBaseline(baselineDays));
+  const pValue = concentrationPValue(
+    counts[dominant.category] ?? 0,
+    windowSample,
+    readableBaseline[dominant.category] ?? 0,
+    readableBaselineSample,
+    config.watchedCategories.length,
+  );
+  if (pValue > (config.alpha ?? DETECTION_ALPHA)) {
+    return { ...base, pValue, detected: false, reason: 'not-significant' };
+  }
+
+  return { ...base, pValue, detected: true, trigger: 'dominance', reason: null };
 }
 
 /**

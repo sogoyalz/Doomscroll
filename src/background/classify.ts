@@ -11,7 +11,9 @@ export async function classifyReel(
   input: ClassifierInput,
   mode: UserSettings['classificationMode'] = 'local-rules',
 ): Promise<ClassificationResult | null> {
-  if (mode === 'local-ml') {
+  // Constant-folded away in the default build, so the model client and its
+  // offscreen document are not shipped at all.
+  if (__DOOMSCROLL_MODEL__ && mode === 'local-ml') {
     try {
       // The model never reads the soundtrack, so neither does the rules side
       // of the combination: a song title must not outvote the caption.

@@ -36,17 +36,6 @@ doomscroll-*.zip.sha256
 .code-review-graph/
 WORKSPACE.md
 
-# Local assistant and editor configuration
-.claude/
-.codex/
-.cursor/
-.windsurf/
-.mcp.json
-mcp.json
-CLAUDE.md
-AGENTS.md
-GEMINI.md
-
 # Private captures and debug output
 Screenshot*
 Screen Recording*
@@ -61,3 +50,9 @@ public/runtime/
 
 # Personal developer handoff report
 docs/developer-report.md
+
+__pycache__/
+.pytest_cache/
+research/raw/
+research/processed/
+research/results/private/

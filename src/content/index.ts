@@ -12,7 +12,7 @@ import {
   activeReelContainer,
   bridgeStatus,
   findReelContainers,
-  findScrollContainer,
+  findScrollContainerFor,
   startOnTrackingSurface,
   TRACKING_ATTR,
   isTrackingSurface,
@@ -46,6 +46,8 @@ import { syncLayoutWarning } from './layout-warning.js';
 import { readSettings, SETTINGS_KEY } from '@shared/settings.js';
 import { SAMPLE_MS, TIME_REMINDER_KEY, readTimeBudget } from '@shared/time-reminder.js';
 import { send } from '@shared/client.js';
+import { ACTIVITY_EVENTS, createIdleClock } from './idle.js';
+import { readTimeReminder } from './reminder-message.js';
 import type { ExtensionMessage } from '@shared/messages.js';
 import type { NewReelEvent } from '@shared/types.js';
 
@@ -87,9 +89,11 @@ let trackingEnabled = false;
 let limitMinutes = 0;
 let timeDialogId: string | null = null;
 let activeSince: number | null = null;
+const idle = createIdleClock(Date.now());
 
-function focusedExposure(): boolean {
+function focusedExposure(now: number = Date.now()): boolean {
   return observing && !unloaded && !document.hidden && document.hasFocus() &&
+    !idle.isIdle(now) &&
     isTrackingSurface(location.pathname) && !isOverlayShowing() &&
     !(activeBreak && Date.now() < activeBreak.endsAt);
 }
@@ -224,7 +228,8 @@ function ensureObservationTargets(now: number): void {
 
   // Cheap attribute-only check, no layout reads. No reels on the page means
   // there is nothing to bind to and no reason to pay for the scan at all.
-  if (!findReelContainers().length) return;
+  const reels = findReelContainers();
+  if (!reels.length) return;
 
   // A reels page whose scroll container still will not resolve must not retry
   // every second either.
@@ -232,7 +237,7 @@ function ensureObservationTargets(now: number): void {
   lastScrollScanAt = now;
 
   scrollContainer?.removeEventListener('scroll', scheduleSync);
-  scrollContainer = findScrollContainer();
+  scrollContainer = findScrollContainerFor(reels[0]);
   scrollContainer?.addEventListener('scroll', scheduleSync, { passive: true });
 
   // Scope mutations to the feed where possible; document.body fires on every
@@ -278,6 +283,7 @@ async function reportView(
     endedAt: view.endedAt,
     watchDurationMs: view.watchDurationMs,
     captionText: reel.captionText,
+    captionCompleteness: reel.captionCompleteness,
     hashtags: reel.hashtags,
     audioName: reel.audioName,
     authorHandle: reel.authorHandle,
@@ -420,8 +426,10 @@ async function applyTrackingSetting(): Promise<void> {
  */
 function syncDwellClock(now: number = Date.now()): void {
   syncTimeBudget(now);
-  if (!focusedExposure()) tracker.pause(now);
-  else tracker.resume(now);
+  if (focusedExposure(now)) tracker.resume(now);
+  // Idle: viewing stopped counting when the threshold passed, not when the
+  // heartbeat noticed. Other pause reasons take effect now.
+  else tracker.pause(idle.isIdle(now) ? Math.min(now, idle.idleSince()) : now);
 }
 
 /**
@@ -566,6 +574,18 @@ function start(): void {
   };
   let heartbeat = setInterval(onHeartbeat, HEARTBEAT_MS);
 
+  // Only the time of the interaction is kept (see idle.ts). Capture phase so
+  // Instagram's own handlers cannot hide it; passive so scrolling is never held.
+  const onActivity = () => {
+    const now = Date.now();
+    const wasIdle = idle.isIdle(now);
+    idle.noteActivity(now);
+    if (wasIdle) syncDwellClock(now);
+  };
+  for (const type of ACTIVITY_EVENTS) {
+    window.addEventListener(type, onActivity, { capture: true, passive: true });
+  }
+
   window.addEventListener('focus', () => syncDwellClock());
   window.addEventListener('blur', () => syncDwellClock());
   document.addEventListener('visibilitychange', () => syncDwellClock());
@@ -607,15 +627,16 @@ function start(): void {
       return false;
     }
     if (message?.type !== 'SHOW_TIME_REMINDER') return false;
-    if (!timerEligible()) {
+    const reminder = readTimeReminder(message);
+    if (!reminder || !timerEligible()) {
       respond(false);
       return false;
     }
-    const id: string = message.id;
+    const { id, minutes } = reminder;
     timeDialogId = id;
     showOverlay({
       level: 'overlay', streak: 0, category: null,
-      timeLimit: { minutes: message.minutes, onSnooze: () => {
+      timeLimit: { minutes, onSnooze: () => {
         timeDialogId = null;
         syncDwellClock();
         void send('TIME_RESPONSE', { id, action: 'snooze' }).catch(() => undefined);

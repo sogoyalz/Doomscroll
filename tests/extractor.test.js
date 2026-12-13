@@ -824,3 +824,14 @@ describe('collapsed captions', () => {
     expect(extractCaption(container)).toBe('Moving the last blue box');
   });
 });
+
+describe('caption completeness (DS-CLS-003)', () => {
+  it('marks a visible "… more" control as truncated, an empty caption as missing', async () => {
+    const { captionCompleteness } = await import('../src/shared/caption.ts');
+    expect(captionCompleteness('long caption that goes on… more')).toBe('truncated');
+    expect(captionCompleteness('short caption... more')).toBe('truncated');
+    expect(captionCompleteness('a full short caption')).toBe('complete');
+    expect(captionCompleteness('   ')).toBe('missing');
+    expect(captionCompleteness(null)).toBe('missing');
+  });
+});

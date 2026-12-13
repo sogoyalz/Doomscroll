@@ -32,6 +32,10 @@ for(let depth=0;depth<60;depth++) stack={memoizedProps:{},return:stack};
 el.querySelector('video').__reactFiber$fixture=stack;
 });</script></body></html>`;
 
+function packagedManifest() {
+  return JSON.parse(readFileSync(join(profile, 'packaged-extension', 'manifest.json'), 'utf8'));
+}
+
 async function send(type, payload = {}) {
   return options.evaluate(
     async ({ type, payload }) => {
@@ -515,11 +519,18 @@ test('browser restart recovers pending views exactly once and restores missing a
       ),
     )
     .toBe(0);
-  expect(
-    await options.evaluate(async () =>
-      (await chrome.alarms.getAll()).map((alarm) => alarm.name),
-    ),
-  ).toEqual(expect.arrayContaining(['doomscroll:delivery', 'doomscroll:prune']));
+  // The prune alarm is always restored. The delivery retry alarm exists only
+  // while views are pending (DS-MV3-001), and recovery just emptied the queue.
+  await expect
+    .poll(async () =>
+      options.evaluate(async () => (await chrome.alarms.getAll()).map((alarm) => alarm.name)),
+    )
+    .toEqual(expect.arrayContaining(['doomscroll:prune']));
+  await expect
+    .poll(async () =>
+      options.evaluate(async () => Boolean(await chrome.alarms.get('doomscroll:delivery'))),
+    )
+    .toBe(false);
   await send('CLEAR_DATA');
   // Simulate an old content script writing its durable copy after deletion.
   await options.evaluate(async (event) => {
@@ -594,7 +605,9 @@ test('human topic and tone reviews persist through reload and appear in export',
   );
 });
 
-test('bundled trained model classifies new views without a network service', async () => {
+test('bundled experimental model classifies new views without a network service', async () => {
+  // Only the DOOMSCROLL_MODEL=1 build ships the model; the store build has none.
+  test.skip(!packagedManifest().permissions.includes('offscreen'), 'rules-only build');
   test.setTimeout(180000);
   const engine = options.getByRole('combobox', { name: /Engine/ });
   await engine.selectOption('local-ml');

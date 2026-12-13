@@ -292,6 +292,24 @@ const MIN_SCROLL_VIEWPORT = 300;
  * happens inside a nested div. Listeners bound to window/document never fire,
  * so anything scroll-driven has to bind here instead.
  */
+function isScrollable(el: HTMLElement): boolean {
+  return el.scrollHeight > el.clientHeight + MIN_SCROLL_OVERSHOOT && el.clientHeight > MIN_SCROLL_VIEWPORT;
+}
+
+/**
+ * The scroller that actually moves the reels: the nearest scrollable ancestor
+ * of a reel container (audit DS-TRK-003). "First overflowing div in the
+ * document" could bind to a sidebar or comments panel that happens to come
+ * earlier in DOM order. Falls back to that document scan when no ancestor
+ * qualifies.
+ */
+export function findScrollContainerFor(anchor: HTMLElement | null | undefined): HTMLElement | null {
+  for (let node = anchor?.parentElement ?? null; node && node !== document.body; node = node.parentElement) {
+    if (isScrollable(node)) return node;
+  }
+  return findScrollContainer();
+}
+
 export function findScrollContainer(root: ParentNode = document): HTMLElement | null {
   for (const el of root.querySelectorAll<HTMLElement>('div')) {
     if (

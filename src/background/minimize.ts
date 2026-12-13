@@ -1,0 +1,55 @@
+// Minimal collection mode (audit DS-PRIV-001).
+//
+// Classification runs on the full text in memory; what is persisted is only
+// what the dashboard and detector need: category, confidence, timings, session
+// and a pseudonymous reel key. Captions, hashtags, audio titles and creator
+// handles are dropped before the IndexedDB write.
+//
+// The reel key is HMAC-SHA-256(per-install secret, shortcode), truncated. It
+// lets repeated encounters be counted without storing the shortcode. This is
+// pseudonymization, not anonymization: anyone holding both the secret (in
+// chrome.storage) and a candidate shortcode can test for a match.
+//
+// Limitation: the page's pending-delivery copy (chrome.storage, ≤24 h, deleted
+// on successful save) still holds the full text until the worker saves it.
+
+import type { NewReelEvent } from '@shared/types.js';
+
+export const PSEUDONYM_KEY = 'doomscroll:pseudonymSecret';
+
+async function secret(): Promise<CryptoKey> {
+  const { [PSEUDONYM_KEY]: stored } = await chrome.storage.local.get(PSEUDONYM_KEY);
+  let raw: string = typeof stored === 'string' && stored.length === 64 ? stored : '';
+  if (!raw) {
+    raw = [...crypto.getRandomValues(new Uint8Array(32))]
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+    await chrome.storage.local.set({ [PSEUDONYM_KEY]: raw });
+  }
+  const bytes = new Uint8Array(raw.match(/../g)!.map((h) => parseInt(h, 16)));
+  return crypto.subtle.importKey('raw', bytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+}
+
+/** Pseudonymous reel key: `p:` + 22 base64url chars (132 bits). */
+export async function pseudonymFor(identity: string): Promise<string> {
+  const mac = await crypto.subtle.sign('HMAC', await secret(), new TextEncoder().encode(identity));
+  const b64 = btoa(String.fromCharCode(...new Uint8Array(mac).slice(0, 16)))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+  return `p:${b64.slice(0, 22)}`;
+}
+
+/** The stored form of a view in minimal mode. */
+export async function minimizeEvent(event: NewReelEvent): Promise<NewReelEvent> {
+  return {
+    ...event,
+    reelShortcode: await pseudonymFor(event.reelShortcode),
+    captionText: null,
+    hashtags: [],
+    audioName: null,
+    authorHandle: null,
+    captionCompleteness: undefined,
+    minimized: true,
+  };
+}

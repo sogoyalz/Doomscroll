@@ -10,6 +10,8 @@ const output = resolve('store-assets');
 await mkdir(output, { recursive: true });
 const context = await chromium.launchPersistentContext(profile, {
   channel: 'chromium',
+  // Same override the browser tests accept, for machines without Playwright's own download.
+  executablePath: process.env.DOOMSCROLL_CHROME_PATH,
   headless: true,
   viewport: { width: 1280, height: 800 },
   args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],

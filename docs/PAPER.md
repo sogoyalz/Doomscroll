@@ -5,6 +5,13 @@ August 2026
 
 ---
 
+> **Evidence note (Dec 2026).** The §7 numbers are exploratory, single-annotator,
+> and measured on the same reels used for tuning; the "5-of-5" probe is five
+> examples (95% CI 57–100%). No real-world accuracy has been established, and no
+> 88% figure is supported by this repository. The detector described in §6 has
+> since gained a statistical significance gate validated in simulation only. See
+> `docs/research/EVALUATION.md` and `docs/implementation/`.
+>
 > **Status note.** This paper describes the system as of the log-only staging
 > phase. The intervention ladder described as future work in §9 has since been
 > built and ships disabled by default, the baseline is now recency-weighted
@@ -393,7 +400,7 @@ no-text floor.
 The system is built to be defensible on the terms it sets for itself.
 
 - **Local only.** No account, no server, no analytics, and no network requests
-  of any kind. Reel history lives in the browser and is deleted after 90 days;
+  of any kind. Reel history lives in the browser and is deleted after the configured retention (default 30 days);
   daily summaries, which hold counts rather than captions, are kept longer.
 - **The user controls the data.** Tracking can be paused in one click; history
   can be exported or deleted at any time. Exports defend against spreadsheet

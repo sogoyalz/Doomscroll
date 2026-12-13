@@ -103,7 +103,36 @@ function mergeLevels(
 }
 
 const WATCHABLE = new Set<string>(CHARGED_CATEGORIES);
+export const RETENTION_CHOICES: UserSettings['retentionDays'][] = [7, 30, 90];
+
+/**
+ * The settings patch an extension UPDATE must apply so existing history is not
+ * shortened silently. Releases up to 1.1.2 kept 90 days; the new default is 30.
+ * Applies whether or not a settings object was ever saved — someone who never
+ * opened Settings still has 90 days of history.
+ */
+export function retentionMigration(stored: unknown): Partial<UserSettings> | null {
+  if (stored && typeof stored === 'object' && 'retentionDays' in stored) return null;
+  return { retentionDays: 90 };
+}
 const MODES: UserSettings['classificationMode'][] = ['local-rules', 'local-ml'];
+
+/**
+ * The engine a stored setting may actually use in this build.
+ *
+ * The default store build ships no model. A profile that selected the model in
+ * an experimental build (or an older release that bundled it) keeps working by
+ * falling back to rules, rather than failing every classification.
+ */
+export function normalizeClassificationMode(
+  mode: unknown,
+  modelAvailable: boolean = __DOOMSCROLL_MODEL__,
+): UserSettings['classificationMode'] {
+  if (!MODES.includes(mode as UserSettings['classificationMode'])) {
+    return DEFAULT_SETTINGS.classificationMode;
+  }
+  return mode === 'local-ml' && !modelAvailable ? 'local-rules' : (mode as UserSettings['classificationMode']);
+}
 
 /**
  * Shallow merge, except for `interventionLevels` — a plain spread would let a
@@ -137,9 +166,11 @@ function mergeSettings(base: UserSettings, patch: unknown): UserSettings {
     interventionEnabled: bool(merged.interventionEnabled, DEFAULT_SETTINGS.interventionEnabled),
     timeReminderMinutes: Math.round(clamp(merged.timeReminderMinutes, { min: 0, max: 180 }, 0)),
     debugHud: bool(merged.debugHud, DEFAULT_SETTINGS.debugHud),
-    classificationMode: MODES.includes(merged.classificationMode)
-      ? merged.classificationMode
-      : DEFAULT_SETTINGS.classificationMode,
+    collectionMode: merged.collectionMode === 'minimal' ? 'minimal' : 'standard',
+    retentionDays: RETENTION_CHOICES.includes(merged.retentionDays)
+      ? merged.retentionDays
+      : DEFAULT_SETTINGS.retentionDays,
+    classificationMode: normalizeClassificationMode(merged.classificationMode),
     patternWindowSize: Math.round(
       clamp(
         merged.patternWindowSize,

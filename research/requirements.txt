@@ -1,0 +1,2 @@
+# The analysis uses the Python standard library only (3.10+).
+pytest>=8

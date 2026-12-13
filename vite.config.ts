@@ -2,10 +2,24 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { crx } from '@crxjs/vite-plugin';
 import { fileURLToPath, URL } from 'node:url';
-import manifest from './manifest.json';
+import baseManifest from './manifest.json';
+// @ts-expect-error — plain ESM helper shared with the packaging scripts.
+import { modelEnabled, variantManifest } from './scripts/lib/build-variant.mjs';
+
+// DOOMSCROLL_MODEL=1 builds the experimental zero-shot model variant. The
+// default build is rules-only and never touches model weights or WASM.
+const model: boolean = modelEnabled();
+const manifest = variantManifest(baseManifest, model);
+
 
 export default defineConfig({
   plugins: [react(), crx({ manifest })],
+  // public/ holds only model weights, the ONNX runtime and the model licence.
+  publicDir: model ? 'public' : false,
+  define: {
+    // Vitest exercises both code paths explicitly, so tests see the model path.
+    __DOOMSCROLL_MODEL__: JSON.stringify(model || process.env.VITEST === 'true'),
+  },
   build: {
     // Vite emits <link rel="modulepreload" crossorigin> to warm up chunks.
     // The crossorigin attribute makes Chrome fetch them in CORS mode, but the
@@ -17,7 +31,7 @@ export default defineConfig({
     // local disk, so it buys nothing here and costs a duplicate request.
     modulePreload: false,
     rollupOptions: {
-      input: { model: 'src/model/index.html' },
+      input: model ? { model: 'src/model/index.html' } : {},
       output: {
         assetFileNames: (asset) => asset.names.includes('ort-wasm-simd-threaded.asyncify.wasm')
           ? 'runtime/ort-wasm-simd-threaded.asyncify.wasm'

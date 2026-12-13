@@ -331,3 +331,27 @@ describe('bridgeStatus', () => {
     expect(bridgeStatus()).toBe('absent');
   });
 });
+
+describe('scroll container selection (DS-TRK-003)', () => {
+  it('prefers the reel feed over an earlier scrollable sidebar', async () => {
+    const { findScrollContainer, findScrollContainerFor } = await import('../src/content/dom.ts');
+    document.body.innerHTML = '<div id="sidebar"><ul></ul></div><main><div id="feed"><section id="reel"></section></div></main>';
+    const tall = (el, client, scroll) => {
+      Object.defineProperty(el, 'clientHeight', { configurable: true, value: client });
+      Object.defineProperty(el, 'scrollHeight', { configurable: true, value: scroll });
+    };
+    tall(document.getElementById('sidebar'), 700, 3000);
+    tall(document.getElementById('feed'), 800, 8000);
+    expect(findScrollContainer().id).toBe('sidebar'); // the old heuristic's mistake
+    expect(findScrollContainerFor(document.getElementById('reel')).id).toBe('feed');
+  });
+
+  it('falls back to the document scan when no ancestor scrolls', async () => {
+    const { findScrollContainerFor } = await import('../src/content/dom.ts');
+    document.body.innerHTML = '<div id="only"></div><section id="reel"></section>';
+    Object.defineProperty(document.getElementById('only'), 'clientHeight', { configurable: true, value: 700 });
+    Object.defineProperty(document.getElementById('only'), 'scrollHeight', { configurable: true, value: 3000 });
+    expect(findScrollContainerFor(document.getElementById('reel')).id).toBe('only');
+    expect(findScrollContainerFor(null).id).toBe('only');
+  });
+});

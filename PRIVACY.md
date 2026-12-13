@@ -9,10 +9,24 @@ It is not affiliated with, endorsed by, or made by Instagram, Meta, or Google.
 ## The short version
 
 Everything stays on your computer. There is no server, no account, and no
-analytics. Reel text and reviews are never sent to a server. The optional trained
-model and its runtime are bundled with the extension; inference reads these
-local extension files. The developer build downloads pinned public model files
-from Hugging Face, but an installed extension does not download models or code.
+analytics. Reel text and reviews are never sent to a server. The standard build
+contains no machine-learning model. A separate experimental developer build can
+bundle a pretrained text model; building it downloads pinned public model files
+from Hugging Face, but an installed extension never downloads models or code.
+
+**Retention.** Per-reel history (captions, hashtags, audio names, creator
+handles, timings and content labels) is kept for 7, 30 or 90 days, as you choose
+in Settings. New installs default to 30 days; installs updated from version
+1.1.2 or earlier keep 90 days until changed. Daily summaries (counts per
+category) are kept until you delete history.
+
+**Activity.** To stop counting time when nobody is interacting, the page script
+keeps only the time of your most recent scroll, key, pointer or touch event. It
+does not record which key, where, or on what.
+
+**Detectability.** Processing is local, but Instagram's page can observe the
+attributes the extension adds to its DOM, so the fact that you use Doomscroll is
+not hidden from Instagram.
 
 
 ## What is stored
@@ -57,7 +71,7 @@ exports.
 
 | Permission                   | Reason                                                                                                                                                                                                                                                                                                          |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `offscreen` | Run the bundled pretrained text model in a hidden extension document. No page capture, audio recording, or remote inference. |
+| `offscreen` | **Experimental developer build only** (not the store build): runs a bundled pretrained text model in a hidden extension document. No page capture, audio recording, or remote inference. |
 | `storage`                    | Save your settings and viewing history locally                                                                                                                                                                                                                                                                  |
 | `alarms`                     | Run daily maintenance (rolling up stats, deleting old data) — a Manifest V3 background worker is shut down when idle and cannot use timers for this                                                                                                                                                             |
 | `notifications` _(optional)_ | Show a desktop break reminder when you enable interventions, or a single sample when you choose **Test desktop notification** in versions with that control. Personalized reminders require a viewing baseline. An optional Reels timer works from the first session and saves elapsed active time, its target and delivery status locally. Pausing tracking, changing the timer or deleting viewing data clears this progress. The sample uses fixed text and creates no viewing or intervention record. |

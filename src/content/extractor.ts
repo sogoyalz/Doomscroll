@@ -5,7 +5,7 @@
 // reels, zero-hashtag captions, and original-audio reels all occur normally.
 // Extraction must degrade to nulls, never throw. See docs/dom-notes.md §3–6.
 
-import { cleanCaption } from '@shared/caption.js';
+import { captionCompleteness, cleanCaption, type CaptionCompleteness } from '@shared/caption.js';
 import {
   AUTHOR_LINK_SELECTOR,
   isPublishedShortcode,
@@ -22,6 +22,8 @@ export interface ExtractedReel {
   /** Video basename retained even when a shortcode supplies the identity. */
   videoBasename: string | null;
   captionText: string | null;
+  /** Whether a "… more" truncation marker was visible when read. */
+  captionCompleteness: CaptionCompleteness;
   hashtags: string[];
   audioName: string | null;
   authorHandle: string | null;
@@ -267,6 +269,10 @@ export function extractReel(container: HTMLElement): ExtractedReel {
     identity: shortcode ?? `${authorHandle ?? 'unknown'}|${videoBasename ?? ''}`,
     videoBasename,
     captionText: extractCaption(container),
+    captionCompleteness: (() => {
+      const el = captionElement(container);
+      return captionCompleteness(el ? readText(el) : null);
+    })(),
     hashtags: extractHashtags(container),
     audioName: audio.name,
     authorHandle,
@@ -415,6 +421,8 @@ export function fillMissingFields(
     identity,
     videoBasename: snapshot.videoBasename ?? fresh.videoBasename ?? null,
     captionText: snapshot.captionText ?? fresh.captionText,
+    // Follows whichever read supplied the caption text.
+    captionCompleteness: snapshot.captionText ? snapshot.captionCompleteness : fresh.captionCompleteness,
     hashtags: snapshot.hashtags.length ? snapshot.hashtags : fresh.hashtags,
     audioName: snapshot.audioName ?? fresh.audioName,
     authorHandle: snapshot.authorHandle ?? fresh.authorHandle,

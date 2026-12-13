@@ -27,7 +27,7 @@ import {
   readHealth,
   type ExtractionHealth,
 } from '@shared/health.js';
-import { formatDuration, formatPace, formatPercent } from '@shared/format.js';
+import { formatDuration, formatPercent } from '@shared/format.js';
 import { readStorageFailure } from '@shared/storage-health.js';
 import type { DailyAggregate } from '@shared/types.js';
 import './popup.css';
@@ -48,6 +48,8 @@ interface Slice {
 
 interface Totals {
   reels: number;
+  /** Null when any day in range predates sustained-exposure counting. */
+  sustained: number | null;
   minutes: number;
   longestBingeMs: number;
   pace: number;
@@ -57,11 +59,13 @@ interface Totals {
 function summarize(days: DailyAggregate[]): Totals {
   const counts: Record<string, number> = {};
   let reels = 0;
+  let sustained: number | null = 0;
   let minutes = 0;
   let longestBingeMs = 0;
 
   for (const day of days) {
     reels += day.totalReels;
+    sustained = sustained === null || day.sustainedReels === undefined ? null : sustained + day.sustainedReels;
     minutes += day.totalMinutes;
     longestBingeMs = Math.max(longestBingeMs, day.longestBingeMs);
     for (const [category, n] of Object.entries(day.categoryBreakdown)) {
@@ -87,6 +91,7 @@ function summarize(days: DailyAggregate[]): Totals {
 
   return {
     reels,
+    sustained,
     minutes,
     longestBingeMs,
     pace: minutes > 0 ? reels / (minutes * 60) : 0,
@@ -104,39 +109,6 @@ function heroParts(ms: number): { value: string; unit: string }[] {
     });
 }
 
-/** Flat 2D ring of the same category mix as the bar below it. */
-function MixRing({ slices }: { slices: Slice[] }) {
-  const radius = 26;
-  const circumference = 2 * Math.PI * radius;
-  let cursor = 0;
-  return (
-    <svg className="ring" viewBox="0 0 68 68" aria-hidden="true">
-      <circle className="ring-track" cx="34" cy="34" r={radius} />
-      {slices.map((slice) => {
-        const length = Math.max(slice.share * circumference, 0);
-        const dash = `${length} ${circumference - length}`;
-        const node = (
-          <circle
-            key={slice.category}
-            className="ring-seg"
-            cx="34"
-            cy="34"
-            r={radius}
-            stroke={
-              slice.category === UNCLASSIFIED
-                ? UNCLASSIFIED_COLOR
-                : colorForCategory(slice.category)
-            }
-            strokeDasharray={dash}
-            strokeDashoffset={-cursor}
-          />
-        );
-        cursor += length;
-        return node;
-      })}
-    </svg>
-  );
-}
 
 /** Days of history the trend is drawn over. */
 const TREND_DAYS = 30;
@@ -342,15 +314,25 @@ export function Popup() {
                   </span>
                 ))}
               </div>
+              <div className="hero-label">Focused viewing</div>
               <div className="hero-meta">
-                <span>{totals.reels} reels</span>
+                <span title="Reels at the centre of the screen for at least a quarter second while the window was focused">
+                  {totals.reels} reels shown
+                </span>
+                {totals.sustained !== null && (
+                  <>
+                    <span className="sep">·</span>
+                    <span title="Reels kept on screen for 3 seconds or more. Not a measure of attention.">
+                      {totals.sustained} for 3s+
+                    </span>
+                  </>
+                )}
                 <span className="sep">·</span>
-                <span>{formatPace(totals.pace)}</span>
-                <span className="sep">·</span>
-                <span>{formatDuration(totals.longestBingeMs)} longest run</span>
+                <span title="Wall-clock length of the longest session, including pauses. Not watch time.">
+                  {formatDuration(totals.longestBingeMs)} longest session (clock time)
+                </span>
               </div>
             </div>
-            <MixRing slices={totals.slices} />
           </section>
 
           <section className="mix">

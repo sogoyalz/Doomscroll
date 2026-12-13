@@ -1,0 +1,6 @@
+zip bytes: 110925
+dist total: 303177
+js bytes: 280973
+wasm files: 0
+model files: 0
+   303177                     25 files

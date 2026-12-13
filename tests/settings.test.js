@@ -317,3 +317,33 @@ it('drops unknown settings from both storage and incoming patches', async () => 
   expect(result).not.toHaveProperty('obsoleteFlag');
   expect(store['doomscroll:settings']).not.toHaveProperty('unknownFlag');
 });
+
+describe('retention setting (DS-PRIV-001)', () => {
+  beforeEach(() => {
+    store = {};
+  });
+
+  it('defaults new installs to 30 days', async () => {
+    expect((await getSettings()).retentionDays).toBe(30);
+  });
+
+  it('accepts only 7, 30 or 90 days', async () => {
+    expect((await updateSettings({ retentionDays: 7 })).retentionDays).toBe(7);
+    expect((await updateSettings({ retentionDays: 90 })).retentionDays).toBe(90);
+    expect((await updateSettings({ retentionDays: 365 })).retentionDays).toBe(30);
+    expect((await updateSettings({ retentionDays: '7' })).retentionDays).toBe(30);
+  });
+});
+
+describe('retention migration on update', () => {
+  it('keeps 90 days for users who never saved settings and for older saved settings', async () => {
+    const { retentionMigration } = await import('../src/shared/settings.ts');
+    expect(retentionMigration(undefined)).toEqual({ retentionDays: 90 });
+    expect(retentionMigration({ trackingEnabled: true })).toEqual({ retentionDays: 90 });
+  });
+  it('never overrides a choice already made', async () => {
+    const { retentionMigration } = await import('../src/shared/settings.ts');
+    expect(retentionMigration({ retentionDays: 7 })).toBeNull();
+    expect(retentionMigration({ retentionDays: 30 })).toBeNull();
+  });
+});

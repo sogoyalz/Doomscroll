@@ -55,7 +55,17 @@ export interface ReelEvent {
    */
   authorHandle: string | null;
   category: string | null; // null until classified
+  /** Heuristic 0-1 score, not a calibrated probability. */
   categoryConfidence: number | null; // 0-1
+  /**
+   * Saved in minimal collection mode: no text was kept, so the stored
+   * category is final and history reclassification must leave it alone.
+   */
+  minimized?: true;
+  /** "… more" marker seen at capture (see caption.ts). Absent on older views = unknown. */
+  captionCompleteness?: 'complete' | 'truncated' | 'missing';
+  /** Measurement rules this view was recorded under (see measurement.ts). Absent = 1. */
+  measurementVersion?: number;
   subtags: string[];
 }
 
@@ -75,6 +85,12 @@ export interface DailyAggregate {
   avgReelsPerSec: number;
   longestBingeMs: number;
   categoryBreakdown: Record<string, number>; // category -> count
+  /** Exposures with ≥ SUSTAINED_MS focused time. Absent on older aggregates. */
+  sustainedReels?: number;
+  /** Distinct shortcode identities. Absent on older aggregates. */
+  uniqueReels?: number;
+  /** Exposures recorded before idle detection (measurement v1). */
+  legacyMeasurementReels?: number;
 }
 
 export type InterventionLevel = 'notify' | 'overlay' | 'block';
@@ -98,6 +114,16 @@ export interface UserSettings {
    * See docs/live-session-protocol.md.
    */
   debugHud: boolean;
+  /**
+   * Days of per-reel history (captions, hashtags, creators, timings, labels)
+   * to keep. Daily summaries (counts only) are kept until history is deleted.
+   */
+  retentionDays: 7 | 30 | 90;
+  /**
+   * 'minimal' stores only category, confidence, timings, session and a keyed
+   * pseudonym of the reel — no captions, hashtags, audio or creators.
+   */
+  collectionMode: 'standard' | 'minimal';
   classificationMode: 'local-rules' | 'local-ml';
   patternWindowSize: number; // e.g. 15
   patternDominantThreshold: number; // e.g. 0.6
@@ -154,6 +180,11 @@ export interface DetectionLogEntry {
   reason: string | null;
   /** Which rule fired: 'dominance', or null when none did. */
   trigger: string | null;
+  /**
+   * Multiplicity-adjusted concentration p-value (see patterns.ts). Absent on
+   * rows logged before the significance gate existed, null when not tested.
+   */
+  pValue?: number | null;
   /**
    * The same category's share over a much longer horizon than the one the
    * decision used.

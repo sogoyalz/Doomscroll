@@ -1,8 +1,6 @@
 name: CI
 
-# Every branch, not just main. Feature work is exactly where a regression
-# should be caught, and a filter on main means long-lived branches accumulate
-# unverified commits and only fail at merge time.
+# Every branch, not just main: feature work is where a regression should be caught.
 on:
   push:
     branches: ['**']
@@ -12,34 +10,75 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  core:
+    name: Typecheck, lint, unit tests
     timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      # Includes the classifier challenge suite and the seeded detector
+      # null/shift simulations (tests/detector-calibration.test.js).
       - run: npm test
-      - run: npx playwright install --with-deps chromium
-      # Also exercises the packaging checks: icons present, both content
-      # scripts emitted, the MAIN-world script still registered.
-      - run: npm run package:verify
-      - run: npm run test:browser
 
-  audit:
-    timeout-minutes: 10
+  release:
+    name: Rules-only release build + packaged browser tests
+    needs: core
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Both shipping code and the tools used to build and test it.
-      - run: npm audit --audit-level=moderate
+      # The store build needs no network beyond npm: no model download.
+      - run: npm run package:verify
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+
+  security:
+    name: Dependency and secret checks
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Shipped code: any advisory fails.
+      - run: npm audit --omit=dev --audit-level=low
+      # Build and test toolchain: high/critical fail (they can compromise
+      # builds and release artifacts); moderate/low are reported, tracked in
+      # docs/implementation/08_SECURITY_PRIVACY_CHANGES.md, and reviewed.
+      - run: npm audit --audit-level=high
+      - run: npm audit || true
+
+  experimental-model:
+    name: Experimental model build (DOOMSCROLL_MODEL=1)
+    # Visible but independent: a failure here does not block the rules-only
+    # release, and the release never needs the model download.
+    needs: core
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    env:
+      DOOMSCROLL_MODEL: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run package
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
