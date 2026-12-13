@@ -103,7 +103,12 @@ beforeAll(async () => {
   await import('../src/content/index.ts');
   await tick(1100); // settings read + first heartbeat binds the scroll container
 });
-afterAll(() => vi.useRealTimers());
+afterAll(() => {
+  // Stop the tracker's observers before the environment is torn down, or a
+  // queued mutation callback runs against a missing document.
+  window.dispatchEvent(new Event('pagehide'));
+  vi.useRealTimers();
+});
 
 describe('content orchestrator timeline', () => {
   it('records the reel at the midpoint with its own caption when it is left', async () => {

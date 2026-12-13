@@ -127,7 +127,12 @@ beforeAll(async () => {
   await import('../src/content/index.ts');
   await tick(1100);
 });
-afterAll(() => vi.useRealTimers());
+afterAll(() => {
+  // Stop the tracker's observers before the environment is torn down, or a
+  // queued mutation callback runs against a missing document.
+  window.dispatchEvent(new Event('pagehide'));
+  vi.useRealTimers();
+});
 beforeEach(() => {
   focused = true;
   window.dispatchEvent(new Event('wheel')); // not idle

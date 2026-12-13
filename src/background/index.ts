@@ -94,8 +94,13 @@ function boundedId(value: unknown, max = 128): string {
   return value;
 }
 
-/** A positive whole number up to `max`; requests for more are capped. */
-function listLimit(value: unknown, max = 1000): number {
+/**
+ * A positive whole number up to `max`; requests for more are capped. Omitted
+ * means the default, as it always has: only a value that is present and
+ * unusable is refused.
+ */
+function listLimit(value: unknown, max = 1000, fallback = Math.min(200, max)): number {
+  if (value === undefined) return fallback;
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
     throw new Error('Invalid limit');
   }

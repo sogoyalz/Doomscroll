@@ -262,6 +262,12 @@ describe('malformed messages', () => {
     expect((await getInterventionById('iv1')).outcome).toBe('pending');
   });
 
+  it('treats an omitted list limit as the default, as before', async () => {
+    for (const type of ['GET_DETECTION_LOG', 'GET_INTERVENTION_LOG', 'GET_SESSIONS']) {
+      expect((await send({ type, payload: {} }, OPTIONS)).ok, type).toBe(true);
+    }
+  });
+
   it('caps large list requests instead of reading everything', async () => {
     const reply = await send({ type: 'GET_SESSIONS', payload: { limit: 1e9 } }, OPTIONS);
     expect(reply.ok).toBe(true);
