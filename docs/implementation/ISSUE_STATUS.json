@@ -1,0 +1,203 @@
+{
+  "branch": "engineering/production-readiness",
+  "base": "33d3208",
+  "date": "2026-12-13",
+  "issues": [
+    {
+      "id": "DS-RES-001",
+      "status": "PARTIALLY_VERIFIED",
+      "evidence": "Unsupported accuracy claims removed or annotated in README and PAPER; frozen-dataset evaluation (scripts/eval-classifier.mjs), metrics with CIs and kappa (tested), annotation guidelines, evaluation protocol, Python pipeline.",
+      "remaining": "Real blind-labeled data and a second annotator (owner).",
+      "commits": "19536b4, 6ca8e01"
+    },
+    {
+      "id": "DS-RES-002",
+      "status": "PARTIALLY_VERIFIED",
+      "evidence": "Beta-binomial significance gate (readable denominator, Bonferroni, alpha 0.01), window 30. Held-out seed: stationary 30% charged 45.7% -> 4.3%; 40% sad-heavy 72.7% -> 3.4%; sudden shift detection 94.8% -> 90.0%. Seeded regression tests.",
+      "remaining": "Assumes independent reels: sticky (rho 0.3) feed 32.5% false alarms; 10% label noise 7.9%. Real-feed behaviour unmeasured.",
+      "commits": "ba8dec9"
+    },
+    {
+      "id": "DS-RES-003",
+      "status": "VERIFIED",
+      "evidence": "shared/measurement.ts (exposure >=250 ms, sustained >=3 s, version 2). New views carry measurementVersion; aggregates add sustained/unique/legacy counts; export columns; popup labels.",
+      "remaining": "3 s is operational, not calibrated; calibrate from real dwell histogram.",
+      "commits": "e542465"
+    },
+    {
+      "id": "DS-CLS-001",
+      "status": "VERIFIED",
+      "evidence": "Removed 'how to', 'guide', 'hack', 'explained', 'tutorial' (tech), 'what if' (anxious), 'how to make' (food); dedupe; lexicon v13. Regression tests; benchmark unchanged 58/67, 42/48.",
+      "remaining": "Lexicon reviewed by script for duplicates/generic terms, not exhaustively by hand.",
+      "commits": "6b5a35c"
+    },
+    {
+      "id": "DS-CLS-002",
+      "status": "VERIFIED",
+      "evidence": "3-token clause-scoped negation masking for charged categories; commercial context and ambiguous-only matches need corroboration. 31-case challenge suite (development data).",
+      "remaining": "'Educational about anxiety' still reads anxious (low confidence); emoji-only charged reads still allowed.",
+      "commits": "6b5a35c"
+    },
+    {
+      "id": "DS-CLS-003",
+      "status": "PARTIALLY_VERIFIED",
+      "evidence": "captionCompleteness recorded/validated/exported ('complete' = no '... more' marker).",
+      "remaining": "Not live-verified on Instagram; confidence not yet reduced for truncated captions.",
+      "commits": "31da5c3"
+    },
+    {
+      "id": "DS-CLS-004",
+      "status": "VERIFIED",
+      "evidence": "UI, README, PRIVACY describe 'Experimental zero-shot language model', developer build only.",
+      "remaining": "",
+      "commits": "3f3e1c3"
+    },
+    {
+      "id": "DS-PERF-001",
+      "status": "VERIFIED",
+      "evidence": "Default store zip 110,925 bytes (25 files, 303 KB unpacked, 0 WASM, 0 model files). Was ~7 MB zip / 27 MB dist without weights, ~110 MB with.",
+      "remaining": "",
+      "commits": "3f3e1c3"
+    },
+    {
+      "id": "DS-DEV-001",
+      "status": "VERIFIED",
+      "evidence": "prepare-model exits unless DOOMSCROLL_MODEL=1; clean build + package + reproducibility check pass with huggingface.co unreachable.",
+      "remaining": "",
+      "commits": "3f3e1c3"
+    },
+    {
+      "id": "DS-DEV-002",
+      "status": "VERIFIED",
+      "evidence": "npm audit 16 -> 0 (runtime 0 -> 0): audit fix, ESLint 9 + typescript-eslint 8 flat config (same rules), css-what override 8.1.0 (build + e2e verified). CI: runtime gate low, toolchain gate high, full report visible.",
+      "remaining": "",
+      "commits": "080099f"
+    },
+    {
+      "id": "DS-TRK-001",
+      "status": "VERIFIED",
+      "evidence": "Idle clock (last interaction time only); 90 s cap; pause dated to idle boundary; non-negative spans. Unit + orchestrator harness tests.",
+      "remaining": "Long reels watched hands-off lose time after 90 s; live behaviour unverified.",
+      "commits": "a9ad662"
+    },
+    {
+      "id": "DS-TRK-002",
+      "status": "PARTIALLY_VERIFIED",
+      "evidence": "jsdom timeline harness (7 scenarios) for content/index.ts; coverage 40% -> 72% statements, 38% -> 65% branches.",
+      "remaining": "Below 80% target: intervention/break-reminder message paths untested at this level (covered by e2e). Live Instagram blocked.",
+      "commits": "280fd64"
+    },
+    {
+      "id": "DS-PRIV-001",
+      "status": "VERIFIED",
+      "evidence": "Retention 7/30/90 (new installs 30, updates keep 90 incl. never-saved settings), immediate prune on shortening after confirmation; minimal collection mode with HMAC pseudonyms; reclassification protected.",
+      "remaining": "Pending-delivery copy (<=24 h) still holds full text until saved; aggregate retention unchanged (until deletion).",
+      "commits": "fb0fc9c, 31da5c3, 881a68a, e992b45"
+    },
+    {
+      "id": "DS-LEG-001",
+      "status": "OWNER_DECISION_REQUIRED",
+      "evidence": "Comparison in 14_BLOCKERS_AND_DECISIONS.md. README now says 'source-available, not open source'.",
+      "remaining": "Owner must choose.",
+      "commits": ""
+    },
+    {
+      "id": "DS-SEC-001",
+      "status": "DEFERRED_WITH_JUSTIFICATION",
+      "evidence": "use_dynamic_url:true implemented and tested: broke CRXJS content-script loading (16/20 e2e failed); reverted. Detectability disclosed in README/PRIVACY.",
+      "remaining": "Real fix = content scripts without module loader (replace CRXJS content pipeline).",
+      "commits": "3f3e1c3 (message)"
+    },
+    {
+      "id": "DS-SUP-001",
+      "status": "VERIFIED",
+      "evidence": "Nightly onnxruntime-web and CDN fallback URL absent from default build (package check enforces).",
+      "remaining": "Experimental build still uses the pre-release runtime pinned by @huggingface/transformers.",
+      "commits": "3f3e1c3"
+    },
+    {
+      "id": "DS-MV3-001",
+      "status": "VERIFIED",
+      "evidence": "Delivery alarm only while pending; storage.onChanged + worker start recovery; exactly-once tests; e2e updated.",
+      "remaining": "",
+      "commits": "fb0fc9c"
+    },
+    {
+      "id": "DS-PERF-002",
+      "status": "DEFERRED_WITH_JUSTIFICATION",
+      "evidence": "Measured 132 us/reel; 30-day default cuts typical history ~3x.",
+      "remaining": "Chunked, checkpointed reclassification not implemented.",
+      "commits": ""
+    },
+    {
+      "id": "DS-TRK-003",
+      "status": "VERIFIED",
+      "evidence": "findScrollContainerFor(): nearest scrollable ancestor of a reel, fallback to scan; fixture test reproduces the sidebar mis-binding.",
+      "remaining": "Not live-verified.",
+      "commits": "b8758b2"
+    },
+    {
+      "id": "DS-UX-001",
+      "status": "VERIFIED",
+      "evidence": "'Focused viewing', 'reels shown', '3s+', 'longest session (clock time)' with tooltips; screenshots regenerated.",
+      "remaining": "",
+      "commits": "e542465, 657b976"
+    },
+    {
+      "id": "DS-UX-002",
+      "status": "PARTIALLY_VERIFIED",
+      "evidence": "Duplicate ring removed.",
+      "remaining": "'vs. your usual' insight sentence not built; contrast/axe not run.",
+      "commits": "e542465"
+    },
+    {
+      "id": "DS-DOC-001",
+      "status": "VERIFIED",
+      "evidence": "README, PRIVACY, store listing, architecture, PAPER, detect.ts comments synced; evidence-status note.",
+      "remaining": "INTERNALS.md not fully re-read.",
+      "commits": "6ca8e01"
+    },
+    {
+      "id": "DS-NAME-001",
+      "status": "OWNER_DECISION_REQUIRED",
+      "evidence": "See 14_BLOCKERS_AND_DECISIONS.md.",
+      "remaining": "",
+      "commits": ""
+    },
+    {
+      "id": "DS-TEST-001",
+      "status": "DEFERRED_WITH_JUSTIFICATION",
+      "evidence": "New tests use real TS modules via Vitest.",
+      "remaining": "JS tests still not type-checked; converting brings little benefit vs. effort now.",
+      "commits": ""
+    },
+    {
+      "id": "DS-PRIV-002",
+      "status": "OWNER_DECISION_REQUIRED",
+      "evidence": "Instructions in 14_BLOCKERS_AND_DECISIONS.md; no git config changed.",
+      "remaining": "",
+      "commits": ""
+    },
+    {
+      "id": "DS-SEC-002",
+      "status": "PARTIALLY_VERIFIED",
+      "evidence": "Existing shape validation (isPublishedShortcode) retained; residual poisoning risk documented.",
+      "remaining": "No new tampering tests added.",
+      "commits": ""
+    },
+    {
+      "id": "DS-SEC-003",
+      "status": "VERIFIED",
+      "evidence": "readTimeReminder() validates type/id/minutes; 15 tests.",
+      "remaining": "",
+      "commits": "fb0fc9c"
+    },
+    {
+      "id": "DS-CI-001",
+      "status": "IMPLEMENTED",
+      "evidence": "All actions pinned to full SHAs (verified via git ls-remote); Dependabot; split jobs; experimental model job separate.",
+      "remaining": "Workflow not executed on GitHub (no push authorized).",
+      "commits": "080099f"
+    }
+  ]
+}
