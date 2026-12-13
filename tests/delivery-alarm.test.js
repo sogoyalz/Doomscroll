@@ -92,4 +92,26 @@ describe('delivery alarm lifecycle', () => {
     expect(Object.keys(store).some((k) => k.includes('pendingView'))).toBe(false);
     expect(alarms.has(DELIVERY)).toBe(false);
   });
+
+  it('minimal mode stores no caption, hashtags, audio, creator, subtags or raw shortcode', async () => {
+    await chrome.storage.local.set({ 'doomscroll:settings': { trackingEnabled: true, collectionMode: 'minimal' } });
+    const now = Date.now();
+    await keepPendingView({
+      id: 'pending-min', reelShortcode: 'MINIMALCODE', sessionId: 'doomscroll:unassigned',
+      startedAt: now - 5000, endedAt: now - 1000, watchDurationMs: 4000,
+      captionText: 'crying again tonight, so lonely', hashtags: ['sad'], audioName: 'Artist · Song', authorHandle: 'someone',
+    });
+    await settle();
+    alarmListener({ name: DELIVERY });
+    await settle();
+    const stored = (await getAllReelEvents()).find((e) => e.id === 'pending-min');
+    expect(stored).toBeTruthy();
+    expect(stored.category).toBe('sad'); // classified before minimizing
+    expect(stored).toMatchObject({ captionText: null, hashtags: [], audioName: null, authorHandle: null, subtags: [] });
+    expect(stored.reelShortcode).toMatch(/^p:[A-Za-z0-9_-]{22}$/);
+    expect(JSON.stringify(stored)).not.toMatch(/MINIMALCODE|lonely|someone|Artist/);
+    const { pseudonymFor } = await import('../src/background/minimize.ts');
+    expect(await pseudonymFor('MINIMALCODE')).toBe(stored.reelShortcode); // stable per install
+    expect(await pseudonymFor('OTHERCODE00')).not.toBe(stored.reelShortcode);
+  });
 });

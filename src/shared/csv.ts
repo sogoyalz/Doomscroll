@@ -70,6 +70,7 @@ const REEL_EVENT_HEADER = [
   // predate idle detection; sustained is derived, not observed attention.
   'measurementVersion',
   'sustainedExposure',
+  'captionCompleteness',
 ];
 
 /**
@@ -116,6 +117,7 @@ export function reelEventRow(e: ReelEvent): string {
     e.review?.toneAbstention ?? '',
     e.measurementVersion ?? 1,
     isSustained(e.watchDurationMs),
+    e.captionCompleteness ?? 'unknown',
   ].map(escapeCSV).join(',');
 }
 

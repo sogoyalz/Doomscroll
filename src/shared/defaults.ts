@@ -21,6 +21,10 @@ export const DEFAULT_SETTINGS: UserSettings = {
   // on update so no history disappears without the user choosing it.
   retentionDays: 30,
 
+  // Standard keeps text so reviews, creator stats and exports work. Minimal is
+  // one switch away in Settings → Privacy and data.
+  collectionMode: 'standard',
+
   classificationMode: 'local-rules',
 
   // Pattern detection looks at the last N reels and asks whether one category

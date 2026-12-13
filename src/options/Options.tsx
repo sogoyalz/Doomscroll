@@ -724,6 +724,20 @@ export function Options() {
         </div>
         {actionError && <p className="action-error">{actionError}</p>}
         <label className="retention">
+          <input
+            type="checkbox"
+            checked={settings.collectionMode === 'minimal'}
+            onChange={(e) => void patch({ collectionMode: e.target.checked ? 'minimal' : 'standard' })}
+          />{' '}
+          Minimal collection: keep only categories and timings
+        </label>
+        <p className="section-note">
+          New reels are classified on this device, then saved without their caption, hashtags,
+          audio name or creator; the reel itself is stored as a keyed pseudonym so repeats can be
+          counted. Reviews, creator statistics and text in exports are unavailable for those reels.
+          Already-saved history is not changed.
+        </p>
+        <label className="retention">
           Keep reel history for{' '}
           <select
             aria-describedby="retention-note"

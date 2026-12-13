@@ -57,6 +57,8 @@ export interface ReelEvent {
   category: string | null; // null until classified
   /** Heuristic 0-1 score, not a calibrated probability. */
   categoryConfidence: number | null; // 0-1
+  /** "… more" marker seen at capture (see caption.ts). Absent on older views = unknown. */
+  captionCompleteness?: 'complete' | 'truncated' | 'missing';
   /** Measurement rules this view was recorded under (see measurement.ts). Absent = 1. */
   measurementVersion?: number;
   subtags: string[];
@@ -112,6 +114,11 @@ export interface UserSettings {
    * to keep. Daily summaries (counts only) are kept until history is deleted.
    */
   retentionDays: 7 | 30 | 90;
+  /**
+   * 'minimal' stores only category, confidence, timings, session and a keyed
+   * pseudonym of the reel — no captions, hashtags, audio or creators.
+   */
+  collectionMode: 'standard' | 'minimal';
   classificationMode: 'local-rules' | 'local-ml';
   patternWindowSize: number; // e.g. 15
   patternDominantThreshold: number; // e.g. 0.6

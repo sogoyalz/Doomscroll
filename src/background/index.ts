@@ -49,6 +49,7 @@ import { localDateKey, startOfLocalDayBefore } from '@shared/time.js';
 import type { ExtensionMessage, MessageResponses } from '@shared/messages.js';
 import { createSerialQueue } from '@shared/serial.js';
 import { MEASUREMENT_VERSION } from '@shared/measurement.js';
+import { minimizeEvent } from './minimize.js';
 import { currentSessionId, SESSION_KEY } from './session.js';
 import {
   clearPendingViews,
@@ -144,7 +145,14 @@ const handlers: HandlerMap = {
       }
       let inserted: boolean;
       try {
-        const stored = await recordReelViewOnce(payload, classification);
+        // Classified above on the full text; in minimal mode only the
+        // derived fields are persisted (see minimize.ts).
+        const toStore = !previous && settings.collectionMode === 'minimal' ? await minimizeEvent(payload) : payload;
+        const minimal = !previous && settings.collectionMode === 'minimal';
+        const stored = await recordReelViewOnce(
+          toStore,
+          minimal && classification ? { ...classification, subtags: [] } : classification,
+        );
         inserted = stored.inserted;
       } catch (err) {
         await noteStorageFailure(err);

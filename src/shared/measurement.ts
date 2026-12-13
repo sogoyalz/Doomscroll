@@ -32,5 +32,6 @@ export function isSustained(watchDurationMs: number): boolean {
 
 /** Fallback identities ("author|file") are not unique; only shortcodes count. */
 export function uniqueIdentity(reelShortcode: string): string | null {
-  return /^[A-Za-z0-9_-]{6,32}$/.test(reelShortcode) ? reelShortcode : null;
+  // Shortcodes, and the keyed pseudonyms minimal mode stores instead.
+  return /^(?:[A-Za-z0-9_-]{6,32}|p:[A-Za-z0-9_-]{22})$/.test(reelShortcode) ? reelShortcode : null;
 }

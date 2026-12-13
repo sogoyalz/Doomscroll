@@ -282,6 +282,7 @@ async function reportView(
     endedAt: view.endedAt,
     watchDurationMs: view.watchDurationMs,
     captionText: reel.captionText,
+    captionCompleteness: reel.captionCompleteness,
     hashtags: reel.hashtags,
     audioName: reel.audioName,
     authorHandle: reel.authorHandle,
