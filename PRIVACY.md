@@ -29,8 +29,12 @@ repeat views can be counted without storing the reel's ID. This is
 pseudonymization, not anonymization: someone with both the secret and a reel ID
 could test for a match. Deleting all history also deletes the secret. Reels
 saved before you switched it on keep their text until retention removes them.
-While a view is waiting to be saved (at most 24 hours, normally under a second),
-a temporary copy with its text sits in this browser's extension storage.
+The text of a new reel goes to the extension's background process in memory
+only, to be classified. The backup copy kept while a view waits to be saved
+(normally under a second, at most 24 hours) holds only timings and session, no
+text or reel ID. Switching minimal mode on also strips text from any backup
+copies already waiting. If live delivery fails and a view is recovered from
+that backup, it is saved with its viewing time but no category.
 
 **Activity.** To stop counting time when nobody is interacting, the page script
 keeps only the time of your most recent scroll, key, pointer or touch event. It
@@ -91,11 +95,12 @@ exports.
 
 ## How long data is kept
 
-Daily maintenance removes raw views older than **90 local days**. Daily summaries contain counts and viewing time and remain until you delete your history.
+Daily maintenance removes raw views older than your retention setting (7, 30 or 90 local days). Daily summaries contain counts and viewing time and remain until you delete your history.
 
 Completed views may temporarily be queued in local storage to recover failed
 message delivery. Pending copies expire after **24 hours** and are removed
-when tracking is paused or history is deleted. A break with no recorded early
+when tracking is paused or history is deleted. In minimal collection mode they
+contain no caption, hashtags, audio, creator or reel ID. A break with no recorded early
 end does not establish that scrolling stopped.
 
 ## Your control

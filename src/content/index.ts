@@ -39,7 +39,7 @@ import {
   type ExtractedReel,
 } from './extractor.js';
 import { clampNewReelEvent, UNASSIGNED_SESSION_ID } from '@shared/pending-views.js';
-import { keepPendingView } from '@shared/pending-views.js';
+import { keepPendingView, textlessCopy } from '@shared/pending-views.js';
 import { noteStorageFailure } from '@shared/storage-health.js';
 import { deliverReelView } from '@shared/deliver-view.js';
 import { syncLayoutWarning } from './layout-warning.js';
@@ -294,9 +294,17 @@ async function reportView(
   // identical to a quiet week.
   pushHudRow(reel, event.watchDurationMs);
   try {
+    // Read at delivery, not from the cached setting, so a switch to minimal
+    // mode applies to the very next view. If settings cannot be read, fail
+    // closed: the text-free copy loses only the category of a view whose live
+    // delivery also fails.
+    const minimal = await readSettings().then(
+      (settings) => settings.collectionMode === 'minimal',
+      () => true,
+    );
     const delivered = await deliverReelView(
       event,
-      keepPendingView,
+      minimal ? (e) => keepPendingView(textlessCopy(e)) : keepPendingView,
       () => send('REEL_VIEW_LOGGED', event),
     );
     if (!delivered.stored) await noteStorageFailure(new Error('pending view was not stored'));

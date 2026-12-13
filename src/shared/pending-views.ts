@@ -41,13 +41,54 @@ export function isNewReelEvent(value: unknown): value is NewReelEvent {
     nullableText(e.captionText, 30_000) &&
     nullableText(e.audioName, 4000) &&
     nullableText(e.authorHandle, 256) &&
-    (e.minimized === undefined || e.minimized === true) &&
+    (e.minimized === undefined || (e.minimized === true && isTextless(e))) &&
     (e.captionCompleteness === undefined ||
       ['complete', 'truncated', 'missing'].includes(e.captionCompleteness)) &&
     Array.isArray(e.hashtags) &&
     e.hashtags.length <= 200 &&
     e.hashtags.every((tag) => boundedString(tag, 512))
   );
+}
+
+/** A minimized record carries no page text at all; anything else is rejected. */
+function isTextless(e: Partial<NewReelEvent>): boolean {
+  return (
+    e.captionText == null &&
+    e.audioName == null &&
+    e.authorHandle == null &&
+    Array.isArray(e.hashtags) &&
+    e.hashtags.length === 0
+  );
+}
+
+/** Shortcode stand-in for a record whose reel identity was not kept. */
+export const TEXTLESS_SHORTCODE = 'unknown|';
+
+/**
+ * The durable copy written in minimal collection mode.
+ *
+ * The pending queue exists so a view survives a worker restart or a page that
+ * closes mid-delivery. In minimal mode it used to hold the full caption,
+ * hashtags, audio title, creator and shortcode on disk until the worker saved
+ * the minimized version — up to 24 hours if delivery kept failing. Now the
+ * page sends the full text to the worker in memory only (for classification)
+ * and the disk copy keeps just timing and session fields.
+ *
+ * The cost: a view recovered from this copy, because live delivery failed, is
+ * saved with its watch time but no category and is not counted as a unique
+ * reel.
+ */
+export function textlessCopy(event: NewReelEvent): NewReelEvent {
+  return {
+    ...event,
+    reelShortcode: TEXTLESS_SHORTCODE,
+    captionText: null,
+    hashtags: [],
+    audioName: null,
+    authorHandle: null,
+    captionCompleteness: 'missing',
+    minimized: true,
+  };
 }
 
 /**
@@ -84,9 +125,19 @@ export async function forgetPendingView(id: string): Promise<void> {
   await chrome.storage.local.remove(PENDING_VIEW_PREFIX + id);
 }
 
+export interface PendingRecord {
+  event: NewReelEvent;
+  queuedAt: number;
+}
+
 export async function readPendingViews(now = Date.now()): Promise<NewReelEvent[]> {
+  return (await readPendingRecords(now)).map((record) => record.event);
+}
+
+/** Valid queued views with when they were queued; invalid or expired ones are removed. */
+export async function readPendingRecords(now = Date.now()): Promise<PendingRecord[]> {
   const all = await chrome.storage.local.get(null);
-  const valid: NewReelEvent[] = [];
+  const valid: PendingRecord[] = [];
   for (const [key, value] of Object.entries(all)) {
     if (!key.startsWith(PENDING_VIEW_PREFIX)) continue;
     const pending = value as { event?: unknown; queuedAt?: unknown } | null;
@@ -99,12 +150,31 @@ export async function readPendingViews(now = Date.now()): Promise<NewReelEvent[]
       isNewReelEvent(pending.event) &&
       key === PENDING_VIEW_PREFIX + pending.event.id
     ) {
-      valid.push(pending.event);
+      valid.push({ event: pending.event, queuedAt: pending.queuedAt });
     } else {
       await chrome.storage.local.remove(key);
     }
   }
-  return valid.sort((a, b) => a.startedAt - b.startedAt);
+  return valid.sort((a, b) => a.event.startedAt - b.event.startedAt);
+}
+
+/**
+ * Rewrites any queued copy that still holds page text into its textless form.
+ *
+ * Run when minimal collection is switched on, so copies queued a moment
+ * before the switch do not keep their text until delivery. `queuedAt` is
+ * preserved so expiry is unchanged.
+ */
+export async function scrubPendingViews(now = Date.now()): Promise<number> {
+  let scrubbed = 0;
+  for (const { event, queuedAt } of await readPendingRecords(now)) {
+    if (event.minimized) continue;
+    await chrome.storage.local.set({
+      [PENDING_VIEW_PREFIX + event.id]: { event: textlessCopy(event), queuedAt },
+    });
+    scrubbed++;
+  }
+  return scrubbed;
 }
 
 export async function clearPendingViews(): Promise<void> {

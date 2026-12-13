@@ -307,7 +307,7 @@ make Instagram browsing offline.
 | Minimal collection mode (optional)                                                      | Saves only category, confidence, timings, session and a keyed reel pseudonym; no caption, hashtags, audio or creator |
 | Daily summaries                                                                          | IndexedDB; retained until you delete history                                     |
 | Settings, session state, cooldowns, diagnostics, break state                             | Chrome local storage                                                             |
-| Pending completed views                                                                  | Chrome local storage; expire after 24 hours and are removed on pause or deletion |
+| Pending completed views                                                                  | Chrome local storage; expire after 24 hours and are removed on pause or deletion. Text-free in minimal mode |
 
 Use the settings page to export reels, detection logs, and intervention logs as
 **three separate CSV files**. Export encoding guards against spreadsheet formula

@@ -56,7 +56,9 @@ import {
   UNASSIGNED_SESSION_ID,
   forgetPendingView,
   isNewReelEvent,
+  readPendingRecords,
   readPendingViews,
+  scrubPendingViews,
   DISCARD_VIEWS_BEFORE_KEY,
   PENDING_VIEW_PREFIX,
 } from '@shared/pending-views.js';
@@ -458,8 +460,22 @@ async function flushPending(): Promise<void> {
   await flushDirtyDays(sessionGapThresholdMs);
 }
 
-async function retryPendingViews(): Promise<void> {
-  for (const event of await readPendingViews()) {
+/**
+ * How long a text-free (minimal-mode) pending copy is left alone.
+ *
+ * The page sends the full view and writes the text-free copy at the same
+ * moment. A worker that starts up on that message runs recovery first, and
+ * without this pause it could save the copy — no text, so no category —
+ * before the live message, after which the live one is a duplicate and its
+ * classification is discarded. Full copies carry the same content either way
+ * and need no pause.
+ */
+const TEXTLESS_RECOVERY_GRACE_MS = 60_000;
+
+async function retryPendingViews(now = Date.now()): Promise<void> {
+  const records = await readPendingRecords(now);
+  for (const { event, queuedAt } of records) {
+    if (event.minimized && now - queuedAt < TEXTLESS_RECOVERY_GRACE_MS) continue;
     // Recovered views update history and detection, but never interrupt a tab
     // that may now be showing unrelated content.
     try {
@@ -493,6 +509,12 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
   if (Object.keys(changes).some((key) => key.startsWith(PENDING_VIEW_PREFIX))) {
     void syncDeliveryAlarm().catch(() => undefined);
+  }
+  // Switching minimal collection on must not leave text in copies that were
+  // queued a moment before the switch.
+  const settings = changes[SETTINGS_KEY]?.newValue as { collectionMode?: unknown } | undefined;
+  if (settings?.collectionMode === 'minimal') {
+    void scrubPendingViews().catch(() => undefined);
   }
 });
 

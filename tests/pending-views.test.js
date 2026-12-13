@@ -7,6 +7,9 @@ import {
   isNewReelEvent,
   PENDING_VIEW_PREFIX,
   PENDING_VIEW_MAX_AGE_MS,
+  textlessCopy,
+  scrubPendingViews,
+  readPendingRecords,
 } from '../src/shared/pending-views.ts';
 
 let store;
@@ -89,5 +92,59 @@ describe('durable pending views', () => {
     { captionText: 'x'.repeat(30_001) },
   ])('rejects malformed or oversized event fields: %j', (overrides) => {
     expect(isNewReelEvent({ ...view(), ...overrides })).toBe(false);
+  });
+});
+
+describe('text-free copies for minimal collection', () => {
+  const full = () => ({
+    ...view('min'),
+    captionText: 'private caption',
+    hashtags: ['sad'],
+    audioName: 'Song',
+    authorHandle: 'creator',
+    captionCompleteness: 'complete',
+  });
+
+  it('keeps timing and identity of the view, nothing typed on the page', () => {
+    const copy = textlessCopy(full());
+    expect(copy).toMatchObject({
+      id: 'min',
+      startedAt: full().startedAt,
+      endedAt: full().endedAt,
+      watchDurationMs: full().watchDurationMs,
+      reelShortcode: 'unknown|',
+      captionText: null,
+      hashtags: [],
+      audioName: null,
+      authorHandle: null,
+      captionCompleteness: 'missing',
+      minimized: true,
+    });
+    expect(isNewReelEvent(copy)).toBe(true);
+  });
+
+  it('rejects a record that claims to be minimized but still carries text', () => {
+    const base = textlessCopy(full());
+    expect(isNewReelEvent({ ...base, captionText: 'x' })).toBe(false);
+    expect(isNewReelEvent({ ...base, hashtags: ['x'] })).toBe(false);
+    expect(isNewReelEvent({ ...base, audioName: 'x' })).toBe(false);
+    expect(isNewReelEvent({ ...base, authorHandle: 'x' })).toBe(false);
+    expect(isNewReelEvent({ ...base, minimized: false })).toBe(false);
+  });
+
+  it('scrubs queued full copies in place, once, keeping their queue time', async () => {
+    store = {};
+    await keepPendingView(full());
+    await keepPendingView(textlessCopy({ ...full(), id: 'already' }));
+    const [before] = (await readPendingRecords()).filter((r) => r.event.id === 'min');
+
+    expect(await scrubPendingViews()).toBe(1);
+    expect(await scrubPendingViews()).toBe(0);
+
+    const records = await readPendingRecords();
+    expect(records).toHaveLength(2);
+    const scrubbed = records.find((r) => r.event.id === 'min');
+    expect(scrubbed.queuedAt).toBe(before.queuedAt);
+    expect(JSON.stringify(scrubbed)).not.toMatch(/private caption|creator|Song|"sad"/);
   });
 });
