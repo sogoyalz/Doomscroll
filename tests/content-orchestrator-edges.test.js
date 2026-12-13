@@ -1,0 +1,442 @@
+// @vitest-environment jsdom
+// @vitest-environment-options {"url":"https://www.instagram.com/reels/start/"}
+//
+// The content script's edges: messages arriving from outside, prompts that
+// pause the clock, breaks, time-limit sampling, settings that cannot be read,
+// and the page being hidden and restored. Same approach as
+// content-orchestrator.test.js: the real module, fake timers, synthetic reel
+// geometry and a recorded chrome.* surface. No Instagram, no network.
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const navigations = [];
+vi.mock('../src/content/navigate.ts', () => ({ goTo: (url) => navigations.push(url) }));
+
+const H = innerHeight || 800;
+const sent = [];
+const storage = {};
+const changeListeners = [];
+const messageListeners = [];
+let focused = true;
+let activeIndex = 0;
+let failSettingsReads = 0;
+let failPendingWrites = false;
+
+function reel(i, code, caption) {
+  const section = document.createElement('section');
+  section.innerHTML = `
+    <div aria-label="Video player"><video src="https://cdn.example.invalid/v${i}.mp4"></video></div>
+    <a aria-label="creator_${i} reels" href="/creator_${i}/reels/">creator_${i}</a>
+    <div dir="auto"></div>`;
+  section.querySelector('div[dir="auto"]').textContent = caption;
+  section.setAttribute('data-reel-code', code);
+  section.setAttribute('data-reel-code-src', 'fiber');
+  section.dataset.index = String(i);
+  Object.defineProperty(section, 'clientHeight', { configurable: true, get: () => H });
+  section.getBoundingClientRect = () => {
+    const top = (Number(section.dataset.index) - activeIndex) * H;
+    return { top, bottom: top + H, height: H, width: 400, left: 0, right: 400, x: 0, y: top, toJSON() {} };
+  };
+  return section;
+}
+
+const logged = () => sent.filter((m) => m.type === 'REEL_VIEW_LOGGED').map((m) => m.payload);
+const sentOfType = (type) => sent.filter((m) => m.type === type);
+const tick = (ms) => vi.advanceTimersByTimeAsync(ms);
+async function scrollTo(index) {
+  activeIndex = index;
+  feed.dispatchEvent(new Event('scroll'));
+  await tick(20);
+}
+/** Delivers a message the way chrome.runtime.onMessage would; returns what was answered. */
+function dispatch(message, sender = { id: 'ext' }) {
+  const answers = [];
+  for (const listener of messageListeners) listener(message, sender, (value) => answers.push(value));
+  return answers;
+}
+const overlayRoot = () => document.getElementById('reel-interrupt')?.shadowRoot ?? null;
+function clickButton(label) {
+  const button = [...overlayRoot().querySelectorAll('button')].find((b) => b.textContent.startsWith(label));
+  if (!button) throw new Error(`no button "${label}"`);
+  button.click();
+}
+async function setSettings(patch) {
+  await chrome.storage.local.set({ 'doomscroll:settings': { trackingEnabled: true, ...patch } });
+  await tick(1100);
+}
+const intervention = (payload) => ({
+  type: 'INTERVENE',
+  payload: { id: 'iv-1', level: 'overlay', category: 'sad', streak: 6, ...payload },
+});
+
+let feed;
+beforeAll(async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval', 'Date', 'requestAnimationFrame'], now: Date.UTC(2026, 11, 13, 15) });
+  globalThis.IntersectionObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  document.hasFocus = () => focused;
+  // jsdom has no media playback; the prompts pause the video.
+  HTMLMediaElement.prototype.pause = () => {};
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+  globalThis.chrome = {
+    runtime: {
+      id: 'ext',
+      async sendMessage(message) {
+        sent.push(message);
+        return { ok: true, data: message.type === 'REEL_VIEW_LOGGED' ? { queued: true } : { ok: true } };
+      },
+      onMessage: { addListener: (fn) => messageListeners.push(fn) },
+    },
+    storage: {
+      local: {
+        async get(key) {
+          if (key === 'doomscroll:settings' && failSettingsReads > 0) {
+            failSettingsReads--;
+            throw new Error('storage unavailable');
+          }
+          if (key == null) return { ...storage };
+          return key in storage ? { [key]: storage[key] } : {};
+        },
+        async set(values) {
+          if (failPendingWrites && Object.keys(values).some((k) => k.startsWith('doomscroll:pendingView:'))) {
+            throw new Error('quota exceeded');
+          }
+          Object.assign(storage, values);
+          const changes = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, { newValue: v }]));
+          for (const fn of changeListeners) fn(changes, 'local');
+        },
+        async remove(keys) {
+          for (const k of [keys].flat()) delete storage[k];
+        },
+      },
+      onChanged: { addListener: (fn) => changeListeners.push(fn) },
+    },
+  };
+  storage['doomscroll:settings'] = { trackingEnabled: true };
+  feed = document.createElement('div');
+  Object.defineProperty(feed, 'clientHeight', { configurable: true, get: () => H });
+  Object.defineProperty(feed, 'scrollHeight', { configurable: true, get: () => H * 10 });
+  feed.append(
+    reel(0, 'AAAAAAAAAAA', 'crying again tonight #sad'),
+    reel(1, 'BBBBBBBBBBB', 'dal in ten minutes #food'),
+    reel(2, 'CCCCCCCCCCC', 'leg day #fitness'),
+  );
+  document.body.append(feed);
+  await import('../src/content/index.ts');
+  await tick(1100);
+});
+afterAll(() => vi.useRealTimers());
+beforeEach(() => {
+  focused = true;
+  window.dispatchEvent(new Event('wheel')); // not idle
+});
+
+describe('messages from outside the extension', () => {
+  it('ignores readiness probes and reminders whose sender is not this extension', () => {
+    for (const type of ['PATTERN_REMINDER_READY', 'TIME_REMINDER_READY']) {
+      expect(dispatch({ type }, { id: 'another-extension' })).toEqual([]);
+      expect(dispatch({ type }, {})).toEqual([]);
+    }
+    expect(dispatch({ type: 'SHOW_TIME_REMINDER', id: 'x', minutes: 5 }, { id: 'another-extension' })).toEqual([]);
+    expect(overlayRoot()).toBeNull();
+  });
+
+  it('refuses an intervention from another sender, or one with no sender id', () => {
+    for (const sender of [{ id: 'another-extension' }, {}, { url: 'https://evil.example/' }]) {
+      expect(dispatch(intervention(), sender)).toEqual([{ ok: true, data: { shown: false } }]);
+    }
+    expect(overlayRoot()).toBeNull();
+  });
+
+  it('drops malformed interventions without rendering anything', () => {
+    const bad = [
+      null,
+      'INTERVENE',
+      { type: 'INTERVENE' },
+      { type: 'INTERVENE', payload: 'x' },
+      intervention({ level: 'nuke' }),
+      intervention({ id: '' }),
+      intervention({ id: 'x'.repeat(129) }),
+      intervention({ category: 'c'.repeat(65) }),
+      intervention({ category: 7 }),
+      intervention({ streak: -1 }),
+      intervention({ streak: 1.5 }),
+      intervention({ streak: 10_001 }),
+    ];
+    for (const message of bad) expect(dispatch(message)).toEqual([]);
+    expect(overlayRoot()).toBeNull();
+  });
+
+  it('drops malformed time reminders', () => {
+    const bad = [
+      { type: 'SHOW_TIME_REMINDER' },
+      { type: 'SHOW_TIME_REMINDER', id: 'x', minutes: 0 },
+      { type: 'SHOW_TIME_REMINDER', id: 'x', minutes: 181 },
+      { type: 'SHOW_TIME_REMINDER', id: 'x', minutes: 2.5 },
+      { type: 'SHOW_TIME_REMINDER', id: '', minutes: 5 },
+    ];
+    for (const message of bad) expect(dispatch(message)).toEqual([false]);
+    expect(overlayRoot()).toBeNull();
+  });
+
+  it('renders scraped category text as text, never as markup', async () => {
+    await scrollTo(0);
+    await tick(1500);
+    const [answer] = dispatch(intervention({ category: '<img src=x onerror=alert(1)>' }));
+    expect(answer).toEqual({ ok: true, data: { shown: true } });
+    expect(overlayRoot().querySelector('img')).toBeNull();
+    clickButton('Keep scrolling');
+    await tick(50);
+  });
+});
+
+describe('prompts pause the reel clock', () => {
+  it('does not bank the time an intervention is on screen, and reports the dismissal', async () => {
+    await scrollTo(1);
+    await tick(2000);
+    const [answer] = dispatch(intervention({ id: 'iv-pause' }));
+    expect(answer.data.shown).toBe(true);
+    await tick(30_000); // prompt up for half a minute
+    clickButton('Keep scrolling');
+    await tick(2000);
+    await scrollTo(2);
+    await tick(50);
+
+    const view = logged().filter((e) => e.reelShortcode === 'BBBBBBBBBBB').at(-1);
+    expect(view.watchDurationMs).toBeGreaterThanOrEqual(3500);
+    expect(view.watchDurationMs).toBeLessThan(6000);
+    expect(sentOfType('INTERVENTION_DISMISSED').at(-1).payload.id).toBe('iv-pause');
+  });
+
+  it('accepting starts a break and leaves the feed, even if the worker cannot be reached', async () => {
+    await tick(1500);
+    dispatch(intervention({ id: 'iv-accept' }));
+    const original = chrome.runtime.sendMessage;
+    chrome.runtime.sendMessage = async (message) => {
+      sent.push(message);
+      throw new Error('worker unreachable');
+    };
+    clickButton('Take a break');
+    await tick(50);
+    chrome.runtime.sendMessage = original;
+
+    expect(sentOfType('INTERVENTION_DISMISSED').at(-1).payload).toEqual({ id: 'iv-accept', userAction: 'accepted' });
+    expect(sentOfType('START_BREAK').at(-1).payload).toEqual({ id: 'iv-accept' });
+    expect(navigations.at(-1)).toBe('https://www.instagram.com/');
+    expect(overlayRoot()).toBeNull();
+  });
+
+  it('shows nothing while the window is unfocused', async () => {
+    focused = false;
+    window.dispatchEvent(new Event('blur'));
+    await tick(50);
+    expect(dispatch(intervention())).toEqual([{ ok: true, data: { shown: false } }]);
+    expect(dispatch({ type: 'PATTERN_REMINDER_READY' })).toEqual([false]);
+    focused = true;
+    window.dispatchEvent(new Event('focus'));
+    await tick(1100);
+    expect(dispatch({ type: 'PATTERN_REMINDER_READY' })).toEqual([true]);
+  });
+});
+
+describe('time limit', () => {
+  it('samples focused reel time in bounded ticks only while a limit is set', async () => {
+    await setSettings({ timeReminderMinutes: 0 });
+    const before = sentOfType('TIME_TICK').length;
+    await tick(12_000);
+    expect(sentOfType('TIME_TICK').length).toBe(before);
+
+    await setSettings({ timeReminderMinutes: 30 });
+    window.dispatchEvent(new Event('wheel'));
+    await tick(12_000);
+    const ticks = sentOfType('TIME_TICK').slice(before).map((m) => m.payload);
+    expect(ticks.length).toBeGreaterThanOrEqual(1);
+    for (const { start, end } of ticks) {
+      expect(end).toBeGreaterThan(start);
+      expect(end - start).toBeLessThanOrEqual(10_000);
+    }
+  });
+
+  it('flushes the partial sample on blur and stops sampling while unfocused', async () => {
+    await tick(2000);
+    const before = sentOfType('TIME_TICK').length;
+    focused = false;
+    window.dispatchEvent(new Event('blur'));
+    await tick(50);
+    expect(sentOfType('TIME_TICK').length).toBe(before + 1);
+    await tick(20_000);
+    expect(sentOfType('TIME_TICK').length).toBe(before + 1);
+    focused = true;
+    window.dispatchEvent(new Event('focus'));
+  });
+
+  it('answers the readiness probe and shows the reminder; snooze is reported', async () => {
+    await tick(1100);
+    expect(dispatch({ type: 'TIME_REMINDER_READY' })).toEqual([true]);
+    expect(dispatch({ type: 'SHOW_TIME_REMINDER', id: 'tr-1', minutes: 30 })).toEqual([true]);
+    expect(overlayRoot().textContent).toContain('Time for your Reels break?');
+    clickButton('Snooze 5 minutes');
+    await tick(50);
+    expect(sentOfType('TIME_RESPONSE').at(-1).payload).toEqual({ id: 'tr-1', action: 'snooze' });
+    expect(overlayRoot()).toBeNull();
+  });
+
+  it('accepting the time reminder reports a break and leaves the feed', async () => {
+    await tick(1100);
+    expect(dispatch({ type: 'SHOW_TIME_REMINDER', id: 'tr-accept', minutes: 30 })).toEqual([true]);
+    const before = navigations.length;
+    clickButton('Take a break');
+    await tick(50);
+    expect(sentOfType('TIME_RESPONSE').at(-1).payload).toEqual({ id: 'tr-accept', action: 'break' });
+    expect(navigations.length).toBe(before + 1);
+    expect(overlayRoot()).toBeNull();
+  });
+
+  it('a reminder replaced in another tab closes here', async () => {
+    expect(dispatch({ type: 'SHOW_TIME_REMINDER', id: 'tr-2', minutes: 30 })).toEqual([true]);
+    await chrome.storage.local.set({ 'doomscroll:timeReminder': { reminderId: 'tr-other', minutes: 30, usedMs: 0, day: '2026-12-13' } });
+    await tick(50);
+    expect(overlayRoot()).toBeNull();
+    await setSettings({ timeReminderMinutes: 0 });
+  });
+});
+
+describe('breaks', () => {
+  it('reminds over the feed after the grace period, banks no time, and reports an early end', async () => {
+    const now = Date.now();
+    await scrollTo(0);
+    await tick(1500);
+    await chrome.storage.local.set({
+      'doomscroll:break': { startedAt: now - 10_000, endsAt: now + 10 * 60_000, interventionId: 'iv-accept' },
+    });
+    await tick(1100);
+    expect(overlayRoot().textContent).toContain('You asked for a break');
+    expect(dispatch({ type: 'PATTERN_REMINDER_READY' })).toEqual([false]);
+
+    clickButton('End it');
+    await tick(50);
+    expect(sentOfType('END_BREAK').at(-1).payload).toEqual({ early: true });
+    expect(overlayRoot()).toBeNull();
+  });
+
+  it('keeping the break leaves the feed', async () => {
+    const now = Date.now();
+    await chrome.storage.local.set({
+      'doomscroll:break': { startedAt: now - 10_000, endsAt: now + 10 * 60_000, interventionId: 'iv-2' },
+    });
+    await tick(1100);
+    const before = navigations.length;
+    clickButton('Keep the break');
+    await tick(50);
+    expect(navigations.length).toBe(before + 1);
+    await chrome.storage.local.set({ 'doomscroll:break': null });
+    await tick(1100);
+  });
+});
+
+describe('settings and storage failures', () => {
+  it('pauses tracking while settings cannot be read, then recovers on retry', async () => {
+    failSettingsReads = 2;
+    await chrome.storage.local.set({ 'doomscroll:settings': { trackingEnabled: true } });
+    await tick(50);
+    expect(document.documentElement.getAttribute('data-reel-watch')).toBe('off');
+    await tick(1100); // first retry fails too
+    expect(document.documentElement.getAttribute('data-reel-watch')).toBe('off');
+    await tick(2100); // backoff doubled; this one succeeds
+    expect(failSettingsReads).toBe(0);
+    expect(document.documentElement.getAttribute('data-reel-watch')).toBe('on');
+  });
+
+  it('still delivers the view and records the failure when the backup copy cannot be written', async () => {
+    failPendingWrites = true;
+    await scrollTo(1);
+    await tick(3000);
+    const before = logged().length;
+    await scrollTo(2);
+    await tick(50);
+    failPendingWrites = false;
+    expect(logged().length).toBe(before + 1);
+    expect(storage['doomscroll:storageFailure']).toBeTruthy();
+  });
+});
+
+describe('page lifecycle', () => {
+  it('flushes the open view on pagehide and stops; resumes on a back-forward restore', async () => {
+    await scrollTo(0);
+    await tick(3000);
+    const before = logged().length;
+    window.dispatchEvent(new Event('pagehide'));
+    await tick(50);
+    const flushed = logged().slice(before);
+    expect(flushed).toHaveLength(1);
+    expect(flushed[0].watchDurationMs).toBeGreaterThanOrEqual(2500);
+
+    await scrollTo(1);
+    await tick(5000);
+    await scrollTo(2);
+    await tick(50);
+    expect(logged().length).toBe(before + 1); // nothing while hidden
+
+    const restore = new Event('pageshow');
+    Object.defineProperty(restore, 'persisted', { value: true });
+    window.dispatchEvent(restore);
+    await tick(2100);
+    await scrollTo(1);
+    await tick(3000);
+    await scrollTo(0);
+    await tick(50);
+    expect(logged().length).toBeGreaterThan(before + 1);
+  });
+
+  it('ignores a pageshow that is not a back-forward restore', async () => {
+    const before = messageListeners.length;
+    window.dispatchEvent(new Event('pageshow'));
+    await tick(50);
+    expect(messageListeners.length).toBe(before);
+  });
+
+  it('discards the open view, and closes any prompt, when the page moves to a private route', async () => {
+    // Deliberate: nothing is recorded around Direct or account pages, at the
+    // cost of the partly watched reel that was open when the user left.
+    await scrollTo(1);
+    await tick(3000);
+    dispatch(intervention({ id: 'iv-private' }));
+    expect(overlayRoot()).not.toBeNull();
+    const before = logged().length;
+    history.pushState({}, '', '/direct/inbox/');
+    await tick(1100);
+    await tick(5000);
+    expect(logged().length).toBe(before);
+    expect(overlayRoot()).toBeNull();
+    expect(dispatch({ type: 'PATTERN_REMINDER_READY' })).toEqual([false]);
+
+    history.pushState({}, '', '/reels/start/');
+    await tick(1100);
+    await tick(3000);
+    await scrollTo(2);
+    await tick(50);
+    expect(logged().length).toBe(before + 1); // tracking resumes on return
+  });
+});
+
+describe('layout change detection', () => {
+  it('warns on the page when a video plays but no reel can be identified, and clears when it can', async () => {
+    const notice = () => document.getElementById('reel-layout-notice');
+    const stray = document.createElement('video');
+    stray.getBoundingClientRect = () => ({ top: 0, bottom: H, height: H, width: 400, left: 0, right: 400, x: 0, y: 0, toJSON() {} });
+    document.body.append(stray);
+    await scrollTo(9); // no tracked reel at the midpoint
+    await tick(3000);
+    expect(notice()).toBeNull(); // not before five seconds
+    await tick(3000);
+    expect(notice()).not.toBeNull();
+    expect(notice().shadowRoot.textContent).toContain('Reel identification is not working');
+
+    await scrollTo(0);
+    await tick(1100);
+    expect(notice()).toBeNull();
+    stray.remove();
+  });
+});

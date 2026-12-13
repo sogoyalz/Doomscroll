@@ -667,9 +667,10 @@ function start(): void {
   chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendResponse) => {
     const payload = readIntervention(message);
     if (!payload) return false;
-    // Another extension, or a sender that names a different id, cannot raise
-    // a prompt on the Instagram tab. Messages from this extension carry its id.
-    if (typeof sender?.id === 'string' && sender.id !== chrome.runtime.id) {
+    // Only this extension may raise a prompt on the Instagram tab. Messages
+    // from it always carry its id, so a sender with a different id OR none at
+    // all is refused; the previous check let a sender without an id through.
+    if (sender?.id !== chrome.runtime.id) {
       sendResponse({ ok: true, data: { shown: false } });
       return false;
     }
