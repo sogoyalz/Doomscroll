@@ -6,132 +6,228 @@
 // edit the terms, bump LEXICON_VERSION, reload, and existing history is
 // re-scored instead of having to be thrown away.
 
-import { getAllReelEvents, putDailyAggregates, putReelEvents } from './db.js';
+import {
+  getAllReelEvents,
+  getReelEventsPage,
+  putDailyAggregates,
+  putReelEvents,
+  type EventCursor,
+} from './db.js';
+import { flushDirtyDays, markDayDirty } from './aggregator.js';
 import { classifyReel } from './classify.js';
 import { classify } from '@shared/classifier.js';
 import { combineWithRules, MODEL_VERSION } from '@shared/model-labels.js';
 import { aggregateDay, groupByLocalDay } from '@shared/aggregation.js';
 import { LEXICON_VERSION } from '@shared/lexicon.js';
+import { localDateKey } from '@shared/time.js';
 import type { ReelEvent, UserSettings } from '@shared/types.js';
 
 const LEXICON_VERSION_KEY = 'doomscroll:lexiconVersionWithSummaries';
+/** Where an unfinished incremental pass resumes: `{ version, after }`. */
+export const RECLASSIFY_PROGRESS_KEY = 'doomscroll:reclassifyProgress';
+/** Events re-labelled per locked step. Small enough that a new view waits milliseconds, not the whole pass. */
+export const RECLASSIFY_CHUNK = 200;
 
 /**
- * Re-scores every stored event and rebuilds the affected daily aggregates.
+ * The event as the current lexicon would label it, or null when nothing changes.
  *
- * Returns the number of events whose category actually changed.
+ * Model inference is for new views: a large archive is never re-run through
+ * the model inside a short-lived worker. Saved model predictions are instead
+ * re-combined with the current word lists, which needs no inference, and
+ * everything else is re-scored with the rules.
+ */
+async function relabel(event: ReelEvent): Promise<ReelEvent | null> {
+  // Minimal-mode views kept no text; re-scoring would erase their category.
+  if (event.minimized) return null;
+  if (event.classificationDetails) {
+    const details = event.classificationDetails;
+    const combined =
+      details.engine === MODEL_VERSION
+        ? combineWithRules(classify({ ...event, audioName: null }), {
+            category: event.category ?? 'neutral',
+            confidence: event.categoryConfidence ?? 0,
+            subtags: event.subtags,
+            details,
+          })
+        : null;
+    if (
+      !combined ||
+      (combined.category === event.category &&
+        combined.confidence === event.categoryConfidence &&
+        JSON.stringify(combined.subtags) === JSON.stringify(event.subtags))
+    ) {
+      return null;
+    }
+    return {
+      ...event,
+      category: combined.category,
+      categoryConfidence: combined.confidence,
+      subtags: combined.subtags,
+      classificationDetails: details,
+    };
+  }
+  const classification = await classifyReel(event, 'local-rules');
+  const category = classification?.category ?? null;
+  if (
+    category === event.category &&
+    (classification?.confidence ?? null) === event.categoryConfidence &&
+    JSON.stringify(classification?.subtags ?? []) === JSON.stringify(event.subtags)
+  ) {
+    return null;
+  }
+  return {
+    ...event,
+    category,
+    categoryConfidence: classification?.confidence ?? null,
+    subtags: classification?.subtags ?? [],
+  };
+}
+
+/**
+ * Re-scores every stored event and rebuilds every daily aggregate, in one go.
+ *
+ * Holds its caller's lock for the whole history, so it is for tests and
+ * explicit maintenance only; the automatic path is the incremental
+ * reclassifyIfLexiconChanged. Returns the number of events that changed.
  */
 export async function reclassifyAll(
   mode: UserSettings['classificationMode'] = 'local-rules',
   gapMs?: number,
 ): Promise<number> {
-  // Model inference is for new views: a large archive is never re-run through
-  // the model inside a short-lived worker. Saved model predictions are instead
-  // re-combined with the current word lists, which needs no inference, and
-  // everything else is re-scored with the rules.
   void mode;
   const events = await getAllReelEvents();
   if (!events.length) return 0;
 
-  // `current` is the post-relabel view of every event, kept in memory so the
-  // aggregate rebuild below does not have to re-read the whole store.
   const current: ReelEvent[] = [];
   const rewrites: ReelEvent[] = [];
-
   for (const event of events) {
-    // Minimal-mode views kept no text; re-scoring would erase their category.
-    if (event.minimized) {
-      current.push(event);
-      continue;
-    }
-    if (event.classificationDetails) {
-      const details = event.classificationDetails;
-      const combined =
-        details.engine === MODEL_VERSION
-          ? combineWithRules(classify({ ...event, audioName: null }), {
-              category: event.category ?? 'neutral',
-              confidence: event.categoryConfidence ?? 0,
-              subtags: event.subtags,
-              details,
-            })
-          : null;
-      if (!combined || (combined.category === event.category && combined.confidence === event.categoryConfidence && JSON.stringify(combined.subtags) === JSON.stringify(event.subtags))) {
-        current.push(event);
-        continue;
-      }
-      const recombined: ReelEvent = {
-        ...event,
-        category: combined.category,
-        categoryConfidence: combined.confidence,
-        subtags: combined.subtags,
-        classificationDetails: details,
-      };
-      current.push(recombined);
-      rewrites.push(recombined);
-      continue;
-    }
-    const classification = await classifyReel(event, 'local-rules');
-    const category = classification?.category ?? null;
-    if (
-      category === event.category &&
-      (classification?.confidence ?? null) === event.categoryConfidence &&
-      JSON.stringify(classification?.subtags ?? []) === JSON.stringify(event.subtags)
-    ) {
-      current.push(event);
-      continue;
-    }
-
-    const relabelled: ReelEvent = {
-      ...event,
-      category,
-      categoryConfidence: classification?.confidence ?? null,
-      subtags: classification?.subtags ?? [],
-    };
-    current.push(relabelled);
-    rewrites.push(relabelled);
+    const next = await relabel(event);
+    current.push(next ?? event);
+    if (next) rewrites.push(next);
   }
-
-  // Batched: a lexicon bump rewrites most of the history, and one transaction
-  // per row took minutes at a realistic volume — long enough for an MV3 worker
-  // to be killed partway, leaving the version stamp unwritten and the whole
-  // pass retrying forever without ever finishing.
   await putReelEvents(rewrites);
-
-  // The prior worker may have finished rewriting rows and stopped before saving
-  // their summaries. Rebuild on every migration attempt, including zero rewrites.
   const rebuilt = [...groupByLocalDay(current)].map(([dateKey, dayEvents]) =>
     aggregateDay(dateKey, dayEvents, gapMs),
   );
   await putDailyAggregates(rebuilt);
-
   return rewrites.length;
 }
 
+/** Runs one step of work; the worker passes its history lock here. */
+export type StepRunner = <T>(step: () => Promise<T>) => Promise<T>;
+const direct: StepRunner = (step) => step();
+
+interface Progress {
+  version: number;
+  after: EventCursor | null;
+}
+
+function readProgress(value: unknown): Progress | null {
+  const p = value as Partial<Progress> | null | undefined;
+  if (!p || p.version !== LEXICON_VERSION) return null;
+  const a = p.after as Partial<EventCursor> | null | undefined;
+  if (a === null) return { version: LEXICON_VERSION, after: null };
+  if (a && typeof a.startedAt === 'number' && Number.isFinite(a.startedAt) && typeof a.id === 'string') {
+    return { version: LEXICON_VERSION, after: { startedAt: a.startedAt, id: a.id } };
+  }
+  return null;
+}
+
 /**
- * Runs a re-label only when the stored lexicon version is behind the current
- * one, so a normal extension reload does not rescan the whole history.
+ * One locked step: re-label the next chunk, rebuild its days' summaries, and
+ * save the position.
+ *
+ * Days are marked dirty BEFORE the rewritten rows are written, so a worker
+ * stopped between the two leaves a marker that the normal flush picks up,
+ * rather than rewritten rows whose summary nobody knows is stale. Summaries
+ * are rebuilt from the store (flushDirtyDays), not from a snapshot taken at
+ * the start of the pass, so views saved between steps are included.
  */
-export async function reclassifyIfLexiconChanged(
+async function reclassifyStep(
+  after: EventCursor | null,
+  gapMs: number | undefined,
+): Promise<{ next: EventCursor | null; changed: number; done: boolean }> {
+  const page = await getReelEventsPage(after, RECLASSIFY_CHUNK);
+  const rewrites: ReelEvent[] = [];
+  for (const event of page) {
+    const next = await relabel(event);
+    if (next) rewrites.push(next);
+  }
+  // Every day in the chunk, not just the rewritten ones: a pass also repairs
+  // summaries a previous worker left stale after committing new labels, which
+  // is invisible from the labels alone. Chunks follow start time, so this is
+  // one or two days per step.
+  for (const day of new Set(page.flatMap((e) => e.captureDays ?? [localDateKey(e.startedAt)]))) {
+    await markDayDirty(0, day);
+  }
+  await putReelEvents(rewrites);
+  await flushDirtyDays(gapMs);
+
+  const last = page.at(-1);
+  const next = last ? { startedAt: last.startedAt, id: last.id } : after;
+  const done = page.length < RECLASSIFY_CHUNK;
+  await chrome.storage.local.set({
+    [RECLASSIFY_PROGRESS_KEY]: { version: LEXICON_VERSION, after: next },
+  });
+  return { next, changed: rewrites.length, done };
+}
+
+let running: Promise<number> | null = null;
+
+/**
+ * Re-labels stored history when the lexicon version moved, without blocking
+ * new views.
+ *
+ * The pass used to run as one task under the history lock: every incoming
+ * view waited behind a scan of the whole archive (seconds at tens of
+ * thousands of reels), and its summary rebuild came from a snapshot taken
+ * before those views were written. Now each chunk of RECLASSIFY_CHUNK events
+ * is its own step through `runStep`, the worker's lock, and the loop yields
+ * between steps so queued views run in the gaps. Progress is saved after
+ * every step, so a worker stopped mid-pass resumes rather than restarting.
+ *
+ * Only one pass runs per worker; a second call while one is in flight gets
+ * the same promise. Resolves to the number of events that changed.
+ */
+export function reclassifyIfLexiconChanged(
   mode: UserSettings['classificationMode'] = 'local-rules',
   gapMs?: number,
+  runStep: StepRunner = direct,
 ): Promise<number> {
-  let stored: unknown;
+  void mode;
+  if (running) return running;
+  running = runPass(gapMs, runStep).finally(() => {
+    running = null;
+  });
+  return running;
+}
+
+async function runPass(gapMs: number | undefined, runStep: StepRunner): Promise<number> {
+  let stored: Record<string, unknown>;
   try {
-    ({ [LEXICON_VERSION_KEY]: stored } = await chrome.storage.local.get(LEXICON_VERSION_KEY));
+    stored = await chrome.storage.local.get([LEXICON_VERSION_KEY, RECLASSIFY_PROGRESS_KEY]);
   } catch {
     return 0;
   }
+  if (stored[LEXICON_VERSION_KEY] === LEXICON_VERSION) return 0;
 
-  if (stored === LEXICON_VERSION) return 0;
-
-  const changed = await reclassifyAll(mode, gapMs);
+  let after = readProgress(stored[RECLASSIFY_PROGRESS_KEY])?.after ?? null;
+  let changed = 0;
+  for (;;) {
+    const step = await runStep(() => reclassifyStep(after, gapMs));
+    changed += step.changed;
+    after = step.next;
+    if (step.done) break;
+    // Let views queued behind this step run before taking the lock again.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
 
   try {
     await chrome.storage.local.set({ [LEXICON_VERSION_KEY]: LEXICON_VERSION });
+    await chrome.storage.local.remove(RECLASSIFY_PROGRESS_KEY);
   } catch {
     // Failing to record the version only means a repeat pass next load, which
     // is idempotent.
   }
-
   return changed;
 }

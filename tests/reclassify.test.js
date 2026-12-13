@@ -7,7 +7,15 @@ import {
   recordReelView,
   putDailyAggregate,
 } from '../src/background/db.ts';
-import { reclassifyAll, reclassifyIfLexiconChanged } from '../src/background/reclassify.ts';
+import {
+  reclassifyAll,
+  reclassifyIfLexiconChanged,
+  RECLASSIFY_CHUNK,
+  RECLASSIFY_PROGRESS_KEY,
+} from '../src/background/reclassify.ts';
+import { putReelEvents, getReelEventsPage } from '../src/background/db.ts';
+import { markDayDirty } from '../src/background/aggregator.ts';
+import { createSerialQueue } from '../src/shared/serial.ts';
 import { classifyReel } from '../src/background/classify.ts';
 import { LEXICON_VERSION } from '../src/shared/lexicon.ts';
 import { UNCLASSIFIED } from '../src/shared/aggregation.ts';
@@ -18,10 +26,15 @@ globalThis.chrome = {
   storage: {
     local: {
       async get(key) {
-        return key in store ? { [key]: store[key] } : {};
+        if (key == null) return { ...store };
+        const keys = [key].flat();
+        return Object.fromEntries(keys.filter((k) => k in store).map((k) => [k, store[k]]));
       },
       async set(entries) {
         Object.assign(store, entries);
+      },
+      async remove(keys) {
+        for (const k of [keys].flat()) delete store[k];
       },
     },
   },
@@ -210,5 +223,115 @@ describe('minimal-mode history (regression found in self-review)', () => {
     const stored = (await getAllReelEvents()).find((e) => e.reelShortcode.startsWith('p:'));
     expect(stored.category).toBe('sad');
     expect(stored.captionText).toBeNull();
+  });
+});
+
+describe('incremental pass (does not block new views)', () => {
+  const DAY = new Date(2026, 7, 7, 9).getTime();
+
+  async function seedStale(count) {
+    // Stored before the lexicon learned "anxiety": unclassified, needs a relabel.
+    const events = Array.from({ length: count }, (_, i) => ({
+      ...makeEvent({ captionText: 'so much anxiety', startedAt: DAY + i * 1000 }),
+      category: null,
+      categoryConfidence: null,
+      subtags: [],
+    }));
+    await putReelEvents(events);
+    store['doomscroll:lexiconVersionWithSummaries'] = LEXICON_VERSION - 1;
+    return events;
+  }
+
+  it('pages through history in start order without repeats or gaps, ties included', async () => {
+    const t = DAY;
+    await putReelEvents(['b', 'a', 'c'].map((id) => ({ ...makeEvent({ startedAt: t }), id })));
+    await putReelEvents([{ ...makeEvent({ startedAt: t + 1 }), id: 'd' }]);
+    const first = await getReelEventsPage(null, 2);
+    const rest = await getReelEventsPage({ startedAt: first[1].startedAt, id: first[1].id }, 10);
+    expect([...first, ...rest].map((e) => e.id)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('lets a view queued during the pass run between chunks, not after the whole pass', async () => {
+    await seedStale(RECLASSIFY_CHUNK * 3 + 7);
+    const serial = createSerialQueue();
+    const order = [];
+    let steps = 0;
+    let viewQueued;
+    const runner = (step) =>
+      serial(async () => {
+        const result = await step();
+        order.push(`step${++steps}`);
+        if (steps === 1) {
+          // A live view arrives while the pass is mid-way.
+          viewQueued = serial(async () => {
+            const view = { ...makeEvent({ captionText: 'crying again tonight', startedAt: DAY + 999_999 }) };
+            await recordReelView(view, await classifyReel(view));
+            await markDayDirty(view.startedAt);
+            order.push('view');
+          });
+        }
+        return result;
+      });
+
+    const changed = await reclassifyIfLexiconChanged('local-rules', undefined, runner);
+    await viewQueued;
+
+    expect(steps).toBe(4);
+    expect(order.indexOf('view')).toBeGreaterThan(order.indexOf('step1'));
+    expect(order.indexOf('view')).toBeLessThan(order.indexOf('step4'));
+    expect(changed).toBe(RECLASSIFY_CHUNK * 3 + 7);
+  });
+
+  it('builds summaries from the store, so a view saved mid-pass is counted', async () => {
+    const seeded = await seedStale(RECLASSIFY_CHUNK + 5);
+    const serial = createSerialQueue();
+    let steps = 0;
+    const runner = (step) =>
+      serial(async () => {
+        const result = await step();
+        if (++steps === 1) {
+          const view = makeEvent({ captionText: 'crying again tonight', startedAt: DAY + 500 });
+          await recordReelView(view, await classifyReel(view));
+          await markDayDirty(view.startedAt);
+        }
+        return result;
+      });
+    await reclassifyIfLexiconChanged('local-rules', undefined, runner);
+
+    const [day] = await getDailyAggregates('2026-08-07', '2026-08-07');
+    expect(day.totalReels).toBe(seeded.length + 1);
+    expect(day.categoryBreakdown).toEqual({ anxious: seeded.length, sad: 1 });
+  });
+
+  it('resumes from its saved position after the worker stops mid-pass', async () => {
+    const total = RECLASSIFY_CHUNK * 2 + 3;
+    await seedStale(total);
+    let steps = 0;
+    const dies = (step) => {
+      if (++steps === 2) return Promise.reject(new Error('worker terminated'));
+      return step();
+    };
+    await expect(reclassifyIfLexiconChanged('local-rules', undefined, dies)).rejects.toThrow();
+    expect(store[RECLASSIFY_PROGRESS_KEY].after).not.toBeNull();
+    expect(store['doomscroll:lexiconVersionWithSummaries']).toBe(LEXICON_VERSION - 1);
+
+    // The second run only has the remaining events left to change.
+    expect(await reclassifyIfLexiconChanged()).toBe(total - RECLASSIFY_CHUNK);
+    expect((await getAllReelEvents()).every((e) => e.category === 'anxious')).toBe(true);
+    expect(store['doomscroll:lexiconVersionWithSummaries']).toBe(LEXICON_VERSION);
+    expect(store[RECLASSIFY_PROGRESS_KEY]).toBeUndefined();
+  });
+
+  it('ignores saved progress from an older lexicon version', async () => {
+    await seedStale(5);
+    store[RECLASSIFY_PROGRESS_KEY] = { version: LEXICON_VERSION - 1, after: { startedAt: DAY + 10_000_000, id: 'zzz' } };
+    expect(await reclassifyIfLexiconChanged()).toBe(5);
+  });
+
+  it('runs one pass per worker even when startup and install both ask', async () => {
+    await seedStale(RECLASSIFY_CHUNK + 1);
+    const [a, b] = await Promise.all([reclassifyIfLexiconChanged(), reclassifyIfLexiconChanged()]);
+    expect(a).toBe(RECLASSIFY_CHUNK + 1);
+    expect(b).toBe(a);
   });
 });
