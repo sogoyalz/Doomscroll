@@ -6,7 +6,7 @@
 
 **See what your Instagram Reels feed keeps showing you—and make room for a break.**
 
-Doomscroll counts an exposure after 250 ms of cumulative visible time in a focused window. A revisit in either scroll direction counts again. New views retain their capture-day dates and divide watch time across local midnight. Older views use their start date in the current time zone.
+Doomscroll counts an **exposure** after 250 ms of focused time with a reel at the centre of the screen, and a **sustained exposure** at 3 s. Focused time stops after 90 s without any scroll, key, pointer or touch activity, so an unattended looping reel isn't counted as watching. None of this measures attention. A revisit in either scroll direction counts as a repeated encounter. Definitions: [`src/shared/measurement.ts`](src/shared/measurement.ts).
 
 Doomscroll is a local Chrome extension that records focused watch time, groups
 reels by text-derived categories, and flags when your feed becomes unusually
@@ -22,7 +22,9 @@ Publishing to the Chrome Web Store follows [docs/store-listing.md](docs/store-li
 Copy that listing as written. Do not add claims the privacy policy does not
 already make.
 
-**Version 1.1.2 · Manifest V3 · Chrome 116+ · All rights reserved**
+**Version 1.1.2 (+ unreleased `engineering/production-readiness` changes) · Manifest V3 · Chrome 116+ · All rights reserved (source-available, not open source)**
+
+> **Evidence status.** No real-world classifier accuracy has been measured. The only reproducible figure is 42/48 (87.5%, 95% CI 75–94%) on author-written *synthetic* captions, which is a regression check, not an accuracy estimate. The pattern detector's false-alarm rate has been validated **in simulation only** ([detector validation](docs/implementation/06_DETECTOR_VALIDATION.md)). See [evaluation protocol](docs/research/EVALUATION.md).
 
 > **Release candidate:** automated tests cover the application and packaged
 > extension. Live Instagram acceptance testing is only partially complete, and
@@ -42,9 +44,10 @@ data**. They contain no personal viewing history.
 
 ![Doomscroll dashboard showing watch time, reel count, category breakdown, and baseline readiness using synthetic data](store-assets/dashboard-demo.png)
 
-Switch between **Today**, **Week**, and **Month**. The popup shows watch time,
-reel count, pace, and the longest run, with the category mix drawn twice: a
-ring beside the time and a bar under it. The same numbers feed both. A trend
+Switch between **Today**, **Week**, and **Month**. The popup shows focused
+viewing time, reels shown, how many stayed on screen for 3 s or more, and the
+longest session in clock time (which includes pauses, so it can exceed viewing
+time), followed by one category bar. A trend
 of emotionally charged share appears once enough days exist. Bars grow in and
 the trend line draws itself; that motion stays off when the system asks for
 reduced motion. Tracking can be paused from the popup.
@@ -139,6 +142,10 @@ A separate MAIN-world bridge reads the identity from React's player data,
 supporting both `media.code` and numeric `mediaId` layouts. If that fails, the
 extractor uses a creator/video-filename fallback.
 
+Focused time banks only while the tab is visible, the window is focused, no
+Doomscroll overlay is open, and there has been user activity in the last 90 s.
+Only the time of the last interaction is kept, never keys, positions or targets.
+
 Metadata that arrives late is merged with the initial reading. A view's recorded
 watch duration is capped at ten minutes to limit runaway timers. Sessions use
 a configurable inactivity gap, defaulting to two minutes.
@@ -190,12 +197,19 @@ The default decision requires all of the following:
 | -------------------- | ---------------------------------------------------------------------------------------------- |
 | History              | At least 7 nonempty days within the previous 14 days                                           |
 | Baseline sample      | At least 20 charged reels across those days                                                    |
-| Recent window        | The latest 15 views in the current session                                                     |
+| Recent window        | The latest 30 views in the current session (configurable)                                      |
 | Readable sample      | At least 8 classified views in that window                                                     |
 | Charged sample       | At least 5 charged views in that window                                                        |
 | Dominance            | One category represents at least 60% of the window's charged content                           |
 | Change from baseline | That category's share is at least 1.5 times its baseline share                                 |
 | Watched category     | The dominant category is selected for detection; defaults are sad, breakup, anxious, and angry |
+| Statistical evidence | The window is improbable under your own baseline: beta-binomial tail on readable reels, Bonferroni over watched categories, α = 0.01 per check |
+
+In simulation (1,000 sessions per scenario, held-out seed) this keeps chance
+detections at or below 5% for unchanged feeds with 5–60% emotional content, down
+from 46–73% without the gate, while still catching 90% of sudden shifts. It
+assumes reels are independent: a feed where each reel repeats the previous
+category 30% of the time showed 32% false alarms. Real-feed behaviour is unmeasured.
 
 **The denominator matters:** dominance is measured among charged categories,
 not all watched reels. Topics, neutral content, and unclassified views do not
@@ -288,8 +302,8 @@ make Instagram browsing offline.
 
 | Data                                                                                     | Storage and retention                                                            |
 | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Per-view identifiers, captions, hashtags, audio names, creators, timings, and categories | IndexedDB; raw history is pruned after 90 days                                   |
-| Sessions, detection logs, intervention logs                                              | IndexedDB; pruned under the 90-day history retention policy                      |
+| Per-view identifiers, captions, hashtags, audio names, creators, timings, and categories | IndexedDB; kept for 7, 30 or 90 days (Settings). New installs default to 30; installs updated from ≤1.1.2 keep 90 |
+| Sessions, detection logs, intervention logs                                              | IndexedDB; pruned with the same retention setting                                  |
 | Daily summaries                                                                          | IndexedDB; retained until you delete history                                     |
 | Settings, session state, cooldowns, diagnostics, break state                             | Chrome local storage                                                             |
 | Pending completed views                                                                  | Chrome local storage; expire after 24 hours and are removed on pause or deletion |
@@ -304,8 +318,11 @@ Deleting history also clears pending views and associated break/session state;
 preferences remain. Direct and Accounts surfaces are excluded on fresh loads
 and in-app navigation. No mobile Instagram or other-device activity is tracked.
 
-Permissions are limited to `storage`, `alarms`, Instagram host access, and
-optional `notifications`. Read the [privacy policy](PRIVACY.md) and
+Permissions in the default (store) build are limited to `storage`, `alarms`,
+Instagram host access, and optional `notifications`. The CSP allows no WASM. The
+experimental model build (`DOOMSCROLL_MODEL=1`) adds `offscreen` and
+`'wasm-unsafe-eval'`. Instagram can still tell the extension is present from its
+DOM attributes; local processing doesn't make use of the extension undetectable. Read the [privacy policy](PRIVACY.md) and
 [security documentation](docs/security.md) for details.
 
 ## Development and testing
@@ -323,7 +340,8 @@ dependencies; use `npx playwright install --with-deps chromium`.
 | Command                  | Purpose                                                                |
 | ------------------------ | ---------------------------------------------------------------------- |
 | `npm run dev`            | Start Vite for local extension development                             |
-| `npm run build`          | Build the loadable extension into `dist/`                              |
+| `npm run build`          | Build the rules-only extension into `dist/` (offline after `npm ci`)   |
+| `DOOMSCROLL_MODEL=1 npm run build` | Experimental build with the zero-shot model (downloads weights) |
 | `npm run typecheck`      | Check TypeScript without emitting files                                |
 | `npm run lint`           | Check source with ESLint                                               |
 | `npm test`               | Run unit and integration tests and print V8 coverage                   |
@@ -333,6 +351,9 @@ dependencies; use `npx playwright install --with-deps chromium`.
 | `npm run security:check` | Scan committed Git history for secrets and private-data files          |
 | `npm audit`              | Check dependency advisories                                            |
 | `npm run assets:store`   | Capture synthetic-data UI screenshots from an existing `dist/` build   |
+| `node scripts/simulate-detector.mjs` | Detector false-alarm / detection simulation (`--legacy`, `--calibrate`) |
+| `node scripts/eval-classifier.mjs`   | Freeze and evaluate a blind-labeled dataset ([protocol](docs/research/EVALUATION.md)) |
+| `python research/analyze.py`         | Session diversity / repetition analysis of an export ([research/](research/README.md)) |
 
 Enable the local push guard when contributing:
 
@@ -447,11 +468,13 @@ reel identity. Tune using development examples only, then evaluate the holdout.
 It reports separate correct, labeled, and uncertain counts for topic and tone;
 blank human labels are excluded. Review a broad sample, including correct
 predictions, rather than only obvious mistakes. Selected reviews alone do not
-establish overall feed accuracy. A trained local model is available as described below; no remote inference is used.
+establish overall feed accuracy. An experimental zero-shot model exists in a separate developer build; no remote inference is used.
 
-### Trained local model
+### Experimental zero-shot model (developer build only)
 
-Settings → Classification engine → **Trained local model (DeBERTa)** enables
+Not in the default build. Build with `DOOMSCROLL_MODEL=1 npm run build` (downloads
+pinned, checksum-verified weights; needs huggingface.co). Then
+Settings → Classification engine → **Experimental zero-shot language model** enables
 pretrained natural-language inference for new reel views. The packaged model is
 `Xenova/nli-deberta-v3-xsmall`, an ONNX quantization of
 `cross-encoder/nli-deberta-v3-xsmall`, trained on SNLI and MultiNLI (Apache-2.0).
@@ -469,7 +492,9 @@ inference timeout fall back to rules; session reviews identify that fallback.
 Old history is not re-run through the model; saved model predictions are only
 re-combined with updated word lists. Switching engines can affect
 category distributions used by existing baselines; review alerts before enabling
-interruptions. The model adds roughly 84 MB of weights plus its runtime to the install.
+interruptions. The model adds roughly 84 MB of weights plus a 27 MB ONNX/WASM runtime (a
+pre-release `onnxruntime-web` pulled in by `@huggingface/transformers`). It has no
+measured accuracy on real reels and isn't a store candidate.
 
 `npm run build` prepares pinned, SHA-256-verified model assets using
 `scripts/model-assets.json`; the first developer build needs network access.

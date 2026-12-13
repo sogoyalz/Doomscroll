@@ -119,7 +119,7 @@ Settings live in `chrome.storage.local`, not IndexedDB: they are one small
 object, they fire change events the UI can subscribe to, and they survive
 `CLEAR_DATA`, which only wipes tracked history.
 
-Raw reel history is pruned after 90 days by a daily alarm. Daily aggregates
+Raw reel history is pruned by a daily alarm after the configured retention (7/30/90 days; default 30, 90 for installs updated from ≤1.1.2). Daily aggregates
 are kept — they are small, and the trailing baseline pattern detection
 compares against is more useful the further back it reaches.
 
