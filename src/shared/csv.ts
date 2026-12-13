@@ -7,6 +7,7 @@
 // reading `=HYPERLINK("http://evil","click")` would execute on open.
 // Prefixing a single quote makes spreadsheets treat it as literal text.
 
+import { isSustained } from './measurement.js';
 import type { DetectionLogEntry, InterventionLogEntry, ReelEvent } from './types.js';
 
 const FORMULA_TRIGGER = /^[=+\-@\t\r]/;
@@ -65,6 +66,10 @@ const REEL_EVENT_HEADER = [
   'reviewMethod',
   'topicAbstention',
   'toneAbstention',
+  // Measurement context (see shared/measurement.ts). measurementVersion 1 rows
+  // predate idle detection; sustained is derived, not observed attention.
+  'measurementVersion',
+  'sustainedExposure',
 ];
 
 /**
@@ -109,6 +114,8 @@ export function reelEventRow(e: ReelEvent): string {
     e.review?.method ?? '',
     e.review?.topicAbstention ?? '',
     e.review?.toneAbstention ?? '',
+    e.measurementVersion ?? 1,
+    isSustained(e.watchDurationMs),
   ].map(escapeCSV).join(',');
 }
 

@@ -159,6 +159,9 @@ describe('aggregateDay', () => {
       avgReelsPerSec: 0,
       longestBingeMs: 0,
       categoryBreakdown: {},
+      sustainedReels: 0,
+      uniqueReels: 0,
+      legacyMeasurementReels: 0,
     });
   });
 
@@ -191,5 +194,26 @@ describe('aggregateDay', () => {
   it('carries the date key through unchanged', () => {
     const key = localDateKey(new Date(2026, 7, 7, 12).getTime());
     expect(aggregateDay(key, []).date).toBe('2026-08-07');
+  });
+});
+
+describe('measurement tiers (DS-RES-003)', () => {
+  it('counts sustained exposures, unique shortcodes and legacy-measured views', async () => {
+    const { aggregateDay } = await import('../src/shared/aggregation.ts');
+    const base = { sessionId: 's', captionText: null, hashtags: [], audioName: null, authorHandle: null, category: 'sad', categoryConfidence: 0.5, subtags: [] };
+    const t = Date.UTC(2026, 7, 7, 12);
+    const day = new Date(t).toISOString().slice(0, 10);
+    const local = (await import('../src/shared/time.ts')).localDateKey(t);
+    const events = [
+      { ...base, id: '1', reelShortcode: 'AAAAAAAAAAA', startedAt: t, endedAt: t + 300, watchDurationMs: 300, measurementVersion: 2 },
+      { ...base, id: '2', reelShortcode: 'AAAAAAAAAAA', startedAt: t + 1000, endedAt: t + 6000, watchDurationMs: 5000, measurementVersion: 2 },
+      { ...base, id: '3', reelShortcode: 'author|clip.mp4', startedAt: t + 7000, endedAt: t + 17000, watchDurationMs: 10000 },
+    ];
+    const aggregate = aggregateDay(local, events);
+    expect(day).toBeTruthy();
+    expect(aggregate.totalReels).toBe(3);
+    expect(aggregate.sustainedReels).toBe(2);
+    expect(aggregate.uniqueReels).toBe(1); // fallback identities are not counted as unique
+    expect(aggregate.legacyMeasurementReels).toBe(1);
   });
 });

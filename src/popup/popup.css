@@ -475,3 +475,12 @@ body {
   color: var(--alert);
   font-size: 12.5px;
 }
+
+/* Names the hero number so it is not mistaken for session clock time. */
+.hero-label {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  margin-top: 2px;
+}

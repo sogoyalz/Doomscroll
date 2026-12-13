@@ -48,6 +48,7 @@ import { authorBreakdown, summarizeSession } from '@shared/insights.js';
 import { localDateKey, startOfLocalDayBefore } from '@shared/time.js';
 import type { ExtensionMessage, MessageResponses } from '@shared/messages.js';
 import { createSerialQueue } from '@shared/serial.js';
+import { MEASUREMENT_VERSION } from '@shared/measurement.js';
 import { currentSessionId, SESSION_KEY } from './session.js';
 import {
   clearPendingViews,
@@ -134,7 +135,8 @@ const handlers: HandlerMap = {
         return { queued: false };
       }
       if (previous) payload = previous;
-      else if (payload.sessionId === UNASSIGNED_SESSION_ID) {
+      else payload = { ...payload, measurementVersion: MEASUREMENT_VERSION };
+      if (!previous && payload.sessionId === UNASSIGNED_SESSION_ID) {
         payload = { ...payload, sessionId: await currentSessionId(
           payload.endedAt, settings.sessionGapThresholdMs, payload.startedAt,
         ) };

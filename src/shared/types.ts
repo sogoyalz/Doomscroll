@@ -55,7 +55,10 @@ export interface ReelEvent {
    */
   authorHandle: string | null;
   category: string | null; // null until classified
+  /** Heuristic 0-1 score, not a calibrated probability. */
   categoryConfidence: number | null; // 0-1
+  /** Measurement rules this view was recorded under (see measurement.ts). Absent = 1. */
+  measurementVersion?: number;
   subtags: string[];
 }
 
@@ -75,6 +78,12 @@ export interface DailyAggregate {
   avgReelsPerSec: number;
   longestBingeMs: number;
   categoryBreakdown: Record<string, number>; // category -> count
+  /** Exposures with ≥ SUSTAINED_MS focused time. Absent on older aggregates. */
+  sustainedReels?: number;
+  /** Distinct shortcode identities. Absent on older aggregates. */
+  uniqueReels?: number;
+  /** Exposures recorded before idle detection (measurement v1). */
+  legacyMeasurementReels?: number;
 }
 
 export type InterventionLevel = 'notify' | 'overlay' | 'block';
