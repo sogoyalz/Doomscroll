@@ -2,6 +2,7 @@
 // contracts are its entire API surface. All background-side handlers live
 // behind a single onMessage listener in src/background/index.ts.
 
+import type { CoverageReport } from './analysis.js';
 import type {
   DailyAggregate,
   DetectionLogEntry,
@@ -107,7 +108,7 @@ export interface MessageResponses {
   GET_DETECTION_LOG: DetectionLogEntry[];
   GET_TUNING_REPORT: TuningReport;
   GET_AUTHOR_STATS: AuthorBreakdown;
-  GET_HISTORY_REPORTS: { tuning: TuningReport; authors: AuthorBreakdown };
+  GET_HISTORY_REPORTS: { tuning: TuningReport; authors: AuthorBreakdown; coverage: CoverageReport };
   GET_SESSIONS: SessionSummary[];
   /** One session's reels, oldest first — the sequence, not a rollup. */
   GET_SESSION_REELS: ReelEvent[];

@@ -10,7 +10,12 @@
 // about how the viewer feels. Copy built on top of it has to preserve that.
 
 import { LEXICON, TIE_BREAK_ORDER, type ClassifiableCategory } from './lexicon.js';
-import { TOPIC_CATEGORIES, CHARGED_CATEGORIES, isCharged } from './taxonomy.js';
+import {
+  TOPIC_CATEGORIES,
+  CHARGED_CATEGORIES,
+  LEGACY_TOPIC_COUNT,
+  isCharged,
+} from './taxonomy.js';
 import type { ClassificationResult } from './types.js';
 import { captionSignals } from './caption.js';
 
@@ -187,7 +192,12 @@ interface Score {
    * routinely mismatches the content it plays over.
    */
   authored: boolean;
+  /** Channels that contributed points: what a user-facing explanation can cite. */
+  sources: Set<EvidenceSource>;
 }
+
+/** Where a piece of evidence came from. Channel names only, never text. */
+export type EvidenceSource = 'caption' | 'hashtags' | 'audio' | 'emoji';
 
 function scoreText(
   lexicon: (typeof LEXICON)[ClassifiableCategory],
@@ -202,12 +212,14 @@ function scoreText(
    * was measurably worse than ignoring them.
    */
   scoreEmoji = true,
+  source: EvidenceSource = 'caption',
 ): void {
   const normalized = normalize(raw);
   if (!normalized) return;
 
   const mark = () => {
     if (authored) into.authored = true;
+    into.sources.add(source);
   };
 
   const tokens = tokenize(normalized);
@@ -240,7 +252,8 @@ function scoreText(
     if (raw.includes(emoji)) {
       into.score += WEIGHT_EMOJI * weightFactor;
       into.matched.add(emoji);
-      mark();
+      if (authored) into.authored = true;
+      into.sources.add(source === 'audio' ? 'audio' : 'emoji');
     }
   }
 }
@@ -255,13 +268,20 @@ function scoreEmojiOnly(
       into.score += WEIGHT_EMOJI;
       into.matched.add(emoji);
       into.authored = true;
+      into.sources.add('emoji');
     }
   }
 }
 
 function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): Score {
   const lexicon = LEXICON[category];
-  const result: Score = { score: 0, lexical: 0, matched: new Set(), authored: false };
+  const result: Score = {
+    score: 0,
+    lexical: 0,
+    matched: new Set(),
+    authored: false,
+    sources: new Set(),
+  };
 
   // Charged categories score the caption with negated terms removed: "I'm not
   // sad" must not count as sad. Emoji are matched on the raw caption either way.
@@ -272,7 +292,9 @@ function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): 
   }
   // Audio matches count toward the score but not toward `authored`: the user
   // did not choose the song, and its title routinely mismatches the content.
-  if (input.audioName) scoreText(lexicon, input.audioName, AUDIO_WEIGHT_FACTOR, false, result);
+  if (input.audioName) {
+    scoreText(lexicon, input.audioName, AUDIO_WEIGHT_FACTOR, false, result, true, 'audio');
+  }
 
   const tags = new Set(input.hashtags.map((t) => t.toLowerCase()));
   const curated = new Set<string>();
@@ -282,6 +304,7 @@ function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): 
       result.lexical += WEIGHT_HASHTAG;
       result.matched.add(`#${tag}`);
       result.authored = true;
+      result.sources.add('hashtags');
       curated.add(tag);
     }
   }
@@ -301,7 +324,7 @@ function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): 
   // not `sad`, so it stays unmatched. Substring matching would classify it as
   // sad, and compound tags like `#sadstatus` are not worth that risk.
   for (const tag of tags) {
-    if (!curated.has(tag)) scoreText(lexicon, tag, 1, true, result, false);
+    if (!curated.has(tag)) scoreText(lexicon, tag, 1, true, result, false, 'hashtags');
   }
 
   return result;
@@ -332,18 +355,100 @@ export function hasSignal(input: ClassifierInput): boolean {
  *
  * Returns `null` when there was no text to read — deliberately distinct from
  * 'neutral', which means the classifier did read something and found nothing
- * charged. Storage keeps null as an unclassified event so a day of unreadable
- * reels can never pass as a calm one.
+ * it could name. Storage keeps null as an unclassified event so a day of
+ * unreadable reels can never pass as a calm one. Why a reel came back null or
+ * neutral is answered by analyze() in analysis.ts, not by this label.
  */
 export function classify(raw: ClassifierInput): ClassificationResult | null {
-  if (!hasSignal(raw)) return null;
-  const input = cleanInput(raw);
+  return classifyDetailed(raw).result;
+}
 
-  const scores = TIE_BREAK_ORDER.map((category) => ({
+/** Topics that existed before taxonomy v2, plus every emotional category. */
+const LEGACY_CATEGORIES = new Set<ClassifiableCategory>([
+  ...CHARGED_CATEGORIES,
+  ...TOPIC_CATEGORIES.slice(0, LEGACY_TOPIC_COUNT),
+]);
+
+export type ScoredCategory = Score & { category: ClassifiableCategory };
+
+export interface DetailedClassification {
+  result: ClassificationResult | null;
+  /** Every category's score, in TIE_BREAK_ORDER. Empty when there was no signal. */
+  scores: ScoredCategory[];
+  /** Whether the creator wrote any category term (caption or hashtag). */
+  written: boolean;
+  /** Caption and subject hashtags after cleanup (see captionSignals). */
+  input: ClassifierInput;
+  hasSignal: boolean;
+  /**
+   * The emotional register on its own, under the same guards (negation,
+   * sales captions, ambiguity, truncation), whatever won the single label.
+   * Descriptive only: pattern detection reads `result`, never this.
+   */
+  tone: ClassificationResult | null;
+  /** The best topic on its own, under the same confidence floor. */
+  topic: ClassificationResult | null;
+}
+
+/**
+ * classify(), with the evidence behind its answer.
+ *
+ * The emotional decision — whether a reel is charged, readable-but-not, or
+ * unknown — is made against the pre-v2 category set and is final. The full
+ * taxonomy may then only rename a non-emotional answer: `neutral` becomes
+ * `finance` when the caption is about money. Pattern detection reads only
+ * that emotional structure (charged shares, readable counts, runs of a
+ * charged category), so adding topics cannot change what it measures, and
+ * history labelled before v2 stays comparable with history labelled after.
+ */
+export function classifyDetailed(raw: ClassifierInput): DetailedClassification {
+  const input = cleanInput(raw);
+  if (!hasSignal(raw)) {
+    return { result: null, scores: [], written: false, input, hasSignal: false, tone: null, topic: null };
+  }
+  const scores: ScoredCategory[] = TIE_BREAK_ORDER.map((category) => ({
     category,
     ...scoreCategory(category, input),
   }));
+  const written = scores.some((candidate) => candidate.lexical > 0);
+  const legacy = decide(
+    scores.filter((candidate) => LEGACY_CATEGORIES.has(candidate.category)),
+    raw,
+    input,
+  );
+  let result = legacy;
+  if (legacy && !isCharged(legacy.category)) {
+    const full = decide(scores, raw, input);
+    // A v2 topic may rename `neutral` or win outright with a different topic.
+    // It may not demote a topic the legacy set already named (a stray `garden`
+    // turning a dog video into a tie and then into neutral), and when both
+    // agree the legacy confidence stands, so stored history does not drift.
+    if (
+      full &&
+      !isCharged(full.category) &&
+      full.category !== 'neutral' &&
+      full.category !== legacy.category
+    ) {
+      result = full;
+    }
+  }
+  const named = (only: ScoredCategory[], keep: (category: string) => boolean) => {
+    const decided = decide(only, raw, input);
+    return decided && keep(decided.category) ? decided : null;
+  };
+  const tone = named(scores.filter((c) => isCharged(c.category)), isCharged);
+  const topic = named(
+    scores.filter((c) => !isCharged(c.category)),
+    (category) => category !== 'neutral',
+  );
+  return { result, scores, written, input, hasSignal: true, tone, topic };
+}
 
+function decide(
+  scores: ScoredCategory[],
+  raw: ClassifierInput,
+  input: ClassifierInput,
+): ClassificationResult | null {
   // When the creator wrote a category word, that decides the reel. A song
   // title and a decorative heart still score, but they cannot replace a
   // written category or win a tie against one.

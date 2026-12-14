@@ -7,6 +7,7 @@
 // reading `=HYPERLINK("http://evil","click")` would execute on open.
 // Prefixing a single quote makes spreadsheets treat it as literal text.
 
+import { describeEvent } from './analysis.js';
 import { isSustained } from './measurement.js';
 import type { DetectionLogEntry, InterventionLogEntry, ReelEvent } from './types.js';
 
@@ -71,6 +72,17 @@ const REEL_EVENT_HEADER = [
   'measurementVersion',
   'sustainedExposure',
   'captionCompleteness',
+  // Analysis (see shared/analysis.ts). Appended so existing column positions
+  // do not move. analysisScore is a heuristic, not a calibrated probability.
+  'analysisStatus',
+  'analysisTopic',
+  'analysisSecondaryTopics',
+  'analysisTone',
+  'analysisToneStatus',
+  'analysisSources',
+  'analysisScript',
+  'analysisClassifierVersion',
+  'analysisTaxonomyVersion',
 ];
 
 /**
@@ -118,7 +130,23 @@ export function reelEventRow(e: ReelEvent): string {
     e.measurementVersion ?? 1,
     isSustained(e.watchDurationMs),
     e.captionCompleteness ?? 'unknown',
+    ...analysisColumns(e),
   ].map(escapeCSV).join(',');
+}
+
+function analysisColumns(e: ReelEvent): (string | number)[] {
+  const a = describeEvent(e);
+  return [
+    a.status,
+    a.topic ?? '',
+    a.secondaryTopics.join(' '),
+    a.tone ?? '',
+    a.toneStatus,
+    a.sources.join(' '),
+    a.inputs.script ?? '',
+    a.classifierVersion,
+    a.taxonomyVersion,
+  ];
 }
 
 const DETECTION_LOG_HEADER = [

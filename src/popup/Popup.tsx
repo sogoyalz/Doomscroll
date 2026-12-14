@@ -27,7 +27,7 @@ import {
   readHealth,
   type ExtractionHealth,
 } from '@shared/health.js';
-import { formatDuration, formatPercent } from '@shared/format.js';
+import { displayCategory, formatDuration, formatPercent } from '@shared/format.js';
 import { readStorageFailure } from '@shared/storage-health.js';
 import type { DailyAggregate } from '@shared/types.js';
 import './popup.css';
@@ -363,7 +363,7 @@ export function Popup() {
                       className={`dot${empty ? ' is-empty' : ''}`}
                       style={{ background: colorForCategory(category) }}
                     />
-                    <span className="legend-name">{empty ? 'no text' : category}</span>
+                    <span className="legend-name">{displayCategory(category)}</span>
                     <span className="legend-count">{count}</span>
                     <span className="legend-pct">{formatPercent(share)}</span>
                   </div>

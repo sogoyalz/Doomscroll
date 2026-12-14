@@ -1,3 +1,5 @@
+import type { ReelAnalysis } from './analysis.js';
+
 export type Abstention = 'unsure' | 'other';
 export interface ReelReview {
   method?: 'hidden-prediction' | 'correction';
@@ -32,6 +34,12 @@ export interface ReelEvent {
   /** Indexed local days containing the start or an eligible interval. */
   captureDays?: string[];
   classificationDetails?: ClassificationDetails;
+  /**
+   * Why the reel has its label (see analysis.ts). Saved with each view and
+   * refreshed by the lexicon-version pass; recomputed on read when its
+   * versions are stale. Minimal-mode views keep the one saved at capture.
+   */
+  analysis?: ReelAnalysis;
   /** Human labels kept separate from predictions; deleted with the reel. */
   review?: ReelReview;
   id: string; // uuid v4
@@ -141,6 +149,7 @@ export interface UserSettings {
 
 export interface ClassificationResult {
   details?: ClassificationDetails;
+  analysis?: ReelAnalysis;
   category: string;
   confidence: number;
   subtags: string[];
@@ -282,5 +291,5 @@ export interface InterventionLogEntry {
 // fields, which the background worker fills in.
 export type NewReelEvent = Omit<
   ReelEvent,
-  'category' | 'categoryConfidence' | 'subtags' | 'review' | 'classificationDetails'
+  'category' | 'categoryConfidence' | 'subtags' | 'review' | 'classificationDetails' | 'analysis'
 >;

@@ -19,6 +19,7 @@ import { classify } from '@shared/classifier.js';
 import { combineForInput, MODEL_VERSION } from '@shared/model-labels.js';
 import { aggregateDay, groupByLocalDay } from '@shared/aggregation.js';
 import { LEXICON_VERSION } from '@shared/lexicon.js';
+import { analyze, isCurrent } from '@shared/analysis.js';
 import { getSettings } from '@shared/settings.js';
 import { localDateKey } from '@shared/time.js';
 import type { ReelEvent, UserSettings } from '@shared/types.js';
@@ -106,11 +107,24 @@ async function relabel(event: ReelEvent): Promise<ReelEvent | null> {
 }
 
 /**
+ * Adds or refreshes the stored analysis, which dashboards read instead of
+ * re-scoring every reel. The analysis depends only on the text and on the
+ * lexicon and taxonomy versions, so a relabel alone never makes it stale.
+ * Minimal-mode rows kept no text and keep what they were saved with.
+ */
+function withCurrentAnalysis(event: ReelEvent, relabeled: ReelEvent | null): ReelEvent | null {
+  const base = relabeled ?? event;
+  if (base.minimized || isCurrent(base.analysis)) return relabeled;
+  return { ...base, analysis: analyze(base) };
+}
+
+/**
  * Re-scores every stored event and rebuilds every daily aggregate, in one go.
  *
  * Holds its caller's lock for the whole history, so it is for tests and
  * explicit maintenance only; the automatic path is the incremental
- * reclassifyIfLexiconChanged. Returns the number of events that changed.
+ * reclassifyIfLexiconChanged. Returns the number of events whose label
+ * changed; rows that only gained a current analysis are not counted.
  */
 export async function reclassifyAll(
   mode: UserSettings['classificationMode'] = 'local-rules',
@@ -122,8 +136,11 @@ export async function reclassifyAll(
 
   const current: ReelEvent[] = [];
   const rewrites: ReelEvent[] = [];
+  let changed = 0;
   for (const event of events) {
-    const next = await relabel(event);
+    const relabeled = await relabel(event);
+    if (relabeled) changed++;
+    const next = withCurrentAnalysis(event, relabeled);
     current.push(next ?? event);
     if (next) rewrites.push(next);
   }
@@ -132,7 +149,7 @@ export async function reclassifyAll(
     aggregateDay(dateKey, dayEvents, gapMs),
   );
   await putDailyAggregates(rebuilt);
-  return rewrites.length;
+  return changed;
 }
 
 /** Runs one step of work; the worker passes its history lock here. */
@@ -174,8 +191,11 @@ async function reclassifyStep(
   const gapMs = (await getSettings()).sessionGapThresholdMs;
   const page = await getReelEventsPage(after, RECLASSIFY_CHUNK);
   const rewrites: ReelEvent[] = [];
+  let changed = 0;
   for (const event of page) {
-    const next = await relabel(event);
+    const relabeled = await relabel(event);
+    if (relabeled) changed++;
+    const next = withCurrentAnalysis(event, relabeled);
     if (next) rewrites.push(next);
   }
   // Every day in the chunk, not just the rewritten ones: a pass also repairs
@@ -196,7 +216,8 @@ async function reclassifyStep(
       [RECLASSIFY_PROGRESS_KEY]: { version: LEXICON_VERSION, after: next },
     });
   }
-  return { next, changed: rewrites.length, done };
+  // Labels that changed; analysis-only refreshes are written but not counted.
+  return { next, changed, done };
 }
 
 let running: Promise<number> | null = null;

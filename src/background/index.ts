@@ -51,6 +51,9 @@ import type { ExtensionMessage, MessageResponses } from '@shared/messages.js';
 import { createSerialQueue } from '@shared/serial.js';
 import { MEASUREMENT_VERSION } from '@shared/measurement.js';
 import { minimizeEvent, PSEUDONYM_KEY } from './minimize.js';
+import { coverageReport, describeEvent, minimalAnalysis } from '@shared/analysis.js';
+import type { ClassificationResult, NewReelEvent } from '@shared/types.js';
+import type { ReelAnalysis } from '@shared/analysis.js';
 import { currentSessionId, SESSION_KEY } from './session.js';
 import {
   clearPendingViews,
@@ -97,6 +100,22 @@ const STATS_RANGE_DAYS: Record<'today' | '7d' | '30d', number> = {
 // that cannot use its input throws, which the router reports as ok: false.
 
 /** A non-empty string of at most `max` characters. */
+/** The analysis saved with a new view, from the full text it arrived with. */
+function analysisToStore(
+  payload: NewReelEvent,
+  classification: ClassificationResult | null,
+  minimal: boolean,
+): ReelAnalysis {
+  const analysis = describeEvent({
+    ...payload,
+    category: classification?.category ?? null,
+    categoryConfidence: classification?.confidence ?? null,
+    classificationDetails: classification?.details,
+    subtags: [],
+  });
+  return minimal ? minimalAnalysis(analysis) : analysis;
+}
+
 function boundedId(value: unknown, max = 128): string {
   if (typeof value !== 'string' || value.length === 0 || value.length > max) {
     throw new Error('Invalid id');
@@ -198,6 +217,10 @@ const handlers: HandlerMap = {
         const stored = await recordReelViewOnce(
           toStore,
           minimal && classification ? { ...classification, subtags: [] } : classification,
+          // Analysed once, here, so dashboards read it instead of re-scoring
+          // every stored reel. In minimal mode the text is gone after this
+          // write, so this is the only moment its reasons exist at all.
+          previous ? undefined : analysisToStore(payload, classification, minimal),
         );
         inserted = stored.inserted;
       } catch (err) {
@@ -373,6 +396,7 @@ const handlers: HandlerMap = {
     return {
       tuning: buildTuningReport(events, listLimit(tuningLimit, 200)),
       authors: authorBreakdown(events, listLimit(authorLimit, 200)),
+      coverage: coverageReport(events),
     };
   },
 

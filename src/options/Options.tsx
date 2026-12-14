@@ -37,6 +37,8 @@ import { Alerts } from './Alerts.js';
 import { DayStacks } from './DayStacks.js';
 import { DetectionLogPanel } from './DetectionLogPanel.js';
 import { ExtractionHealthPanel } from './ExtractionHealthPanel.js';
+import { CoveragePanel } from './CoveragePanel.js';
+import type { CoverageReport } from '@shared/analysis.js';
 import { TuningPanel } from './TuningPanel.js';
 import { Sessions } from './Sessions.js';
 import type { TuningReport } from '@shared/tuning.js';
@@ -90,6 +92,7 @@ export function Options() {
   const [tuning, setTuning] = useState<TuningReport | null>(null);
   const [interventions, setInterventions] = useState<InterventionLogEntry[]>([]);
   const [authors, setAuthors] = useState<AuthorBreakdown | null>(null);
+  const [coverage, setCoverage] = useState<CoverageReport | null>(null);
   const [daily, setDaily] = useState<DailyAggregate[]>([]);
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   // Granted separately from install, so it has to be read rather than assumed.
@@ -144,6 +147,7 @@ export function Options() {
     // fresh install. Left uncounted, a user with months of history whose
     // queries happened to fail would be told they were new.
     setTuning(null);
+    setCoverage(null);
     setAuthors(null);
     setPanelsFailed(0);
     const panel = <T,>(p: Promise<T>, apply: (value: T) => void) =>
@@ -601,10 +605,12 @@ export function Options() {
           if (request !== historyReportRequest.current) return;
           setTuning(reports.tuning);
           setAuthors(reports.authors);
+          setCoverage(reports.coverage);
         } catch (err) {
           if (request === historyReportRequest.current) setActionError(String(err));
         }
       }}>Load vocabulary and creator reports</button>}
+      <CoveragePanel coverage={coverage} />
       <TuningPanel tuning={tuning} />
 
       <DetectionLogPanel log={log} />

@@ -15,7 +15,8 @@ import { ReelReview } from './ReelReview.js';
 
 import { useCallback, useRef, useState } from 'react';
 import { send } from '@shared/client.js';
-import { formatDuration, formatTimestamp } from '@shared/format.js';
+import { displayCategory, formatDuration, formatTimestamp } from '@shared/format.js';
+import { describeEvent, explainAnalysis, inputNotes, STATUS_LABELS } from '@shared/analysis.js';
 import { colorForCategory, UNCLASSIFIED_COLOR } from '@shared/palette.js';
 import { UNCLASSIFIED } from '@shared/aggregation.js';
 import { TOPICS_BAND, type SessionSummary } from '@shared/insights.js';
@@ -65,8 +66,46 @@ export function describeMix(bands: { key: string; count: number }[]): string {
 
 function labelFor(key: string): string {
   if (key === TOPICS_BAND) return 'topics';
-  if (key === UNCLASSIFIED) return 'no text';
-  return key;
+  return displayCategory(key);
+}
+
+/** The tooltip's second line: why this reel has (or lacks) its label. */
+function analysisHint(reel: ReelEvent): string {
+  const analysis = describeEvent(reel);
+  const detail = [explainAnalysis(analysis), ...inputNotes(analysis)].join(' ');
+  if (analysis.status === 'classified') {
+    const parts = [
+      analysis.topic && `topic: ${analysis.topic}`,
+      analysis.tone && `tone: ${analysis.tone}`,
+    ].filter(Boolean);
+    return parts.length ? `${parts.join(' · ')}. ${detail}` : detail;
+  }
+  return `${STATUS_LABELS[analysis.status]}. ${detail}`;
+}
+
+/**
+ * How much of the session could be analysed, and whether its text repeated.
+ * Plain counts: a percentage of a small session claims more than it knows.
+ */
+export function describeUnderstanding(session: SessionSummary): string {
+  const counts = session.analysis ?? {};
+  const classified = counts.classified ?? 0;
+  const unknown = session.reelCount - classified;
+  const reasons = (Object.entries(counts) as [keyof typeof STATUS_LABELS, number][])
+    .filter(([status, n]) => status !== 'classified' && n > 0)
+    .sort((a, b) => b[1] - a[1])
+    .map(([status, n]) => `${STATUS_LABELS[status].toLowerCase()} ${n}`);
+  let text = `Classified ${classified} of ${session.reelCount} reels.`;
+  if (unknown > 0 && reasons.length) text += ` Not classified: ${reasons.join(', ')}.`;
+  const similarity = session.similarity;
+  if (!similarity) {
+    text += ' Text similarity: not available (no comparable text).';
+  } else if (similarity.longestSimilarRun >= 3) {
+    text += ` Up to ${similarity.longestSimilarRun} reels in a row had closely matching text (experimental).`;
+  } else {
+    text += ' No long runs of closely matching text (experimental).';
+  }
+  return text;
 }
 
 /** First line of a caption, trimmed — the strip's tooltip, not a reader. */
@@ -169,6 +208,7 @@ export function Sessions({ sessions }: Props) {
 
             {open && (
               <div className="session-body">
+                <p className="session-understood">{describeUnderstanding(session)}</p>
                 {loading ? (
                   <p className="empty">Loading</p>
                 ) : failed ? (
@@ -201,6 +241,7 @@ export function Sessions({ sessions }: Props) {
                             `${labelFor(reel.category ?? UNCLASSIFIED)} · ` +
                             `${formatDuration(reel.watchDurationMs)}` +
                             `${reel.authorHandle ? ` · @${reel.authorHandle}` : ''}\n` +
+                            `${analysisHint(reel)}\n` +
                             captionHint(reel)
                           }
                         />

@@ -235,6 +235,15 @@ describe('REEL_VIEW_LOGGED', () => {
     expect(store[DIRTY_DAYS_KEY]).toContain('2026-08-20');
   });
 
+  it('saves the analysis with the view so dashboards need not re-score history', async () => {
+    await send({ type: 'REEL_VIEW_LOGGED', payload: payload({ captionText: 'my anxiety is spiraling tonight' }) });
+    await send({ type: 'REEL_VIEW_LOGGED', payload: payload({ captionText: '✨✨' }) });
+    const saved = await getAllReelEvents();
+    const byText = Object.fromEntries(saved.map((e) => [e.captionText, e.analysis]));
+    expect(byText['my anxiety is spiraling tonight']).toMatchObject({ status: 'classified', tone: 'anxious' });
+    expect(byText['✨✨']).toMatchObject({ inputs: { emojiOnly: true } });
+  });
+
   it('still queues the day when detection throws', async () => {
     // The regression. Aggregation is what produces the daily rollups the
     // baseline is computed from, so skipping it on a detection failure
@@ -268,7 +277,15 @@ it('builds vocabulary and creator reports from one history read with legacy resp
   const reads = vi.spyOn(db, 'getAllReelEvents');
   try {
     const result = await send({ type: 'GET_HISTORY_REPORTS', payload: { tuningLimit: 24, authorLimit: 10 } });
-    expect(result).toEqual({ ok: true, data: { tuning: tuning.data, authors: authors.data } });
+    expect(result).toEqual({
+      ok: true,
+      data: {
+        tuning: tuning.data,
+        authors: authors.data,
+        // Added in 2.0, from the same single read.
+        coverage: expect.objectContaining({ total: 1 }),
+      },
+    });
     expect(reads).toHaveBeenCalledTimes(1);
   } finally {
     reads.mockRestore();

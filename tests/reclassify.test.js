@@ -118,6 +118,42 @@ describe('reclassifyAll', () => {
     expect(await reclassifyAll()).toBe(0);
   });
 
+  // Dashboards read the stored analysis instead of re-scoring every reel
+  // (re-scoring on read took 9 s at 50k reels in Chromium). Rows saved before
+  // analyses were stored, or under an older lexicon, gain a current one here.
+  it('adds a current analysis without counting it as a label change', async () => {
+    const event = makeEvent({ captionText: 'my anxiety is spiraling' });
+    await recordReelView(event, await classifyReel(event));
+    const [before] = await getAllReelEvents();
+    expect(before.analysis).toBeUndefined();
+
+    expect(await reclassifyAll()).toBe(0);
+    const [after] = await getAllReelEvents();
+    expect(after.analysis).toMatchObject({
+      status: 'classified', tone: 'anxious', classifierVersion: LEXICON_VERSION,
+    });
+    expect(after.category).toBe(before.category);
+  });
+
+  it('replaces an analysis made by an older lexicon and leaves minimal rows alone', async () => {
+    const stale = { ...makeEvent({ captionText: 'my anxiety is spiraling' }) };
+    await recordReelView(stale, await classifyReel(stale));
+    const [saved] = await getAllReelEvents();
+    const minimalAnalysis = {
+      status: 'classified', topic: null, secondaryTopics: [], tone: 'sad', toneStatus: 'detected',
+      score: 0.5, sources: ['caption'], inputs: { caption: 'complete', hashtags: 0, audio: false, emojiOnly: false },
+      engine: 'local-rules', classifierVersion: LEXICON_VERSION - 1, taxonomyVersion: 1,
+    };
+    const minimized = { ...makeEvent({}), id: 'min', minimized: true, category: 'sad', categoryConfidence: 0.5, subtags: [], analysis: minimalAnalysis };
+    await putReelEvents([{ ...saved, analysis: { ...minimalAnalysis, classifierVersion: LEXICON_VERSION - 1 } }, minimized]);
+
+    await reclassifyAll();
+    const rows = Object.fromEntries((await getAllReelEvents()).map((e) => [e.id, e]));
+    expect(rows[saved.id].analysis.classifierVersion).toBe(LEXICON_VERSION);
+    expect(rows[saved.id].analysis.tone).toBe('anxious');
+    expect(rows.min.analysis).toEqual(minimalAnalysis);
+  });
+
   it('rebuilds daily aggregates so the breakdown is not left stale', async () => {
     await recordReelView(makeEvent({ captionText: 'crying again tonight' }), null);
     await reclassifyAll();

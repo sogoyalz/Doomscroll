@@ -772,3 +772,22 @@ select {
 .toggle.retention + .retention {
   margin-top: 18px;
 }
+
+/* Reminder status: label / value pairs. */
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 0 0 14px;
+}
+.facts dt {
+  color: var(--muted, #9a9aa5);
+}
+.facts dd {
+  margin: 0;
+}
+.analysis-note {
+  display: block;
+  color: var(--muted, #9a9aa5);
+  font-size: 0.85em;
+}

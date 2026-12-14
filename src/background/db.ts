@@ -16,6 +16,7 @@ import type {
   ReelEvent,
   Session,
 } from '@shared/types.js';
+import type { ReelAnalysis } from '@shared/analysis.js';
 import { localDayRange, startOfLocalDayBefore } from '@shared/time.js';
 import { aggregateDay } from '@shared/aggregation.js';
 
@@ -162,6 +163,8 @@ export async function getReelEvent(id: string): Promise<ReelEvent | undefined> {
 export async function recordReelViewOnce(
   event: NewReelEvent,
   classification: ClassificationResult | null = null,
+  /** Minimal-mode views only: the derived analysis, since no text is kept to re-read. */
+  analysis?: ReelAnalysis,
 ): Promise<{ event: ReelEvent; inserted: boolean }> {
   const db = await getDB();
   const tx = db.transaction(['reelEvents', 'sessions'], 'readwrite');
@@ -179,6 +182,7 @@ export async function recordReelViewOnce(
     captureDays: event.calendar ? [...new Set([event.calendar.startDay, ...Object.keys(event.calendar.watchMsByDay)])] : undefined,
     review: undefined,
     classificationDetails: classification?.details,
+    analysis: analysis ?? classification?.analysis,
     category: classification?.category ?? null,
     categoryConfidence: classification?.confidence ?? null,
     subtags: classification?.subtags ?? [],

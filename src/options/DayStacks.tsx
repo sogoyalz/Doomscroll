@@ -11,6 +11,7 @@
 // tooltip for anyone who wants the absolute numbers.
 
 import { colorForCategory, UNCLASSIFIED_COLOR } from '@shared/palette.js';
+import { displayCategory } from '@shared/format.js';
 import { UNCLASSIFIED } from '@shared/aggregation.js';
 import { BAND_ORDER, TOPICS_BAND, type DayStack } from '@shared/insights.js';
 
@@ -42,8 +43,7 @@ function colorFor(key: string): string {
 
 function labelFor(key: string): string {
   if (key === TOPICS_BAND) return 'topics';
-  if (key === UNCLASSIFIED) return 'no text';
-  return key;
+  return displayCategory(key);
 }
 
 const MONTHS = [

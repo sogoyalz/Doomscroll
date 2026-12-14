@@ -20,7 +20,7 @@ const reel = (category) => ({ category });
 describe('session strip as text', () => {
   it('reads the runs in viewing order, so a loop is audible', () => {
     const text = describeRuns([reel('sad'), reel('sad'), reel('sad'), reel('joyful'), reel(null), reel('sad')]);
-    expect(text).toBe('6 reels in the order seen: sad ×3, joyful ×1, no text ×1, sad ×1');
+    expect(text).toBe('6 reels in the order seen: sad ×3, joyful ×1, not classified ×1, sad ×1');
   });
 
   it('stays bounded on a very long session', () => {

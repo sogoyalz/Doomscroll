@@ -8,6 +8,8 @@
 // right now" — and deliberately allowed to be looser, because a chart is read
 // by a person who can see the sample size, where a detector acts on its own.
 
+import { describeEvent, statusCounts, type AnalysisStatus } from './analysis.js';
+import { summarizeSimilarity, type SimilaritySummary } from './similarity.js';
 import { UNCLASSIFIED } from './aggregation.js';
 import { CHARGED_CATEGORIES, isCharged } from './taxonomy.js';
 import type { DailyAggregate, ReelEvent, Session } from './types.js';
@@ -262,6 +264,14 @@ export interface SessionSummary {
   bands: StackBand[];
   /** Longest unbroken run of one emotional register, if any. */
   longestRun: Run | null;
+  /** Reels per analysis status (see analysis.ts): how much of the session was understood. */
+  analysis: Record<AnalysisStatus, number>;
+  /**
+   * Text repetition, independent of categories (see similarity.ts).
+   * Experimental and report-only. Null when no reel had comparable text,
+   * which includes every minimal-mode session.
+   */
+  similarity: SimilaritySummary | null;
 }
 
 /**
@@ -293,7 +303,15 @@ export function summarizeSession(session: Session, events: ReelEvent[]): Session
     totalDurationMs: events.reduce((sum, e) => sum + e.watchDurationMs, 0),
     bands,
     longestRun: longestChargedRun(events),
+    analysis: statusCounts(events.map(describeEvent)),
+    similarity: similarityFor(events),
   };
+}
+
+function similarityFor(events: ReelEvent[]): SimilaritySummary | null {
+  const ordered = [...events].sort((a, b) => a.startedAt - b.startedAt);
+  const summary = summarizeSimilarity(ordered);
+  return summary.readable > 0 ? summary : null;
 }
 
 export interface AuthorStat {
