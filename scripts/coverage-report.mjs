@@ -54,6 +54,7 @@ function rowsOf(path) {
       captionText: x.captionText || null,
       hashtags: x.hashtags ? x.hashtags.split(' ').filter(Boolean) : [],
       audioName: x.audioName || null,
+      screenText: x.screenText || null,
       captionCompleteness: x.captionCompleteness && x.captionCompleteness !== 'unknown' ? x.captionCompleteness : undefined,
       // A person's review: the tone wins when they gave one, as the stored label does.
       gold: reviewed ? (x.reviewTone && x.reviewTone !== 'none' ? x.reviewTone : x.reviewTopic) : null,
@@ -80,6 +81,7 @@ for (const row of rows) {
     captionText: row.captionText,
     hashtags: row.hashtags,
     audioName: row.audioName,
+    screenText: row.screenText ?? null,
     captionCompleteness: row.captionCompleteness,
   };
   const a = A.analyze(input);
@@ -96,6 +98,7 @@ const ext = {
   captionTruncated: scored.filter((s) => s.a.inputs.caption === 'truncated').length,
   noSubjectHashtags: scored.filter((s) => s.a.inputs.hashtags === 0).length,
   noAudioTitle: scored.filter((s) => !s.a.inputs.audio).length,
+  screenText: scored.filter((s) => s.a.inputs.screenText).length,
   emojiOnly: scored.filter((s) => s.a.inputs.emojiOnly).length,
   nothingReadable: scored.filter((s) => s.a.status === 'missing-metadata').length,
   scripts: tally(scored.map((s) => s.a.inputs.script ?? 'unknown')),
@@ -107,7 +110,8 @@ const ext = {
 // says what the reel is about.
 const sufficient = scored.filter((s) =>
   s.a.inputs.script !== 'other' &&
-  ((s.a.inputs.caption === 'complete' && !s.a.inputs.emojiOnly) || s.a.inputs.hashtags > 0));
+  ((s.a.inputs.caption === 'complete' && !s.a.inputs.emojiOnly) || s.a.inputs.hashtags > 0 ||
+    s.a.inputs.screenText === true));
 
 // Classification: what was recognised from it.
 const statuses = tally(scored.map((s) => s.a.status));

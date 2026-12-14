@@ -83,6 +83,8 @@ const REEL_EVENT_HEADER = [
   'analysisScript',
   'analysisClassifierVersion',
   'analysisTaxonomyVersion',
+  // 1.5: words shown in the video that the page exposed as text.
+  'screenText',
 ];
 
 /**
@@ -131,6 +133,7 @@ export function reelEventRow(e: ReelEvent): string {
     isSustained(e.watchDurationMs),
     e.captionCompleteness ?? 'unknown',
     ...analysisColumns(e),
+    e.screenText ?? '',
   ].map(escapeCSV).join(',');
 }
 

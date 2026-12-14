@@ -78,6 +78,8 @@ export interface AnalysisInputs {
   /** Subject hashtags, after reach tags like #fyp are removed. */
   hashtags: number;
   audio: boolean;
+  /** Words shown in the video were available as text. Absent on older analyses. */
+  screenText?: boolean;
   /** A caption with no letters or digits: emoji and punctuation only. */
   emojiOnly: boolean;
   /** Omitted for minimal-mode views. */
@@ -123,11 +125,12 @@ function rankTopics(scores: ScoredCategory[], written: boolean) {
 function inputsOf(raw: ClassifierInput, cleaned: ClassifierInput): AnalysisInputs {
   const caption = raw.captionCompleteness ?? captionCompleteness(raw.captionText);
   const text = cleaned.captionText ?? '';
-  const visible = [cleaned.captionText, ...cleaned.hashtags].filter(Boolean).join(' ');
+  const visible = [cleaned.captionText, raw.screenText, ...cleaned.hashtags].filter(Boolean).join(' ');
   return {
     caption: raw.captionText?.trim() ? caption : 'missing',
     hashtags: cleaned.hashtags.length,
     audio: Boolean(raw.audioName?.trim()),
+    ...(raw.screenText?.trim() ? { screenText: true } : {}),
     emojiOnly: text.length > 0 && !/[\p{L}\p{N}]/u.test(text),
     script: detectScript(visible),
     hinglish: looksHinglish(visible),
@@ -173,7 +176,10 @@ export function analyze(raw: ClassifierInput): ReelAnalysis {
   // not a gap. Audio-only reads say nothing about the creator's own words,
   // and weak emotional vocabulary that lost (too weak, a sales caption, a
   // cut-off line) leaves tone unknown rather than "none".
-  const authoredText = Boolean(detailed.input.captionText) || detailed.input.hashtags.length > 0;
+  const authoredText =
+    Boolean(detailed.input.captionText) ||
+    Boolean(raw.screenText?.trim()) ||
+    detailed.input.hashtags.length > 0;
   const weakTone = scores.some((candidate) => isCharged(candidate.category) && metric(candidate) > 0);
   const tone = detailed.tone?.category ?? null;
   const toneStatus: ToneStatus = tone
@@ -341,6 +347,7 @@ const SOURCE_WORDS: Record<EvidenceSource, string> = {
   hashtags: 'hashtags',
   audio: 'soundtrack title',
   emoji: 'emoji',
+  screen: 'on-screen text',
 };
 
 function joinWords(words: string[]): string {

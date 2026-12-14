@@ -58,6 +58,13 @@ export interface ReelEvent {
   hashtags: string[];
   audioName: string | null;
   /**
+   * Words shown in the video that the page exposed as text: Instagram's own
+   * "text that says …" image description, or subtitle cues already loaded by
+   * the player (see extractScreenText). Absent on views recorded before 1.5
+   * and null when the reel had none. Dropped in minimal mode like the caption.
+   */
+  screenText?: string | null;
+  /**
    * Who posted it. Added after the first 90 days of history, so events older
    * than that carry null and any per-author view must say so rather than
    * treating the gap as "no author".

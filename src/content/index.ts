@@ -318,6 +318,7 @@ async function reportView(
     captionCompleteness: reel.captionCompleteness,
     hashtags: reel.hashtags,
     audioName: reel.audioName,
+    screenText: reel.screenText,
     authorHandle: reel.authorHandle,
   });
 

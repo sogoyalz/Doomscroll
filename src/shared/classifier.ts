@@ -41,6 +41,12 @@ export interface ClassifierInput {
    * complete, which is how it was always classified.
    */
   captionCompleteness?: 'complete' | 'truncated' | 'missing';
+  /**
+   * Words shown in the video that the page exposed as text (see
+   * extractScreenText). Authored by the creator, so read like the caption.
+   * Absent on older history.
+   */
+  screenText?: string | null;
 }
 
 /**
@@ -298,7 +304,7 @@ interface Score {
 }
 
 /** Where a piece of evidence came from. Channel names only, never text. */
-export type EvidenceSource = 'caption' | 'hashtags' | 'audio' | 'emoji';
+export type EvidenceSource = 'caption' | 'hashtags' | 'audio' | 'emoji' | 'screen';
 
 function scoreText(
   lexicon: (typeof LEXICON)[ClassifiableCategory],
@@ -396,6 +402,11 @@ function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): 
     scoreText(lexicon, caption, 1, true, result, false);
     scoreEmojiOnly(lexicon, input.captionText, result);
   }
+  // Words in the video itself, read the same way as the caption.
+  if (input.screenText) {
+    const screen = isCharged(category) ? maskNegated(normalize(input.screenText)) : input.screenText;
+    scoreText(lexicon, screen, 1, true, result, false, 'screen');
+  }
   // Audio matches count toward the score but not toward `authored`: the user
   // did not choose the song, and its title routinely mismatches the content.
   if (input.audioName) {
@@ -458,7 +469,12 @@ const SONG_TOPICS: readonly ClassifiableCategory[] = ['music', 'dance'];
 /** True when there is nothing at all for the classifier to read. */
 export function hasSignal(input: ClassifierInput): boolean {
   const signals = cleanInput(input);
-  return Boolean(signals.captionText || normalize(input.audioName ?? '') || signals.hashtags.length);
+  return Boolean(
+    signals.captionText ||
+      normalize(input.screenText ?? '') ||
+      normalize(input.audioName ?? '') ||
+      signals.hashtags.length,
+  );
 }
 
 /**
@@ -588,12 +604,13 @@ function decide(
   // label that rests only on ambiguous words, or appears in a sales caption,
   // needs corroboration. "Sad that this sale ends" is an advert; "your ex sees
   // you thriving" is not a breakup reel.
-  const commercial = isCommercial(input.captionText, input.hashtags);
+  const shown = [input.captionText, input.screenText].filter(Boolean).join(' ') || null;
+  const commercial = isCommercial(shown, input.hashtags);
   // A cut-off caption is read like an ambiguous one: an emotional label from
   // its first line alone needs corroboration, because "so sad…" may continue
   // "…that this sale ends Sunday".
   const truncated = raw.captionCompleteness === 'truncated';
-  const laughing = LAUGHTER.test(input.captionText ?? '');
+  const laughing = LAUGHTER.test(shown ?? '');
   const onlyAmbiguous =
     best.matched.size > 0 &&
     [...best.matched].every(
