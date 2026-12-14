@@ -1,3 +1,4 @@
+import { effectiveCategory, isPersonLabel } from '@shared/review.js';
 import { ReelReview } from './ReelReview.js';
 // One scrolling session at a time, with the reels in the order they came.
 //
@@ -48,7 +49,7 @@ function colorFor(key: string): string {
 export function describeRuns(reels: ReelEvent[], max = 40): string {
   const runs: { key: string; length: number }[] = [];
   for (const reel of reels) {
-    const key = reel.category ?? UNCLASSIFIED;
+    const key = effectiveCategory(reel) ?? UNCLASSIFIED;
     const last = runs[runs.length - 1];
     if (last && last.key === key) last.length++;
     else runs.push({ key, length: 1 });
@@ -233,23 +234,31 @@ export function Sessions({ sessions }: Props) {
                     <p>
                       Review topics and emotional tone separately below. These are text
                       suggestions, not measured accuracy. Reviews stay on this device and are
-                      included in Export reels. They do not train a model automatically or
-                      change historical alerts.
+                      included in Export reels. A label you give replaces the automatic one in
+                      this view and in exports, marked &ldquo;your label&rdquo;. It does not train a
+                      model, change daily totals or your baseline, or change past reminders.
                     </p>
                     {/* Minimal-mode reels kept no text or link, so there is nothing to review. */}
                     {reels
                       .filter((reel) => !reel.minimized)
                       .map((reel) => (
-                        <ReelReview key={reel.id} reel={reel} />
+                        <ReelReview
+                          key={reel.id}
+                          reel={reel}
+                          onSaved={(updated) =>
+                            setReels((current) => current.map((r) => (r.id === updated.id ? updated : r)))
+                          }
+                        />
                       ))}
                     <div className="strip" role="img" aria-label={describeRuns(reels)}>
                       {reels.map((reel) => (
                         <span
                           key={reel.id}
                           className="strip-cell"
-                          style={{ background: colorFor(reel.category ?? UNCLASSIFIED) }}
+                          style={{ background: colorFor(effectiveCategory(reel) ?? UNCLASSIFIED) }}
                           title={
-                            `${labelFor(reel.category ?? UNCLASSIFIED)} · ` +
+                            `${labelFor(effectiveCategory(reel) ?? UNCLASSIFIED)}` +
+                            `${isPersonLabel(reel) ? ' (your label)' : ''} · ` +
                             `${formatDuration(reel.watchDurationMs)}` +
                             `${reel.authorHandle ? ` · @${reel.authorHandle}` : ''}\n` +
                             `${analysisHint(reel)}\n` +

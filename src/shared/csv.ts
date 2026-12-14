@@ -7,6 +7,7 @@
 // reading `=HYPERLINK("http://evil","click")` would execute on open.
 // Prefixing a single quote makes spreadsheets treat it as literal text.
 
+import { effectiveCategory } from './review.js';
 import { describeEvent } from './analysis.js';
 import { isSustained } from './measurement.js';
 import type { DetectionLogEntry, InterventionLogEntry, ReelEvent } from './types.js';
@@ -85,6 +86,8 @@ const REEL_EVENT_HEADER = [
   'analysisTaxonomyVersion',
   // 1.5: words shown in the video that the page exposed as text.
   'screenText',
+  // 1.5: the person's own label where they gave one, else the stored one.
+  'effectiveCategory',
 ];
 
 /**
@@ -134,6 +137,7 @@ export function reelEventRow(e: ReelEvent): string {
     e.captionCompleteness ?? 'unknown',
     ...analysisColumns(e),
     e.screenText ?? '',
+    effectiveCategory(e) ?? '',
   ].map(escapeCSV).join(',');
 }
 

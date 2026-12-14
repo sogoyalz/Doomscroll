@@ -504,16 +504,18 @@ definition of completion.
     - both deliberately empty with "other" → `neutral`;
     - "unsure" keeps the prediction;
     - otherwise the stored category.
-  - Used by session summaries, runs, the day aggregate rebuilt after a review, and the Sessions
-    list, which marks the label as "your label".
-  - The detector keeps reading predictions, so past reminders stay explainable.
+  - Used by session composition, concentration, the colour strip and its text description, and
+    the CSV export. The strip marks the label as "your label".
+  - **Changed during implementation:** daily aggregates, the baseline, run lengths and the
+    detector keep the automatic label. Rebuilding a day's aggregate from corrections would have
+    fed human labels into the detector's baseline for reviewed reels only, mixing two label
+    sources. The detector reads one consistent source, and past reminders stay explainable.
   - The prediction, its version and the review are all kept, so evaluation stays possible.
 - **Tasks:**
   1. `effectiveCategory`.
-  2. Aggregate rebuild on review.
-  3. Insights.
-  4. UI marker.
-  5. CSV column `effective_category`.
+  2. Insights.
+  3. UI marker and immediate refresh after saving.
+  4. CSV column `effectiveCategory`.
 - **Files:**
   - `src/shared/review.ts`, `src/shared/aggregation.ts`, `src/shared/insights.ts`;
   - `src/background/index.ts`, `src/background/aggregator.ts`;
@@ -525,11 +527,12 @@ definition of completion.
 - **Alternative:** per-user lexicon learning from corrections. Optional (§19), because a few
   corrections would overfit.
 - **Security and privacy:** local; deleted with the reel.
-- **Performance:** a single-day aggregate rebuild after a review.
+- **Performance:** none; computed on read.
 - **Regression tests:**
   - Mapping table.
-  - The aggregate reflects the correction.
+  - Session composition reflects the correction.
   - Reclassification keeps the correction.
+  - CSV column.
 - **Acceptance and done:** tests pass; corrected reels show "your label".
 
 ## Phase 12: Dashboard, onboarding and accessibility (M, bounded)

@@ -8,6 +8,7 @@
 // right now" — and deliberately allowed to be looser, because a chart is read
 // by a person who can see the sample size, where a detector acts on its own.
 
+import { effectiveCategory } from './review.js';
 import { describeEvent, statusCounts, type AnalysisStatus } from './analysis.js';
 import { clusterReels, summarizeSimilarity, type ReelTheme, type SimilaritySummary } from './similarity.js';
 import { UNCLASSIFIED } from './aggregation.js';
@@ -329,8 +330,9 @@ export function concentrationOf(categories: readonly (string | null)[]): Concent
  */
 export function summarizeSession(session: Session, events: ReelEvent[]): SessionSummary {
   const counts = new Map<string, number>();
+  // The person's own label where they gave one (see effectiveCategory).
   for (const event of events) {
-    const key = bandKeyFor(event.category ?? UNCLASSIFIED);
+    const key = bandKeyFor(effectiveCategory(event) ?? UNCLASSIFIED);
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
 
@@ -351,7 +353,7 @@ export function summarizeSession(session: Session, events: ReelEvent[]): Session
     analysis: statusCounts(events.map(describeEvent)),
     similarity: similarityFor(events),
     themes: clusterReels([...events].sort((a, b) => a.startedAt - b.startedAt)),
-    concentration: concentrationOf(events.map((event) => event.category)),
+    concentration: concentrationOf(events.map(effectiveCategory)),
   };
 }
 

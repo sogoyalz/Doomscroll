@@ -6,7 +6,7 @@ import type { ReelEvent } from '@shared/types.js';
 import { isPublishedShortcode } from '@shared/measurement.js';
 import { describeEvent, diagnoseReel, explainAnalysis, inputNotes } from '@shared/analysis.js';
 
-export function ReelReview({ reel }: { reel: ReelEvent }) {
+export function ReelReview({ reel, onSaved }: { reel: ReelEvent; onSaved?: (updated: ReelEvent) => void }) {
   const predicted = reel.classificationDetails ?? classifyDimensions(reel);
   const analysis = describeEvent(reel);
   const diagnosis = diagnoseReel(reel);
@@ -17,12 +17,13 @@ export function ReelReview({ reel }: { reel: ReelEvent }) {
   async function save() {
     setBusy(true);
     try {
-      await send('REVIEW_REEL', { id: reel.id,
+      const updated = await send('REVIEW_REEL', { id: reel.id,
         topic: topic === '__other' ? null : topic || null, tone: tone === '__other' ? null : tone || null,
         topicAbstention: topic === '__other' ? 'other' : 'unsure',
         toneAbstention: tone === '__other' ? 'other' : 'unsure',
       });
       setStatus('Saved review');
+      onSaved?.(updated);
     } catch {
       setStatus('Could not save. Please try again.');
     } finally {

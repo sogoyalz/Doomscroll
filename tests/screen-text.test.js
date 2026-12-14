@@ -117,10 +117,10 @@ describe('screen text downstream', () => {
     expect(isNewReelEvent(older)).toBe(true);
   });
 
-  it('is exported as the last CSV column', () => {
+  it('is exported in an appended CSV column', () => {
     const csv = reelEventsToCSV([{ ...view, category: 'anxious', categoryConfidence: 0.5, subtags: [] }]);
     const [header, row] = csv.split('\n');
-    expect(header.split(',').at(-1)).toBe('screenText');
-    expect(row.endsWith('"so stressed before exams"')).toBe(true);
+    expect(header.split(',').at(-2)).toBe('screenText');
+    expect(row.endsWith('"so stressed before exams","anxious"')).toBe(true);
   });
 });
