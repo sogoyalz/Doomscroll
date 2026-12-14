@@ -410,4 +410,48 @@ describe('a reminder on screen always ends in a reported state', () => {
     );
     expect(sentOf('REMINDER_ENDED')).toHaveLength(0);
   });
+
+  it('closes a test sample as replaced when a real reminder takes its place (R-8)', async () => {
+    change({ [TEST_NOTICE_KEY]: { newValue: { id: 't20', at: Date.now() } } });
+    await settle();
+    await vi.waitFor(() => expect(store[NOTIFICATION_HEALTH_KEY]?.deliveries.test).toMatchObject({ state: 'rendered', ref: 't20' }));
+    expect(await intervene({ id: 'n20', level: 'notify' })).toEqual({ ok: true, data: { shown: true } });
+    expect(notice().shadowRoot.textContent).toMatch(/Ready for a pause/);
+    await vi.waitFor(() =>
+      expect(store[NOTIFICATION_HEALTH_KEY]?.deliveries.test).toMatchObject({ state: 'cancelled', reason: 'superseded', ref: 't20' }),
+    );
+  });
+
+  it('takes a test sample down in every tab once it is answered in one, recording it once', async () => {
+    const { TEST_NOTICE_ENDED_KEY } = await import('../src/shared/notification-health.ts');
+    change({ [TEST_NOTICE_KEY]: { newValue: { id: 't21', at: Date.now() } } });
+    await settle();
+    expect(notice()).not.toBeNull();
+    // Another tab answered it: this copy goes, and nothing is recorded here.
+    await vi.waitFor(() => expect(store[NOTIFICATION_HEALTH_KEY]?.deliveries.test?.ref).toBe('t21'));
+    const before = JSON.stringify(store[NOTIFICATION_HEALTH_KEY].deliveries.test);
+    change({ [TEST_NOTICE_ENDED_KEY]: { newValue: { id: 't21', at: Date.now() } } });
+    expect(notice()).toBeNull();
+    await settle();
+    expect(JSON.stringify(store[NOTIFICATION_HEALTH_KEY].deliveries.test)).toBe(before);
+
+    // Answered here: recorded once and announced to the other tabs.
+    change({ [TEST_NOTICE_KEY]: { newValue: { id: 't22', at: Date.now() } } });
+    await settle();
+    notice().shadowRoot.querySelector('button').click();
+    await vi.waitFor(() => expect(store[NOTIFICATION_HEALTH_KEY]?.deliveries.test).toMatchObject({ state: 'dismissed', ref: 't22' }));
+    expect(store[TEST_NOTICE_ENDED_KEY]).toMatchObject({ id: 't22' });
+  });
+
+  it('withdraws a gentle card when a break is started in another tab', async () => {
+    const { BREAK_KEY, newBreak } = await import('../src/shared/break.ts');
+    await intervene({ id: 'n23', level: 'notify' });
+    expect(notice()).not.toBeNull();
+    change({ [BREAK_KEY]: { newValue: newBreak('other-reminder', Date.now()) } });
+    expect(notice()).toBeNull();
+    expect(sentOf('REMINDER_ENDED')).toEqual([
+      { type: 'REMINDER_ENDED', payload: { kind: 'pattern', id: 'n23', state: 'cancelled', reason: 'superseded' } },
+    ]);
+    change({ [BREAK_KEY]: { newValue: undefined } });
+  });
 });

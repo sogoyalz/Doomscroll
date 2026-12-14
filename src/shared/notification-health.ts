@@ -24,6 +24,13 @@ export const NOTIFICATION_HEALTH_KEY = 'doomscroll:notificationHealth';
 export const TEST_NOTICE_KEY = 'doomscroll:testNotice';
 export const TEST_NOTICE_MAX_AGE_MS = 10_000;
 
+/**
+ * Written by the tab where a test sample was answered or timed out, so other
+ * Instagram tabs showing the same sample take theirs down without recording
+ * anything. Value: { id, at }.
+ */
+export const TEST_NOTICE_ENDED_KEY = 'doomscroll:testNoticeEnded';
+
 export interface TestNoticeRequest {
   id: string;
   at: number;

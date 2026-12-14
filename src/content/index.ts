@@ -24,6 +24,7 @@ import { hideNotice, showNotice } from './notice.js';
 import {
   noteDelivery,
   readTestNoticeRequest,
+  TEST_NOTICE_ENDED_KEY,
   TEST_NOTICE_KEY,
   type DeliveryReason,
 } from '@shared/notification-health.js';
@@ -119,6 +120,31 @@ function endActiveReminder(state: 'expired' | 'cancelled', reason: DeliveryReaso
 /** Answered: the answer itself is reported by the caller. */
 function answeredReminder(id: string): void {
   if (activeReminder?.id === id) activeReminder = null;
+}
+
+/**
+ * The test sample on screen in this tab, if any.
+ *
+ * Tracked separately from activeReminder: a test never blocks a real
+ * reminder, but a real reminder replacing it must close its record, and the
+ * other tabs showing the same sample must take theirs down once it ends.
+ */
+let activeTestId: string | null = null;
+
+function endTest(state: 'dismissed' | 'expired' | 'cancelled', reason: DeliveryReason | null): void {
+  const id = activeTestId;
+  if (!id) return;
+  activeTestId = null;
+  void noteDelivery({ kind: 'test', at: Date.now(), channel: 'page', state, reason, ref: id });
+  // Every tab showed the same sample; one answer ends it everywhere.
+  void chrome.storage.local.set({ [TEST_NOTICE_ENDED_KEY]: { id, at: Date.now() } }).catch(() => undefined);
+}
+
+/** A real reminder is about to take the screen: the sample goes, recorded as replaced. */
+function supersedeTest(): void {
+  if (!activeTestId) return;
+  hideNotice();
+  endTest('cancelled', 'superseded');
 }
 let activeSince: number | null = null;
 const idle = createIdleClock(Date.now());
@@ -689,23 +715,27 @@ function start(): void {
         title: 'Doomscroll test reminder',
         body: 'This is how a gentle reminder appears on this page. Nothing was recorded.',
         timeoutMs: 60_000,
-        onDismiss: () => void noteDelivery({
-          kind: 'test', at: Date.now(), channel: 'page', state: 'dismissed', reason: null, ref: testRequest.id,
-        }),
-        onTimeout: () => void noteDelivery({
-          kind: 'test', at: Date.now(), channel: 'page', state: 'expired', reason: 'timed-out', ref: testRequest.id,
-        }),
+        onDismiss: () => endTest('dismissed', null),
+        onTimeout: () => endTest('expired', 'timed-out'),
       });
       if (shown) {
+        activeTestId = testRequest.id;
         void noteDelivery({
           kind: 'test', at: Date.now(), channel: 'page', state: 'rendered', reason: null, ref: testRequest.id,
         });
       }
     }
+    const ended = changes[TEST_NOTICE_ENDED_KEY]?.newValue as { id?: unknown } | undefined;
+    if (activeTestId && ended?.id === activeTestId) {
+      // Answered or timed out in another tab, which recorded it.
+      activeTestId = null;
+      hideNotice();
+    }
     if (changes[DISCARD_VIEWS_BEFORE_KEY]) {
       // History was deleted, reminder records with it: anything on screen
       // goes, and nothing is reported about it.
       activeReminder = null;
+      activeTestId = null;
       timeDialogId = null;
       hideOverlay();
       hideNotice();
@@ -721,6 +751,13 @@ function start(): void {
     if (changes[BREAK_KEY]) {
       const next = changes[BREAK_KEY].newValue;
       activeBreak = isBreakState(next) ? next : null;
+      // A break taken in another tab answers the question a pattern reminder
+      // left open here; leaving it up would ask again.
+      if (activeBreak && activeReminder?.kind === 'pattern') {
+        hideNotice();
+        if (isOverlayShowing()) hideOverlay();
+        endActiveReminder('cancelled', 'superseded');
+      }
       syncBreakReminder(activeBreak, Date.now());
       syncDwellClock();
     }
@@ -743,6 +780,7 @@ function start(): void {
       return false;
     }
     const { id, minutes } = reminder;
+    supersedeTest();
     // The time dialog takes the screen; a gentle pattern card under it is withdrawn.
     if (activeReminder?.kind === 'pattern') {
       hideNotice();
@@ -801,6 +839,7 @@ function start(): void {
     }
 
     const { id, level, category, streak } = payload;
+    supersedeTest();
     // A stronger rung replaces a gentle card still on screen.
     if (activeReminder && activeReminder.id !== id) {
       hideNotice();
