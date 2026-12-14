@@ -107,6 +107,15 @@ export function describeUnderstanding(session: SessionSummary): string {
   } else {
     text += ' No long runs of closely matching text (experimental).';
   }
+  const themes = session.themes ?? [];
+  if (themes.length) {
+    text += ` Repeated themes: ${themes.map((theme) => `${theme.label} (${theme.size} reels)`).join(', ')} (experimental).`;
+  }
+  const concentration = session.concentration;
+  if (concentration) {
+    const kinds = Math.max(1, Math.round(concentration.effectiveCategories));
+    text += ` Most common label: ${concentration.topCategory}, ${concentration.classified ? Math.round(concentration.topShare * 100) : 0}% of ${concentration.classified} reels with a recognised label; about ${kinds} kind${kinds === 1 ? '' : 's'} of content in all.`;
+  }
   return text;
 }
 

@@ -126,3 +126,46 @@ describe('describeUnderstanding', () => {
     expect(text).toContain('Up to 4 reels in a row had closely matching text (experimental).');
   });
 });
+
+describe('clusterReels', () => {
+  it('names a group of reels sharing a hashtag and ignores unrelated ones', async () => {
+    const { clusterReels } = await import('../src/shared/similarity.ts');
+    const themes = clusterReels([
+      reel('Last over drama in the IPL final', ['cricket', 'ipl']),
+      reel('IPL final last over: six to win', ['cricket', 'ipl']),
+      reel('That IPL final last over again', ['cricket', 'ipl']),
+      reel('Making pasta from scratch tonight', ['recipe']),
+      reel('My cat ignoring me again', ['cats']),
+      reel(null, []),
+    ]);
+    expect(themes).toEqual([{ label: '#cricket', size: 3 }]);
+  });
+
+  it('reports nothing below three alike reels, and null without comparable text', async () => {
+    const { clusterReels } = await import('../src/shared/similarity.ts');
+    expect(clusterReels([reel('exam stress again tonight', ['exams']), reel('exam stress before results', ['exams'])])).toEqual([]);
+    expect(clusterReels([reel(null, []), reel('😂', [])])).toBeNull();
+  });
+});
+
+describe('concentrationOf', () => {
+  it('reports the top label and the effective number of kinds, leaving neutral out', async () => {
+    const { concentrationOf } = await import('../src/shared/insights.ts');
+    const result = concentrationOf(['sad', 'sad', 'sad', 'comedy', 'comedy', 'comedy', null, 'neutral']);
+    expect(result).toMatchObject({ topCategory: 'comedy', topShare: 0.5, classified: 6 });
+    expect(result.effectiveCategories).toBeCloseTo(2, 10);
+    expect(concentrationOf(['sad', 'sad', 'sad', 'sad', 'sad']).effectiveCategories).toBeCloseTo(1, 10);
+    expect(concentrationOf(['sad', 'sad', null, 'neutral'])).toBeNull();
+  });
+
+  it('is described in plain words with its sample size', () => {
+    const text = describeUnderstanding({
+      id: 's', startedAt: 0, endedAt: 1, reelCount: 10, totalDurationMs: 1, bands: [], longestRun: null,
+      analysis: { classified: 8 }, similarity: null,
+      themes: [{ label: '#cricket', size: 4 }],
+      concentration: { topCategory: 'sports', topShare: 0.625, effectiveCategories: 2.4, classified: 8 },
+    });
+    expect(text).toContain('Repeated themes: #cricket (4 reels) (experimental).');
+    expect(text).toContain('Most common label: sports, 63% of 8 reels with a recognised label; about 2 kinds of content in all.');
+  });
+});

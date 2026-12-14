@@ -183,3 +183,69 @@ export function summarizeSimilarity(
     diversity,
   };
 }
+
+/** A group of reels in one session whose text closely matches. */
+export interface ReelTheme {
+  /** The most shared hashtag ("#cricket") or word ("exam") across the group. */
+  label: string;
+  /** Reels in the group. */
+  size: number;
+}
+
+/** Smallest group reported as a theme: two alike reels are a coincidence. */
+export const MIN_THEME_SIZE = 3;
+const MAX_THEMES = 3;
+
+/**
+ * Groups a session's reels by text similarity and names the larger groups.
+ *
+ * Leader clustering on the same vectors as summarizeSimilarity: each readable
+ * reel joins the first group whose first reel it is SIMILAR to, or starts a
+ * group. Deterministic and O(reels × groups). Descriptive only: it names what
+ * repeated, it does not decide anything, and its threshold is as provisional
+ * as SIMILAR itself (B5). Null when no reel had comparable text, which
+ * includes minimal-mode history.
+ */
+export function clusterReels(
+  reels: readonly { captionText: string | null; hashtags: readonly string[]; screenText?: string | null }[],
+): ReelTheme[] | null {
+  const groups: { leader: Float32Array; members: number[] }[] = [];
+  let readable = 0;
+  reels.forEach((reel, index) => {
+    const caption = [reel.captionText, reel.screenText].filter(Boolean).join(' ') || null;
+    const item = textVector(caption, reel.hashtags);
+    if (!item) return;
+    readable++;
+    const group = groups.find((candidate) => cosine(candidate.leader, item.vector) >= SIMILAR);
+    if (group) group.members.push(index);
+    else groups.push({ leader: item.vector, members: [index] });
+  });
+  if (!readable) return null;
+  return groups
+    .filter((group) => group.members.length >= MIN_THEME_SIZE)
+    .sort((a, b) => b.members.length - a.members.length)
+    .slice(0, MAX_THEMES)
+    .map((group) => ({ label: themeLabel(group.members.map((i) => reels[i]!)), size: group.members.length }));
+}
+
+/** The hashtag most of the group shares, else its most shared word. */
+function themeLabel(
+  members: readonly { captionText: string | null; hashtags: readonly string[]; screenText?: string | null }[],
+): string {
+  const tags = new Map<string, number>();
+  const words = new Map<string, number>();
+  for (const member of members) {
+    const { captionText, hashtags } = captionSignals(member.captionText, [...member.hashtags]);
+    for (const tag of new Set(hashtags)) tags.set(tag, (tags.get(tag) ?? 0) + 1);
+    const text = [captionText, member.screenText].filter(Boolean).join(' ').toLowerCase();
+    for (const word of new Set(text.split(/[^\p{L}\p{N}\p{M}]+/u))) {
+      if (word.length >= 3 && !STOPWORDS.has(word)) words.set(word, (words.get(word) ?? 0) + 1);
+    }
+  }
+  const top = (counts: Map<string, number>) =>
+    [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+  const tag = top(tags);
+  if (tag && tag[1] >= 2) return `#${tag[0]}`;
+  const word = top(words);
+  return word ? word[0] : 'similar text';
+}
