@@ -351,6 +351,20 @@ describe('maybeIntervene', () => {
   });
 });
 
+describe('a retried reminder records the evidence it was shown for', () => {
+  it('replaces the failed attempt\'s category and numbers with the current detection', async () => {
+    tabSendFails = true;
+    expect(await maybeIntervene(detection({ category: 'sad', share: 0.8, streak: 5 }), on, 'session-1', 1, NOW)).toBeNull();
+    tabSendFails = false;
+    const later = detection({ category: 'anxious', share: 0.6, ratio: 3.1, streak: 2, windowCount: 6 });
+    expect(await maybeIntervene(later, on, 'session-1', 1, NOW + DELIVERY_RETRY_MS)).toBe('notify');
+    const rows = await getInterventionLog();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ category: 'anxious', share: 0.6, ratio: 3.1, streak: 2, at: NOW });
+    expect(tabMessages.at(-1).message.payload).toMatchObject({ category: 'anxious' });
+  });
+});
+
 describe('recordOutcome', () => {
   const seed = async (over = {}) => {
     const entry = {

@@ -154,6 +154,10 @@ export async function maybeIntervene(
     await writeState(recordFired(state, level, sessionId, prior.deliveredAt));
     return null;
   }
+  // A retry after a failed delivery reuses the row, but the evidence is the
+  // detection being acted on now: the card describes it, so the log must too.
+  // Keeping the first attempt's numbers would record one category while the
+  // person was shown another.
   const entry: InterventionLogEntry = {
     ...(prior ?? {
       id,
@@ -161,15 +165,15 @@ export async function maybeIntervene(
       sessionId,
       level,
       deliveredAt: null,
-      category: detection.category,
-      streak: detection.streak,
-      share: detection.share,
-      ratio: detection.ratio,
       outcome: 'pending',
       respondedAt: null,
       breakStartedAt: null,
       breakEndedEarlyAt: null,
     }),
+    category: detection.category,
+    streak: detection.streak,
+    share: detection.share,
+    ratio: detection.ratio,
     deliveryState: 'requested',
     deliveryReason: null,
   };
