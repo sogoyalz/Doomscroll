@@ -25,6 +25,7 @@ const STATE_KEY = 'doomscroll:interventionState';
 const SUPPRESSION_LABELS: Record<string, string> = {
   disabled: 'Personalized reminders are switched off',
   'no-level-earned': 'Not enough reels of that kind yet for a reminder',
+  'pattern-not-current': 'The pattern had already eased off, so no reminder',
   'already-fired-this-session': 'Already reminded in this session',
   'cooling-down': 'Waiting for the cooldown to end',
   'on-a-break': 'You are on a break',

@@ -153,14 +153,26 @@ export function levelFor(
   streak: number,
   windowCount: number,
   levels: UserSettings['interventionLevels'],
+  recentCount?: number,
 ): InterventionLevel | null {
   const byRun = levelForStreak(streak, levels);
   if (byRun) return byRun;
-  return windowCount >= levels.notifyAfterStreak ? 'notify' : null;
+  if (windowCount < levels.notifyAfterStreak) return null;
+  // Freshness (1.5): the pattern must still be on screen. Five of a kind
+  // anywhere in thirty reels could fire a median of eight reels after a short
+  // pattern had ended (docs/doomscroll-2/22_REMINDER_TRADEOFF.md). Requiring
+  // two of the last five classified reels halved those late reminders in
+  // simulation, at a one-to-two point cost in catching sudden shifts. A
+  // caller without the count (older rows) keeps the previous rule.
+  return recentCount === undefined || recentCount >= MIN_RECENT_FOR_WINDOW ? 'notify' : null;
 }
+
+/** Reels of the category the last FRESH_WINDOW must still contain (see levelFor). */
+export const MIN_RECENT_FOR_WINDOW = 2;
 
 export type SuppressionReason =
   | 'no-level-earned'
+  | 'pattern-not-current'
   | 'already-fired-this-session'
   | 'cooling-down'
   | 'on-a-break'
@@ -177,6 +189,8 @@ export interface InterventionInput {
   streak: number;
   /** Reels of the detected category in the window. Absent = 0 (run rule only). */
   windowCount?: number;
+  /** Of the last few classified reels, how many are the category. Absent = not checked. */
+  recentCount?: number;
   settings: UserSettings;
   state: InterventionState;
   sessionId: string;
@@ -229,8 +243,13 @@ export function decideIntervention(input: InterventionInput): InterventionDecisi
   // invisibly and that level can never fire again in the session.
   if (onBreak) return { act: false, level: null, reason: 'on-a-break' };
 
-  const level = levelFor(streak, windowCount, settings.interventionLevels);
-  if (!level) return { act: false, level: null, reason: 'no-level-earned' };
+  const level = levelFor(streak, windowCount, settings.interventionLevels, input.recentCount);
+  if (!level) {
+    // Say why: enough of the category, but not lately, is a different
+    // answer from not enough of it.
+    const stale = levelFor(streak, windowCount, settings.interventionLevels) !== null;
+    return { act: false, level: null, reason: stale ? 'pattern-not-current' : 'no-level-earned' };
+  }
 
   // Once per level per session. Without this, a run that stays above a
   // threshold re-fires on every reel, and the cooldown alone would still allow

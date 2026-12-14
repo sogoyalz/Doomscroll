@@ -112,6 +112,7 @@ export async function maybeIntervene(
     detected: detection.detected,
     streak: detection.streak,
     windowCount: detection.windowCount,
+    recentCount: detection.recentCount,
     settings,
     state,
     sessionId,

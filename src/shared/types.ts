@@ -205,6 +205,8 @@ export interface DetectionLogEntry {
   streak: number;
   /** Reels of the category anywhere in the window. Absent on rows before 2.0. */
   windowCount?: number;
+  /** Of the last five classified reels, how many were the category. Absent before 1.5. */
+  recentCount?: number;
   reason: string | null;
   /** Which rule fired: 'dominance', or null when none did. */
   trigger: string | null;

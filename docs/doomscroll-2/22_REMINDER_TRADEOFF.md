@@ -125,3 +125,32 @@ rests on the shift costs above, but it is closer than first recorded, and it is 
 open owner decision (issue R-4 in 28).
 
 Nothing was tuned on either split. The detector's alpha, window and thresholds are unchanged.
+
+## 6. Decision revisited for 1.5: the candidate is adopted
+
+The owner's final development plan lists "Improve reminder freshness" as a mandatory task, which
+settles R-4. The production rule is now exactly the candidate:
+- `levelFor` takes the detector's `recentCount`, the reels of the category among the last 5
+  classified reels.
+- The window-count rung needs at least 2 of them.
+
+The rule was not re-tuned. The harness has a new row, "shipped 1.5 (levelFor + recentCount)", that
+calls the production code. On both splits it reproduces the candidate row exactly.
+
+| Scenario (2,000 sessions) | 1.4 dev | 1.5 dev | 1.4 validation | 1.5 validation |
+| --- | --- | --- | --- | --- |
+| Sudden shift: sessions reminded | 48.9% | 46.9% | 58.0% | 56.6% |
+| Sudden shift, repeating recommender | 35.6% | 34.6% | 45.0% | 43.8% |
+| Mild shift | 10.6% | 8.8% | 13.6% | 12.1% |
+| Pattern then normal: fired after the pattern ended | 181 (median 8 late) | 98 (median 5) | 187 (median 8) | 112 (median 6) |
+| Stationary, repeating recommender (false reminders) | 2.9% | 2.4% | 4.3% | 3.5% |
+| Stationary, wrong labels | 1.0% | 0.6% | 1.0% | 0.8% |
+
+Late reminders fall by about 40–45%, and false reminders fall on every stationary feed. The cost
+is 1–2 points of shift recall, and 1.5–2 points on mild shifts.
+
+A suppressed decision now says why. `pattern-not-current` ("the pattern had already eased off")
+is logged and shown in Reminder status, separately from `no-level-earned`.
+
+Raw output: the harness prints these tables, from
+`node scripts/reminder-tradeoff.mjs --split dev|validation`.

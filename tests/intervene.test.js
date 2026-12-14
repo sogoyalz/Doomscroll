@@ -303,3 +303,28 @@ describe('breaks, the one observed outcome', () => {
     expect(row.breaks).toBe(0);
   });
 });
+
+describe('reminder freshness (1.5)', () => {
+  it('lets the window count remind only while the pattern is still current', async () => {
+    const { levelFor, MIN_RECENT_FOR_WINDOW } = await import('../src/shared/intervene.ts');
+    const n = LEVELS.notifyAfterStreak;
+    // The evaluated candidate: two of the last five (22_REMINDER_TRADEOFF.md).
+    expect(MIN_RECENT_FOR_WINDOW).toBe(2);
+    expect(levelFor(1, n, LEVELS, 1)).toBeNull();
+    expect(levelFor(1, n, LEVELS, 2)).toBe('notify');
+    // A run is current by construction and never needs the recent count.
+    expect(levelFor(n, n, LEVELS, 0)).toBe('notify');
+    // Callers without the count (rows logged before 1.5) keep the 1.4 rule.
+    expect(levelFor(1, n, LEVELS)).toBe('notify');
+    expect(levelFor(1, n - 1, LEVELS, 5)).toBeNull();
+  });
+
+  it('says the pattern had eased off rather than that there was too little of it', () => {
+    const stale = decideIntervention(input({ streak: 1, windowCount: LEVELS.notifyAfterStreak, recentCount: 1 }));
+    expect(stale).toEqual({ act: false, level: null, reason: 'pattern-not-current' });
+    const current = decideIntervention(input({ streak: 1, windowCount: LEVELS.notifyAfterStreak, recentCount: 2 }));
+    expect(current).toMatchObject({ act: true, level: 'notify' });
+    const thin = decideIntervention(input({ streak: 1, windowCount: 2, recentCount: 2 }));
+    expect(thin.reason).toBe('no-level-earned');
+  });
+});

@@ -131,8 +131,8 @@ function recentSupport(events, category, n) {
 export const RULES = {
   /** 1.3: an unbroken run of 5 (unclassified reels neither extend nor break it). */
   'run-only (1.3)': (det) => I.levelForStreak(det.streak, SETTINGS.interventionLevels),
-  /** Shipped 2.0: run, or 5 of the category anywhere in the 30-reel window. */
-  'window count (shipped)': (det) => I.levelFor(det.streak, det.windowCount, SETTINGS.interventionLevels),
+  /** 1.4: run, or 5 of the category anywhere in the 30-reel window. */
+  'window count (1.4)': (det) => I.levelFor(det.streak, det.windowCount, SETTINGS.interventionLevels),
   /**
    * Candidate: the window-count rung also needs the pattern to be current —
    * at least 2 of the last 5 classified reels in the category.
@@ -143,6 +143,13 @@ export const RULES = {
     return det.windowCount >= SETTINGS.interventionLevels.notifyAfterStreak &&
       recentSupport(events, det.category, 5) >= 2 ? 'notify' : null;
   },
+  /**
+   * The production rule as shipped in 1.5: levelFor with the detector's own
+   * recentCount. Must reproduce the candidate above exactly; a difference
+   * means the shipped code is not the rule that was evaluated.
+   */
+  'shipped 1.5 (levelFor + recentCount)': (det) =>
+    I.levelFor(det.streak, det.windowCount, SETTINGS.interventionLevels, det.recentCount),
 };
 
 // ---------------------------------------------------------------------------
