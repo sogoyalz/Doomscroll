@@ -9,7 +9,16 @@
 // What this produces is a claim about the CONTENT the feed showed, never
 // about how the viewer feels. Copy built on top of it has to preserve that.
 
-import { LEXICON, TIE_BREAK_ORDER, type ClassifiableCategory } from './lexicon.js';
+import { LEXICON, ROMANISED_HINDI, TIE_BREAK_ORDER, type ClassifiableCategory } from './lexicon.js';
+import {
+  collapseElongation,
+  elongationVariants,
+  foldRomanised,
+  matchText,
+  segmentHashtag,
+  stemCandidates,
+  TAG_FILLERS,
+} from './text-normalize.js';
 import {
   TOPIC_CATEGORIES,
   CHARGED_CATEGORIES,
@@ -165,14 +174,106 @@ export function isCommercial(captionText: string | null, hashtags: readonly stri
 }
 
 function normalize(text: string): string {
-  return text.toLowerCase().replace(/\s+/g, ' ').trim();
+  return matchText(text);
 }
 
-function tokenize(normalized: string): Set<string> {
+function tokenList(normalized: string): string[] {
   // \p{M} keeps combining marks attached. In Devanagari, Arabic, Thai and
   // others the vowel signs are marks rather than letters, so omitting it
   // splits every word into single characters and no term can ever match.
-  return new Set(normalized.split(/[^\p{L}\p{N}\p{M}']+/u).filter(Boolean));
+  return normalized.split(/[^\p{L}\p{N}\p{M}']+/u).filter(Boolean);
+}
+
+/**
+ * English words whose romanised-Hindi fold equals a Hindi term's fold, so
+ * folding them would read English as Hindi ("dill" → "dil"). Kept exact.
+ * scripts/fold-collisions.mjs fails when a collision is missing from here.
+ */
+export const FOLD_EXCLUDED: ReadonlySet<string> = new Set<string>(['goose', 'dook', 'kana']);
+
+interface Vocabulary {
+  /** Every single-word lexicon term, any category. */
+  words: Set<string>;
+  /** Folded form → romanised single-word term. */
+  folded: Map<string, string>;
+}
+
+let vocabulary: Vocabulary | null = null;
+
+function vocab(): Vocabulary {
+  if (vocabulary) return vocabulary;
+  const words = new Set<string>();
+  for (const lexicon of Object.values(LEXICON)) for (const word of lexicon.words) words.add(word);
+  const folded = new Map<string, string>();
+  for (const term of ROMANISED_HINDI) {
+    if (!term.includes(' ')) folded.set(foldRomanised(term), term);
+  }
+  vocabulary = { words, folded };
+  return vocabulary;
+}
+
+/**
+ * The forms of a text that lexicon terms are matched against.
+ *
+ * `tokens` holds each written token plus what it may stand for: the token
+ * with letter runs collapsed, its inflectional stem, and the romanised-Hindi
+ * term it folds onto. A derived form is added only when the written token is
+ * not itself a lexicon word, so an exact match always means what it did.
+ * `padded` holds the space-padded text and its elongation-collapsed forms;
+ * `folded` the same text with every token folded, for romanised phrases.
+ */
+interface MatchForms {
+  tokens: Set<string>;
+  padded: string[];
+  folded: string;
+}
+
+const formsCache = new Map<string, MatchForms>();
+
+function matchForms(normalized: string): MatchForms {
+  const cached = formsCache.get(normalized);
+  if (cached) return cached;
+  const { words, folded: foldIndex } = vocab();
+  const list = tokenList(normalized);
+  const tokens = new Set<string>();
+  for (const token of list) {
+    tokens.add(token);
+    if (words.has(token)) continue;
+    const variants = [token, ...elongationVariants(token)];
+    for (const variant of variants) {
+      tokens.add(variant);
+      for (const stem of stemCandidates(variant)) if (words.has(stem)) tokens.add(stem);
+      if (/^[a-z]+$/.test(variant) && !FOLD_EXCLUDED.has(variant)) {
+        const term = foldIndex.get(foldRomanised(variant));
+        if (term) tokens.add(term);
+      }
+    }
+  }
+  const plain = ` ${normalized.replace(/[^\p{L}\p{N}\p{M}']+/gu, ' ').trim()} `;
+  const padded = [...new Set([plain, collapseElongation(plain, 1), collapseElongation(plain, 2)])];
+  const folded = ` ${list.map((t) => (FOLD_EXCLUDED.has(t) ? t : foldRomanised(t))).join(' ')} `;
+  const forms = { tokens, padded, folded };
+  if (formsCache.size > 512) formsCache.clear();
+  formsCache.set(normalized, forms);
+  return forms;
+}
+
+const foldedPhrases = new Map<string, string>();
+function foldPhrase(phrase: string): string {
+  let folded = foldedPhrases.get(phrase);
+  if (folded === undefined) {
+    folded = ` ${phrase.split(' ').map(foldRomanised).join(' ')} `;
+    foldedPhrases.set(phrase, folded);
+  }
+  return folded;
+}
+
+/** Splits a compound tag only into known vocabulary, at least one part a lexicon word. */
+function hashtagParts(tag: string): string[] | null {
+  const { words } = vocab();
+  if (words.has(tag)) return null;
+  const parts = segmentHashtag(tag, (part) => words.has(part) || TAG_FILLERS.has(part));
+  return parts && parts.some((part) => words.has(part)) ? parts : null;
 }
 
 interface Score {
@@ -222,7 +323,8 @@ function scoreText(
     into.sources.add(source);
   };
 
-  const tokens = tokenize(normalized);
+  const forms = matchForms(normalized);
+  const tokens = forms.tokens;
   for (const word of lexicon.words) {
     if (tokens.has(word)) {
       const points = WEIGHT_WORD * weightFactor;
@@ -234,10 +336,14 @@ function scoreText(
   }
 
   // Padding lets a plain includes() act as a word-boundary check without
-  // relying on \b, which behaves poorly outside ASCII.
-  const padded = ` ${normalized.replace(/[^\p{L}\p{N}\p{M}']+/gu, ' ').trim()} `;
+  // relying on \b, which behaves poorly outside ASCII. Elongated text
+  // ("sooo sad") is tried collapsed as well, and a romanised phrase is also
+  // matched on folded spelling ("dil tut gaya").
   for (const phrase of lexicon.phrases) {
-    if (padded.includes(` ${phrase} `)) {
+    const hit =
+      forms.padded.some((padded) => padded.includes(` ${phrase} `)) ||
+      (ROMANISED_HINDI.has(phrase) && forms.folded.includes(foldPhrase(phrase)));
+    if (hit) {
       const points = WEIGHT_PHRASE * weightFactor;
       into.score += points;
       if (authored) into.lexical += points;
@@ -323,8 +429,13 @@ function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): 
   // Token matching, not substring: `#sadhguru` tokenizes to one token that is
   // not `sad`, so it stays unmatched. Substring matching would classify it as
   // sad, and compound tags like `#sadstatus` are not worth that risk.
+  //
+  // A compound tag nobody curated ("#mealprep", "#sadstatus") is read as its
+  // parts when every part is known vocabulary (see hashtagParts).
   for (const tag of tags) {
-    if (!curated.has(tag)) scoreText(lexicon, tag, 1, true, result, false, 'hashtags');
+    if (curated.has(tag)) continue;
+    const parts = hashtagParts(tag);
+    scoreText(lexicon, parts ? parts.join(' ') : tag, 1, true, result, false, 'hashtags');
   }
 
   return result;

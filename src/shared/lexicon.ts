@@ -30,8 +30,12 @@ import { CHARGED_CATEGORIES, TOPIC_CATEGORIES, type Category } from './taxonomy.
  * captions and soundtrack-only reads are no longer labelled confidently.
  * v15 adds the taxonomy v2 topics; they can only replace `neutral` or another
  * topic, so stored emotional labels are unchanged by the re-label.
+ * v16 is a scoring change: matching is normalised (text-normalize.ts) for
+ * Unicode forms, letter elongation, inflected and possessive English forms,
+ * romanised-Hindi spelling variants and compound hashtags, and three
+ * heartbreak idioms are added.
  */
-export const LEXICON_VERSION = 15;
+export const LEXICON_VERSION = 16;
 
 export type ClassifiableCategory = Exclude<Category, 'neutral'>;
 
@@ -237,6 +241,11 @@ const CHARGED: Record<(typeof CHARGED_CATEGORIES)[number], CategoryLexicon> = {
       'still not over',
       'toota dil',
       'breakup shayari',
+      // The common heartbreak idiom, in both scripts. Spelling variants
+      // ("dil tut gaya") reach it through romanised folding.
+      'dil toot gaya',
+      'dil tod diya',
+      'दिल टूट गया',
     ],
     hashtags: [
       'breakup',
@@ -1279,6 +1288,26 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
     emoji: ['🏎️', '🚗', '🏍️', '🛵'],
   },
 };
+
+/**
+ * The lexicon's romanised Hindi terms. Only these are matched through
+ * spelling-variant folding (text-normalize.ts: foldRomanised), so "udas",
+ * "udaaas" and "ghussa" reach "udaas" and "gussa", while English entries keep
+ * exact matching. Terms whose folded form collides with a common English word
+ * are left out; scripts/fold-collisions.mjs checks this against a dictionary.
+ */
+export const ROMANISED_HINDI: ReadonlySet<string> = new Set([
+  // charged
+  'khushi', 'khush', 'udaas', 'tanha', 'tanhai', 'akela', 'akeli', 'dard', 'dukh', 'dukhi',
+  'aansu', 'rona', 'dhoka', 'dhokha', 'bewafa', 'bewafai', 'judai', 'gussa', 'gusse',
+  'naraz', 'chinta', 'ghabrahat', 'pareshan', 'mehnat', 'safalta', 'sangharsh', 'himmat',
+  'pyaar', 'pyar', 'mohabbat', 'ishq', 'sanam', 'dilbar',
+  'dil dukhta', 'suna suna', 'toota dil', 'bahut hua', 'meri jaan', 'dil toot gaya',
+  'dil tod diya',
+  // topics
+  'gaana', 'nachna', 'bhangra', 'garba', 'khana', 'nashta', 'paneer', 'biryani', 'masala',
+  'padhai', 'nivesh', 'samachar', 'khabar', 'vigyan', 'rishta', 'shaadi',
+]);
 
 export const LEXICON: Record<ClassifiableCategory, CategoryLexicon> = {
   ...CHARGED,

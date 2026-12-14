@@ -5,6 +5,9 @@
 // classifier had any chance of reading the text. Script is cheap, exact and
 // cannot be fooled by a short caption the way statistical language ID can.
 
+import { ROMANISED_HINDI } from './lexicon.js';
+import { foldRomanised } from './text-normalize.js';
+
 export type Script = 'latin' | 'devanagari' | 'mixed' | 'other' | 'none';
 
 /** Fewer letters than this says nothing about the script. */
@@ -46,17 +49,35 @@ const HINGLISH_MARKERS = new Set([
   'apna', 'apni', 'kuch', 'sab', 'abhi', 'jab', 'wala', 'wali', 'hum', 'humko', 'mujhe',
   'tujhe', 'kaise', 'kaisa', 'accha', 'acha', 'bahut', 'bohot', 'thoda', 'kar', 'karo',
   'raha', 'rahi', 'gaya', 'gayi', 'hoga', 'tha', 'thi', 'woh', 'yeh', 'ye', 'wo',
+  'aise', 'waise', 'paas', 'kab', 'kahan', 'yahan', 'wahan', 'kyunki', 'lekin', 'magar',
 ]);
 
 /** Two distinct markers: one alone ("ki", "ka") occurs in names and other languages. */
 const HINGLISH_MIN_MARKERS = 2;
 
+let romanisedFolds: Set<string> | null = null;
+
+/** Folded forms of the lexicon's romanised Hindi words (built on first use). */
+function isRomanisedTerm(token: string): boolean {
+  romanisedFolds ??= new Set(
+    [...ROMANISED_HINDI].filter((term) => !term.includes(' ')).map(foldRomanised),
+  );
+  return /^[a-z]+$/.test(token) && romanisedFolds.has(foldRomanised(token));
+}
+
+/**
+ * Whether Latin text reads as romanised Hindi: two distinct function words,
+ * or one function word beside a romanised Hindi content word ("bahut udaas",
+ * "dil toot gaya yaar"). A single function word alone is not enough.
+ */
 export function looksHinglish(text: string | null | undefined): boolean {
   if (!text) return false;
   const seen = new Set<string>();
+  let content = false;
   for (const token of text.toLowerCase().split(/[^\p{L}\p{M}']+/u)) {
     if (HINGLISH_MARKERS.has(token)) seen.add(token);
-    if (seen.size >= HINGLISH_MIN_MARKERS) return true;
+    else if (!content && isRomanisedTerm(token)) content = true;
+    if (seen.size >= HINGLISH_MIN_MARKERS || (seen.size >= 1 && content)) return true;
   }
   return false;
 }
