@@ -107,7 +107,7 @@ are rejected.
 
 **Reviewer test instructions** (paste into the Test instructions tab)
 
-> In desktop Chrome, use an Instagram account with access to Reels. Open the Doomscroll popup and note today's reel count. Visit Instagram Reels, leave each reel visible for at least one second, and advance three times. Reopen the popup and compare the count and watch time. Open Settings to see the local history. Pause tracking in the popup and repeat to confirm the count stays fixed. A fresh installation starts with break reminders off. The dashboard works from the first recorded view.
+> In desktop Chrome, use an Instagram account with access to Reels. Open the Doomscroll popup and note today's reel count. Visit Instagram Reels, leave each reel visible for at least one second, and advance three times. Reopen the popup and compare the count and watch time. Open Settings to see the local history. Pause tracking in the popup and repeat to confirm the count stays fixed. A fresh installation starts with break reminders off and shows a "Choose your reminders" card in Settings; choosing "Not now" leaves them off. The dashboard works from the first recorded view.
 
 ## What not to do
 

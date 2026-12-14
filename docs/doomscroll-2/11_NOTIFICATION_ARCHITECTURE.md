@@ -12,7 +12,7 @@ Neither depends on the other; time reminders do not read content at all.
 ## Channels
 
 - **Page (default):** pattern "notify" shows a non-blocking corner card (`src/content/notice.ts`,
-  `role=status`, Dismiss + "Take a break", 30 s timeout, no outcome recorded on timeout). Overlay and
+  `role=status`, Dismiss + "Take a break", 30 s timeout recorded as `expired`). Overlay and
   block rungs are unchanged. Time reminder uses the existing in-feed dialog.
 - **Desktop (opt-in):** "Show reminders: As desktop notifications". The optional `notifications`
   permission is requested only when this is chosen. If Chrome refuses, the failure is recorded and
@@ -21,14 +21,12 @@ Neither depends on the other; time reminders do not read content at all.
 Rendering requires the tab to be focused with a reel in view; otherwise the worker records
 `tab-not-ready` and retries under the existing retry throttle.
 
-## Delivery states (`src/shared/notification-health.ts`)
+## Delivery states
 
-`eligible`/`suppressed` (decision, with reason) → `api-accepted` (desktop: Chrome took it; the OS
-may still hide it) | `rendered` (page confirmed it is showing) → `interacted` | `failed`
-(permission-required, blocked, api-failed, tab-not-ready, tab-unreachable, no-instagram-tab).
-`requested` and `expired` are defined in the schema but not yet written: the request and its
-outcome happen in one step, and a card that times out leaves its log row `pending`. Records hold enums
-and timestamps only; identical decisions within 60 s are not rewritten.
+Superseded by [21_NOTIFICATION_LIFECYCLE.md](21_NOTIFICATION_LIFECYCLE.md). Every state is now
+written, including `requested` and `expired`, and every reminder ends in exactly one terminal
+state. The earlier note in this section said a timed-out card left its row `pending`, which is no
+longer true.
 
 ## Idempotency
 
