@@ -218,6 +218,11 @@ function vocab(): Vocabulary {
   return vocabulary;
 }
 
+/** Whether a lowercase word is a single-word term of any category's lexicon. */
+export function isLexiconWord(word: string): boolean {
+  return vocab().words.has(word);
+}
+
 /**
  * The forms of a text that lexicon terms are matched against.
  *

@@ -156,6 +156,14 @@ describe('clusterReels', () => {
     expect(themes).toEqual([{ label: '#cricket', size: 3 }]);
   });
 
+  it('names an untagged group by a word the classifier knows when shared words tie', async () => {
+    const { clusterReels } = await import('../src/shared/similarity.ts');
+    const same = (text) => [reel(text), reel(text), reel(text)];
+    // Alphabetical order alone would name these "again" and "easy".
+    expect(clusterReels(same('crying again tonight, feeling so lonely'))).toEqual([{ label: 'crying', size: 3 }]);
+    expect(clusterReels(same('easy paneer recipe at home'))).toEqual([{ label: 'paneer', size: 3 }]);
+  });
+
   it('reports nothing below three alike reels, and null without comparable text', async () => {
     const { clusterReels } = await import('../src/shared/similarity.ts');
     expect(clusterReels([reel('exam stress again tonight', ['exams']), reel('exam stress before results', ['exams'])])).toEqual([]);

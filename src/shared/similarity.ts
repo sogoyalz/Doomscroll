@@ -23,6 +23,7 @@
 // similarity at all, which is reported as unavailable rather than as zero.
 
 import { captionSignals } from './caption.js';
+import { isLexiconWord } from './classifier.js';
 
 /** Hash space. Collisions at this size are rare for caption-length text. */
 export const DIMENSIONS = 1024;
@@ -263,10 +264,14 @@ function themeLabel(
       if (word.length >= 3 && !STOPWORDS.has(word)) words.set(word, (words.get(word) ?? 0) + 1);
     }
   }
-  const top = (counts: Map<string, number>) =>
-    [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+  const top = (counts: Map<string, number>, preferred: (key: string) => boolean = () => false) =>
+    [...counts].sort(
+      (a, b) => b[1] - a[1] || Number(preferred(b[0])) - Number(preferred(a[0])) || a[0].localeCompare(b[0]),
+    )[0];
   const tag = top(tags);
   if (tag && tag[1] >= 2) return `#${tag[0]}`;
-  const word = top(words);
+  // Among equally shared words, one the classifier knows is a content word
+  // ("paneer", "crying"), where alphabetical order would pick "again" or "easy".
+  const word = top(words, isLexiconWord);
   return word ? word[0] : 'similar text';
 }
