@@ -17,6 +17,9 @@ export const DEFAULT_SETTINGS: UserSettings = {
   // extension can confirm, and it needs no extra permission.
   reminderChannel: 'page',
 
+  // Not paused. Set from the popup for an hour or the rest of the day.
+  remindersPausedUntil: 0,
+
   // A diagnostic surface, not a feature. Off unless someone is deliberately
   // running a live validation session.
   debugHud: false,

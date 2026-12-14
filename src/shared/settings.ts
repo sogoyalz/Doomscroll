@@ -17,6 +17,9 @@ import type { UserSettings } from './types.js';
 /** Exported so listeners can tell a settings change from any other write. */
 export const SETTINGS_KEY = 'doomscroll:settings';
 
+/** Year 2100: a ceiling for stored timestamps, so junk cannot pause reminders forever. */
+const MAX_EPOCH_MS = 4_102_444_800_000;
+
 /**
  * Stored settings merged over the defaults.
  *
@@ -196,6 +199,7 @@ function mergeSettings(base: UserSettings, patch: unknown): UserSettings {
     timeReminderMinutes: Math.round(clamp(merged.timeReminderMinutes, { min: 0, max: 180 }, 0)),
     debugHud: bool(merged.debugHud, DEFAULT_SETTINGS.debugHud),
     reminderChannel: merged.reminderChannel === 'desktop' ? 'desktop' : 'page',
+    remindersPausedUntil: Math.round(clamp(merged.remindersPausedUntil, { min: 0, max: MAX_EPOCH_MS }, 0)),
     collectionMode: merged.collectionMode === 'minimal' ? 'minimal' : 'standard',
     retentionDays: RETENTION_CHOICES.includes(merged.retentionDays)
       ? merged.retentionDays

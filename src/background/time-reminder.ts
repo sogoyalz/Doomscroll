@@ -15,6 +15,7 @@ import {
   type DeliveryReason,
 } from '@shared/notification-health.js';
 import { isBreakActive } from '@shared/break.js';
+import { remindersPaused } from '@shared/intervene.js';
 import { DISCARD_VIEWS_BEFORE_KEY } from '@shared/pending-views.js';
 import { getSettings } from '@shared/settings.js';
 import { beginBreak, readBreak } from './intervene.js';
@@ -46,6 +47,9 @@ export async function tickBudget(tabId: number, start: number, end: number, now 
   if (due) state.reminderId ??= crypto.randomUUID();
   await chrome.storage.local.set({ [TIME_REMINDER_KEY]: state });
   if (!due || !state.reminderId || Date.now() - end > SAMPLE_MS * 2) return;
+  // Paused: time keeps counting and the reminder stays due, so the first
+  // sample after the pause ends delivers it.
+  if (remindersPaused(settings, Date.now())) return;
   // Recheck the originating document before presenting a reminder.
   const ready = await chrome.tabs
     .sendMessage(tabId, { type: 'TIME_REMINDER_READY' })

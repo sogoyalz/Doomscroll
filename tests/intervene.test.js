@@ -328,3 +328,23 @@ describe('reminder freshness (1.5)', () => {
     expect(thin.reason).toBe('no-level-earned');
   });
 });
+
+describe('pausing reminders (1.5)', () => {
+  it('holds a reminder back while paused, without spending the session slot', async () => {
+    const paused = decideIntervention(input({ settings: { ...on, remindersPausedUntil: NOW + 1 } }));
+    expect(paused).toEqual({ act: false, level: null, reason: 'paused' });
+    const after = decideIntervention(input({ settings: { ...on, remindersPausedUntil: NOW } }));
+    expect(after).toMatchObject({ act: true, level: 'notify' });
+  });
+
+  it('ends a pause after an hour, or at the start of the next local day', async () => {
+    const { pauseEnd, remindersPaused } = await import('../src/shared/intervene.ts');
+    expect(pauseEnd('hour', NOW)).toBe(NOW + 3_600_000);
+    const end = new Date(pauseEnd('today', NOW));
+    expect([end.getHours(), end.getMinutes(), end.getSeconds()]).toEqual([0, 0, 0]);
+    expect(end.getTime()).toBeGreaterThan(NOW);
+    expect(end.getTime() - NOW).toBeLessThanOrEqual(25 * 3_600_000);
+    expect(remindersPaused({ remindersPausedUntil: 0 }, NOW)).toBe(false);
+    expect(remindersPaused({ remindersPausedUntil: NaN }, NOW)).toBe(false);
+  });
+});

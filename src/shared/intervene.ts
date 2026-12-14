@@ -176,6 +176,7 @@ export type SuppressionReason =
   | 'already-fired-this-session'
   | 'cooling-down'
   | 'on-a-break'
+  | 'paused'
   | 'disabled';
 
 export interface InterventionDecision {
@@ -211,6 +212,19 @@ export interface InterventionInput {
  * Exported rather than inlined at the call site so the shortcut and the full
  * decision cannot disagree about what makes an interruption impossible.
  */
+/** Whether the person has paused reminders and the pause is still running. */
+export function remindersPaused(settings: Pick<UserSettings, 'remindersPausedUntil'>, now: number): boolean {
+  return Number.isFinite(settings.remindersPausedUntil) && settings.remindersPausedUntil > now;
+}
+
+/** When a pause chosen now should end: an hour from now, or the start of tomorrow. */
+export function pauseEnd(choice: 'hour' | 'today', now: number): number {
+  if (choice === 'hour') return now + 60 * 60_000;
+  const next = new Date(now);
+  next.setHours(24, 0, 0, 0);
+  return next.getTime();
+}
+
 export function couldIntervene(detected: boolean, settings: UserSettings): boolean {
   return detected && settings.interventionEnabled;
 }
@@ -242,6 +256,10 @@ export function decideIntervention(input: InterventionInput): InterventionDecisi
   // to show anything over the break reminder — so the interruption is burned
   // invisibly and that level can never fire again in the session.
   if (onBreak) return { act: false, level: null, reason: 'on-a-break' };
+
+  // Paused from the popup: held back, not switched off, and not spent. The
+  // once-per-session slot and the cooldown stay available for after.
+  if (remindersPaused(settings, now)) return { act: false, level: null, reason: 'paused' };
 
   const level = levelFor(streak, windowCount, settings.interventionLevels, input.recentCount);
   if (!level) {

@@ -132,6 +132,12 @@ export interface UserSettings {
    */
   reminderChannel: 'page' | 'desktop';
   /**
+   * Reminders of both kinds are held back until this epoch-ms time; 0 = not
+   * paused. A pause always ends on its own, so reminders never stay off by
+   * accident. Tracking and detection carry on underneath.
+   */
+  remindersPausedUntil: number;
+  /**
    * Renders the on-page diagnostic panel while scrolling Instagram.
    *
    * Extraction degrades to nulls rather than throwing, so the only way to know

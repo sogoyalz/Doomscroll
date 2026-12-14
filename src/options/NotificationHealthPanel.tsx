@@ -19,6 +19,7 @@ import {
 } from '@shared/notification-health.js';
 import { readTimeBudget, TIME_REMINDER_KEY, type TimeBudget } from '@shared/time-reminder.js';
 import type { DetectionLogEntry, InterventionLevel, UserSettings } from '@shared/types.js';
+import { remindersPaused } from '@shared/intervene.js';
 
 const STATE_KEY = 'doomscroll:interventionState';
 
@@ -29,6 +30,7 @@ const SUPPRESSION_LABELS: Record<string, string> = {
   'already-fired-this-session': 'Already reminded in this session',
   'cooling-down': 'Waiting for the cooldown to end',
   'on-a-break': 'You are on a break',
+  paused: 'Reminders were paused',
 };
 
 interface Props {
@@ -176,6 +178,15 @@ export function NotificationHealthPanel({ settings, baseline, latest, canNotify 
       <dl className="facts">
         <dt>Tracking</dt>
         <dd>{settings.trackingEnabled ? 'On' : 'Paused'}</dd>
+        {remindersPaused(settings, Date.now()) && (
+          <>
+            <dt>Reminders</dt>
+            <dd>
+              Paused until {formatTimestamp(settings.remindersPausedUntil)}. Resume them from the
+              toolbar popup; nothing is shown until then.
+            </dd>
+          </>
+        )}
         <dt>Delivery</dt>
         <dd>
           {settings.reminderChannel === 'desktop'

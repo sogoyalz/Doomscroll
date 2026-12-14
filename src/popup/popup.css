@@ -493,3 +493,9 @@ body {
 .hero-meta > span {
   white-space: nowrap;
 }
+
+.pause-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}

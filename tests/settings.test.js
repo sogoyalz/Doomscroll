@@ -347,3 +347,20 @@ describe('retention migration on update', () => {
     expect(retentionMigration({ retentionDays: 30 })).toBeNull();
   });
 });
+
+describe('remindersPausedUntil', () => {
+  it('defaults to not paused and accepts a timestamp', async () => {
+    expect((await getSettings()).remindersPausedUntil).toBe(0);
+    await updateSettings({ remindersPausedUntil: 1_800_000_000_000 });
+    expect((await getSettings()).remindersPausedUntil).toBe(1_800_000_000_000);
+  });
+
+  it('turns junk into "not paused" and caps a far-future value', async () => {
+    for (const junk of ['tomorrow', -5, NaN, null, {}]) {
+      await updateSettings({ remindersPausedUntil: junk });
+      expect((await getSettings()).remindersPausedUntil).toBe(0);
+    }
+    await updateSettings({ remindersPausedUntil: 9e15 });
+    expect((await getSettings()).remindersPausedUntil).toBe(4_102_444_800_000);
+  });
+});
