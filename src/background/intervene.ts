@@ -170,6 +170,9 @@ export async function maybeIntervene(
       breakStartedAt: null,
       breakEndedEarlyAt: null,
     }),
+    // This attempt's start: the in-flight timeout is measured from it, not
+    // from a failed attempt minutes earlier.
+    at: now,
     category: detection.category,
     streak: detection.streak,
     share: detection.share,

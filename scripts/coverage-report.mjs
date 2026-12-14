@@ -34,6 +34,7 @@ if (!file) {
   process.exit(1);
 }
 const A = await loadModule('src/shared/analysis.ts');
+const C = await loadModule('src/shared/classifier.ts');
 
 function rowsOf(path) {
   const text = readFileSync(path, 'utf8');
@@ -75,13 +76,17 @@ for (const row of rows) {
     minimal.push(row);
     continue;
   }
-  const a = A.analyze({
+  const input = {
     captionText: row.captionText,
     hashtags: row.hashtags,
     audioName: row.audioName,
     captionCompleteness: row.captionCompleteness,
-  });
-  const label = a.tone ?? a.topic ?? null;
+  };
+  const a = A.analyze(input);
+  // The label the extension stores and acts on. analyze() also reports an
+  // independent tone beside a topic, which is not the stored label.
+  const category = C.classify(input)?.category ?? null;
+  const label = category === 'neutral' ? null : category;
   scored.push({ row, a, label });
 }
 
@@ -96,12 +101,13 @@ const ext = {
   scripts: tally(scored.map((s) => s.a.inputs.script ?? 'unknown')),
   hinglish: scored.filter((s) => s.a.inputs.hinglish).length,
 };
-// "Sufficient" input: a complete caption with letters in a supported script,
-// or at least one subject hashtag. It is a floor, not a promise that the text
+// "Sufficient" input: a complete caption with words, or at least one subject
+// hashtag, in a script the lexicon covers. Judged from the input alone, never
+// from whether classification succeeded. A floor, not a promise that the text
 // says what the reel is about.
 const sufficient = scored.filter((s) =>
-  s.a.status !== 'missing-metadata' && s.a.status !== 'unsupported-language' && !s.a.inputs.emojiOnly &&
-  ((s.a.inputs.caption === 'complete') || s.a.inputs.hashtags > 0));
+  s.a.inputs.script !== 'other' &&
+  ((s.a.inputs.caption === 'complete' && !s.a.inputs.emojiOnly) || s.a.inputs.hashtags > 0));
 
 // Classification: what was recognised from it.
 const statuses = tally(scored.map((s) => s.a.status));

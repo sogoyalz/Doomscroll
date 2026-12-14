@@ -360,7 +360,7 @@ describe('a retried reminder records the evidence it was shown for', () => {
     expect(await maybeIntervene(later, on, 'session-1', 1, NOW + DELIVERY_RETRY_MS)).toBe('notify');
     const rows = await getInterventionLog();
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ category: 'anxious', share: 0.6, ratio: 3.1, streak: 2, at: NOW });
+    expect(rows[0]).toMatchObject({ category: 'anxious', share: 0.6, ratio: 3.1, streak: 2, at: NOW + DELIVERY_RETRY_MS });
     expect(tabMessages.at(-1).message.payload).toMatchObject({ category: 'anxious' });
   });
 });

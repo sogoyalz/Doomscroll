@@ -284,16 +284,37 @@ export function isAnswerable(state: DeliveryState | undefined): boolean {
 /**
  * Whether a report about the reminder `next.ref` may replace `last`.
  *
- * A different reminder always may. For the same reminder a terminal state is
- * final (except that an answer replaces an expiry, and a failed attempt may
- * be retried), a state is never repeated, and delivery never moves backwards. This is what makes duplicate
- * acknowledgements and late timeouts harmless.
+ * A different reminder may, unless it is a late ending for an older reminder
+ * while the current one is still open. For the same reminder a terminal state
+ * is final (except that an answer replaces an expiry, a failed attempt may be
+ * retried, and a sample shown in one tab outranks another tab's refusal), a
+ * state is never repeated, and delivery never moves backwards. This is what
+ * makes duplicate acknowledgements, late timeouts and several open Instagram
+ * tabs harmless.
  */
 export function mayAdvance(last: DeliveryRecord | undefined, next: DeliveryRecord): boolean {
-  if (!last || !next.ref || last.ref !== next.ref) return true;
+  if (!last || !next.ref || !last.ref) return true;
+  if (last.ref !== next.ref) {
+    // A new reminder replaces the record. A late ending for an OLDER one
+    // (its notification closed after a newer reminder appeared) must not:
+    // the record would then describe a reminder that is no longer current,
+    // and the open one could never be settled.
+    return TERMINAL_STATES.has(last.state) || !TERMINAL_STATES.has(next.state) || next.state === 'failed';
+  }
   if (last.state === next.state) return false;
   // A failed attempt is retried under the same id (one gentle reminder per session).
   if (last.state === 'failed' && next.state === 'requested') return true;
+  // Several Instagram tabs answer one test: one may be busy (failed) while
+  // another shows it. Shown wins, whichever report arrives first.
+  // Only those two refusals: any other failure is retried through 'requested'.
+  if (
+    last.state === 'failed' &&
+    (last.reason === 'another-reminder' || last.reason === 'no-instagram-tab') &&
+    (next.state === 'rendered' || next.state === 'api-accepted')
+  ) {
+    return true;
+  }
+  if (next.state === 'failed' && (last.state === 'rendered' || last.state === 'api-accepted')) return false;
   if (TERMINAL_STATES.has(last.state)) return last.state === 'expired' && isAnswer(next.state);
   if (TERMINAL_STATES.has(next.state)) return true;
   // Only requested → api-accepted / rendered remains.

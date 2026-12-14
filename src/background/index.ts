@@ -649,7 +649,9 @@ void (async () => {
   // Not inside serializeHistory: each chunk takes the lock on its own, so new
   // views are saved between chunks instead of waiting for the whole pass.
   // Reminders a previous worker left mid-delivery, or tabs closed under.
-  await settleInterventions().catch(() => undefined);
+  // Queued with history writes: a delivery that starts while this worker is
+  // waking must not have its result overwritten by a stale copy of its row.
+  await serializeHistory(() => settleInterventions()).catch(() => undefined);
   const settings = await getSettings();
   await reclassifyIfLexiconChanged(settings.classificationMode, serializeHistory);
 })().catch((err: unknown) => {
@@ -665,20 +667,21 @@ void (async () => {
 function onDesktopClosed(id: string, byUser: boolean): void {
   const state = byUser ? 'dismissed' : 'expired';
   const reason = byUser ? null : 'closed-by-system';
+  // In the same queues as the page's answers, so a desktop close and a
+  // settle pass or delivery cannot interleave their writes to one row.
   const settle = id.startsWith('notify-')
-    ? byUser
-      ? recordOutcome(id, 'bypassed')
-      : endReminder(id, 'expired', 'closed-by-system')
-    : endTimeReminder(id, state, reason);
-  void Promise.resolve(settle).catch(() => undefined);
+    ? serializeHistory(() =>
+        byUser ? recordOutcome(id, 'bypassed') : endReminder(id, 'expired', 'closed-by-system').then(() => undefined))
+    : serializeHistory(() => serializeTimer(() => endTimeReminder(id, state, reason)));
+  void settle.catch(() => undefined);
 }
 
 function onDesktopClicked(id: string): void {
   chrome.runtime.openOptionsPage(() => void chrome.runtime.lastError);
   const settle = id.startsWith('notify-')
-    ? recordOutcome(id, 'bypassed', Date.now(), 'opened-dashboard')
-    : endTimeReminder(id, 'dismissed', 'opened-dashboard');
-  void Promise.resolve(settle).catch(() => undefined);
+    ? serializeHistory(() => recordOutcome(id, 'bypassed', Date.now(), 'opened-dashboard'))
+    : serializeHistory(() => serializeTimer(() => endTimeReminder(id, 'dismissed', 'opened-dashboard')));
+  void settle.catch(() => undefined);
   chrome.notifications?.clear(id);
 }
 

@@ -15,6 +15,15 @@ it('links captured 32-character reel identities while keeping pseudonyms private
   expect(render('abcde')).toContain('https://www.instagram.com/reel/abcde/');
 });
 
+it('keeps a review blind: an abstention is not hinted before the review is saved', () => {
+  const render = (captionText) => renderToStaticMarkup(createElement(ReelReview, {
+    reel: { id: 'r', reelShortcode: 'abcde', captionText, hashtags: [], audioName: null, authorHandle: null,
+      captionCompleteness: 'truncated', subtags: [] },
+  }));
+  const html = render('Another look at the flat with the green door … more');
+  expect(html).not.toMatch(/not enough|cut off|Uncertain|recognizes/);
+});
+
 const reel = (category) => ({ category });
 
 describe('session strip as text', () => {

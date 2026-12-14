@@ -6,8 +6,6 @@ import type { ReelEvent } from '@shared/types.js';
 import { isPublishedShortcode } from '@shared/measurement.js';
 import { describeEvent, diagnoseReel, explainAnalysis, inputNotes } from '@shared/analysis.js';
 
-const INPUT_SIDE = new Set(['missing-info', 'unsupported-language', 'model-error']);
-
 export function ReelReview({ reel }: { reel: ReelEvent }) {
   const predicted = reel.classificationDetails ?? classifyDimensions(reel);
   const analysis = describeEvent(reel);
@@ -60,9 +58,13 @@ export function ReelReview({ reel }: { reel: ReelEvent }) {
           ? '(model unavailable; rules fallback)'
           : ''}
       </p>
-      {/* Input-side limits only: whether the classifier named or abstained is
-          a prediction, and stays hidden until the review is saved. */}
-      {INPUT_SIDE.has(diagnosis.kind) && <p className="analysis-note">{diagnosis.text}</p>}
+      {/* Only what does not depend on the result: a model failure, or a reel
+          with no text at all. Whether the classifier named a label or
+          abstained is a prediction, and stays hidden until the review is
+          saved (input facts are already listed above). */}
+      {(diagnosis.kind === 'model-error' || analysis.status === 'missing-metadata') && (
+        <p className="analysis-note">{diagnosis.text}</p>
+      )}
       {status === 'Saved review' && <p>
         Suggested topic: <strong>{predicted.topic ?? 'Uncertain'}</strong> · Suggested tone:{' '}
         <strong>{predicted.tone ?? 'Uncertain'}</strong>

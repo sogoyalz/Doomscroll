@@ -268,10 +268,12 @@ function simulate(scenario, seed) {
           // classified reels contain none of it.
           a.staleGap.push(i - (lastCategoryIndex[det.category] ?? i));
           if (recentSupport(events, det.category, 10) === 0) a.staleNoneInLast10++;
-          if (scenario.kind === 'shift' && start !== null && i >= start) {
+          // A reminder after the pattern ended is late, not a detection of
+          // it: counted in afterEnd only.
+          if (scenario.kind === 'shift' && start !== null && i >= start && i < end) {
             f.post = true;
             if (f.firstDelay === null) f.firstDelay = i - start;
-          } else f.pre = true;
+          } else if (start === null || i < start) f.pre = true;
           if (scenario.endedPattern && i >= end) { a.afterEnd++; a.afterEndGaps.push(i - end); }
         }
       }

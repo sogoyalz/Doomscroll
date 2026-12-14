@@ -57,4 +57,11 @@ describe('the card itself', () => {
   it('keeps the channel the person already chose', () => {
     expect(render({ ...DEFAULT_SETTINGS, reminderChannel: 'desktop' })).toMatch(/type="radio" name="setup-channel" checked=""[^>]*\/?> ?As desktop|checked=""\/>\s*As desktop/);
   });
+
+  it('reopened, starts from the reminders already set, so saving cannot switch them off', () => {
+    const html = render({ ...DEFAULT_SETTINGS, timeReminderMinutes: 30, interventionEnabled: true });
+    expect(html).toMatch(/<option value="30" selected="">30 minutes<\/option>/);
+    expect(html).toMatch(/<input type="checkbox" checked=""/);
+    expect(html).toContain('Save my reminders');
+  });
 });

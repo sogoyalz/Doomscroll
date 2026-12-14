@@ -50,10 +50,15 @@ interface Props {
 }
 
 export function ReminderSetup({ settings, patch, requestNotifications, onDone }: Props) {
-  const [minutes, setMinutes] = useState(0);
-  const [pattern, setPattern] = useState(false);
+  // Starts from what is already set, so reopening the card and saving never
+  // switches off a reminder the person did not touch.
+  const [minutes, setMinutes] = useState(settings.timeReminderMinutes);
+  const [pattern, setPattern] = useState(settings.interventionEnabled);
   const [sensitivity, setSensitivity] = useState<Sensitivity>('standard');
   const [gentleOnly, setGentleOnly] = useState(true);
+  // The ladder is written only when this card turns the reminder on or the
+  // person changes one of its options here; custom thresholds otherwise stay.
+  const [ladderTouched, setLadderTouched] = useState(false);
   const [channel, setChannel] = useState<UserSettings['reminderChannel']>(settings.reminderChannel);
   const [preview, setPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -90,7 +95,7 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone }:
         timeReminderMinutes: minutes,
         interventionEnabled: pattern,
         reminderChannel: channel,
-        ...(pattern
+        ...(pattern && (ladderTouched || !settings.interventionEnabled)
           ? {
               interventionLevels: {
                 ...settings.interventionLevels,
@@ -154,16 +159,29 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone }:
           <>
             <label>
               How soon{' '}
-              <select value={sensitivity} onChange={(e) => setSensitivity(e.target.value as Sensitivity)}>
+              <select
+                value={sensitivity}
+                onChange={(e) => {
+                  setSensitivity(e.target.value as Sensitivity);
+                  setLadderTouched(true);
+                }}
+              >
                 <option value="standard">After 5 similar Reels (standard)</option>
                 <option value="fewer">After 8 similar Reels (fewer reminders)</option>
               </select>
             </label>
             <label className="toggle">
-              <input type="checkbox" checked={gentleOnly} onChange={(e) => setGentleOnly(e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={gentleOnly}
+                onChange={(e) => {
+                  setGentleOnly(e.target.checked);
+                  setLadderTouched(true);
+                }}
+              />
               <span className="switch" />
               <span className="toggle-text">
-                Only gentle reminders
+                Hold back full-screen prompts
                 <span className="fine">
                   A small card in the corner. Full-screen prompts are pushed back to 100 similar
                   Reels in a row, the most the settings allow. Turn this off to allow them sooner

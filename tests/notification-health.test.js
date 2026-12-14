@@ -103,6 +103,22 @@ describe('mayAdvance', () => {
 
   it('treats a different reminder as new', () => {
     expect(mayAdvance(record('dismissed'), record('requested', { ref: 'r2' }))).toBe(true);
+    expect(mayAdvance(record('rendered'), record('rendered', { ref: 'r2' }))).toBe(true);
+  });
+
+  it('ignores a late ending for an older reminder while a newer one is open', () => {
+    // Desktop reminder r1 closed after page reminder r2 appeared.
+    expect(mayAdvance(record('rendered', { ref: 'r2' }), record('dismissed', { ref: 'r1' }))).toBe(false);
+    expect(mayAdvance(record('api-accepted', { ref: 'r2' }), record('expired', { ref: 'r1' }))).toBe(false);
+    // Once the newer one has ended, the record is free again.
+    expect(mayAdvance(record('dismissed', { ref: 'r2' }), record('dismissed', { ref: 'r1' }))).toBe(true);
+  });
+
+  it('lets one tab showing a test outrank another tab that was busy', () => {
+    const busy = record('failed', { reason: 'another-reminder' });
+    expect(mayAdvance(busy, record('rendered'))).toBe(true);
+    expect(mayAdvance(record('rendered'), record('failed', { reason: 'another-reminder' }))).toBe(false);
+    expect(mayAdvance(record('failed', { reason: 'no-instagram-tab' }), record('rendered'))).toBe(true);
   });
 });
 
