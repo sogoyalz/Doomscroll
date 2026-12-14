@@ -1,3 +1,6 @@
+import type { ReelAnalysis } from './analysis.js';
+import type { DeliveryReason, DeliveryState } from './notification-health.js';
+
 export type Abstention = 'unsure' | 'other';
 export interface ReelReview {
   method?: 'hidden-prediction' | 'correction';
@@ -32,6 +35,12 @@ export interface ReelEvent {
   /** Indexed local days containing the start or an eligible interval. */
   captureDays?: string[];
   classificationDetails?: ClassificationDetails;
+  /**
+   * Why the reel has its label (see analysis.ts). Saved with each view and
+   * refreshed by the lexicon-version pass; recomputed on read when its
+   * versions are stale. Minimal-mode views keep the one saved at capture.
+   */
+  analysis?: ReelAnalysis;
   /** Human labels kept separate from predictions; deleted with the reel. */
   review?: ReelReview;
   id: string; // uuid v4
@@ -48,6 +57,13 @@ export interface ReelEvent {
   captionText: string | null;
   hashtags: string[];
   audioName: string | null;
+  /**
+   * Words shown in the video that the page exposed as text: Instagram's own
+   * "text that says …" image description, or subtitle cues already loaded by
+   * the player (see extractScreenText). Absent on views recorded before 1.5
+   * and null when the reel had none. Dropped in minimal mode like the caption.
+   */
+  screenText?: string | null;
   /**
    * Who posted it. Added after the first 90 days of history, so events older
    * than that carry null and any per-author view must say so rather than
@@ -108,6 +124,20 @@ export interface UserSettings {
   interventionEnabled: boolean;
   timeReminderMinutes: number;
   /**
+   * Where reminders appear. 'page' renders on the Instagram tab, where
+   * rendering can be confirmed; 'desktop' uses a system notification (needs
+   * the optional permission) and falls back to the page when Chrome refuses
+   * it. Chrome accepting a desktop notification does not mean anyone saw it:
+   * the operating system can silence it.
+   */
+  reminderChannel: 'page' | 'desktop';
+  /**
+   * Reminders of both kinds are held back until this epoch-ms time; 0 = not
+   * paused. A pause always ends on its own, so reminders never stay off by
+   * accident. Tracking and detection carry on underneath.
+   */
+  remindersPausedUntil: number;
+  /**
    * Renders the on-page diagnostic panel while scrolling Instagram.
    *
    * Extraction degrades to nulls rather than throwing, so the only way to know
@@ -141,6 +171,7 @@ export interface UserSettings {
 
 export interface ClassificationResult {
   details?: ClassificationDetails;
+  analysis?: ReelAnalysis;
   category: string;
   confidence: number;
   subtags: string[];
@@ -178,6 +209,10 @@ export interface DetectionLogEntry {
   chargedSample: number;
   baselineSample: number;
   streak: number;
+  /** Reels of the category anywhere in the window. Absent on rows before 2.0. */
+  windowCount?: number;
+  /** Of the last five classified reels, how many were the category. Absent before 1.5. */
+  recentCount?: number;
   reason: string | null;
   /** Which rule fired: 'dominance', or null when none did. */
   trigger: string | null;
@@ -238,6 +273,18 @@ export interface InterventionLogEntry {
   level: InterventionLevel;
   /** Confirmed delivery time. Undefined on legacy rows; null if delivery failed. */
   deliveredAt?: number | null;
+  /** Where it was delivered. Absent on rows from before 2.0 (desktop for notify, page otherwise). */
+  channel?: 'page' | 'desktop';
+  /**
+   * Where the reminder is in its lifecycle (see notification-health.ts):
+   * requested → api-accepted (desktop: Chrome took it, the system may have
+   * hidden it) or rendered (the page confirmed it) → one terminal state.
+   * `outcome` stays the person's answer; this is what happened to delivery.
+   * Absent on rows from before 2.0.
+   */
+  deliveryState?: DeliveryState;
+  /** Why it failed, was cancelled or expired, or why desktop delivery was not used. */
+  deliveryReason?: DeliveryReason | null;
   /** The content pattern that prompted it. Never a claim about the person. */
   category: string | null;
   streak: number;
@@ -282,5 +329,5 @@ export interface InterventionLogEntry {
 // fields, which the background worker fills in.
 export type NewReelEvent = Omit<
   ReelEvent,
-  'category' | 'categoryConfidence' | 'subtags' | 'review' | 'classificationDetails'
+  'category' | 'categoryConfidence' | 'subtags' | 'review' | 'classificationDetails' | 'analysis'
 >;

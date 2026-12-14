@@ -1,5 +1,58 @@
 # Changelog
 
+## 1.5.0 — unreleased
+
+Not published. Every change is backward compatible: no database schema change, the new setting
+defaults to "not paused", and stored views are re-analysed once with lexicon v16. Minor version.
+
+### Reminders
+- **Pause reminders** from the popup, for 1 hour or the rest of today, without pausing tracking. A time reminder that falls due during a pause waits until it ends. Reminder status shows the pause.
+- **Fresher pattern reminders.** "5 of the last 30" now also needs at least 2 of the last 5 classified reels to be in the category, so a reminder is not shown long after the pattern has stopped. In simulation, late reminders after a pattern ended fell from 181 to 98 (dev seeds) and 187 to 112 (validation seeds), median 8 → 5–6 reels late; sudden-shift sessions reminded fell by 1.4–2 points. A run of 5 in a row is unchanged. See docs/doomscroll-2/22_REMINDER_TRADEOFF.md §6.
+- **Multiple tabs:** dismissing a test reminder in one tab removes it from every tab; a test reminder replaced by a real one is recorded as cancelled, not as no response; taking a break from another tab withdraws an open pattern reminder.
+
+### Classification (lexicon v16)
+- Spelling variation: Unicode normalisation (including Devanagari nukta and chandrabindu forms), elongated words ("sooo saddd"), simple English inflections ("cries" → "cry", "movies" → "movie") and romanised Hindi variants ("pyar"/"pyaar", "udas"/"udaas") match the existing vocabulary. No category was added. Romanised folding was checked against an English word list; 3 collisions are excluded.
+- Compound hashtags ("#cricketlover") are split only when a part is already a known word.
+- Short Hinglish captions are recognised more often (one Hinglish marker plus a known romanised term).
+- **On-screen text:** when Instagram describes a reel's image as containing text, or the player has a subtitle track already loaded and showing, that text is used like the caption. Nothing is fetched, no track is switched on, and no audio or video is read. Minimal mode does not keep it.
+- Synthetic benchmark (developer-written, not real accuracy): dev 58/67 → 61/67; holdout 41/48 → 43/48 (read once after the change was frozen; no new wrong labels).
+
+### Dashboard
+- **Correct a label:** a saved review replaces the automatic label in the session strip and in exports (new `effectiveCategory` column), marked "your label". It does not change daily totals, the baseline or past reminders, and trains nothing.
+- Session summaries name repeated themes (groups of at least 3 reels with closely matching text; experimental) and how concentrated the labels were (top label's share and the effective number of kinds of content).
+- Pause controls keep keyboard focus and are announced to screen readers. axe-core 4.14.1: 0 violations on the popup (active and paused) and on Settings (session open, review saved).
+
+### Performance
+- Text similarity uses only the non-zero entries of each vector: identical results, and session summaries are faster than in 1.4.0 even with themes added (about 25–30 ms against 45 ms for 15 sessions on the benchmark machine).
+
+### Research tooling (not shipped)
+- `scripts/selective-accuracy.mjs`: accuracy when the classifier answers, coverage and calibration error, from a benchmark file or a reviewed export.
+- `scripts/fold-collisions.mjs`: checks romanised folding against an English word list.
+- The reminder trade-off harness reports the shipped 1.5 rule.
+
+## 1.4.0 — unreleased
+
+Not published. 1.2.0 and 1.3.0 were never published either; this follows the
+project's one-minor-version-per-sprint convention. Every change is backward
+compatible (stored data is migrated in place), so it is not a major version.
+
+### Reminders
+- Every reminder (time, personalized, test) now ends in exactly one recorded state: shown and answered, dismissed, snoozed, break taken, expired with no response, cancelled (tracking paused, left the feed, reminders switched off, replaced) or failed with a reason. A desktop notification Chrome accepted is recorded as accepted, never as seen.
+- A reminder is shown on one channel only; if Chrome refuses a desktop notification, the page card is shown instead and the record says why.
+- Reminder status in Settings reports each kind separately, in plain language.
+- New installs get a "Choose your reminders" card: both kinds explained, time limit, personalized reminders with a sensitivity, where reminders appear, a preview and how to turn them off. Nothing is enabled unless chosen; "Not now" changes no settings. It can be reopened from Settings and starts from the current settings.
+- The gentlest personalized reminder can be earned by 5 reels of the category in the 30-reel window once a pattern is detected, not only 5 in a row. In simulation with realistic session lengths it reaches about half of sudden-shift sessions (most of those with 50 or more reels after the shift); see docs/doomscroll-2/22_REMINDER_TRADEOFF.md.
+- A retried reminder records the evidence it was shown for.
+
+### Classification (lexicon v15, taxonomy v2)
+- Explicit analysis statuses (no text, caption cut off, language not supported, topic not recognized, not enough evidence, mixed signals) instead of a silent neutral. Eight added topics.
+- Each view stores its analysis; history is re-analysed once after updating.
+- Per-reel diagnosis in the session view and review card: missing input, unsupported language, uncertain classification or a model failure.
+- Synthetic holdout benchmark: 41/48 (was 42/48 with v14).
+
+### Research tooling (not shipped)
+- Reminder trade-off harness, coverage report, embedding feasibility check, and fixes to the offline text-baseline trainer (the linear SVM predicted a single class).
+
 ## 1.3.0 — unreleased
 
 ### Pattern detection

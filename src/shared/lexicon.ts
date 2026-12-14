@@ -28,8 +28,14 @@ import { CHARGED_CATEGORIES, TOPIC_CATEGORIES, type Category } from './taxonomy.
  * applies to hashtags, so terms that previously scored nothing when written
  * with a '#' are readable in history too. v14 is a scoring change: truncated
  * captions and soundtrack-only reads are no longer labelled confidently.
+ * v15 adds the taxonomy v2 topics; they can only replace `neutral` or another
+ * topic, so stored emotional labels are unchanged by the re-label.
+ * v16 is a scoring change: matching is normalised (text-normalize.ts) for
+ * Unicode forms, letter elongation, inflected and possessive English forms,
+ * romanised-Hindi spelling variants and compound hashtags, and three
+ * heartbreak idioms are added.
  */
-export const LEXICON_VERSION = 14;
+export const LEXICON_VERSION = 16;
 
 export type ClassifiableCategory = Exclude<Category, 'neutral'>;
 
@@ -235,6 +241,11 @@ const CHARGED: Record<(typeof CHARGED_CATEGORIES)[number], CategoryLexicon> = {
       'still not over',
       'toota dil',
       'breakup shayari',
+      // The common heartbreak idiom, in both scripts. Spelling variants
+      // ("dil tut gaya") reach it through romanised folding.
+      'dil toot gaya',
+      'dil tod diya',
+      'दिल टूट गया',
     ],
     hashtags: [
       'breakup',
@@ -1130,7 +1141,173 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
     ],
     emoji: ['📚', '🎓', '📝'],
   },
+
+  // ── topics added in taxonomy v2 ──────────────────────────────────────────
+  // Each names a large, recognisable slice of real feeds that previously had
+  // no category and so read as `neutral`. classify() only lets these replace a
+  // non-emotional label, never an emotional one (see LEGACY_ORDER in
+  // classifier.ts), so adding them cannot change what pattern detection sees.
+  finance: {
+    words: [
+      'stocks', 'investing', 'investment', 'investments', 'invest', 'investor',
+      'crypto', 'bitcoin', 'ethereum', 'sip', 'mutualfund', 'mutual', 'dividend', 'dividends',
+      'portfolio', 'budget', 'budgeting', 'savings', 'loan', 'loans', 'emi', 'mortgage',
+      'tax', 'taxes', 'salary', 'inflation', 'sensex', 'nifty', 'trading', 'trader',
+      'forex', 'paisa', 'nivesh', 'ipo', 'fintech', 'banking', 'creditcard',
+    ],
+    phrases: [
+      'mutual fund', 'mutual funds', 'stock market', 'share market', 'personal finance',
+      'credit card', 'credit score', 'passive income', 'financial freedom', 'save money',
+      'saving money', 'interest rate', 'interest rates', 'index fund', 'income tax',
+      'side hustle',
+    ],
+    hashtags: [
+      'finance', 'personalfinance', 'investing', 'stockmarket', 'sharemarket', 'stocks',
+      'crypto', 'bitcoin', 'money', 'moneytips', 'financetips', 'mutualfunds', 'trading',
+      'financialfreedom', 'sensex', 'nifty', 'tax', 'budgeting', 'wealth',
+    ],
+    emoji: ['💰', '📈', '📉', '💹', '🏦'],
+  },
+  news: {
+    words: [
+      'breaking', 'news', 'headline', 'headlines', 'election', 'elections', 'parliament',
+      'minister', 'government', 'policy', 'verdict', 'protest', 'protests',
+      'journalist', 'journalism', 'reporter', 'samachar', 'khabar', 'ceasefire',
+          ],
+    phrases: [
+      'breaking news', 'latest news', 'news update', 'supreme court', 'high court',
+      'prime minister', 'current affairs', 'press conference', 'according to reports',
+    ],
+    hashtags: [
+      'news', 'breakingnews', 'latestnews', 'currentaffairs', 'worldnews', 'indianews',
+      'politics', 'election', 'newsupdate', 'headlines',
+    ],
+    emoji: ['📰', '🗞️'],
+  },
+  science: {
+    words: [
+      'science', 'scientist', 'scientists', 'physics', 'chemistry', 'biology', 'astronomy',
+      'nasa', 'isro', 'planet', 'planets', 'galaxy', 'universe', 'telescope',
+      'experiment', 'experiments', 'research', 'researchers', 'quantum', 'molecule',
+      'evolution', 'fossil', 'dinosaur', 'dinosaurs', 'neuroscience', 'geology', 'vigyan',
+    ],
+    phrases: [
+      'did you know', 'fun fact', 'science fact', 'black hole', 'solar system',
+      'scientists discovered', 'new study', 'according to science',
+    ],
+    hashtags: [
+      'science', 'physics', 'chemistry', 'biology', 'space', 'astronomy', 'nasa', 'isro',
+      'sciencefacts', 'facts', 'didyouknow', 'stem', 'universe',
+    ],
+    emoji: ['🔬', '🧪', '🧬', '🔭', '🪐', '🚀'],
+  },
+  relationships: {
+    // Advice and commentary about dating and relationships. Emotional
+    // romance and heartbreak stay in the charged tier; this only names the
+    // reel when nothing emotional was written.
+    words: [
+      'dating', 'situationship', 'situationships', 'texting', 'flirting', 'flirt',
+      'attachment', 'boundaries', 'compatibility', 'matchmaking', 'tinder', 'bumble',
+      'hinge', 'rishta', 'shaadi',
+    ],
+    phrases: [
+      'red flag', 'red flags', 'green flag', 'green flags', 'dating advice', 'first date',
+      'relationship advice', 'relationship tips', 'love language', 'love languages',
+      'attachment style', 'dating app', 'dating apps', 'in a relationship',
+    ],
+    hashtags: [
+      'dating', 'datingadvice', 'relationshipadvice', 'relationshiptips', 'redflags',
+      'greenflags', 'situationship', 'datingtips', 'lovelanguage',
+    ],
+    emoji: [],
+  },
+  beauty: {
+    words: [
+      'makeup', 'skincare', 'serum', 'sunscreen', 'moisturizer', 'moisturiser',
+      'foundation', 'concealer', 'lipstick', 'mascara', 'eyeliner', 'haircare',
+      'hairstyle', 'hairstyles', 'nails', 'manicure', 'grwm', 'acne', 'beauty',
+      'cosmetics', 'perfume', 'fragrance',
+    ],
+    phrases: [
+      'skin care', 'skincare routine', 'makeup tutorial', 'get ready with me', 'hair care',
+      'glowing skin', 'nail art', 'makeup look',
+    ],
+    hashtags: [
+      'makeup', 'skincare', 'beauty', 'grwm', 'makeuptutorial', 'skincareroutine',
+      'haircare', 'hairstyle', 'nailart', 'nails', 'beautytips', 'perfume', 'mua',
+    ],
+    emoji: ['💄', '💅', '🧴', '💋'],
+  },
+  family: {
+    words: [
+      'parenting', 'parent', 'parents', 'mom', 'moms', 'mum', 'dad', 'dads',       'babies', 'toddler', 'toddlers', 'newborn', 'pregnancy', 'pregnant', 'kids',
+      'siblings', 'sibling', 'grandma', 'grandpa', 'nani', 'dadi', 'mummy', 'papa',
+      'beti', 'momlife', 'dadlife',
+    ],
+    phrases: [
+      'mom life', 'dad life', 'parenting tips', 'my kids', 'my son', 'my daughter',
+      'family time', 'desi parents', 'indian parents', 'joint family',
+    ],
+    hashtags: [
+      'parenting', 'momlife', 'dadlife', 'family', 'baby', 'toddler', 'motherhood',
+      'fatherhood', 'parentingtips', 'kids', 'pregnancy', 'desiparents', 'familytime',
+    ],
+    emoji: ['👶', '🍼', '👨‍👩‍👧', '👪'],
+  },
+  home: {
+    words: [
+      'diy', 'decor', 'interior', 'interiors', 'renovation', 'makeover', 'organizing',
+      'organising', 'cleaning', 'declutter', 'decluttering', 'furniture', 'apartment',
+      'gardening', 'garden', 'plants', 'houseplants', 'homedecor', 'kitchen',
+    ],
+    phrases: [
+      'home decor', 'room makeover', 'home tour', 'room tour', 'cleaning hacks',
+      'home hacks', 'life hack', 'life hacks', 'interior design', 'clean with me',
+    ],
+    hashtags: [
+      'homedecor', 'interiordesign', 'diy', 'cleaningtok', 'cleaning', 'organization',
+      'hometour', 'roomtour', 'gardening', 'plants', 'houseplants', 'lifehacks', 'decor',
+    ],
+    emoji: ['🏡', '🪴', '🛋️', '🧹'],
+  },
+  vehicles: {
+    words: [
+      'car', 'cars', 'bike', 'bikes', 'motorcycle', 'supercar', 'supercars',       'turbo', 'drift', 'drifting', 'ev', 'tesla', 'bmw', 'porsche', 'ferrari',
+      'lamborghini', 'mahindra', 'thar', 'royalenfield', 'ktm', 'automobile', 'automotive',
+      'motorsport', 'f1', 'rider', 'biker', 'bikers',
+    ],
+    phrases: [
+      'royal enfield', 'test drive', 'road trip', 'car review', 'bike review', 'formula 1',
+      'top speed',
+    ],
+    hashtags: [
+      'cars', 'carsofinstagram', 'bikes', 'bikelife', 'bikersofinstagram', 'supercars',
+      'carlifestyle', 'motorcycle', 'royalenfield', 'ktm', 'f1', 'formula1', 'automotive',
+      'jdm', 'tesla', 'ev',
+    ],
+    emoji: ['🏎️', '🚗', '🏍️', '🛵'],
+  },
 };
+
+/**
+ * The lexicon's romanised Hindi terms. Only these are matched through
+ * spelling-variant folding (text-normalize.ts: foldRomanised), so "udas",
+ * "udaaas" and "ghussa" reach "udaas" and "gussa", while English entries keep
+ * exact matching. Terms whose folded form collides with a common English word
+ * are left out; scripts/fold-collisions.mjs checks this against a dictionary.
+ */
+export const ROMANISED_HINDI: ReadonlySet<string> = new Set([
+  // charged
+  'khushi', 'khush', 'udaas', 'tanha', 'tanhai', 'akela', 'akeli', 'dard', 'dukh', 'dukhi',
+  'aansu', 'rona', 'dhoka', 'dhokha', 'bewafa', 'bewafai', 'judai', 'gussa', 'gusse',
+  'naraz', 'chinta', 'ghabrahat', 'pareshan', 'mehnat', 'safalta', 'sangharsh', 'himmat',
+  'pyaar', 'pyar', 'mohabbat', 'ishq', 'sanam', 'dilbar',
+  'dil dukhta', 'suna suna', 'toota dil', 'bahut hua', 'meri jaan', 'dil toot gaya',
+  'dil tod diya',
+  // topics
+  'gaana', 'nachna', 'bhangra', 'garba', 'khana', 'nashta', 'paneer', 'biryani', 'masala',
+  'padhai', 'nivesh', 'samachar', 'khabar', 'vigyan', 'rishta', 'shaadi',
+]);
 
 export const LEXICON: Record<ClassifiableCategory, CategoryLexicon> = {
   ...CHARGED,
@@ -1169,4 +1346,14 @@ export const TIE_BREAK_ORDER: ClassifiableCategory[] = [
   'art',
   'entertainment',
   'learning',
+  // taxonomy v2 topics: after the original set, so on a tie the label a reel
+  // would already have received wins.
+  'finance',
+  'news',
+  'science',
+  'relationships',
+  'beauty',
+  'family',
+  'home',
+  'vehicles',
 ];

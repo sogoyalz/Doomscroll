@@ -160,6 +160,27 @@ test('packaged popup and settings load with a working pause control', async () =
   await expect(pausedFeed.locator('[data-reel-code]')).toHaveCount(0);
 });
 
+test('reminder setup turns on only what is chosen, and "not now" changes nothing', async () => {
+  const card = options.getByRole('region', { name: 'Choose your reminders' });
+  await expect(card).toBeVisible();
+  const before = await send('GET_SETTINGS');
+  await card.getByRole('button', { name: 'Not now' }).click();
+  await expect(card).toHaveCount(0);
+  await options.reload();
+  await expect(options.getByRole('region', { name: 'Choose your reminders' })).toHaveCount(0);
+  expect(await send('GET_SETTINGS')).toEqual(before);
+
+  await options.getByRole('button', { name: 'Walk me through choosing reminders' }).click();
+  const reopened = options.getByRole('region', { name: 'Choose your reminders' });
+  await reopened.getByLabel('Remind me in a session after').selectOption('15');
+  await reopened.getByRole('button', { name: 'Save my reminders' }).click();
+  await expect(reopened).toHaveCount(0);
+  const after = await send('GET_SETTINGS');
+  expect(after.timeReminderMinutes).toBe(15);
+  expect(after.interventionEnabled).toBe(false);
+  expect(after.reminderChannel).toBe('page');
+});
+
 test('reminders can be switched off after their baseline expires', async () => {
   await send('UPDATE_SETTINGS', { interventionEnabled: true });
   await options.reload();
@@ -182,6 +203,23 @@ test('a declined desktop notification test leaves automatic reminders and histor
   await expect(button).toBeEnabled();
   expect((await send('GET_SETTINGS')).interventionEnabled).toBe(false);
   expect(await send('GET_INTERVENTION_LOG')).toHaveLength(0);
+});
+
+test('the page reminder test reaches an open Instagram page without tab access and records nothing', async () => {
+  const button = options.getByRole('button', { name: 'Test reminder on the Instagram page' });
+  await button.click();
+  await expect(options.getByText('No open Instagram page answered', { exact: false }).first()).toBeVisible();
+
+  const page = await feed();
+  const before = (await events()).length;
+  await options.bringToFront();
+  await button.click();
+  await expect(options.getByText('A sample reminder is showing', { exact: false })).toBeVisible();
+  await expect(page.locator('#reel-notice')).toHaveCount(1);
+  expect(await send('GET_INTERVENTION_LOG')).toHaveLength(0);
+  expect((await events()).length).toBe(before);
+  expect(await options.evaluate(async () =>
+    (await chrome.storage.local.get('doomscroll:testNotice'))['doomscroll:testNotice'])).toBeUndefined();
 });
 
 test('real content scripts record scrolling, extract audio, and respect SPA privacy exclusions', async () => {
@@ -345,6 +383,26 @@ test('popup shows whether automatic reminders are off, enabled, or paused', asyn
   await popup.getByRole('button', { name: 'Pause tracking' }).click();
   await expect(popup.getByText('Automatic reminders are paused', { exact: false })).toBeVisible();
 });
+
+test('reminders can be paused for an hour from the popup and resumed, with tracking left on', async () => {
+  await send('UPDATE_SETTINGS', { trackingEnabled: true, interventionEnabled: true, remindersPausedUntil: 0 });
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${extensionId}/src/popup/index.html`);
+  const before = Date.now();
+  await popup.getByRole('button', { name: 'Pause for 1 hour' }).click();
+  await expect(popup.getByRole('status').filter({ hasText: 'Paused until' })).toBeVisible();
+  const paused = (await send('GET_SETTINGS')).remindersPausedUntil;
+  expect(paused).toBeGreaterThanOrEqual(before + 3_590_000);
+  expect(paused).toBeLessThanOrEqual(Date.now() + 3_600_000);
+  expect((await send('GET_SETTINGS')).trackingEnabled).toBe(true);
+  // Keyboard users keep their place: the button that replaced the one pressed has focus.
+  await expect(popup.getByRole('button', { name: 'Resume reminders now' })).toBeFocused();
+  await popup.keyboard.press('Enter');
+  await expect(popup.getByRole('button', { name: 'Pause for 1 hour' })).toBeFocused();
+  await expect(popup.getByRole('button', { name: 'Pause for the rest of today' })).toBeVisible();
+  expect((await send('GET_SETTINGS')).remindersPausedUntil).toBe(0);
+  await popup.close();
+});
 /** Scrolls to a reel and waits until the view that just ended is stored. */
 async function watchNext(page, index) {
   const before = (await events()).length;
@@ -421,6 +479,7 @@ test.describe('with desktop notification permission', () => {
     const now = Date.now();
     await seedBaselineAndSession(now);
     await options.reload();
+    await chooseDesktopChannel();
     await options.locator('label.toggle').filter({ hasText: 'Allow Doomscroll to interrupt me' }).click();
     await expect.poll(async () => (await send('GET_SETTINGS')).interventionEnabled).toBe(true);
     await seedSadRun(now, 0, 7);
@@ -436,6 +495,28 @@ test.describe('with desktop notification permission', () => {
     expect(rows[0].deliveredAt).toBeGreaterThan(0);
     expect(await active()).toEqual([reminder]);
   });
+});
+
+test('a gentle reminder card on the page is recorded as rendered, then withdrawn when tracking is paused', async () => {
+  const now = Date.now();
+  await seedBaselineAndSession(now);
+  await send('UPDATE_SETTINGS', { interventionEnabled: true });
+  await seedSadRun(now, 0, 7);
+  const page = await feed();
+  await watchNext(page, 1);
+  const card = page.locator('#reel-notice');
+  await expect(card).toHaveCount(1);
+  await expect.poll(async () => (await send('GET_INTERVENTION_LOG'))[0]?.deliveryState).toBe('rendered');
+  const [shown] = await send('GET_INTERVENTION_LOG');
+  expect(shown).toMatchObject({ level: 'notify', channel: 'page', outcome: 'pending' });
+
+  await send('UPDATE_SETTINGS', { trackingEnabled: false });
+  await expect(card).toHaveCount(0);
+  await expect.poll(async () => (await send('GET_INTERVENTION_LOG'))[0]?.deliveryState).toBe('cancelled');
+  expect((await send('GET_INTERVENTION_LOG'))[0]).toMatchObject({ deliveryReason: 'tracking-paused', outcome: 'pending' });
+  // The Reminder status panel says the same thing in words.
+  await options.reload();
+  await expect(options.getByText('it was withdrawn (tracking was paused)', { exact: false })).toBeVisible();
 });
 
 test('tracking restarts after a persisted page restoration', async () => {
@@ -693,6 +774,14 @@ for (const landing of ['/direct/inbox/', '/accounts/edit/']) {
   });
 }
 
+/** Reminders appear on the Instagram page by default; desktop is chosen here. */
+async function chooseDesktopChannel() {
+  await options.evaluate(() => { chrome.permissions.request = async () =>
+    chrome.permissions.contains({ permissions: ['notifications'] }); });
+  await options.getByLabel('Show reminders').selectOption('desktop');
+  await expect.poll(async () => (await send('GET_SETTINGS')).reminderChannel).toBe('desktop');
+}
+
 async function nearFirstReminder() {
   await options.evaluate(() => { chrome.permissions.request = async () =>
     chrome.permissions.contains({ permissions: ['notifications'] }); });
@@ -727,6 +816,7 @@ test('first-session time limit opens an in-feed reminder and snoozes without a b
 test.describe('first-session desktop timer', () => {
   test.use({ notificationsGranted: true });
   test('Chrome accepts the timer without pattern reminders or viewing history', async () => {
+    await chooseDesktopChannel();
     const page = await nearFirstReminder();
     await expect.poll(() => options.evaluate(async () => Object.keys(await chrome.notifications.getAll()).length),
       { timeout: 15000 }).toBe(1);

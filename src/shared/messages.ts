@@ -2,6 +2,8 @@
 // contracts are its entire API surface. All background-side handlers live
 // behind a single onMessage listener in src/background/index.ts.
 
+import type { CoverageReport } from './analysis.js';
+import type { DeliveryReason } from './notification-health.js';
 import type {
   DailyAggregate,
   DetectionLogEntry,
@@ -26,7 +28,19 @@ export type ExportKind = 'reels' | 'detection' | 'interventions';
 
 export type ExtensionMessage =
   | { type: 'TIME_TICK'; payload: { start: number; end: number } }
-  | { type: 'TIME_RESPONSE'; payload: { id: string; action: 'snooze' | 'break' } }
+  | { type: 'TIME_RESPONSE'; payload: { id: string; action: 'snooze' | 'break' | 'dismiss' } }
+  // A reminder the page closed without an answer: its card timed out, or the
+  // situation it was about ended (tracking paused, the feed left, the
+  // reminder switched off, a newer reminder took its place).
+  | {
+      type: 'REMINDER_ENDED';
+      payload: {
+        kind: 'pattern' | 'time';
+        id: string;
+        state: 'expired' | 'cancelled';
+        reason: DeliveryReason;
+      };
+    }
   | { type: 'REVIEW_REEL'; payload: { id: string; topic: string | null; tone: string | null; topicAbstention?: string; toneAbstention?: string } }
   | { type: 'GET_SESSION_ID'; payload: { startedAt: number; endedAt: number } }
   | { type: 'REEL_VIEW_LOGGED'; payload: NewReelEvent }
@@ -96,9 +110,13 @@ export interface MessageResponses {
   GET_SESSION_ID: { id: string };
   REEL_VIEW_LOGGED: { queued: boolean };
   EXTRACTION_OBSERVED: { ok: true };
-  /** Whether the content script actually put something on screen. */
-  INTERVENE: { shown: boolean };
+  /**
+   * Whether the content script actually put something on screen, and if not,
+   * why (another reminder already showing, or the tab not on a reel in front).
+   */
+  INTERVENE: { shown: boolean; reason?: 'another-reminder' | 'tab-not-ready' };
   INTERVENTION_DISMISSED: { ok: true };
+  REMINDER_ENDED: { ok: true };
   GET_INTERVENTION_LOG: InterventionLogEntry[];
   /** Where the page should send the user, so the break is a real one. */
   START_BREAK: { goTo: string };
@@ -107,7 +125,7 @@ export interface MessageResponses {
   GET_DETECTION_LOG: DetectionLogEntry[];
   GET_TUNING_REPORT: TuningReport;
   GET_AUTHOR_STATS: AuthorBreakdown;
-  GET_HISTORY_REPORTS: { tuning: TuningReport; authors: AuthorBreakdown };
+  GET_HISTORY_REPORTS: { tuning: TuningReport; authors: AuthorBreakdown; coverage: CoverageReport };
   GET_SESSIONS: SessionSummary[];
   /** One session's reels, oldest first — the sequence, not a rollup. */
   GET_SESSION_REELS: ReelEvent[];

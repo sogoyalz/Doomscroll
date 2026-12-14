@@ -8,6 +8,9 @@
 // right now" — and deliberately allowed to be looser, because a chart is read
 // by a person who can see the sample size, where a detector acts on its own.
 
+import { effectiveCategory } from './review.js';
+import { describeEvent, statusCounts, type AnalysisStatus } from './analysis.js';
+import { clusterReels, summarizeSimilarity, type ReelTheme, type SimilaritySummary } from './similarity.js';
 import { UNCLASSIFIED } from './aggregation.js';
 import { CHARGED_CATEGORIES, isCharged } from './taxonomy.js';
 import type { DailyAggregate, ReelEvent, Session } from './types.js';
@@ -262,6 +265,59 @@ export interface SessionSummary {
   bands: StackBand[];
   /** Longest unbroken run of one emotional register, if any. */
   longestRun: Run | null;
+  /** Reels per analysis status (see analysis.ts): how much of the session was understood. */
+  analysis: Record<AnalysisStatus, number>;
+  /**
+   * Text repetition, independent of categories (see similarity.ts).
+   * Experimental and report-only. Null when no reel had comparable text,
+   * which includes every minimal-mode session.
+   */
+  similarity: SimilaritySummary | null;
+  /**
+   * Groups of reels whose text closely matched, named by their shared hashtag
+   * or word (see clusterReels). Descriptive and experimental. Null when no
+   * reel had comparable text; empty when nothing repeated.
+   */
+  themes: ReelTheme[] | null;
+  /** How concentrated the session's content was. Null below MIN_CONCENTRATION_SAMPLE. */
+  concentration: Concentration | null;
+}
+
+export interface Concentration {
+  /**
+   * The most frequent label among reels with a recognised label. `neutral`
+   * (text read, nothing recognised) is left out: it is an abstention, not a
+   * kind of content.
+   */
+  topCategory: string;
+  topShare: number;
+  /**
+   * exp(entropy) of the category mix: 1 when every reel had one label, and
+   * about k when k labels were equally common. Reads as "about N kinds".
+   */
+  effectiveCategories: number;
+  /** Classified reels the figures are computed from. */
+  classified: number;
+}
+
+/** Below this many classified reels a share says little. */
+export const MIN_CONCENTRATION_SAMPLE = 5;
+
+/** Topic concentration of a set of reels by their labels (see Concentration). */
+export function concentrationOf(categories: readonly (string | null)[]): Concentration | null {
+  const counts = new Map<string, number>();
+  for (const category of categories) {
+    if (category && category !== 'neutral') counts.set(category, (counts.get(category) ?? 0) + 1);
+  }
+  const classified = [...counts.values()].reduce((sum, n) => sum + n, 0);
+  if (classified < MIN_CONCENTRATION_SAMPLE) return null;
+  let entropy = 0;
+  for (const n of counts.values()) {
+    const p = n / classified;
+    entropy -= p * Math.log(p);
+  }
+  const [topCategory, topCount] = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]!;
+  return { topCategory, topShare: topCount / classified, effectiveCategories: Math.exp(entropy), classified };
 }
 
 /**
@@ -274,8 +330,9 @@ export interface SessionSummary {
  */
 export function summarizeSession(session: Session, events: ReelEvent[]): SessionSummary {
   const counts = new Map<string, number>();
+  // The person's own label where they gave one (see effectiveCategory).
   for (const event of events) {
-    const key = bandKeyFor(event.category ?? UNCLASSIFIED);
+    const key = bandKeyFor(effectiveCategory(event) ?? UNCLASSIFIED);
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
 
@@ -293,7 +350,17 @@ export function summarizeSession(session: Session, events: ReelEvent[]): Session
     totalDurationMs: events.reduce((sum, e) => sum + e.watchDurationMs, 0),
     bands,
     longestRun: longestChargedRun(events),
+    analysis: statusCounts(events.map(describeEvent)),
+    similarity: similarityFor(events),
+    themes: clusterReels([...events].sort((a, b) => a.startedAt - b.startedAt)),
+    concentration: concentrationOf(events.map(effectiveCategory)),
   };
+}
+
+function similarityFor(events: ReelEvent[]): SimilaritySummary | null {
+  const ordered = [...events].sort((a, b) => a.startedAt - b.startedAt);
+  const summary = summarizeSimilarity(ordered);
+  return summary.readable > 0 ? summary : null;
 }
 
 export interface AuthorStat {

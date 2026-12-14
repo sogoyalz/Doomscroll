@@ -132,11 +132,51 @@ export function levelForStreak(
   return null;
 }
 
+/**
+ * The level a detection has earned.
+ *
+ * The interrupting rungs (overlay, block) still need an unbroken run. The
+ * gentlest rung needs `notifyAfterStreak` reels of the category anywhere in
+ * the detection window instead.
+ *
+ * Why (Doomscroll 2.0, docs/doomscroll-2/10_NOTIFICATION_ROOT_CAUSE.md): an
+ * unbroken run is broken by every topic or neutral reel in between, and real
+ * feeds interleave them. In simulation, a sudden shift to a sad-heavy feed
+ * was detected in ~95% of sessions while fewer than 4% ever produced five
+ * sad reels in a row, so a correctly detected shift almost never reached the
+ * reminder at all. Detection's own significance test is what controls false
+ * alarms; the run requirement added no evidence, only silence. The window
+ * count keeps an effect-size floor (five reels of the category) without
+ * requiring the recommender to serve them back to back.
+ */
+export function levelFor(
+  streak: number,
+  windowCount: number,
+  levels: UserSettings['interventionLevels'],
+  recentCount?: number,
+): InterventionLevel | null {
+  const byRun = levelForStreak(streak, levels);
+  if (byRun) return byRun;
+  if (windowCount < levels.notifyAfterStreak) return null;
+  // Freshness (1.5): the pattern must still be on screen. Five of a kind
+  // anywhere in thirty reels could fire a median of eight reels after a short
+  // pattern had ended (docs/doomscroll-2/22_REMINDER_TRADEOFF.md). Requiring
+  // two of the last five classified reels halved those late reminders in
+  // simulation, at a one-to-two point cost in catching sudden shifts. A
+  // caller without the count (older rows) keeps the previous rule.
+  return recentCount === undefined || recentCount >= MIN_RECENT_FOR_WINDOW ? 'notify' : null;
+}
+
+/** Reels of the category the last FRESH_WINDOW must still contain (see levelFor). */
+export const MIN_RECENT_FOR_WINDOW = 2;
+
 export type SuppressionReason =
   | 'no-level-earned'
+  | 'pattern-not-current'
   | 'already-fired-this-session'
   | 'cooling-down'
   | 'on-a-break'
+  | 'paused'
   | 'disabled';
 
 export interface InterventionDecision {
@@ -148,6 +188,10 @@ export interface InterventionDecision {
 export interface InterventionInput {
   detected: boolean;
   streak: number;
+  /** Reels of the detected category in the window. Absent = 0 (run rule only). */
+  windowCount?: number;
+  /** Of the last few classified reels, how many are the category. Absent = not checked. */
+  recentCount?: number;
   settings: UserSettings;
   state: InterventionState;
   sessionId: string;
@@ -168,6 +212,19 @@ export interface InterventionInput {
  * Exported rather than inlined at the call site so the shortcut and the full
  * decision cannot disagree about what makes an interruption impossible.
  */
+/** Whether the person has paused reminders and the pause is still running. */
+export function remindersPaused(settings: Pick<UserSettings, 'remindersPausedUntil'>, now: number): boolean {
+  return Number.isFinite(settings.remindersPausedUntil) && settings.remindersPausedUntil > now;
+}
+
+/** When a pause chosen now should end: an hour from now, or the start of tomorrow. */
+export function pauseEnd(choice: 'hour' | 'today', now: number): number {
+  if (choice === 'hour') return now + 60 * 60_000;
+  const next = new Date(now);
+  next.setHours(24, 0, 0, 0);
+  return next.getTime();
+}
+
 export function couldIntervene(detected: boolean, settings: UserSettings): boolean {
   return detected && settings.interventionEnabled;
 }
@@ -183,6 +240,7 @@ export function couldIntervene(detected: boolean, settings: UserSettings): boole
  */
 export function decideIntervention(input: InterventionInput): InterventionDecision {
   const { detected, streak, settings, state, sessionId, now, onBreak } = input;
+  const windowCount = input.windowCount ?? 0;
 
   if (!couldIntervene(detected, settings)) {
     return { act: false, level: null, reason: 'disabled' };
@@ -199,8 +257,17 @@ export function decideIntervention(input: InterventionInput): InterventionDecisi
   // invisibly and that level can never fire again in the session.
   if (onBreak) return { act: false, level: null, reason: 'on-a-break' };
 
-  const level = levelForStreak(streak, settings.interventionLevels);
-  if (!level) return { act: false, level: null, reason: 'no-level-earned' };
+  // Paused from the popup: held back, not switched off, and not spent. The
+  // once-per-session slot and the cooldown stay available for after.
+  if (remindersPaused(settings, now)) return { act: false, level: null, reason: 'paused' };
+
+  const level = levelFor(streak, windowCount, settings.interventionLevels, input.recentCount);
+  if (!level) {
+    // Say why: enough of the category, but not lately, is a different
+    // answer from not enough of it.
+    const stale = levelFor(streak, windowCount, settings.interventionLevels) !== null;
+    return { act: false, level: null, reason: stale ? 'pattern-not-current' : 'no-level-earned' };
+  }
 
   // Once per level per session. Without this, a run that stays above a
   // threshold re-fires on every reel, and the cooldown alone would still allow

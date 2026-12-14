@@ -33,7 +33,7 @@ export const TONE_LABELS: Record<string, string> = {
 export function modelText(input: ClassifierInput): string {
   // Never infer the subject from background music. Limit inference work per reel.
   const { captionText, hashtags } = captionSignals(input.captionText, input.hashtags);
-  return [captionText ?? '', ...hashtags.map((tag) => tag.replace(/_/g, ' '))]
+  return [captionText ?? '', input.screenText ?? '', ...hashtags.map((tag) => tag.replace(/_/g, ' '))]
     .join(' ')
     .replace(/\s+/g, ' ')
     .trim()

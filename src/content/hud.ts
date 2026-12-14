@@ -30,6 +30,8 @@ interface HudRow {
   captionChars: number;
   hashtags: number;
   audio: string;
+  /** Which page-provided source supplied words shown in the video, if any. */
+  screen: string;
   author: string;
   durationMs: number;
 }
@@ -148,6 +150,7 @@ export function pushHudRow(reel: ExtractedReel, watchDurationMs: number, include
     captionChars: reel.captionText?.length ?? 0,
     hashtags: reel.hashtags.length,
     audio: reel.audioName ? `${reel.audioName} (${reel.audioChannel ?? '?'})` : '—',
+    screen: reel.screenTextSource ?? '—',
     author: reel.authorHandle ?? '—',
     durationMs: watchDurationMs,
   });
@@ -191,7 +194,7 @@ function renderRow(row: HudRow): HTMLElement {
 
   const audio = document.createElement('div');
   audio.className = 'muted';
-  audio.textContent = `audio: ${row.audio}`;
+  audio.textContent = `audio: ${row.audio} · on-screen text: ${row.screen}`;
 
   el.append(id, detail, audio);
   return el;

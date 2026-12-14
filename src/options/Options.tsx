@@ -38,6 +38,16 @@ import { DayStacks } from './DayStacks.js';
 import { DetectionLogPanel } from './DetectionLogPanel.js';
 import { ExtractionHealthPanel } from './ExtractionHealthPanel.js';
 import { TuningPanel } from './TuningPanel.js';
+import { NotificationHealthPanel } from './NotificationHealthPanel.js';
+import {
+  needsReminderSetup,
+  readReminderSetup,
+  REMINDER_SETUP_KEY,
+  ReminderSetup,
+  type ReminderSetupRecord,
+} from './ReminderSetup.js';
+import { CoveragePanel } from './CoveragePanel.js';
+import type { CoverageReport } from '@shared/analysis.js';
 import { Sessions } from './Sessions.js';
 import type { TuningReport } from '@shared/tuning.js';
 import type {
@@ -90,10 +100,14 @@ export function Options() {
   const [tuning, setTuning] = useState<TuningReport | null>(null);
   const [interventions, setInterventions] = useState<InterventionLogEntry[]>([]);
   const [authors, setAuthors] = useState<AuthorBreakdown | null>(null);
+  const [coverage, setCoverage] = useState<CoverageReport | null>(null);
   const [daily, setDaily] = useState<DailyAggregate[]>([]);
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   // Granted separately from install, so it has to be read rather than assumed.
   const [canNotify, setCanNotify] = useState(true);
+  /** undefined until read; null when no reminder choice has been made yet. */
+  const [setupRecord, setSetupRecord] = useState<ReminderSetupRecord | null | undefined>(undefined);
+  const [setupOpen, setSetupOpen] = useState(false);
   const [testingNotification, setTestingNotification] = useState(false);
   const [notificationResult, setNotificationResult] = useState<NotificationResult | null>(null);
   const [writeFailure, setWriteFailure] = useState<StorageFailure | null>(null);
@@ -134,6 +148,10 @@ export function Options() {
       setError(String(err));
       return;
     }
+    void chrome.storage.local
+      .get(REMINDER_SETUP_KEY)
+      .then((stored) => setSetupRecord(readReminderSetup(stored[REMINDER_SETUP_KEY])))
+      .catch(() => setSetupRecord(null));
 
     // Each panel settles independently. A rejection leaves that panel at its
     // initial empty state, which every one of them already renders as "nothing
@@ -144,6 +162,7 @@ export function Options() {
     // fresh install. Left uncounted, a user with months of history whose
     // queries happened to fail would be told they were new.
     setTuning(null);
+    setCoverage(null);
     setAuthors(null);
     setPanelsFailed(0);
     const panel = <T,>(p: Promise<T>, apply: (value: T) => void) =>
@@ -229,8 +248,17 @@ export function Options() {
     return allowed;
   }
 
+  async function finishSetup(choice: ReminderSetupRecord['choice']): Promise<void> {
+    const record: ReminderSetupRecord = { decidedAt: Date.now(), choice };
+    await chrome.storage.local.set({ [REMINDER_SETUP_KEY]: record }).catch(() => undefined);
+    setSetupRecord(record);
+    setSetupOpen(false);
+  }
+
   async function enableInterventions(on: boolean): Promise<void> {
-    if (on) await requestNotifications().catch(() => setCanNotify(false));
+    if (on && settings?.reminderChannel === 'desktop') {
+      await requestNotifications().catch(() => setCanNotify(false));
+    }
     await patch({ interventionEnabled: on });
   }
 
@@ -293,6 +321,15 @@ export function Options() {
         audioDark={audioDark}
         textless={textless}
       />
+
+      {(setupOpen || (setupRecord !== undefined && needsReminderSetup(settings, setupRecord))) && (
+        <ReminderSetup
+          settings={settings}
+          patch={patch}
+          requestNotifications={requestNotifications}
+          onDone={finishSetup}
+        />
+      )}
 
       <section className="section">
         <h2 className="section-label">Tracking</h2>
@@ -359,7 +396,9 @@ export function Options() {
           Remind me after{' '}
           <select value={settings.timeReminderMinutes} onChange={(event) => {
             const minutes = Number(event.target.value);
-            if (minutes) void requestNotifications().catch(() => setCanNotify(false));
+            if (minutes && settings.reminderChannel === 'desktop') {
+              void requestNotifications().catch(() => setCanNotify(false));
+            }
             void patch({ timeReminderMinutes: minutes });
           }}>
             <option value={0}>Off — just track</option>
@@ -368,11 +407,45 @@ export function Options() {
           </select>
         </label>
         <p className="section-note">
-          Works from your first session. Only time on a visible Reel in the focused window counts.
-          Chrome sends one desktop reminder per session. If notifications are blocked, the reminder
-          appears in the feed. You can snooze for five more active minutes.
+          Works from your first session and does not depend on what the Reels are about. Only time
+          on a visible Reel in the focused window counts. One reminder per session; you can snooze
+          for five more active minutes.
+        </p>
+        <label>
+          Show reminders{' '}
+          <select
+            value={settings.reminderChannel}
+            onChange={(event) => {
+              const channel = event.target.value === 'desktop' ? 'desktop' : 'page';
+              if (channel === 'desktop') void requestNotifications().catch(() => setCanNotify(false));
+              void patch({ reminderChannel: channel });
+            }}
+          >
+            <option value="page">On the Instagram page</option>
+            <option value="desktop">As desktop notifications</option>
+          </select>
+        </label>
+        <p className="section-note">
+          On the page, Doomscroll can confirm the reminder appeared. A desktop notification can be
+          hidden by your system&rsquo;s Focus or Do Not Disturb settings even after Chrome accepts
+          it; if Chrome refuses it, the reminder is shown on the page instead.
         </p>
       </section>
+      {!setupOpen && (
+        <button className="link" type="button" onClick={() => setSetupOpen(true)}>
+          Walk me through choosing reminders
+        </button>
+      )}
+      <NotificationHealthPanel
+        settings={settings}
+        baseline={{
+          ...readiness,
+          daysNeeded: MIN_BASELINE_DAYS,
+          sampleNeeded: MIN_BASELINE_SAMPLE,
+        }}
+        latest={log[0] ?? null}
+        canNotify={canNotify}
+      />
       <ExtractionHealthPanel health={health} />
 
       <section className="section">
@@ -401,10 +474,10 @@ export function Options() {
           <span className="switch" />
           <span className="toggle-text">
             Allow Doomscroll to interrupt me
-            {settings.interventionEnabled && !canNotify && (
+            {settings.interventionEnabled && settings.reminderChannel === 'desktop' && !canNotify && (
               <span className="fine">
                 Desktop notifications need permission. Use the test below to try again.
-                In-page prompts are still available.
+                Until then, reminders appear on the Instagram page.
               </span>
             )}
           </span>
@@ -601,10 +674,12 @@ export function Options() {
           if (request !== historyReportRequest.current) return;
           setTuning(reports.tuning);
           setAuthors(reports.authors);
+          setCoverage(reports.coverage);
         } catch (err) {
           if (request === historyReportRequest.current) setActionError(String(err));
         }
       }}>Load vocabulary and creator reports</button>}
+      <CoveragePanel coverage={coverage} />
       <TuningPanel tuning={tuning} />
 
       <DetectionLogPanel log={log} />

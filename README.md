@@ -24,7 +24,7 @@ already make.
 
 **Version 1.3.0 candidate · Manifest V3 · Chrome 116+ · All rights reserved (source-available, not open source)**
 
-> **Evidence status.** No real-world classifier accuracy has been measured. The only reproducible figure is 42/48 (87.5%, 95% CI 75–94%) on author-written *synthetic* captions, which is a regression check, not an accuracy estimate. The pattern detector's false-alarm rate has been validated **in simulation only** ([detector validation](docs/implementation/06_DETECTOR_VALIDATION.md)). See [evaluation protocol](docs/research/EVALUATION.md).
+> **Evidence status.** No real-world classifier accuracy has been measured. The only reproducible figure is 43/48 (89.6%, 95% CI 78–95%) on author-written *synthetic* captions (rules build, lexicon v16; 41/48 with v15), which is a regression check, not an accuracy estimate. The holdout was read once after the v16 matching changes were frozen. The pattern detector's false-alarm rate has been validated **in simulation only** ([detector validation](docs/implementation/06_DETECTOR_VALIDATION.md)). See [evaluation protocol](docs/research/EVALUATION.md).
 
 > **Release candidate:** automated tests cover the application and packaged
 > extension. Live Instagram acceptance testing is only partially complete, and
@@ -71,7 +71,9 @@ history, extraction health, and CSV exports.
 | Understand your feed    | Browse category breakdowns, daily trends, sessions, and creator statistics.                   |
 | Spot unusual repetition | Compare recent content with a recency-weighted baseline from your own previous fourteen days. |
 | Choose interruptions    | Enable notifications, full-screen prompts, or prompts with a short dismissal delay.           |
-| Reels time reminder      | Choose an active viewing limit from day one, with desktop or in-feed delivery and a five-minute snooze. |
+| Reels time reminder      | Choose an active viewing limit from day one, shown on the Instagram page (or as a desktop notification if chosen) with a five-minute snooze. |
+| Pause reminders         | Hold both kinds of reminder for an hour or the rest of the day from the popup; tracking carries on. |
+| Correct a label         | Give a reel your own topic and tone; your label is shown in session details and exports.      |
 | Take a break            | Leave the Reels feed and receive a reminder if you return during a fifteen-minute break.      |
 | Inspect decisions       | See detection reasons, delivered prompts, responses, and failed delivery counts.              |
 | Diagnose extraction     | A page notice when reel identity cannot be read, plus health details in Settings.             |
@@ -137,7 +139,10 @@ plays twice. The static diagram above contains the same workflow.
 ### 1. Observe the active reel
 
 The content script identifies the reel around the viewport midpoint and reads
-its caption, hashtags, audio attribution, and creator handle when available.
+its caption, hashtags, audio attribution, and creator handle when available. When
+the page already exposes words shown in the video as text (the quoted part of
+Instagram's own image description, or subtitle lines the player has loaded), it
+reads those too. It never fetches subtitles, reads pixels or captures audio.
 A separate MAIN-world bridge reads the identity from React's player data,
 supporting both `media.code` and numeric `mediaId` layouts. If that fails, the
 extractor uses a creator/video-filename fallback.
@@ -227,7 +232,7 @@ cooldown and session limits permit it.
 
 | Level               | Default classified streak | Behavior                                                         | Cooldown between sessions |
 | ------------------- | ------------------------- | ---------------------------------------------------------------- | ------------------------- |
-| Notification        | 5                         | A local Chrome notification; requires optional permission        | 10 minutes                |
+| Notification        | 5 in a row, or 5 in the window once a pattern is detected | A small card on the Instagram page (default), or a desktop notification if chosen | 10 minutes                |
 | Full-screen prompt  | 10                        | Offers **Take a break** or **Keep scrolling**                    | 20 minutes                |
 | Prompt with a delay | 20                        | Keeps **Take a break** available; delays dismissal by 10 seconds | 30 minutes by default     |
 
@@ -390,7 +395,7 @@ behavior for those inputs, not compatibility with every live layout.
 | No reels recorded                    | Load `dist/`, enable tracking, refresh Instagram after extension reload, and keep the Reel visible in the focused window for at least 250 ms before moving on.                            |
 | Pattern detection is still learning  | It needs seven nonempty historical days and enough charged samples within the trailing fourteen days; today does not count toward that baseline.            |
 | No prompt despite a detected pattern | Check opt-in, the selected categories, streak length, current break, per-session limits, and cooldowns.                                                     |
-| Notifications do not appear          | In Settings → Interventions, click **Test desktop notification**. You can run the test before you have a viewing baseline. If Chrome accepts it but no banner appears, check system notification settings for Chrome and Focus or Do Not Disturb. |
+| Notifications do not appear          | Both reminder types start off; a new install shows a **Choose your reminders** card, which can be reopened from Settings. Open Settings → **Reminder status**: it shows whether each reminder type is on, whether personalized reminders have enough history, the last decision and the last delivery step. **Test reminder on the Instagram page** shows a sample on an open Instagram tab without recording anything. For desktop delivery, click **Test desktop notification**. You can run the test before you have a viewing baseline. If Chrome accepts it but no banner appears, check system notification settings for Chrome and Focus or Do Not Disturb. |
 | Missing audio or reel identities     | A notice appears on the page when identity cannot be read. Settings still has the full extraction health. Some reels simply have no caption or song credit. |
 | Stats say saves are failing          | Inspect the storage warning and extension service-worker errors. Available disk/storage and extension reloads can affect persistence.                       |
 | Old behavior after an update         | Rebuild, reload the extension, and refresh open Instagram tabs.                                                                                             |

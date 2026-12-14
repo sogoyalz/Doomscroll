@@ -44,7 +44,27 @@ export const TOPIC_CATEGORIES = [
   'art',
   'entertainment',
   'learning',
+  // Taxonomy v2 (see TAXONOMY_VERSION). Topics only: none of them can drive
+  // detection, and classify() never lets one displace an emotional label.
+  'finance',
+  'news',
+  'science',
+  'relationships',
+  'beauty',
+  'family',
+  'home',
+  'vehicles',
 ] as const;
+
+/**
+ * Topics that existed before taxonomy v2. The legacy decision (which reels are
+ * emotional, which are readable, which are unknown) is still made against this
+ * set, so detector inputs stay comparable with history recorded before v2.
+ */
+export const LEGACY_TOPIC_COUNT = 14;
+
+/** Version of the category set. Bump when categories are added or removed. */
+export const TAXONOMY_VERSION = 2;
 
 // `neutral` is last so it reads as the fallback it is.
 export const CATEGORIES = [...CHARGED_CATEGORIES, ...TOPIC_CATEGORIES, 'neutral'] as const;

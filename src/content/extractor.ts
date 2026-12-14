@@ -41,7 +41,18 @@ export interface ExtractedReel {
    * makes the answer readable off one instrumented session.
    */
   audioChannel: AudioChannel | null;
+  /**
+   * Words shown in the video that the page itself already exposes as text:
+   * the "text that says …" part of Instagram's own image description, or
+   * subtitle cues the player has already loaded. Null when neither exists,
+   * which is the usual case. See extractScreenText.
+   */
+  screenText: string | null;
+  screenTextSource: ScreenTextSource | null;
 }
+
+/** Where on-screen text came from. */
+export type ScreenTextSource = 'image-description' | 'subtitles';
 
 /** The audio-attribution selector that matched. See AUDIO_LINK_SELECTORS. */
 export type AudioChannel = 'href-reels-audio' | 'href-audio' | 'href-music' | 'icon';
@@ -258,11 +269,81 @@ export function extractVideoBasename(container: HTMLElement): string | null {
   return basename || null;
 }
 
+/** Upper bound on stored on-screen text, the same order as a short caption. */
+export const SCREEN_TEXT_MAX = 500;
+
+/**
+ * Instagram's generated image descriptions read "Photo by … May be an image
+ * of 2 people and text that says 'SALE TODAY'". Only the quoted words after
+ * "text that says" are kept: they are text Instagram read off the image. The
+ * description of people and objects before them is discarded, never stored.
+ */
+const IMAGE_TEXT = /text that says ['"\u2018\u201C](.+?)['"\u2019\u201D](?=[\s.,]|$)/iu;
+const PROFILE_PICTURE = /profile picture$/i;
+
+function imageDescriptionText(container: HTMLElement): string | null {
+  for (const img of container.querySelectorAll<HTMLImageElement>('img[alt]')) {
+    const alt = img.getAttribute('alt') ?? '';
+    if (!alt || PROFILE_PICTURE.test(alt.trim())) continue;
+    const quoted = alt.match(IMAGE_TEXT)?.[1]?.trim();
+    if (quoted) return quoted;
+  }
+  return null;
+}
+
+/** Subtitle kinds; chapters and metadata tracks are not words in the video. */
+const SUBTITLE_KINDS = new Set(['subtitles', 'captions']);
+
+/**
+ * Subtitle text the player has ALREADY loaded.
+ *
+ * A track whose mode is 'disabled' has no cues, and switching it on makes the
+ * browser fetch it. The extension never changes a mode and never fetches a
+ * track: it reads only what the page itself chose to load.
+ */
+function loadedSubtitleText(container: HTMLElement): string | null {
+  const video = container.querySelector('video');
+  const tracks = video?.textTracks;
+  if (!tracks) return null;
+  const lines: string[] = [];
+  for (let i = 0; i < tracks.length; i++) {
+    const track = tracks[i];
+    if (!track || !SUBTITLE_KINDS.has(track.kind) || track.mode === 'disabled') continue;
+    const cues = track.cues;
+    if (!cues) continue;
+    for (let j = 0; j < cues.length; j++) {
+      const cue = cues[j] as (TextTrackCue & { text?: unknown }) | undefined;
+      const text = typeof cue?.text === 'string' ? cue.text.replace(/<[^>]*>/g, ' ').trim() : '';
+      if (text && lines[lines.length - 1] !== text) lines.push(text);
+    }
+    if (lines.length) break;
+  }
+  return lines.length ? lines.join(' ') : null;
+}
+
+/**
+ * Words shown in the video, from the two sources the page already exposes as
+ * text. No pixels are read, no audio is captured and nothing is fetched: the
+ * frame and the soundtrack stay out of reach on purpose
+ * (docs/doomscroll-2/27_MEDIA_SIGNAL_FEASIBILITY.md).
+ */
+export function extractScreenText(container: HTMLElement): {
+  text: string | null;
+  source: ScreenTextSource | null;
+} {
+  const fromImage = imageDescriptionText(container);
+  if (fromImage) return { text: fromImage.slice(0, SCREEN_TEXT_MAX), source: 'image-description' };
+  const fromSubtitles = loadedSubtitleText(container);
+  if (fromSubtitles) return { text: fromSubtitles.slice(0, SCREEN_TEXT_MAX), source: 'subtitles' };
+  return { text: null, source: null };
+}
+
 export function extractReel(container: HTMLElement): ExtractedReel {
   const authorHandle = extractAuthorHandle(container);
   const shortcode = extractShortcode(container);
   const audio = extractAudio(container);
   const videoBasename = extractVideoBasename(container);
+  const screen = extractScreenText(container);
 
   return {
     shortcode,
@@ -278,6 +359,8 @@ export function extractReel(container: HTMLElement): ExtractedReel {
     authorHandle,
     shortcodeSource: shortcode ? 'fiber' : 'fallback',
     audioChannel: audio.channel,
+    screenText: screen.text,
+    screenTextSource: screen.source,
   };
 }
 
@@ -430,6 +513,9 @@ export function fillMissingFields(
     // Follows whichever read supplied the audio name, so the channel counters
     // describe the selector that actually produced the stored value.
     audioChannel: snapshot.audioName ? snapshot.audioChannel : fresh.audioChannel,
+    // Subtitles load as the video plays, so a later read often has them.
+    screenText: snapshot.screenText ?? fresh.screenText ?? null,
+    screenTextSource: snapshot.screenText ? snapshot.screenTextSource : (fresh.screenTextSource ?? null),
   };
 }
 

@@ -9,8 +9,22 @@
 // What this produces is a claim about the CONTENT the feed showed, never
 // about how the viewer feels. Copy built on top of it has to preserve that.
 
-import { LEXICON, TIE_BREAK_ORDER, type ClassifiableCategory } from './lexicon.js';
-import { TOPIC_CATEGORIES, CHARGED_CATEGORIES, isCharged } from './taxonomy.js';
+import { LEXICON, ROMANISED_HINDI, TIE_BREAK_ORDER, type ClassifiableCategory } from './lexicon.js';
+import {
+  collapseElongation,
+  elongationVariants,
+  foldRomanised,
+  matchText,
+  segmentHashtag,
+  stemCandidates,
+  TAG_FILLERS,
+} from './text-normalize.js';
+import {
+  TOPIC_CATEGORIES,
+  CHARGED_CATEGORIES,
+  LEGACY_TOPIC_COUNT,
+  isCharged,
+} from './taxonomy.js';
 import type { ClassificationResult } from './types.js';
 import { captionSignals } from './caption.js';
 
@@ -27,6 +41,12 @@ export interface ClassifierInput {
    * complete, which is how it was always classified.
    */
   captionCompleteness?: 'complete' | 'truncated' | 'missing';
+  /**
+   * Words shown in the video that the page exposed as text (see
+   * extractScreenText). Authored by the creator, so read like the caption.
+   * Absent on older history.
+   */
+  screenText?: string | null;
 }
 
 /**
@@ -160,14 +180,111 @@ export function isCommercial(captionText: string | null, hashtags: readonly stri
 }
 
 function normalize(text: string): string {
-  return text.toLowerCase().replace(/\s+/g, ' ').trim();
+  return matchText(text);
 }
 
-function tokenize(normalized: string): Set<string> {
+function tokenList(normalized: string): string[] {
   // \p{M} keeps combining marks attached. In Devanagari, Arabic, Thai and
   // others the vowel signs are marks rather than letters, so omitting it
   // splits every word into single characters and no term can ever match.
-  return new Set(normalized.split(/[^\p{L}\p{N}\p{M}']+/u).filter(Boolean));
+  return normalized.split(/[^\p{L}\p{N}\p{M}']+/u).filter(Boolean);
+}
+
+/**
+ * English words whose romanised-Hindi fold equals a Hindi term's fold, so
+ * folding them would read English as Hindi ("dill" → "dil"). Kept exact.
+ * scripts/fold-collisions.mjs fails when a collision is missing from here.
+ */
+export const FOLD_EXCLUDED: ReadonlySet<string> = new Set<string>(['goose', 'dook', 'kana']);
+
+interface Vocabulary {
+  /** Every single-word lexicon term, any category. */
+  words: Set<string>;
+  /** Folded form → romanised single-word term. */
+  folded: Map<string, string>;
+}
+
+let vocabulary: Vocabulary | null = null;
+
+function vocab(): Vocabulary {
+  if (vocabulary) return vocabulary;
+  const words = new Set<string>();
+  for (const lexicon of Object.values(LEXICON)) for (const word of lexicon.words) words.add(word);
+  const folded = new Map<string, string>();
+  for (const term of ROMANISED_HINDI) {
+    if (!term.includes(' ')) folded.set(foldRomanised(term), term);
+  }
+  vocabulary = { words, folded };
+  return vocabulary;
+}
+
+/** Whether a lowercase word is a single-word term of any category's lexicon. */
+export function isLexiconWord(word: string): boolean {
+  return vocab().words.has(word);
+}
+
+/**
+ * The forms of a text that lexicon terms are matched against.
+ *
+ * `tokens` holds each written token plus what it may stand for: the token
+ * with letter runs collapsed, its inflectional stem, and the romanised-Hindi
+ * term it folds onto. A derived form is added only when the written token is
+ * not itself a lexicon word, so an exact match always means what it did.
+ * `padded` holds the space-padded text and its elongation-collapsed forms;
+ * `folded` the same text with every token folded, for romanised phrases.
+ */
+interface MatchForms {
+  tokens: Set<string>;
+  padded: string[];
+  folded: string;
+}
+
+const formsCache = new Map<string, MatchForms>();
+
+function matchForms(normalized: string): MatchForms {
+  const cached = formsCache.get(normalized);
+  if (cached) return cached;
+  const { words, folded: foldIndex } = vocab();
+  const list = tokenList(normalized);
+  const tokens = new Set<string>();
+  for (const token of list) {
+    tokens.add(token);
+    if (words.has(token)) continue;
+    const variants = [token, ...elongationVariants(token)];
+    for (const variant of variants) {
+      tokens.add(variant);
+      for (const stem of stemCandidates(variant)) if (words.has(stem)) tokens.add(stem);
+      if (/^[a-z]+$/.test(variant) && !FOLD_EXCLUDED.has(variant)) {
+        const term = foldIndex.get(foldRomanised(variant));
+        if (term) tokens.add(term);
+      }
+    }
+  }
+  const plain = ` ${normalized.replace(/[^\p{L}\p{N}\p{M}']+/gu, ' ').trim()} `;
+  const padded = [...new Set([plain, collapseElongation(plain, 1), collapseElongation(plain, 2)])];
+  const folded = ` ${list.map((t) => (FOLD_EXCLUDED.has(t) ? t : foldRomanised(t))).join(' ')} `;
+  const forms = { tokens, padded, folded };
+  if (formsCache.size > 512) formsCache.clear();
+  formsCache.set(normalized, forms);
+  return forms;
+}
+
+const foldedPhrases = new Map<string, string>();
+function foldPhrase(phrase: string): string {
+  let folded = foldedPhrases.get(phrase);
+  if (folded === undefined) {
+    folded = ` ${phrase.split(' ').map(foldRomanised).join(' ')} `;
+    foldedPhrases.set(phrase, folded);
+  }
+  return folded;
+}
+
+/** Splits a compound tag only into known vocabulary, at least one part a lexicon word. */
+function hashtagParts(tag: string): string[] | null {
+  const { words } = vocab();
+  if (words.has(tag)) return null;
+  const parts = segmentHashtag(tag, (part) => words.has(part) || TAG_FILLERS.has(part));
+  return parts && parts.some((part) => words.has(part)) ? parts : null;
 }
 
 interface Score {
@@ -187,7 +304,12 @@ interface Score {
    * routinely mismatches the content it plays over.
    */
   authored: boolean;
+  /** Channels that contributed points: what a user-facing explanation can cite. */
+  sources: Set<EvidenceSource>;
 }
+
+/** Where a piece of evidence came from. Channel names only, never text. */
+export type EvidenceSource = 'caption' | 'hashtags' | 'audio' | 'emoji' | 'screen';
 
 function scoreText(
   lexicon: (typeof LEXICON)[ClassifiableCategory],
@@ -202,15 +324,18 @@ function scoreText(
    * was measurably worse than ignoring them.
    */
   scoreEmoji = true,
+  source: EvidenceSource = 'caption',
 ): void {
   const normalized = normalize(raw);
   if (!normalized) return;
 
   const mark = () => {
     if (authored) into.authored = true;
+    into.sources.add(source);
   };
 
-  const tokens = tokenize(normalized);
+  const forms = matchForms(normalized);
+  const tokens = forms.tokens;
   for (const word of lexicon.words) {
     if (tokens.has(word)) {
       const points = WEIGHT_WORD * weightFactor;
@@ -222,10 +347,14 @@ function scoreText(
   }
 
   // Padding lets a plain includes() act as a word-boundary check without
-  // relying on \b, which behaves poorly outside ASCII.
-  const padded = ` ${normalized.replace(/[^\p{L}\p{N}\p{M}']+/gu, ' ').trim()} `;
+  // relying on \b, which behaves poorly outside ASCII. Elongated text
+  // ("sooo sad") is tried collapsed as well, and a romanised phrase is also
+  // matched on folded spelling ("dil tut gaya").
   for (const phrase of lexicon.phrases) {
-    if (padded.includes(` ${phrase} `)) {
+    const hit =
+      forms.padded.some((padded) => padded.includes(` ${phrase} `)) ||
+      (ROMANISED_HINDI.has(phrase) && forms.folded.includes(foldPhrase(phrase)));
+    if (hit) {
       const points = WEIGHT_PHRASE * weightFactor;
       into.score += points;
       if (authored) into.lexical += points;
@@ -240,7 +369,8 @@ function scoreText(
     if (raw.includes(emoji)) {
       into.score += WEIGHT_EMOJI * weightFactor;
       into.matched.add(emoji);
-      mark();
+      if (authored) into.authored = true;
+      into.sources.add(source === 'audio' ? 'audio' : 'emoji');
     }
   }
 }
@@ -255,13 +385,20 @@ function scoreEmojiOnly(
       into.score += WEIGHT_EMOJI;
       into.matched.add(emoji);
       into.authored = true;
+      into.sources.add('emoji');
     }
   }
 }
 
 function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): Score {
   const lexicon = LEXICON[category];
-  const result: Score = { score: 0, lexical: 0, matched: new Set(), authored: false };
+  const result: Score = {
+    score: 0,
+    lexical: 0,
+    matched: new Set(),
+    authored: false,
+    sources: new Set(),
+  };
 
   // Charged categories score the caption with negated terms removed: "I'm not
   // sad" must not count as sad. Emoji are matched on the raw caption either way.
@@ -270,9 +407,16 @@ function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): 
     scoreText(lexicon, caption, 1, true, result, false);
     scoreEmojiOnly(lexicon, input.captionText, result);
   }
+  // Words in the video itself, read the same way as the caption.
+  if (input.screenText) {
+    const screen = isCharged(category) ? maskNegated(normalize(input.screenText)) : input.screenText;
+    scoreText(lexicon, screen, 1, true, result, false, 'screen');
+  }
   // Audio matches count toward the score but not toward `authored`: the user
   // did not choose the song, and its title routinely mismatches the content.
-  if (input.audioName) scoreText(lexicon, input.audioName, AUDIO_WEIGHT_FACTOR, false, result);
+  if (input.audioName) {
+    scoreText(lexicon, input.audioName, AUDIO_WEIGHT_FACTOR, false, result, true, 'audio');
+  }
 
   const tags = new Set(input.hashtags.map((t) => t.toLowerCase()));
   const curated = new Set<string>();
@@ -282,6 +426,7 @@ function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): 
       result.lexical += WEIGHT_HASHTAG;
       result.matched.add(`#${tag}`);
       result.authored = true;
+      result.sources.add('hashtags');
       curated.add(tag);
     }
   }
@@ -300,8 +445,13 @@ function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): 
   // Token matching, not substring: `#sadhguru` tokenizes to one token that is
   // not `sad`, so it stays unmatched. Substring matching would classify it as
   // sad, and compound tags like `#sadstatus` are not worth that risk.
+  //
+  // A compound tag nobody curated ("#mealprep", "#sadstatus") is read as its
+  // parts when every part is known vocabulary (see hashtagParts).
   for (const tag of tags) {
-    if (!curated.has(tag)) scoreText(lexicon, tag, 1, true, result, false);
+    if (curated.has(tag)) continue;
+    const parts = hashtagParts(tag);
+    scoreText(lexicon, parts ? parts.join(' ') : tag, 1, true, result, false, 'hashtags');
   }
 
   return result;
@@ -324,7 +474,12 @@ const SONG_TOPICS: readonly ClassifiableCategory[] = ['music', 'dance'];
 /** True when there is nothing at all for the classifier to read. */
 export function hasSignal(input: ClassifierInput): boolean {
   const signals = cleanInput(input);
-  return Boolean(signals.captionText || normalize(input.audioName ?? '') || signals.hashtags.length);
+  return Boolean(
+    signals.captionText ||
+      normalize(input.screenText ?? '') ||
+      normalize(input.audioName ?? '') ||
+      signals.hashtags.length,
+  );
 }
 
 /**
@@ -332,18 +487,100 @@ export function hasSignal(input: ClassifierInput): boolean {
  *
  * Returns `null` when there was no text to read — deliberately distinct from
  * 'neutral', which means the classifier did read something and found nothing
- * charged. Storage keeps null as an unclassified event so a day of unreadable
- * reels can never pass as a calm one.
+ * it could name. Storage keeps null as an unclassified event so a day of
+ * unreadable reels can never pass as a calm one. Why a reel came back null or
+ * neutral is answered by analyze() in analysis.ts, not by this label.
  */
 export function classify(raw: ClassifierInput): ClassificationResult | null {
-  if (!hasSignal(raw)) return null;
-  const input = cleanInput(raw);
+  return classifyDetailed(raw).result;
+}
 
-  const scores = TIE_BREAK_ORDER.map((category) => ({
+/** Topics that existed before taxonomy v2, plus every emotional category. */
+const LEGACY_CATEGORIES = new Set<ClassifiableCategory>([
+  ...CHARGED_CATEGORIES,
+  ...TOPIC_CATEGORIES.slice(0, LEGACY_TOPIC_COUNT),
+]);
+
+export type ScoredCategory = Score & { category: ClassifiableCategory };
+
+export interface DetailedClassification {
+  result: ClassificationResult | null;
+  /** Every category's score, in TIE_BREAK_ORDER. Empty when there was no signal. */
+  scores: ScoredCategory[];
+  /** Whether the creator wrote any category term (caption or hashtag). */
+  written: boolean;
+  /** Caption and subject hashtags after cleanup (see captionSignals). */
+  input: ClassifierInput;
+  hasSignal: boolean;
+  /**
+   * The emotional register on its own, under the same guards (negation,
+   * sales captions, ambiguity, truncation), whatever won the single label.
+   * Descriptive only: pattern detection reads `result`, never this.
+   */
+  tone: ClassificationResult | null;
+  /** The best topic on its own, under the same confidence floor. */
+  topic: ClassificationResult | null;
+}
+
+/**
+ * classify(), with the evidence behind its answer.
+ *
+ * The emotional decision — whether a reel is charged, readable-but-not, or
+ * unknown — is made against the pre-v2 category set and is final. The full
+ * taxonomy may then only rename a non-emotional answer: `neutral` becomes
+ * `finance` when the caption is about money. Pattern detection reads only
+ * that emotional structure (charged shares, readable counts, runs of a
+ * charged category), so adding topics cannot change what it measures, and
+ * history labelled before v2 stays comparable with history labelled after.
+ */
+export function classifyDetailed(raw: ClassifierInput): DetailedClassification {
+  const input = cleanInput(raw);
+  if (!hasSignal(raw)) {
+    return { result: null, scores: [], written: false, input, hasSignal: false, tone: null, topic: null };
+  }
+  const scores: ScoredCategory[] = TIE_BREAK_ORDER.map((category) => ({
     category,
     ...scoreCategory(category, input),
   }));
+  const written = scores.some((candidate) => candidate.lexical > 0);
+  const legacy = decide(
+    scores.filter((candidate) => LEGACY_CATEGORIES.has(candidate.category)),
+    raw,
+    input,
+  );
+  let result = legacy;
+  if (legacy && !isCharged(legacy.category)) {
+    const full = decide(scores, raw, input);
+    // A v2 topic may rename `neutral` or win outright with a different topic.
+    // It may not demote a topic the legacy set already named (a stray `garden`
+    // turning a dog video into a tie and then into neutral), and when both
+    // agree the legacy confidence stands, so stored history does not drift.
+    if (
+      full &&
+      !isCharged(full.category) &&
+      full.category !== 'neutral' &&
+      full.category !== legacy.category
+    ) {
+      result = full;
+    }
+  }
+  const named = (only: ScoredCategory[], keep: (category: string) => boolean) => {
+    const decided = decide(only, raw, input);
+    return decided && keep(decided.category) ? decided : null;
+  };
+  const tone = named(scores.filter((c) => isCharged(c.category)), isCharged);
+  const topic = named(
+    scores.filter((c) => !isCharged(c.category)),
+    (category) => category !== 'neutral',
+  );
+  return { result, scores, written, input, hasSignal: true, tone, topic };
+}
 
+function decide(
+  scores: ScoredCategory[],
+  raw: ClassifierInput,
+  input: ClassifierInput,
+): ClassificationResult | null {
   // When the creator wrote a category word, that decides the reel. A song
   // title and a decorative heart still score, but they cannot replace a
   // written category or win a tie against one.
@@ -372,12 +609,13 @@ export function classify(raw: ClassifierInput): ClassificationResult | null {
   // label that rests only on ambiguous words, or appears in a sales caption,
   // needs corroboration. "Sad that this sale ends" is an advert; "your ex sees
   // you thriving" is not a breakup reel.
-  const commercial = isCommercial(input.captionText, input.hashtags);
+  const shown = [input.captionText, input.screenText].filter(Boolean).join(' ') || null;
+  const commercial = isCommercial(shown, input.hashtags);
   // A cut-off caption is read like an ambiguous one: an emotional label from
   // its first line alone needs corroboration, because "so sad…" may continue
   // "…that this sale ends Sunday".
   const truncated = raw.captionCompleteness === 'truncated';
-  const laughing = LAUGHTER.test(input.captionText ?? '');
+  const laughing = LAUGHTER.test(shown ?? '');
   const onlyAmbiguous =
     best.matched.size > 0 &&
     [...best.matched].every(

@@ -38,7 +38,7 @@ import {
 } from './aggregator.js';
 import { classifyReel } from './classify.js';
 import { runDetection } from './detect.js';
-import { beginBreak, endBreak, maybeIntervene, recordOutcome } from './intervene.js';
+import { beginBreak, endBreak, endReminder, maybeIntervene, recordOutcome, settleInterventions } from './intervene.js';
 import { reclassifyIfLexiconChanged, RECLASSIFY_PROGRESS_KEY } from './reclassify.js';
 import { getSettings, initializeRetention, readPruneSettings, readSettings, SETTINGS_KEY, updateSettings } from '@shared/settings.js';
 import { noteStorageFailure, noteStorageWorking, STORAGE_RECOVERY_KEY } from '@shared/storage-health.js';
@@ -51,6 +51,9 @@ import type { ExtensionMessage, MessageResponses } from '@shared/messages.js';
 import { createSerialQueue } from '@shared/serial.js';
 import { MEASUREMENT_VERSION } from '@shared/measurement.js';
 import { minimizeEvent, PSEUDONYM_KEY } from './minimize.js';
+import { coverageReport, describeEvent, minimalAnalysis } from '@shared/analysis.js';
+import type { ClassificationResult, NewReelEvent } from '@shared/types.js';
+import type { ReelAnalysis } from '@shared/analysis.js';
 import { currentSessionId, SESSION_KEY } from './session.js';
 import {
   clearPendingViews,
@@ -64,8 +67,9 @@ import {
   PENDING_VIEW_PREFIX,
 } from '@shared/pending-views.js';
 
-import { tickBudget, respondToTimer } from './time-reminder.js';
+import { endTimeReminder, tickBudget, respondToTimer } from './time-reminder.js';
 import { TIME_REMINDER_KEY } from '@shared/time-reminder.js';
+import { NOTIFICATION_HEALTH_KEY, PAGE_ENDINGS, TEST_NOTICE_KEY } from '@shared/notification-health.js';
 
 const serializeHistory = createSerialQueue();
 const serializeDeliveryAlarm = createSerialQueue();
@@ -97,6 +101,22 @@ const STATS_RANGE_DAYS: Record<'today' | '7d' | '30d', number> = {
 // that cannot use its input throws, which the router reports as ok: false.
 
 /** A non-empty string of at most `max` characters. */
+/** The analysis saved with a new view, from the full text it arrived with. */
+function analysisToStore(
+  payload: NewReelEvent,
+  classification: ClassificationResult | null,
+  minimal: boolean,
+): ReelAnalysis {
+  const analysis = describeEvent({
+    ...payload,
+    category: classification?.category ?? null,
+    categoryConfidence: classification?.confidence ?? null,
+    classificationDetails: classification?.details,
+    subtags: [],
+  });
+  return minimal ? minimalAnalysis(analysis) : analysis;
+}
+
 function boundedId(value: unknown, max = 128): string {
   if (typeof value !== 'string' || value.length === 0 || value.length > max) {
     throw new Error('Invalid id');
@@ -142,7 +162,16 @@ const handlers: HandlerMap = {
     return true;
   },
   async TIME_RESPONSE({ id, action }) {
-    return respondToTimer(id, action);
+    if (action !== 'snooze' && action !== 'break' && action !== 'dismiss') throw new Error('Invalid action');
+    return respondToTimer(boundedId(id), action);
+  },
+  async REMINDER_ENDED({ kind, id, state, reason }) {
+    if (state !== 'expired' && state !== 'cancelled') throw new Error('Invalid ending');
+    if (!PAGE_ENDINGS[state].has(reason)) throw new Error('Invalid reason');
+    if (kind === 'pattern') await endReminder(boundedId(id), state, reason);
+    else if (kind === 'time') await endTimeReminder(boundedId(id), state, reason);
+    else throw new Error('Invalid reminder');
+    return { ok: true };
   },
   async GET_SESSION_ID({ startedAt, endedAt }) {
     if (
@@ -198,6 +227,10 @@ const handlers: HandlerMap = {
         const stored = await recordReelViewOnce(
           toStore,
           minimal && classification ? { ...classification, subtags: [] } : classification,
+          // Analysed once, here, so dashboards read it instead of re-scoring
+          // every stored reel. In minimal mode the text is gone after this
+          // write, so this is the only moment its reasons exist at all.
+          previous ? undefined : analysisToStore(payload, classification, minimal),
         );
         inserted = stored.inserted;
       } catch (err) {
@@ -341,6 +374,9 @@ const handlers: HandlerMap = {
   },
 
   async GET_INTERVENTION_LOG({ limit }) {
+    // Close reminders left open by a closed tab or a stopped worker first, so
+    // the log and the Reminder status panel never show a stale "showing".
+    await settleInterventions().catch(() => undefined);
     return getInterventionLog(listLimit(limit));
   },
 
@@ -373,6 +409,7 @@ const handlers: HandlerMap = {
     return {
       tuning: buildTuningReport(events, listLimit(tuningLimit, 200)),
       authors: authorBreakdown(events, listLimit(authorLimit, 200)),
+      coverage: coverageReport(events),
     };
   },
 
@@ -437,6 +474,8 @@ const handlers: HandlerMap = {
       'doomscroll:dirtyDays',
       'doomscroll:interventionState',
       'doomscroll:interventionRetryAfter',
+      NOTIFICATION_HEALTH_KEY,
+      TEST_NOTICE_KEY,
       // Minimal mode's pseudonym secret. Keeping it would let pseudonyms
       // created after the wipe be matched to exports made before it.
       PSEUDONYM_KEY,
@@ -467,6 +506,7 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
     'REEL_VIEW_LOGGED',
     'EXTRACTION_OBSERVED',
     'INTERVENTION_DISMISSED',
+    'REMINDER_ENDED',
     'START_BREAK',
     'END_BREAK',
   ]);
@@ -608,11 +648,51 @@ void (async () => {
   await retryPendingViews();
   // Not inside serializeHistory: each chunk takes the lock on its own, so new
   // views are saved between chunks instead of waiting for the whole pass.
+  // Reminders a previous worker left mid-delivery, or tabs closed under.
+  // Queued with history writes: a delivery that starts while this worker is
+  // waking must not have its result overwritten by a stale copy of its row.
+  await serializeHistory(() => settleInterventions()).catch(() => undefined);
   const settings = await getSettings();
   await reclassifyIfLexiconChanged(settings.classificationMode, serializeHistory);
 })().catch((err: unknown) => {
   console.error('Doomscroll: worker recovery failed', err);
 });
+
+// Desktop reminders end here. Chrome reports a close by the person, or by the
+// system (a timeout, the notification centre being cleared). Neither says
+// the person read it, and neither is reported as more than that. Pattern
+// reminder ids start with "notify-"; time reminder ids are the budget's own.
+// Registered at top level so a click wakes the worker. The listeners exist
+// only while the optional permission is granted.
+function onDesktopClosed(id: string, byUser: boolean): void {
+  const state = byUser ? 'dismissed' : 'expired';
+  const reason = byUser ? null : 'closed-by-system';
+  // In the same queues as the page's answers, so a desktop close and a
+  // settle pass or delivery cannot interleave their writes to one row.
+  const settle = id.startsWith('notify-')
+    ? serializeHistory(() =>
+        byUser ? recordOutcome(id, 'bypassed') : endReminder(id, 'expired', 'closed-by-system').then(() => undefined))
+    : serializeHistory(() => serializeTimer(() => endTimeReminder(id, state, reason)));
+  void settle.catch(() => undefined);
+}
+
+function onDesktopClicked(id: string): void {
+  chrome.runtime.openOptionsPage(() => void chrome.runtime.lastError);
+  const settle = id.startsWith('notify-')
+    ? serializeHistory(() => recordOutcome(id, 'bypassed', Date.now(), 'opened-dashboard'))
+    : serializeHistory(() => serializeTimer(() => endTimeReminder(id, 'dismissed', 'opened-dashboard')));
+  void settle.catch(() => undefined);
+  chrome.notifications?.clear(id);
+}
+
+function listenToDesktopReminders(): void {
+  if (!chrome.notifications?.onClosed || chrome.notifications.onClosed.hasListener(onDesktopClosed)) return;
+  chrome.notifications.onClosed.addListener(onDesktopClosed);
+  chrome.notifications.onClicked.addListener(onDesktopClicked);
+}
+listenToDesktopReminders();
+// Granted after the worker started: chrome.notifications appears then.
+chrome.permissions?.onAdded?.addListener(() => listenToDesktopReminders());
 
 chrome.runtime.onInstalled.addListener((details) => {
   chrome.alarms.create(PRUNE_ALARM, { periodInMinutes: PRUNE_PERIOD_MINUTES });

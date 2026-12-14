@@ -563,3 +563,16 @@ describe('clustered feeds', () => {
     expect(result.clustering).toBeGreaterThan(0.3);
   });
 });
+
+describe('recentCount', () => {
+  it('counts the category among the last five classified reels, skipping unclassified ones', async () => {
+    const { recentCount, FRESH_WINDOW } = await import('../src/shared/patterns.ts');
+    expect(FRESH_WINDOW).toBe(5);
+    // Newest first.
+    const feed = ['sad', null, 'comedy', 'sad', null, 'food', 'music', 'sad', 'sad'].map(event);
+    // Classified, newest first: sad comedy sad food music | sad sad (outside).
+    expect(recentCount(feed, 'sad')).toBe(2);
+    expect(recentCount(feed, 'comedy')).toBe(1);
+    expect(recentCount([], 'sad')).toBe(0);
+  });
+});

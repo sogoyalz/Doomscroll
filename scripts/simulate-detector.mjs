@@ -14,8 +14,13 @@ import { loadModule } from './lib/sheet.mjs';
 
 const P = await loadModule('src/shared/patterns.ts');
 const D = await loadModule('src/shared/defaults.ts');
+const I = await loadModule('src/shared/intervene.ts');
 const SEED_TUNE = 20261213;
-const SEED_FINAL = 9001;
+// --seed overrides the reported seed. 2.0 results were checked on a seed
+// never used for tuning (20270114) in addition to the historical 9001.
+const seedArg = process.argv.includes('--seed') ? Number(process.argv[process.argv.indexOf('--seed') + 1]) : NaN;
+const SEED_FINAL = Number.isFinite(seedArg) ? seedArg : 9001;
+const LADDER = D.DEFAULT_SETTINGS.interventionLevels;
 
 const WATCHED = ['sad', 'breakup', 'anxious', 'angry'];
 const CHARGED_MIX = { sad: 0.3, joyful: 0.15, motivational: 0.2, romantic: 0.2, breakup: 0.05, anxious: 0.05, angry: 0.05 };
@@ -87,7 +92,8 @@ function run(scenario, config, seed, sessions) {
   const r = rng(seed);
   const now = Date.UTC(2026, 11, 13, 18);
   const cats = Object.keys(scenario.feedAt(0));
-  let alarmed = 0, notified = 0, detectedShift = 0, delays = [], checks = 0;
+  let alarmed = 0, notified = 0, notifiedWindow = 0, detectedShift = 0, delays = [], checks = 0;
+  const windowDelays = [];
   const t0 = performance.now();
   for (let s = 0; s < sessions; s++) {
     const days = baseline(scenario.baselineDist ?? scenario.feedAt(0), r, scenario.days ?? 14, scenario.perDay ?? 120, now);
@@ -105,6 +111,7 @@ function run(scenario, config, seed, sessions) {
     }
     const events = [];
     let prev = null, streakCat = null, streak = 0, fired = false, notify = false, firstAfterShift = null;
+    let notifyWindow = false, firstReminderAfterShift = null;
     for (let i = 0; i < scenario.length; i++) {
       const forced = scenario.exactAfterShift && i >= scenario.shiftAt;
       const stickiness = scenario.stickTopics !== undefined
@@ -127,6 +134,14 @@ function run(scenario, config, seed, sessions) {
       if (result.detected && WATCHED.includes(result.category)) {
         fired = true;
         if (streakCat === result.category && streak >= NOTIFY_STREAK) notify = true;
+        // The shipped 2.0 ladder (levelFor): an unbroken run OR enough reels
+        // of the category anywhere in the window reaches the gentlest rung.
+        if (I.levelFor(result.streak, result.windowCount, LADDER) !== null) {
+          notifyWindow = true;
+          if (scenario.shiftAt !== undefined && i >= scenario.shiftAt && firstReminderAfterShift === null) {
+            firstReminderAfterShift = i - scenario.shiftAt;
+          }
+        }
         if (scenario.shiftAt !== undefined && i >= scenario.shiftAt && firstAfterShift === null) {
           firstAfterShift = i - scenario.shiftAt;
         }
@@ -134,6 +149,8 @@ function run(scenario, config, seed, sessions) {
     }
     if (fired) alarmed++;
     if (notify) notified++;
+    if (notifyWindow) notifiedWindow++;
+    if (firstReminderAfterShift !== null) windowDelays.push(firstReminderAfterShift);
     if (firstAfterShift !== null) {
       detectedShift++;
       delays.push(firstAfterShift);
@@ -147,6 +164,10 @@ function run(scenario, config, seed, sessions) {
     sessions,
     alarm: rate(alarmed),
     notify: rate(notified),
+    notifyWindow: rate(notifiedWindow),
+    medianReminderDelayReels: windowDelays.length
+      ? windowDelays.sort((a, b) => a - b)[Math.floor(windowDelays.length / 2)]
+      : null,
     detection: scenario.shiftAt === undefined ? null : rate(detectedShift),
     medianDelayReels: delays.length ? delays[Math.floor(delays.length / 2)] : null,
     usPerCheck: ((performance.now() - t0) * 1000) / checks,
@@ -215,6 +236,21 @@ export const SCENARIOS = [
       i < 30 ? distribution(0.13, CHARGED_MIX) : shifted(0.13, CHARGED_MIX, 0.75, 0.2)),
     stick: 0.3,
   },
+  // Added for 2.0 (independent of everything tuned before): conditions a
+  // real feed produces that the original table did not cover.
+  stationary(0.3, CHARGED_MIX, { label: ', 15-reel sessions', length: 15 }),
+  stationary(0.3, CHARGED_MIX, { label: ', 25% label noise', noise: 0.25 }),
+  stationary(0.3, CHARGED_MIX, { label: ', cold start (6 days)', days: 6 }),
+  stationary(0.2, SAD_HEAVY, { label: ', sad-heavy, sticky ρ=0.4', stick: 0.4 }),
+  {
+    ...shift('abrupt shift 20%→60% charged, sad 30%→60%', 0.2, (i) =>
+      i < 30 ? distribution(0.2, CHARGED_MIX) : shifted(0.2, CHARGED_MIX, 0.6, 0.4)),
+  },
+  {
+    ...shift('sudden shift 13%→33%, 25% label noise', 0.13, (i) =>
+      i < 30 ? distribution(0.13, CHARGED_MIX) : shifted(0.13, CHARGED_MIX, 0.75, 0.2)),
+    noise: 0.25,
+  },
 ];
 
 const args = process.argv.slice(2);
@@ -262,11 +298,12 @@ if (args.includes('--windows')) {
   const results = SCENARIOS.filter((s) => !only || only.test(s.name)).map((s) => run(s, config, SEED_FINAL, sessions));
   const pct = (x) => `${(100 * x.rate).toFixed(1)}% [${(100 * x.ci[0]).toFixed(1)}–${(100 * x.ci[1]).toFixed(1)}]`;
   console.log(`config: ${legacy ? 'LEGACY (no significance gate)' : `alpha=${P.DETECTION_ALPHA}, minCharged=${P.MIN_CHARGED_SAMPLE}`} · window ${base.windowSize} · seed ${SEED_FINAL} · ${sessions} sessions/scenario`);
-  console.log('scenario'.padEnd(46) + 'sessions alarmed'.padEnd(26) + 'reach notify (streak≥5)'.padEnd(26) + 'shift detected'.padEnd(26) + 'median delay  µs/check');
+  console.log('scenario'.padEnd(46) + 'sessions alarmed'.padEnd(26) + 'reminder: run≥5 (1.3)'.padEnd(26) + 'reminder: 2.0 ladder'.padEnd(26) + 'shift detected'.padEnd(26) + 'median delay  reminder delay  µs/check');
   for (const r of results) {
     console.log(
-      r.scenario.padEnd(46) + pct(r.alarm).padEnd(26) + pct(r.notify).padEnd(26) +
-        (r.detection ? pct(r.detection) : '—').padEnd(26) + String(r.medianDelayReels ?? '—').padEnd(14) + r.usPerCheck.toFixed(1),
+      r.scenario.padEnd(46) + pct(r.alarm).padEnd(26) + pct(r.notify).padEnd(26) + pct(r.notifyWindow).padEnd(26) +
+        (r.detection ? pct(r.detection) : '—').padEnd(26) + String(r.medianDelayReels ?? '—').padEnd(14) +
+        String(r.medianReminderDelayReels ?? '—').padEnd(15) + r.usPerCheck.toFixed(1),
     );
   }
   const out = args[args.indexOf('--json') + 1];

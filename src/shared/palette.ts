@@ -36,6 +36,14 @@ const TOPIC_COLORS: Record<TopicCategory, string> = {
   art: '#787084',
   entertainment: '#6a7a6a',
   learning: '#6f7f74',
+  finance: '#6e7b5c',
+  news: '#7a6e6e',
+  science: '#5d7690',
+  relationships: '#8a6c74',
+  beauty: '#8c6f86',
+  family: '#7d7460',
+  home: '#6a7f6f',
+  vehicles: '#6b7377',
 };
 
 // Typed against the taxonomy, not `string`. A category added there and

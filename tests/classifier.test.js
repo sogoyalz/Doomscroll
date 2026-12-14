@@ -477,7 +477,10 @@ describe('the love-song rule and the soundtrack', () => {
       hashtags: [],
       audioName: 'Romantic love song',
     });
-    expect(result.category).toBe('neutral');
+    // The soundtrack must not label the reel. Since lexicon v16 the caption's
+    // own topic is read ("dresses" reaches "dress"), which was neutral before.
+    expect(result.category).not.toBe('romantic');
+    expect(result.category).toBe('fashion');
   });
 });
 

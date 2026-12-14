@@ -5,7 +5,7 @@
 // statement about Instagram and is supportable. "You seem heartbroken" would
 // be a statement about the user, and this data cannot carry it.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { TIME_REMINDER_KEY, readTimeBudget, type TimeBudget } from '@shared/time-reminder.js';
 import { localDateKey, startOfLocalDayBefore } from '@shared/time.js';
 import { send } from '@shared/client.js';
@@ -27,8 +27,9 @@ import {
   readHealth,
   type ExtractionHealth,
 } from '@shared/health.js';
-import { formatDuration, formatPercent } from '@shared/format.js';
+import { displayCategory, formatDuration, formatPercent } from '@shared/format.js';
 import { readStorageFailure } from '@shared/storage-health.js';
+import { pauseEnd, remindersPaused } from '@shared/intervene.js';
 import type { DailyAggregate } from '@shared/types.js';
 import './popup.css';
 
@@ -99,6 +100,15 @@ function summarize(days: DailyAggregate[]): Totals {
   };
 }
 
+/** "Paused until 9:40 PM." or "Paused for the rest of today." */
+export function describePause(until: number, now: number): string {
+  const end = new Date(until);
+  if (end.getHours() === 0 && end.getMinutes() === 0 && end.toDateString() !== new Date(now).toDateString()) {
+    return 'Paused for the rest of today.';
+  }
+  return `Paused until ${end.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`;
+}
+
 /** Splits "1h 24m" so the units can be set quieter than the numbers. */
 function heroParts(ms: number): { value: string; unit: string }[] {
   return formatDuration(ms)
@@ -157,6 +167,7 @@ export function Popup() {
   const [budget, setBudget] = useState<TimeBudget>();
   const [tracking, setTracking] = useState(true);
   const [remindersEnabled, setRemindersEnabled] = useState(false);
+  const [pausedUntil, setPausedUntil] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [writeFailed, setWriteFailed] = useState(false);
   /** A control that did not do what it said, on a popup that still works. */
@@ -179,6 +190,7 @@ export function Popup() {
       const state = readTimeBudget((await chrome.storage.local.get(TIME_REMINDER_KEY))[TIME_REMINDER_KEY]);
       setBudget(state && Date.now() - state.lastEnd <= settings.sessionGapThresholdMs ? state : undefined);
       setRemindersEnabled(settings.interventionEnabled);
+      setPausedUntil(settings.remindersPausedUntil ?? 0);
       setWriteFailed(failure !== null);
       setError(null);
     } catch (err) {
@@ -206,6 +218,27 @@ export function Popup() {
       setActionError(next ? 'Couldn’t resume tracking.' : 'Couldn’t pause tracking.');
     }
   }, [tracking]);
+
+  /** Pauses or resumes both kinds of reminder; the stored value is what the popup shows. */
+  // Pausing swaps the buttons, which would drop keyboard focus onto the page; move it to the
+  // button that replaces the one pressed.
+  const refocus = useRef(false);
+  const focusIfSwapped = useCallback((el: HTMLButtonElement | null) => {
+    if (el && refocus.current) {
+      refocus.current = false;
+      el.focus();
+    }
+  }, []);
+  const setPause = useCallback(async (until: number) => {
+    try {
+      refocus.current = true;
+      setPausedUntil((await send('UPDATE_SETTINGS', { remindersPausedUntil: until })).remindersPausedUntil);
+      setActionError(null);
+    } catch {
+      refocus.current = false;
+      setActionError(until ? 'Couldn’t pause reminders.' : 'Couldn’t resume reminders.');
+    }
+  }, []);
 
   useEffect(() => {
     void load();
@@ -296,6 +329,35 @@ export function Popup() {
           )}
         </section>
       )}
+      {tracking && (limit > 0 || remindersEnabled) && (
+        <section className="strip" aria-labelledby="reminder-pause-label">
+          <span className="strip-label" id="reminder-pause-label">Reminders</span>
+          {/* Always mounted, so screen readers announce the change when it is filled. */}
+          <p role="status" className="pause-status">
+            {remindersPaused({ remindersPausedUntil: pausedUntil }, Date.now())
+              ? `${describePause(pausedUntil, Date.now())} Tracking carries on.`
+              : ''}
+          </p>
+          {remindersPaused({ remindersPausedUntil: pausedUntil }, Date.now()) ? (
+            <button className="link" ref={focusIfSwapped} onClick={() => void setPause(0)}>
+              Resume reminders now
+            </button>
+          ) : (
+            <div className="pause-actions">
+              <button
+                className="link"
+                ref={focusIfSwapped}
+                onClick={() => void setPause(pauseEnd('hour', Date.now()))}
+              >
+                Pause for 1 hour
+              </button>
+              <button className="link" onClick={() => void setPause(pauseEnd('today', Date.now()))}>
+                Pause for the rest of today
+              </button>
+            </div>
+          )}
+        </section>
+      )}
       {totals.reels === 0 ? (
         <div className="state">
           <strong>Nothing tracked yet</strong>
@@ -363,7 +425,7 @@ export function Popup() {
                       className={`dot${empty ? ' is-empty' : ''}`}
                       style={{ background: colorForCategory(category) }}
                     />
-                    <span className="legend-name">{empty ? 'no text' : category}</span>
+                    <span className="legend-name">{displayCategory(category)}</span>
                     <span className="legend-count">{count}</span>
                     <span className="legend-pct">{formatPercent(share)}</span>
                   </div>

@@ -14,13 +14,13 @@ export function TuningPanel({ tuning }: { tuning: TuningReport | null }) {
 
   return (
     <section className="section">
-      <h2 className="section-label">Why so much neutral</h2>
+      <h2 className="section-label">Text with no recognized topic</h2>
       <p className="section-note">
         {tuning.neutralReels} of {tuning.totalReels} reels had readable text that matched
         nothing in the word list. These are the terms that came up most often in them. If they
         look like feelings, they are worth adding to <code>src/shared/lexicon.ts</code>. If they
-        look like recipes, cricket, or product names, the feed genuinely is not emotional and
-        neutral is the right answer.
+        look like recipes, cricket, or product names, they may belong to a topic the taxonomy
+        does not have yet; &ldquo;no recognized topic&rdquo; is then the honest answer.
       </p>
 
       <div className="terms">

@@ -20,6 +20,14 @@ import {
 import { createDwellTracker, type CompletedView } from './dwell-timer.js';
 import { clearHudRows, confirmHudDelivery, mountHud, pushHudRow, resetHud, unmountHud } from './hud.js';
 import { hideOverlay, isOverlayShowing, syncBreakReminder, showBreakReminder, showOverlay } from './overlay.js';
+import { hideNotice, showNotice } from './notice.js';
+import {
+  noteDelivery,
+  readTestNoticeRequest,
+  TEST_NOTICE_ENDED_KEY,
+  TEST_NOTICE_KEY,
+  type DeliveryReason,
+} from '@shared/notification-health.js';
 import { goTo } from './navigate.js';
 import {
   BREAK_DESTINATION,
@@ -94,6 +102,50 @@ let trackingEnabled = false;
 let minimalCollection = true;
 let limitMinutes = 0;
 let timeDialogId: string | null = null;
+
+/**
+ * The worker-requested reminder on screen in this tab, until it is answered
+ * or ends. Whatever ends it without an answer reports how, so every reminder
+ * reaches a terminal state instead of staying "showing" forever.
+ */
+let activeReminder: { kind: 'pattern' | 'time'; id: string } | null = null;
+
+function endActiveReminder(state: 'expired' | 'cancelled', reason: DeliveryReason): void {
+  const active = activeReminder;
+  if (!active) return;
+  activeReminder = null;
+  void send('REMINDER_ENDED', { kind: active.kind, id: active.id, state, reason }).catch(() => undefined);
+}
+
+/** Answered: the answer itself is reported by the caller. */
+function answeredReminder(id: string): void {
+  if (activeReminder?.id === id) activeReminder = null;
+}
+
+/**
+ * The test sample on screen in this tab, if any.
+ *
+ * Tracked separately from activeReminder: a test never blocks a real
+ * reminder, but a real reminder replacing it must close its record, and the
+ * other tabs showing the same sample must take theirs down once it ends.
+ */
+let activeTestId: string | null = null;
+
+function endTest(state: 'dismissed' | 'expired' | 'cancelled', reason: DeliveryReason | null): void {
+  const id = activeTestId;
+  if (!id) return;
+  activeTestId = null;
+  void noteDelivery({ kind: 'test', at: Date.now(), channel: 'page', state, reason, ref: id });
+  // Every tab showed the same sample; one answer ends it everywhere.
+  void chrome.storage.local.set({ [TEST_NOTICE_ENDED_KEY]: { id, at: Date.now() } }).catch(() => undefined);
+}
+
+/** A real reminder is about to take the screen: the sample goes, recorded as replaced. */
+function supersedeTest(): void {
+  if (!activeTestId) return;
+  hideNotice();
+  endTest('cancelled', 'superseded');
+}
 let activeSince: number | null = null;
 const idle = createIdleClock(Date.now());
 
@@ -292,6 +344,7 @@ async function reportView(
     captionCompleteness: reel.captionCompleteness,
     hashtags: reel.hashtags,
     audioName: reel.audioName,
+    screenText: reel.screenText,
     authorHandle: reel.authorHandle,
   });
 
@@ -360,6 +413,8 @@ function stopObserving(): void {
   // user cannot explain and the extension is no longer entitled to show.
   timeDialogId = null;
   hideOverlay();
+  hideNotice();
+  endActiveReminder('cancelled', trackingEnabled ? 'left-feed' : 'tracking-paused');
   const previous = tracker.currentTarget();
   if (previous) snapshots.delete(previous);
   tracker.discard();
@@ -615,6 +670,8 @@ function start(): void {
     if (area !== 'local') return;
     if (timeDialogId && changes[TIME_REMINDER_KEY] &&
         readTimeBudget(changes[TIME_REMINDER_KEY].newValue)?.reminderId !== timeDialogId) {
+      // Answered elsewhere (the popup's snooze): the worker recorded it.
+      answeredReminder(timeDialogId);
       hideOverlay();
       timeDialogId = null;
       syncDwellClock();
@@ -628,7 +685,60 @@ function start(): void {
       }
       void applyTrackingSetting();
     }
+    // A reminder switched off while it is on screen is withdrawn.
+    const nextSettings = settingsChange?.newValue as Partial<UserSettings> | undefined;
+    if (activeReminder && nextSettings) {
+      const off =
+        activeReminder.kind === 'pattern'
+          ? nextSettings.interventionEnabled === false
+          : nextSettings.timeReminderMinutes === 0;
+      if (off) {
+        if (activeReminder.kind === 'time') timeDialogId = null;
+        hideOverlay();
+        hideNotice();
+        endActiveReminder('cancelled', 'reminders-off');
+        syncDwellClock();
+      }
+    }
+    const testRequest = readTestNoticeRequest(changes[TEST_NOTICE_KEY]?.newValue);
+    if (testRequest && activeReminder) {
+      // A test must never displace, or be confused with, a real reminder.
+      void noteDelivery({
+        kind: 'test', at: Date.now(), channel: 'page', state: 'failed', reason: 'another-reminder', ref: testRequest.id,
+      });
+    } else if (testRequest) {
+      // A test from the dashboard. Shown whether or not this tab is focused
+      // (the person is on the settings page when they ask for it), and it
+      // records only that it rendered: no view, no intervention row, no
+      // cooldown, nothing a detector or baseline reads.
+      const shown = showNotice({
+        title: 'Doomscroll test reminder',
+        body: 'This is how a gentle reminder appears on this page. Nothing was recorded.',
+        timeoutMs: 60_000,
+        onDismiss: () => endTest('dismissed', null),
+        onTimeout: () => endTest('expired', 'timed-out'),
+      });
+      if (shown) {
+        activeTestId = testRequest.id;
+        void noteDelivery({
+          kind: 'test', at: Date.now(), channel: 'page', state: 'rendered', reason: null, ref: testRequest.id,
+        });
+      }
+    }
+    const ended = changes[TEST_NOTICE_ENDED_KEY]?.newValue as { id?: unknown } | undefined;
+    if (activeTestId && ended?.id === activeTestId) {
+      // Answered or timed out in another tab, which recorded it.
+      activeTestId = null;
+      hideNotice();
+    }
     if (changes[DISCARD_VIEWS_BEFORE_KEY]) {
+      // History was deleted, reminder records with it: anything on screen
+      // goes, and nothing is reported about it.
+      activeReminder = null;
+      activeTestId = null;
+      timeDialogId = null;
+      hideOverlay();
+      hideNotice();
       resetHud();
       const target = tracker.currentTarget();
       if (target) snapshots.delete(target);
@@ -641,6 +751,13 @@ function start(): void {
     if (changes[BREAK_KEY]) {
       const next = changes[BREAK_KEY].newValue;
       activeBreak = isBreakState(next) ? next : null;
+      // A break taken in another tab answers the question a pattern reminder
+      // left open here; leaving it up would ask again.
+      if (activeBreak && activeReminder?.kind === 'pattern') {
+        hideNotice();
+        if (isOverlayShowing()) hideOverlay();
+        endActiveReminder('cancelled', 'superseded');
+      }
       syncBreakReminder(activeBreak, Date.now());
       syncDwellClock();
     }
@@ -663,19 +780,30 @@ function start(): void {
       return false;
     }
     const { id, minutes } = reminder;
+    supersedeTest();
+    // The time dialog takes the screen; a gentle pattern card under it is withdrawn.
+    if (activeReminder?.kind === 'pattern') {
+      hideNotice();
+      endActiveReminder('cancelled', 'superseded');
+    }
     timeDialogId = id;
+    activeReminder = { kind: 'time', id };
     showOverlay({
       level: 'overlay', streak: 0, category: null,
       timeLimit: { minutes, onSnooze: () => {
         timeDialogId = null;
+        answeredReminder(id);
         syncDwellClock();
         void send('TIME_RESPONSE', { id, action: 'snooze' }).catch(() => undefined);
       } },
       onDismiss: (action) => {
         timeDialogId = null;
+        answeredReminder(id);
         syncDwellClock();
         if (action === 'accepted') {
           void send('TIME_RESPONSE', { id, action: 'break' }).catch(() => false).finally(leaveTheFeed);
+        } else {
+          void send('TIME_RESPONSE', { id, action: 'dismiss' }).catch(() => undefined);
         }
       },
     });
@@ -697,25 +825,63 @@ function start(): void {
       return false;
     }
 
+    // One reminder at a time: a pattern reminder never stacks on a time
+    // dialog or another prompt. The worker retries later.
+    if (isOverlayShowing() || activeReminder?.kind === 'time') {
+      sendResponse({ ok: true, data: { shown: false, reason: 'another-reminder' } });
+      return false;
+    }
     // Nothing is shown over a paused tracker: the user has already said they
     // do not want this extension acting right now.
     if (!focusedExposure() || !tracker.currentTarget()) {
-      sendResponse({ ok: true, data: { shown: false } });
+      sendResponse({ ok: true, data: { shown: false, reason: 'tab-not-ready' } });
       return false;
     }
 
     const { id, level, category, streak } = payload;
+    supersedeTest();
+    // A stronger rung replaces a gentle card still on screen.
+    if (activeReminder && activeReminder.id !== id) {
+      hideNotice();
+      endActiveReminder('cancelled', 'superseded');
+    }
     if (level === 'notify') {
-      // Notifications are raised by the worker; nothing to render here.
-      sendResponse({ ok: true, data: { shown: false } });
+      // The gentle rung, delivered on the page: a corner card that covers
+      // nothing and pauses nothing. The worker sends it here when desktop
+      // delivery is not chosen or not available (see background/intervene.ts).
+      const respond = (userAction: 'accepted' | 'bypassed') => {
+        answeredReminder(id);
+        void send('INTERVENTION_DISMISSED', { id, userAction }).catch(() => undefined);
+      };
+      const shown = showNotice({
+        title: 'Ready for a pause?',
+        body: category
+          ? `Your recent Reels have leaned toward ${category} content much more than your usual mix.`
+          : 'Your recent Reels have leaned toward one kind of content much more than your usual mix.',
+        primary: {
+          label: 'Take a break',
+          onClick: () => {
+            respond('accepted');
+            void send('START_BREAK', { id })
+              .catch(() => undefined)
+              .finally(leaveTheFeed);
+          },
+        },
+        onDismiss: () => respond('bypassed'),
+        onTimeout: () => endActiveReminder('expired', 'timed-out'),
+      });
+      if (shown) activeReminder = { kind: 'pattern', id };
+      sendResponse({ ok: true, data: { shown } });
       return false;
     }
 
+    activeReminder = { kind: 'pattern', id };
     showOverlay({
       level,
       category,
       streak,
       onDismiss: (userAction) => {
+        answeredReminder(id);
         syncDwellClock();
         void (async () => {
           // Accepting has to produce the thing the button names. Closing the

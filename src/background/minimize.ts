@@ -57,6 +57,7 @@ export async function minimizeEvent(event: NewReelEvent): Promise<NewReelEvent> 
     captionText: null,
     hashtags: [],
     audioName: null,
+    screenText: null,
     authorHandle: null,
     captionCompleteness: undefined,
     minimized: true,

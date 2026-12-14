@@ -21,8 +21,8 @@ Each must match `manifest.json` exactly. Copy verbatim into the form.
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `storage`                   | Saves the user's settings and their local viewing history. No data leaves the device.                                                                                                                                                                                                                              |
 | `alarms`                    | Runs daily maintenance — rolling up statistics and deleting history older than your retention setting (7, 30 or 90 days). A Manifest V3 service worker is terminated when idle and cannot use `setTimeout` for scheduled work, so alarms are the only mechanism available.                                                                           |
-| `notifications` (optional) | Shows local desktop reminders when the user enables interventions and their viewing history supports a detection, or when they reach a Reels time limit they chose. The time limit works from the first session. In versions with a notification test, the user can also request one sample from Settings. |
-| `https://www.instagram.com/*` | Reads the caption, hashtags, and audio name of the reel currently on screen in order to categorise it. This is the only site the extension runs on, and it is excluded from `/direct/` and `/accounts/`.                                                                                                           |
+| `notifications` (optional) | Requested only when the user chooses desktop reminders (reminders appear on the Instagram page by default). Shows local desktop reminders when the user enables interventions and their viewing history supports a detection, or when they reach a Reels time limit they chose. The time limit works from the first session. In versions with a notification test, the user can also request one sample from Settings. |
+| `https://www.instagram.com/*` | Reads the caption, hashtags, audio name, and any on-screen text the page already exposes as text (Instagram's own image-text description or subtitles the player has loaded) of the reel currently on screen in order to categorise it. This is the only site the extension runs on, and it is excluded from `/direct/` and `/accounts/`.                                                                                                           |
 
 **Remote code:** none. Everything executes from the packaged bundle; the
 extension sends no reel data externally. Model weights and WASM execute from the package.
@@ -35,7 +35,7 @@ developers to disclose data handled on the device as well. [User Data FAQ](https
 | Personally identifiable information | The creator's Instagram handle, including in some fallback reel identifiers. |
 | Web history | The sequence of Instagram Reels viewed, identified by reel ID and timestamp. |
 | User activity | Time spent on each reel, viewing sessions and responses to break reminders. |
-| Website content | Reel captions, hashtags and audio attribution read from the page. |
+| Website content | Reel captions, hashtags, audio attribution and page-provided on-screen text read from the page. |
 
 Certify the three limited-use statements for this build. Data stays on the
 device and is used only for the extension's stated purpose.
@@ -57,15 +57,15 @@ are rejected.
 
 **Detailed description:**
 
-> Doomscroll records which Instagram Reels you watch and how long each one stays on screen. It groups them into 21 text-based categories and shows the mix.
+> Doomscroll records which Instagram Reels you watch and how long each one stays on screen. It groups them into 29 text-based categories (7 emotional tones and 22 topics) and shows the mix.
 >
-> Choose a Reels time limit to get a break reminder from your first session. The timer counts active viewing and offers a five-minute snooze.
+> Choose a Reels time limit to get a break reminder from your first session. The timer counts active viewing and offers a five-minute snooze. Reminders can be paused for an hour or the rest of the day from the toolbar popup.
 >
 > You can choose which types of emotionally charged content to watch for. When one repeats unusually often compared with your own recent history, Doomscroll can suggest a break. It needs about a week of history for that comparison. Break reminders are off until you turn them on.
 >
 > Nothing is sent anywhere. There is no account, no server, and no analytics. Tracking is disabled on Instagram direct messages and account settings, and it does not read your login or cookies.
 >
-> You can pause tracking, export your history as CSV, or delete it. Choose 7, 30 or 90 local days of raw history. New installs default to 30 days. Daily summaries remain until you delete your history.
+> You can pause tracking, correct a reel's label, export your history as CSV, or delete it. Choose 7, 30 or 90 local days of raw history. New installs default to 30 days. Daily summaries remain until you delete your history.
 >
 > The categories describe the reel's text, not your mood. A reel with no usable text signal is left uncategorised.
 >
@@ -107,7 +107,7 @@ are rejected.
 
 **Reviewer test instructions** (paste into the Test instructions tab)
 
-> In desktop Chrome, use an Instagram account with access to Reels. Open the Doomscroll popup and note today's reel count. Visit Instagram Reels, leave each reel visible for at least one second, and advance three times. Reopen the popup and compare the count and watch time. Open Settings to see the local history. Pause tracking in the popup and repeat to confirm the count stays fixed. A fresh installation starts with break reminders off. The dashboard works from the first recorded view.
+> In desktop Chrome, use an Instagram account with access to Reels. Open the Doomscroll popup and note today's reel count. Visit Instagram Reels, leave each reel visible for at least one second, and advance three times. Reopen the popup and compare the count and watch time. Open Settings to see the local history. Pause tracking in the popup and repeat to confirm the count stays fixed. A fresh installation starts with break reminders off and shows a "Choose your reminders" card in Settings; choosing "Not now" leaves them off. The dashboard works from the first recorded view.
 
 ## What not to do
 

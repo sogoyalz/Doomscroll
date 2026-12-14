@@ -14,7 +14,7 @@ contains no machine-learning model. A separate experimental developer build can
 bundle a pretrained text model; building it downloads pinned public model files
 from Hugging Face, but an installed extension never downloads models or code.
 
-**Retention.** Per-reel history (captions, hashtags, audio names, creator
+**Retention.** Per-reel history (captions, on-screen text, hashtags, audio names, creator
 handles, timings and content labels) is kept for 7, 30 or 90 days, as you choose
 in Settings. New installs default to 30 days; installs updated from version
 1.1.2 or earlier keep 90 days until changed. Daily summaries (counts per
@@ -22,7 +22,7 @@ category) are kept until you delete history.
 
 **Minimal collection mode.** Off by default (Settings → Privacy and data). When
 on, each new reel is classified on your device and then saved with only its
-category, confidence, timings and session. The caption, hashtags, audio name,
+category, confidence, timings and session. The caption, on-screen text, hashtags, audio name,
 creator handle and matched keywords are not saved. The reel itself is stored as
 a keyed pseudonym (HMAC-SHA-256 with a random secret kept in this browser), so
 repeat views can be counted without storing the reel's ID. This is
@@ -53,12 +53,16 @@ Stored locally in your browser (IndexedDB and `chrome.storage.local`):
 | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
 | Reel identifier (shortcode, or creator handle + video filename when no shortcode resolves)                                     | To tell one reel from another                                                       |
 | Caption text, hashtags, audio track name                                                                                       | The only signal available for categorising content                                  |
+| On-screen text, when the page already exposes it as text: the quoted words after "text that says" in Instagram's own image description, or subtitle lines the video player has already loaded. Instagram's description of people or objects is discarded, not stored. Nothing is fetched, and no pixels or audio are read | Words shown in the video are often the only readable signal when a reel has no caption |
 | Focused watch duration, start and end time, capture time zone, and milliseconds per local date                                                                                             | Daily watch-time totals and session duration                                                |
 | Session identifier (a random UUID)                                                                                             | To group a continuous stretch of scrolling                                          |
 | Assigned category and confidence                                                                                               | The dashboard breakdown                                                             |
 | Detection log entries                                                                                                          | So you can review what the detector would have flagged                              |
 | Creator handle                                                                                                                 | Per-creator watch-time stats on the options page                                    |
-| Interruption records (level, what prompted it, what you did about it, confirmed delivery and any request to end a break early) | So you can review intervention decisions and responses                              |
+| Interruption records (level, what prompted it, what you did about it, how far delivery got and why it ended, and any request to end a break early) | So you can review intervention decisions and responses                              |
+| Per-reel analysis: status (for example "no recognized topic" or "caption cut off"), topic, tone of the content, which inputs were present, writing system, classifier versions | To explain each label and count what could not be understood. Labels and counts only, no text; in minimal mode the writing system is not kept |
+| Reminder status: for each kind of reminder (time, personalized, test), the last decision and the last delivery step with its reason, plus counts per step (enums and times) | So Settings can say why a reminder did or did not appear |
+| Whether you have made a reminder choice in the setup card, and when | So the card is shown once and not again after "Not now" |
 | Whether the last save failed                                                                                                   | So the dashboard can say "reels aren't being saved" instead of showing an empty day |
 | Your settings                                                                                                                  | To remember your preferences                                                        |
 
@@ -66,7 +70,12 @@ Capture-health counters and the last observation time help identify missing capt
 
 Human topic/tone reviews, model identifiers, and uncertainty/fallback status are
 stored with each reel and included in exports. Reviews are deleted with history
-and are not automatically used for training.
+and are not automatically used for training. A label you give is shown in place of
+the automatic one in session details and exports. It does not change daily totals,
+your baseline or past reminders.
+
+**Pausing reminders.** When you pause reminders from the popup, the time the pause
+ends is stored with your settings. Nothing else is recorded about it.
 
 **Creator handles are included.** They are stored alongside each reel for the
 per-creator breakdown, and when a reel's shortcode cannot be resolved the
@@ -90,7 +99,7 @@ exports.
 | `offscreen` | **Experimental developer build only** (not the store build): runs a bundled pretrained text model in a hidden extension document. No page capture, audio recording, or remote inference. |
 | `storage`                    | Save your settings and viewing history locally                                                                                                                                                                                                                                                                  |
 | `alarms`                     | Run daily maintenance (rolling up stats, deleting old data) — a Manifest V3 background worker is shut down when idle and cannot use timers for this                                                                                                                                                             |
-| `notifications` _(optional)_ | Show a desktop break reminder when you enable interventions, or a single sample when you choose **Test desktop notification** in versions with that control. Personalized reminders require a viewing baseline. An optional Reels timer works from the first session and saves elapsed active time, its target and delivery status locally. Pausing tracking, changing the timer or deleting viewing data clears this progress. The sample uses fixed text and creates no viewing or intervention record. |
+| `notifications` _(optional)_ | Show a desktop break reminder when you enable interventions, or a single sample when you choose **Test desktop notification** in versions with that control. Personalized reminders require a viewing baseline. An optional Reels timer works from the first session and saves elapsed active time, its target and delivery status locally. Pausing tracking, changing the timer or deleting viewing data clears this progress. The sample uses fixed text and creates no viewing or intervention record; only its delivery step appears under Reminder status. |
 | `https://www.instagram.com/*`  | Read reel captions on the page. This is the only site the extension runs on                                                                                                                                                                                                                                     |
 
 ## How long data is kept
