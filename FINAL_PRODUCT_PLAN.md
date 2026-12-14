@@ -655,4 +655,23 @@ definition of completion.
 
 ## 20. Progress and results
 
-Filled in as phases complete.
+All mandatory phases (1–5 and 7–16) are implemented and verified in automation. The full
+results are in docs/doomscroll-2/29_FINAL_PRODUCT_REPORT.md. Phase 17 (owner live validation)
+is outstanding.
+
+| Phase | Commit | Result |
+| --- | --- | --- |
+| 1–2 | `393f798` | Lexicon v16. Dev 58→61/67; holdout 41→43/48, read once, no new errors. Hindi probe 8/8, partly in-sample |
+| 3–4 | `6e671ee` | On-screen text from image descriptions and loaded subtitle cues; identity unchanged (no live fault) |
+| 5 | `6b04072` | Selective accuracy: dev 0.953 at 64/67 answered, holdout 0.977 at 44/48; under-confident |
+| 6 | — | Optional; not run. Needs B1/B2; earlier results (24, 25) stand |
+| 7 | `b82ba6d` | Late reminders 181→98 and 187→112; shift detection −1.4 to −2 points |
+| 8 | `c684157`, `d09a4e3` | Themes and concentration in session summaries |
+| 9 | `730b945` | Cross-tab test dismissal; test superseded by a real reminder (R-8); break withdraws an open reminder |
+| 10 | `c4fdbc8` | Pause for an hour or the rest of today |
+| 11 | `86f6864` | Correction shown in the strip and export; aggregates keep predictions |
+| 12 | `d96c7ad` and the release commit | Focus and announcement; axe-core 0 violations in 5 views |
+| 13 | `157e526` | Docs; permissions unchanged; no network APIs in the bundle |
+| 14 | `b71b25a` | No schema change; sessions 42–46 → 23–31 ms at 10k rows |
+| 15 | release commit | No dead code; CHANGELOG, 29, BLOCKERS |
+| 16 | release commit | 1.5.0; 1,280 unit and 23 browser tests pass; reproducible zip |

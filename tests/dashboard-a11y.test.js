@@ -32,6 +32,11 @@ describe('session strip as text', () => {
     expect(text).toBe('6 reels in the order seen: sad ×3, joyful ×1, not classified ×1, sad ×1');
   });
 
+  it('reads the person’s corrected label, as the coloured cells show it', () => {
+    const corrected = { ...reel('sad'), review: { topic: 'food', tone: null, topicAbstention: 'unsure', toneAbstention: 'other' } };
+    expect(describeRuns([reel('sad'), corrected, reel('food')])).toBe('3 reels in the order seen: sad ×1, food ×2');
+  });
+
   it('stays bounded on a very long session', () => {
     const alternating = Array.from({ length: 200 }, (_, i) => reel(i % 2 ? 'sad' : 'joyful'));
     const text = describeRuns(alternating, 10);
