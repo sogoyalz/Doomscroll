@@ -14,6 +14,7 @@ import {
   statusCounts,
   STATUS_LABELS,
   ANALYSIS_STATUSES,
+  diagnoseReel,
 } from '../src/shared/analysis.ts';
 import { classify, classifyDetailed } from '../src/shared/classifier.ts';
 import { detectScript, looksHinglish } from '../src/shared/language.ts';
@@ -276,5 +277,31 @@ describe('coverageReport', () => {
     expect(report.status.ambiguous).toBe(1);
     // The two newest legacy rows (2 and 3) used the budget; row 1 is pending.
     expect(report.tone.detected).toBe(1);
+  });
+});
+
+describe('diagnoseReel: what a reel\'s result comes down to', () => {
+  const event = (over = {}) => ({
+    id: 'e', reelShortcode: 'abc', sessionId: 's', startedAt: 1, endedAt: 2, watchDurationMs: 1,
+    captionText: null, hashtags: [], audioName: null, authorHandle: null,
+    category: null, categoryConfidence: null, subtags: [], ...over,
+  });
+
+  it('tells a model failure apart from everything the rules decide', () => {
+    const d = diagnoseReel(event({ captionText: 'so sad today', classificationDetails: { status: 'fallback', engine: 'local-rules', topic: null, tone: 'sad' } }));
+    expect(d.kind).toBe('model-error');
+  });
+
+  it('does not claim to know whether missing text was absent or unread', () => {
+    const d = diagnoseReel(event());
+    expect(d.kind).toBe('missing-info');
+    expect(d.text).toMatch(/cannot be told apart/);
+  });
+
+  it('separates unsupported language and emoji-only captions from uncertain classification', () => {
+    expect(diagnoseReel(event({ captionText: 'これは本当に悲しい日です' })).kind).toBe('unsupported-language');
+    expect(diagnoseReel(event({ captionText: '😭😭🙏' })).kind).not.toBe('uncertain');
+    expect(diagnoseReel(event({ captionText: 'Same shelf, different box' })).kind).toBe('uncertain');
+    expect(diagnoseReel(event({ captionText: 'Crying all night, my heart is broken' })).kind).toBe('classified');
   });
 });

@@ -16,7 +16,7 @@ import { ReelReview } from './ReelReview.js';
 import { useCallback, useRef, useState } from 'react';
 import { send } from '@shared/client.js';
 import { displayCategory, formatDuration, formatTimestamp } from '@shared/format.js';
-import { describeEvent, explainAnalysis, inputNotes, STATUS_LABELS } from '@shared/analysis.js';
+import { describeEvent, diagnoseReel, explainAnalysis, inputNotes, STATUS_LABELS } from '@shared/analysis.js';
 import { colorForCategory, UNCLASSIFIED_COLOR } from '@shared/palette.js';
 import { UNCLASSIFIED } from '@shared/aggregation.js';
 import { TOPICS_BAND, type SessionSummary } from '@shared/insights.js';
@@ -72,6 +72,8 @@ function labelFor(key: string): string {
 /** The tooltip's second line: why this reel has (or lacks) its label. */
 function analysisHint(reel: ReelEvent): string {
   const analysis = describeEvent(reel);
+  const diagnosis = diagnoseReel(reel);
+  if (diagnosis.kind === 'model-error') return diagnosis.text;
   const detail = [explainAnalysis(analysis), ...inputNotes(analysis)].join(' ');
   if (analysis.status === 'classified') {
     const parts = [

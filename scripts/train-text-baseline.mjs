@@ -127,6 +127,7 @@ function trainLogReg({ epochs = 300, rate = 1, lambda = 1e-4 } = {}) {
 }
 
 // ── one-vs-rest linear SVM (Pegasos) ─────────────────────────────────────
+const BIAS_RATE = 0.01;
 function trainSvm({ epochs = 30, lambda = 1e-3, seed = 7 } = {}) {
   const r = rng(seed);
   const order = X.map((_, i) => i);
@@ -146,7 +147,11 @@ function trainSvm({ epochs = 30, lambda = 1e-3, seed = 7 } = {}) {
         for (let j = 0; j < D; j++) W[k][j] *= scale;
         if (target * s < 1) {
           for (const [j, v] of X[i]) W[k][j] += eta * target * v;
-          b[k] += eta * target * 0.1;
+          // The bias is not regularised, so it must not take Pegasos' 1/(λt)
+          // step: at t = 1 that is a step of 1/λ, which no later shrinkage
+          // undoes, and the class updated first wins every prediction. (That
+          // is how the first run scored 0.010: it predicted one class.)
+          b[k] += BIAS_RATE * target;
         }
       }
     }
@@ -214,6 +219,31 @@ const lrPairs = test.map((row, i) => ({ gold: row.goldCategory, predicted: label
 const svmPairs = pairsFor((row) => svm(vec(counts(row))));
 const nbPairs = pairsFor((row) => nb(counts(row)));
 
+// Floors any model must clear before its number means anything.
+const majority = Object.entries(Object.fromEntries(labels.map((l) => [l, train.filter((r) => r.goldCategory === l).length])))
+  .sort((a, b) => b[1] - a[1])[0][0];
+const majorityPairs = test.map((row) => ({ gold: row.goldCategory, predicted: majority }));
+// Fit to the training rows themselves: near 1 with a poor test score is
+// memorisation; low on both is a model that is not learning at all.
+const fitOnTrain = {
+  logreg: train.filter((row, i) => labels[argmax(L.scores(logreg, X[i]))] === row.goldCategory).length / train.length,
+  svm: train.filter((row, i) => svm(X[i]) === row.goldCategory).length / train.length,
+  nb: train.filter((row, i) => nb(trainCounts[i]) === row.goldCategory).length / train.length,
+};
+// Per-class support. Below MIN_PER_CLASS training rows a class has not been
+// learnt from data in any useful sense, and a single test row decides its F1.
+const MIN_PER_CLASS = 20;
+const support = Object.fromEntries(labels.map((l) => [l, {
+  train: train.filter((r) => r.goldCategory === l).length,
+  test: test.filter((r) => r.goldCategory === l).length,
+}]));
+const thinClasses = labels.filter((l) => support[l].train < MIN_PER_CLASS);
+if (thinClasses.length) {
+  notes.push(`${thinClasses.length} of ${labels.length} classes have fewer than ${MIN_PER_CLASS} training rows; no comparison with the rules is meaningful until they do.`);
+}
+const testOnly = [...new Set(test.map((r) => r.goldCategory))].filter((l) => !labels.includes(l));
+if (testOnly.length) notes.push(`Test labels never seen in training: ${testOnly.join(', ')}.`);
+
 const macro = (pairs) => classificationReport(pairs, { charged }).macroF1;
 const summarize = (pairs) => {
   const r = classificationReport(pairs, { charged });
@@ -254,7 +284,10 @@ const report = {
   leakage,
   notes,
   temperature: logreg.temperature,
+  support,
+  fitOnTrain,
   results: {
+    majorityClass: { label: majority, ...summarize(majorityPairs) },
     rules: summarize(rulesPairs),
     logreg: { ...summarize(lrPairs), ece, brier: brier / lrProbs.length, riskCoverage },
     svm: summarize(svmPairs),

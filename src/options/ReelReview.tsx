@@ -4,11 +4,14 @@ import { TOPIC_CATEGORIES, CHARGED_CATEGORIES } from '@shared/taxonomy.js';
 import { send } from '@shared/client.js';
 import type { ReelEvent } from '@shared/types.js';
 import { isPublishedShortcode } from '@shared/measurement.js';
-import { describeEvent, explainAnalysis, inputNotes } from '@shared/analysis.js';
+import { describeEvent, diagnoseReel, explainAnalysis, inputNotes } from '@shared/analysis.js';
+
+const INPUT_SIDE = new Set(['missing-info', 'unsupported-language', 'model-error']);
 
 export function ReelReview({ reel }: { reel: ReelEvent }) {
   const predicted = reel.classificationDetails ?? classifyDimensions(reel);
   const analysis = describeEvent(reel);
+  const diagnosis = diagnoseReel(reel);
   const [topic, setTopic] = useState(reel.review?.topic ?? (reel.review?.topicAbstention === 'other' ? '__other' : ''));
   const [tone, setTone] = useState(reel.review?.tone ?? (reel.review?.toneAbstention === 'other' ? '__other' : ''));
   const [status, setStatus] = useState(reel.review ? 'Saved review' : '');
@@ -57,6 +60,9 @@ export function ReelReview({ reel }: { reel: ReelEvent }) {
           ? '(model unavailable; rules fallback)'
           : ''}
       </p>
+      {/* Input-side limits only: whether the classifier named or abstained is
+          a prediction, and stays hidden until the review is saved. */}
+      {INPUT_SIDE.has(diagnosis.kind) && <p className="analysis-note">{diagnosis.text}</p>}
       {status === 'Saved review' && <p>
         Suggested topic: <strong>{predicted.topic ?? 'Uncertain'}</strong> · Suggested tone:{' '}
         <strong>{predicted.tone ?? 'Uncertain'}</strong>

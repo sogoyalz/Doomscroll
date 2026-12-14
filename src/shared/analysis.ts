@@ -378,6 +378,53 @@ export function explainAnalysis(analysis: ReelAnalysis): string {
   }
 }
 
+/**
+ * Which part of the pipeline a reel's result comes down to, for the per-reel
+ * view and the live validation protocol.
+ *
+ * Kept to what the stored data can actually tell apart. In particular it
+ * cannot separate "the reel had no caption" from "the page did not show us
+ * one": both are stored as a missing caption. Extraction failures are counted
+ * in aggregate by the extraction-health panel instead, and the text below
+ * says so rather than guessing.
+ */
+export type ReelDiagnosis =
+  | 'classified'
+  | 'missing-info'
+  | 'unsupported-language'
+  | 'uncertain'
+  | 'model-error'
+  | 'not-analyzed';
+
+export function diagnoseReel(event: ReelEvent): { kind: ReelDiagnosis; text: string } {
+  const analysis = describeEvent(event);
+  if (event.classificationDetails?.status === 'fallback') {
+    return {
+      kind: 'model-error',
+      text: 'The experimental model failed on this Reel, so the built-in rules were used instead.',
+    };
+  }
+  switch (analysis.status) {
+    case 'classified':
+      return { kind: 'classified', text: explainAnalysis(analysis) };
+    case 'missing-metadata':
+      return {
+        kind: 'missing-info',
+        text: 'No caption, hashtags or audio name were recorded. Either the Reel had none, or the page did not show them when it was watched; the two cannot be told apart afterwards.',
+      };
+    case 'incomplete-caption':
+      return { kind: 'missing-info', text: 'Only the first line of the caption was visible, and it was not enough.' };
+    case 'unsupported-language':
+      return { kind: 'unsupported-language', text: explainAnalysis(analysis) };
+    case 'not-analyzed':
+      return { kind: 'not-analyzed', text: explainAnalysis(analysis) };
+    default:
+      return analysis.inputs.emojiOnly
+        ? { kind: 'missing-info', text: 'The caption was emoji only, with no words to read.' }
+        : { kind: 'uncertain', text: explainAnalysis(analysis) };
+  }
+}
+
 /** Short notes about missing inputs: "No hashtags found." */
 export function inputNotes(analysis: ReelAnalysis): string[] {
   const notes: string[] = [];

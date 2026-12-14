@@ -116,7 +116,12 @@ describe('train-text-baseline', () => {
     execFileSync('node', ['scripts/train-text-baseline.mjs', file, '--json', out, '--export', model]);
     const report = JSON.parse(readFileSync(out, 'utf8'));
     expect(report.stamp).toMatch(/^SYNTHETIC/);
-    expect(Object.keys(report.results)).toEqual(['rules', 'logreg', 'svm', 'nb']);
+    expect(Object.keys(report.results)).toEqual(['majorityClass', 'rules', 'logreg', 'svm', 'nb']);
+    // Two classes, two words apart: a working linear SVM separates them. The
+    // unregularised 1/(λt) bias step predicted one class for everything.
+    expect(report.results.svm.accuracy).toBe(1);
+    expect(report.support).toEqual({ food: { train: 2, test: 1 }, tech: { train: 2, test: 1 } });
+    expect(report.notes.join(' ')).toMatch(/fewer than 20 training rows/);
     expect(report.results.logreg.n).toBe(2);
     expect(validateModel(JSON.parse(readFileSync(model, 'utf8'))).labels).toEqual(['food', 'tech']);
   });
