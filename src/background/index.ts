@@ -69,6 +69,7 @@ import {
 
 import { tickBudget, respondToTimer } from './time-reminder.js';
 import { TIME_REMINDER_KEY } from '@shared/time-reminder.js';
+import { NOTIFICATION_HEALTH_KEY, TEST_NOTICE_KEY } from '@shared/notification-health.js';
 
 const serializeHistory = createSerialQueue();
 const serializeDeliveryAlarm = createSerialQueue();
@@ -461,6 +462,8 @@ const handlers: HandlerMap = {
       'doomscroll:dirtyDays',
       'doomscroll:interventionState',
       'doomscroll:interventionRetryAfter',
+      NOTIFICATION_HEALTH_KEY,
+      TEST_NOTICE_KEY,
       // Minimal mode's pseudonym secret. Keeping it would let pseudonyms
       // created after the wipe be matched to exports made before it.
       PSEUDONYM_KEY,

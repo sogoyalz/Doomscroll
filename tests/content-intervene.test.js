@@ -36,6 +36,7 @@ globalThis.IntersectionObserver = class {
 };
 
 let store = {};
+const changeListeners = [];
 let listener;
 let sendMessage;
 
@@ -62,7 +63,7 @@ globalThis.chrome = {
         delete store[key];
       },
     },
-    onChanged: { addListener() {} },
+    onChanged: { addListener: (fn) => changeListeners.push(fn) },
   },
 };
 
@@ -112,10 +113,16 @@ describe('receiving an interruption', () => {
     expect(shadow()).toBeTruthy();
   });
 
-  it('renders nothing for the notification level', async () => {
-    // The worker raises that one itself; there is nothing for the page to do.
-    expect(await intervene({ level: 'notify' })).toEqual({ ok: true, data: { shown: false } });
+  it('renders the notification level as a non-blocking notice, not the modal', async () => {
+    expect(await intervene({ level: 'notify' })).toEqual({ ok: true, data: { shown: true } });
+    // No modal overlay: the feed stays usable underneath.
     expect(shadow()).toBeNull();
+    const notice = document.getElementById('reel-notice');
+    expect(notice).not.toBeNull();
+    const card = notice.shadowRoot.querySelector('.card');
+    expect(card.getAttribute('role')).toBe('status');
+    expect(card.textContent).not.toMatch(/\byou (are|seem|feel|look)\b/i);
+    notice.remove();
   });
 
   it('ignores anything that is not an interruption', () => {
@@ -259,5 +266,32 @@ describe('the dwell clock under a prompt', () => {
   it('restarts on returning to a visible page with no prompt up', async () => {
     document.dispatchEvent(new Event('visibilitychange'));
     expect(dwell.resume).toHaveBeenCalled();
+  });
+});
+
+const { TEST_NOTICE_KEY, NOTIFICATION_HEALTH_KEY } = await import('../src/shared/notification-health.ts');
+
+describe('test reminder from the dashboard', () => {
+  const request = (value) => {
+    for (const fn of changeListeners) fn({ [TEST_NOTICE_KEY]: { newValue: value } }, 'local');
+  };
+  beforeEach(() => document.getElementById('reel-notice')?.remove());
+
+  it('shows a sample through storage, records only that it rendered, and sends nothing to the worker', async () => {
+    vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    request({ id: 't1', at: Date.now() });
+    await settle();
+    expect(document.getElementById('reel-notice')).not.toBeNull();
+    await vi.waitFor(() => expect(store[NOTIFICATION_HEALTH_KEY]?.lastDelivery).toMatchObject({ kind: 'test', state: 'rendered' }));
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(Object.keys(store)).toEqual([NOTIFICATION_HEALTH_KEY]);
+  });
+
+  it('ignores a stale request and the request being removed', async () => {
+    request({ id: 't2', at: Date.now() - 60_000 });
+    request(undefined);
+    await settle();
+    expect(document.getElementById('reel-notice')).toBeNull();
+    expect(store[NOTIFICATION_HEALTH_KEY]).toBeUndefined();
   });
 });

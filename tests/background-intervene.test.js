@@ -72,6 +72,8 @@ const detection = (over = {}) => ({
 });
 
 const on = { ...DEFAULT_SETTINGS, interventionEnabled: true };
+/** Desktop delivery chosen; the page is the fallback. */
+const desktop = { ...on, reminderChannel: 'desktop' };
 
 beforeEach(async () => {
   store = {};
@@ -95,12 +97,67 @@ describe('maybeIntervene', () => {
     expect(notifications).toHaveLength(0);
   });
 
-  it('raises a notification for the gentlest level', async () => {
-    const level = await maybeIntervene(detection(), on, 'session-1', 1, NOW);
+  it('raises a desktop notification for the gentlest level when desktop is chosen', async () => {
+    const level = await maybeIntervene(detection(), desktop, 'session-1', 1, NOW);
     expect(level).toBe('notify');
     expect(notifications).toHaveLength(1);
     // A readiness check creates no overlay.
     expect(tabMessages).toHaveLength(0);
+    const [row] = await getInterventionLog();
+    expect(row).toMatchObject({ channel: 'desktop', deliveryState: 'api-accepted' });
+    // Chrome accepting it is recorded as exactly that, never as "seen".
+    expect(store['doomscroll:notificationHealth'].lastDelivery).toMatchObject({
+      kind: 'pattern',
+      channel: 'desktop',
+      state: 'api-accepted',
+    });
+  });
+
+  it('shows the gentlest level on the page by default', async () => {
+    const level = await maybeIntervene(detection(), on, 'session-1', 7, NOW);
+    expect(level).toBe('notify');
+    expect(notifications).toHaveLength(0);
+    expect(tabMessages).toHaveLength(1);
+    expect(tabMessages[0]).toMatchObject({ tabId: 7, message: { type: 'INTERVENE', payload: { level: 'notify' } } });
+    expect((await getInterventionLog())[0]).toMatchObject({ channel: 'page', deliveryState: 'rendered' });
+    expect(store['doomscroll:notificationHealth'].lastDecision).toMatchObject({
+      kind: 'pattern',
+      outcome: 'eligible',
+      reason: null,
+    });
+  });
+
+  it('reaches the gentlest level on window count when the run is broken', async () => {
+    // Five sad reels in the window, but topic reels between them: no run.
+    const level = await maybeIntervene(
+      detection({ streak: 1, windowCount: LEVELS.notifyAfterStreak }),
+      on,
+      'session-1',
+      7,
+      NOW,
+    );
+    expect(level).toBe('notify');
+  });
+
+  it('never reaches an interrupting level on window count alone', async () => {
+    const level = await maybeIntervene(
+      detection({ streak: 1, windowCount: LEVELS.blockAfterStreak }),
+      on,
+      'session-1',
+      7,
+      NOW,
+    );
+    expect(level).toBe('notify');
+  });
+
+  it('records why a detected pattern produced nothing', async () => {
+    expect(
+      await maybeIntervene(detection({ streak: 1, windowCount: 1 }), on, 'session-1', 7, NOW),
+    ).toBeNull();
+    expect(store['doomscroll:notificationHealth'].lastDecision).toMatchObject({
+      outcome: 'suppressed',
+      reason: 'no-level-earned',
+    });
   });
 
   it('suppresses desktop delivery when the originating tab is no longer eligible', async () => {
@@ -115,7 +172,7 @@ describe('maybeIntervene', () => {
   });
 
   it('describes the feed in the notification, never the person', async () => {
-    await maybeIntervene(detection({ streak: 7 }), on, 'session-1', 1, NOW);
+    await maybeIntervene(detection({ streak: 7 }), desktop, 'session-1', 1, NOW);
     const { message } = notifications[0];
     expect(message).not.toMatch(/sad|streak|7/);
     expect(message).not.toMatch(/\byou (are|seem|feel|look)\b/i);
@@ -239,7 +296,12 @@ describe('maybeIntervene', () => {
     chrome.notifications.create = () => Promise.reject(new Error('no permission'));
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-    await expect(maybeIntervene(detection(), on, 'session-1', 1, NOW)).resolves.toBeNull();
+    // Chrome refusing the desktop notification falls back to the page
+    // rather than silently dropping the reminder.
+    await expect(maybeIntervene(detection(), desktop, 'session-1', 1, NOW)).resolves.toBe('notify');
+    expect(tabMessages).toHaveLength(1);
+    expect((await getInterventionLog())[0]).toMatchObject({ channel: 'page', deliveryState: 'rendered' });
+    expect(store['doomscroll:notificationHealth'].totals).toMatchObject({ failed: 1, rendered: 1 });
 
     warn.mockRestore();
     chrome.notifications.create = create;
@@ -248,12 +310,19 @@ describe('maybeIntervene', () => {
   it('leaves the notification available for retry when Chrome blocks delivery', async () => {
     const permission = vi.spyOn(chrome.notifications, 'getPermissionLevel');
     permission.mockResolvedValueOnce('denied');
+    // Both channels fail: desktop is blocked and the page is gone.
+    tabSendFails = true;
     try {
-      expect(await maybeIntervene(detection(), on, 'session-1', 1, NOW)).toBeNull();
+      expect(await maybeIntervene(detection(), desktop, 'session-1', 1, NOW)).toBeNull();
       expect(notifications).toHaveLength(0);
       expect((await getInterventionLog())[0].deliveredAt).toBeNull();
       expect((await readState()).firedInSession).toEqual([]);
-      expect(await maybeIntervene(detection(), on, 'session-1', 1, NOW + DELIVERY_RETRY_MS)).toBe('notify');
+      expect(store['doomscroll:notificationHealth'].lastDelivery).toMatchObject({
+        state: 'failed',
+        error: 'tab-unreachable',
+      });
+      tabSendFails = false;
+      expect(await maybeIntervene(detection(), desktop, 'session-1', 1, NOW + DELIVERY_RETRY_MS)).toBe('notify');
     } finally {
       permission.mockRestore();
     }
@@ -457,9 +526,23 @@ describe('cost on the path almost every reel takes', () => {
     // one is work done to reach a conclusion the arguments already give.
     const get = vi.spyOn(chrome.storage.local, 'get');
 
-    await maybeIntervene(detection(), DEFAULT_SETTINGS, 'session-1', 1, NOW);
-
+    await maybeIntervene(
+      detection({ detected: false, reason: 'not-dominant' }),
+      DEFAULT_SETTINGS,
+      'session-1',
+      1,
+      NOW,
+    );
     expect(get).not.toHaveBeenCalled();
+
+    // A detection while reminders are off reads only the diagnostics record,
+    // never cooldowns or break state, so "why did nothing appear" has an answer.
+    await maybeIntervene(detection(), DEFAULT_SETTINGS, 'session-1', 1, NOW);
+    expect(get.mock.calls.map(([key]) => key)).toEqual(['doomscroll:notificationHealth']);
+    expect(store['doomscroll:notificationHealth'].lastDecision).toMatchObject({
+      outcome: 'suppressed',
+      reason: 'disabled',
+    });
     get.mockRestore();
   });
 
@@ -486,8 +569,11 @@ it('a failed notification does not suppress escalation to a working overlay', as
   const spy = vi
     .spyOn(chrome.notifications, 'create')
     .mockRejectedValueOnce(new Error('denied'));
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  tabSendFails = true;
   try {
-    expect(await maybeIntervene(detection(), on, 's1', 42, NOW)).toBeNull();
+    expect(await maybeIntervene(detection(), desktop, 's1', 42, NOW)).toBeNull();
+    tabSendFails = false;
     expect(
       await maybeIntervene(
         detection({ streak: LEVELS.overlayAfterStreak }),
@@ -499,6 +585,7 @@ it('a failed notification does not suppress escalation to a working overlay', as
     ).toBe('overlay');
   } finally {
     spy.mockRestore();
+    warn.mockRestore();
   }
 });
 it('repairs malformed persisted cooldown state', async () => {

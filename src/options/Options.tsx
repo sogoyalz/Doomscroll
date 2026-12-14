@@ -37,9 +37,10 @@ import { Alerts } from './Alerts.js';
 import { DayStacks } from './DayStacks.js';
 import { DetectionLogPanel } from './DetectionLogPanel.js';
 import { ExtractionHealthPanel } from './ExtractionHealthPanel.js';
+import { TuningPanel } from './TuningPanel.js';
+import { NotificationHealthPanel } from './NotificationHealthPanel.js';
 import { CoveragePanel } from './CoveragePanel.js';
 import type { CoverageReport } from '@shared/analysis.js';
-import { TuningPanel } from './TuningPanel.js';
 import { Sessions } from './Sessions.js';
 import type { TuningReport } from '@shared/tuning.js';
 import type {
@@ -234,7 +235,9 @@ export function Options() {
   }
 
   async function enableInterventions(on: boolean): Promise<void> {
-    if (on) await requestNotifications().catch(() => setCanNotify(false));
+    if (on && settings?.reminderChannel === 'desktop') {
+      await requestNotifications().catch(() => setCanNotify(false));
+    }
     await patch({ interventionEnabled: on });
   }
 
@@ -363,7 +366,9 @@ export function Options() {
           Remind me after{' '}
           <select value={settings.timeReminderMinutes} onChange={(event) => {
             const minutes = Number(event.target.value);
-            if (minutes) void requestNotifications().catch(() => setCanNotify(false));
+            if (minutes && settings.reminderChannel === 'desktop') {
+              void requestNotifications().catch(() => setCanNotify(false));
+            }
             void patch({ timeReminderMinutes: minutes });
           }}>
             <option value={0}>Off — just track</option>
@@ -372,11 +377,40 @@ export function Options() {
           </select>
         </label>
         <p className="section-note">
-          Works from your first session. Only time on a visible Reel in the focused window counts.
-          Chrome sends one desktop reminder per session. If notifications are blocked, the reminder
-          appears in the feed. You can snooze for five more active minutes.
+          Works from your first session and does not depend on what the Reels are about. Only time
+          on a visible Reel in the focused window counts. One reminder per session; you can snooze
+          for five more active minutes.
+        </p>
+        <label>
+          Show reminders{' '}
+          <select
+            value={settings.reminderChannel}
+            onChange={(event) => {
+              const channel = event.target.value === 'desktop' ? 'desktop' : 'page';
+              if (channel === 'desktop') void requestNotifications().catch(() => setCanNotify(false));
+              void patch({ reminderChannel: channel });
+            }}
+          >
+            <option value="page">On the Instagram page</option>
+            <option value="desktop">As desktop notifications</option>
+          </select>
+        </label>
+        <p className="section-note">
+          On the page, Doomscroll can confirm the reminder appeared. A desktop notification can be
+          hidden by your system&rsquo;s Focus or Do Not Disturb settings even after Chrome accepts
+          it; if Chrome refuses it, the reminder is shown on the page instead.
         </p>
       </section>
+      <NotificationHealthPanel
+        settings={settings}
+        baseline={{
+          ...readiness,
+          daysNeeded: MIN_BASELINE_DAYS,
+          sampleNeeded: MIN_BASELINE_SAMPLE,
+        }}
+        latest={log[0] ?? null}
+        canNotify={canNotify}
+      />
       <ExtractionHealthPanel health={health} />
 
       <section className="section">
@@ -405,10 +439,10 @@ export function Options() {
           <span className="switch" />
           <span className="toggle-text">
             Allow Doomscroll to interrupt me
-            {settings.interventionEnabled && !canNotify && (
+            {settings.interventionEnabled && settings.reminderChannel === 'desktop' && !canNotify && (
               <span className="fine">
                 Desktop notifications need permission. Use the test below to try again.
-                In-page prompts are still available.
+                Until then, reminders appear on the Instagram page.
               </span>
             )}
           </span>

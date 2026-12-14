@@ -20,6 +20,8 @@ import {
 import { createDwellTracker, type CompletedView } from './dwell-timer.js';
 import { clearHudRows, confirmHudDelivery, mountHud, pushHudRow, resetHud, unmountHud } from './hud.js';
 import { hideOverlay, isOverlayShowing, syncBreakReminder, showBreakReminder, showOverlay } from './overlay.js';
+import { showNotice } from './notice.js';
+import { noteDelivery, readTestNoticeRequest, TEST_NOTICE_KEY } from '@shared/notification-health.js';
 import { goTo } from './navigate.js';
 import {
   BREAK_DESTINATION,
@@ -628,6 +630,21 @@ function start(): void {
       }
       void applyTrackingSetting();
     }
+    const testRequest = readTestNoticeRequest(changes[TEST_NOTICE_KEY]?.newValue);
+    if (testRequest) {
+      // A test from the dashboard. Shown whether or not this tab is focused
+      // (the person is on the settings page when they ask for it), and it
+      // records only that it rendered: no view, no intervention row, no
+      // cooldown, nothing a detector or baseline reads.
+      const shown = showNotice({
+        title: 'Doomscroll test reminder',
+        body: 'This is how a gentle reminder appears on this page. Nothing was recorded.',
+        timeoutMs: 60_000,
+      });
+      if (shown) {
+        void noteDelivery({ kind: 'test', at: Date.now(), channel: 'page', state: 'rendered', error: null });
+      }
+    }
     if (changes[DISCARD_VIEWS_BEFORE_KEY]) {
       resetHud();
       const target = tracker.currentTarget();
@@ -706,8 +723,29 @@ function start(): void {
 
     const { id, level, category, streak } = payload;
     if (level === 'notify') {
-      // Notifications are raised by the worker; nothing to render here.
-      sendResponse({ ok: true, data: { shown: false } });
+      // The gentle rung, delivered on the page: a corner card that covers
+      // nothing and pauses nothing. The worker sends it here when desktop
+      // delivery is not chosen or not available (see background/intervene.ts).
+      const respond = (userAction: 'accepted' | 'bypassed') => {
+        void send('INTERVENTION_DISMISSED', { id, userAction }).catch(() => undefined);
+      };
+      const shown = showNotice({
+        title: 'Ready for a pause?',
+        body: category
+          ? `Your recent Reels have leaned toward ${category} content much more than your usual mix.`
+          : 'Your recent Reels have leaned toward one kind of content much more than your usual mix.',
+        primary: {
+          label: 'Take a break',
+          onClick: () => {
+            respond('accepted');
+            void send('START_BREAK', { id })
+              .catch(() => undefined)
+              .finally(leaveTheFeed);
+          },
+        },
+        onDismiss: () => respond('bypassed'),
+      });
+      sendResponse({ ok: true, data: { shown } });
       return false;
     }
 

@@ -7,7 +7,14 @@
 // preserving now that acting is wired up.
 
 import { getInterventionById, putInterventionLog } from './db.js';
-import { showDesktopNotification } from '@shared/desktop-notification.js';
+import { showDesktopNotification, type NotificationResult } from '@shared/desktop-notification.js';
+import {
+  noteDecision,
+  noteDelivery,
+  type DeliveryChannel,
+  type DeliveryError,
+  type DeliveryState,
+} from '@shared/notification-health.js';
 import {
   BREAK_DESTINATION,
   BREAK_KEY,
@@ -89,12 +96,20 @@ export async function maybeIntervene(
   // Nothing is read until it can matter. Two storage round trips per reel, at
   // a dozen reels a minute, for a feature that ships off and stays off for
   // anyone who never turns it on.
-  if (!couldIntervene(detection.detected, settings)) return null;
+  if (!couldIntervene(detection.detected, settings)) {
+    // Only a detection is worth a diagnostic row: "the rules found a pattern
+    // but reminders are off" is the answer to "why did nothing appear".
+    if (detection.detected) {
+      await noteDecision({ kind: 'pattern', at: now, outcome: 'suppressed', reason: 'disabled' });
+    }
+    return null;
+  }
 
   const [state, currentBreak] = await Promise.all([readState(), readBreak()]);
   const decision = decideIntervention({
     detected: detection.detected,
     streak: detection.streak,
+    windowCount: detection.windowCount,
     settings,
     state,
     sessionId,
@@ -102,6 +117,12 @@ export async function maybeIntervene(
     onBreak: isBreakActive(currentBreak, now),
   });
 
+  await noteDecision({
+    kind: 'pattern',
+    at: now,
+    outcome: decision.act ? 'eligible' : 'suppressed',
+    reason: decision.reason,
+  });
   if (!decision.act || !decision.level) return null;
 
   const level = decision.level;
@@ -147,45 +168,100 @@ export async function maybeIntervene(
     breakEndedEarlyAt: null,
   };
   await putInterventionLog(entry);
-  const delivered =
+  const delivery =
     level === 'notify'
-      ? await notify(entry.id, tabId, documentId)
-      : await sendToTab(tabId, entry.id, level, detection, documentId);
-  if (!delivered) return null;
-  await putInterventionLog({ ...entry, deliveredAt: now });
+      ? await notify(entry.id, tabId, detection, settings.reminderChannel, documentId)
+      : await viaPage(tabId, entry.id, level, detection, documentId);
+  await noteDelivery({
+    kind: 'pattern',
+    at: Date.now(),
+    channel: delivery.channel,
+    state: delivery.state,
+    error: delivery.error,
+  });
+  if (delivery.state === 'failed') return null;
+  await putInterventionLog({
+    ...entry,
+    deliveredAt: now,
+    channel: delivery.channel,
+    deliveryState: delivery.state === 'api-accepted' ? 'api-accepted' : 'rendered',
+  });
   await writeState(recordFired(state, level, sessionId, now));
   await chrome.storage.local.set({ [RETRY_KEY]: { ...retryAfter, [level]: 0 } });
 
   return level;
 }
 
-async function notify(id: string, tabId: number | undefined, documentId?: string): Promise<boolean> {
-  if (tabId === undefined) return false;
-  const eligible = await chrome.tabs.sendMessage(tabId, { type: 'PATTERN_REMINDER_READY' }, documentId ? { documentId } : {})
-    .catch(() => false);
-  if (eligible !== true) return false;
-  const result = await showDesktopNotification('Ready for a pause?', 'Open Doomscroll to review your session.', id);
-  return result === 'accepted';
+interface Delivery {
+  channel: DeliveryChannel;
+  state: DeliveryState;
+  error: DeliveryError | null;
 }
 
-async function sendToTab(
+const DESKTOP_ERRORS: Record<Exclude<NotificationResult, 'accepted'>, DeliveryError> = {
+  'permission-required': 'permission-required',
+  blocked: 'blocked',
+  failed: 'api-failed',
+};
+
+/**
+ * Desktop first when the user chose it, otherwise (or when Chrome refuses
+ * it) on the page. Either way only after the originating tab confirms it is
+ * still in front on a reel: a reminder about a feed the person has left is
+ * noise.
+ */
+async function notify(
+  id: string,
+  tabId: number | undefined,
+  detection: PatternDetection,
+  channel: DeliveryChannel,
+  documentId?: string,
+): Promise<Delivery> {
+  if (tabId === undefined) return { channel: 'page', state: 'failed', error: 'tab-unreachable' };
+  const eligible = await chrome.tabs
+    .sendMessage(tabId, { type: 'PATTERN_REMINDER_READY' }, documentId ? { documentId } : {})
+    .catch(() => false);
+  if (eligible !== true) return { channel, state: 'failed', error: 'tab-not-ready' };
+  if (channel === 'desktop') {
+    const result = await showDesktopNotification(
+      'Ready for a pause?',
+      'Your recent Reels have leaned toward one kind of content much more than usual. Open Doomscroll to review your session.',
+      id,
+    );
+    if (result === 'accepted') return { channel: 'desktop', state: 'api-accepted', error: null };
+    // Recorded, then the page is tried: a denied permission must not mean
+    // the reminder silently never appears.
+    await noteDelivery({
+      kind: 'pattern',
+      at: Date.now(),
+      channel: 'desktop',
+      state: 'failed',
+      error: DESKTOP_ERRORS[result],
+    });
+  }
+  return viaPage(tabId, id, 'notify', detection, documentId);
+}
+
+async function viaPage(
   tabId: number | undefined,
   id: string,
   level: InterventionLevel,
   detection: PatternDetection,
   documentId?: string,
-): Promise<boolean> {
-  if (tabId === undefined) return false;
+): Promise<Delivery> {
+  if (tabId === undefined) return { channel: 'page', state: 'failed', error: 'tab-unreachable' };
   try {
     const reply = await chrome.tabs.sendMessage(tabId, {
       type: 'INTERVENE',
       payload: { id, level, category: detection.category, streak: detection.streak },
     }, documentId ? { documentId } : {});
-    return reply?.ok === true && reply.data?.shown === true;
+    return reply?.ok === true && reply.data?.shown === true
+      ? { channel: 'page', state: 'rendered', error: null }
+      : { channel: 'page', state: 'failed', error: 'tab-not-ready' };
   } catch {
     // The tab closed or navigated between the reel being reported and this
     // being sent. The log row stays 'pending'.
-    return false;
+    return { channel: 'page', state: 'failed', error: 'tab-unreachable' };
   }
 }
 
@@ -207,7 +283,14 @@ export async function recordOutcome(
 ): Promise<void> {
   const entry = await getInterventionById(id);
   if (!entry || entry.outcome !== 'pending') return;
-  await putInterventionLog({ ...entry, outcome: userAction, respondedAt: now });
+  await putInterventionLog({ ...entry, outcome: userAction, respondedAt: now, deliveryState: 'interacted' });
+  await noteDelivery({
+    kind: 'pattern',
+    at: now,
+    channel: entry.channel ?? 'page',
+    state: 'interacted',
+    error: null,
+  });
 }
 
 /**

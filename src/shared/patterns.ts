@@ -137,6 +137,11 @@ export interface PatternDetection {
   trigger: DetectionTrigger | null;
   /** Length of the current run of the reported category. */
   streak: number;
+  /**
+   * Reels of the reported category in the window, consecutive or not. What
+   * the gentlest reminder rung reads (see levelFor in intervene.ts).
+   */
+  windowCount: number;
   /** The dominant category in the recent window, when there is one. */
   category: string | null;
   /** Its share of classified reels in the window, 0–1. */
@@ -556,6 +561,7 @@ const EMPTY: Omit<PatternDetection, 'reason'> = {
   detected: false,
   trigger: null,
   streak: 0,
+  windowCount: 0,
   category: null,
   share: 0,
   baselineShare: 0,
@@ -635,6 +641,7 @@ export function detectPattern(
     // Carried on every row, fired or not: it is the evidence a streak-based
     // rule would have to be justified from. See the note above.
     streak: currentStreak(recentEvents, dominant.category),
+    windowCount: counts[dominant.category] ?? 0,
     category: dominant.category,
     share: dominant.share,
     baselineShare,

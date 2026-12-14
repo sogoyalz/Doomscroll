@@ -116,6 +116,14 @@ export interface UserSettings {
   interventionEnabled: boolean;
   timeReminderMinutes: number;
   /**
+   * Where reminders appear. 'page' renders on the Instagram tab, where
+   * rendering can be confirmed; 'desktop' uses a system notification (needs
+   * the optional permission) and falls back to the page when Chrome refuses
+   * it. Chrome accepting a desktop notification does not mean anyone saw it:
+   * the operating system can silence it.
+   */
+  reminderChannel: 'page' | 'desktop';
+  /**
    * Renders the on-page diagnostic panel while scrolling Instagram.
    *
    * Extraction degrades to nulls rather than throwing, so the only way to know
@@ -187,6 +195,8 @@ export interface DetectionLogEntry {
   chargedSample: number;
   baselineSample: number;
   streak: number;
+  /** Reels of the category anywhere in the window. Absent on rows before 2.0. */
+  windowCount?: number;
   reason: string | null;
   /** Which rule fired: 'dominance', or null when none did. */
   trigger: string | null;
@@ -247,6 +257,14 @@ export interface InterventionLogEntry {
   level: InterventionLevel;
   /** Confirmed delivery time. Undefined on legacy rows; null if delivery failed. */
   deliveredAt?: number | null;
+  /** Where it was delivered. Absent on rows from before 2.0 (desktop for notify, page otherwise). */
+  channel?: 'page' | 'desktop';
+  /**
+   * How far delivery can be followed: 'api-accepted' (desktop: Chrome took
+   * it, the system may have hidden it), 'rendered' (the page confirmed it),
+   * 'interacted' (the person responded). Absent on older rows.
+   */
+  deliveryState?: 'api-accepted' | 'rendered' | 'interacted';
   /** The content pattern that prompted it. Never a claim about the person. */
   category: string | null;
   streak: number;

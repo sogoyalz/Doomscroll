@@ -132,6 +132,33 @@ export function levelForStreak(
   return null;
 }
 
+/**
+ * The level a detection has earned.
+ *
+ * The interrupting rungs (overlay, block) still need an unbroken run. The
+ * gentlest rung needs `notifyAfterStreak` reels of the category anywhere in
+ * the detection window instead.
+ *
+ * Why (Doomscroll 2.0, docs/doomscroll-2/10_NOTIFICATION_ROOT_CAUSE.md): an
+ * unbroken run is broken by every topic or neutral reel in between, and real
+ * feeds interleave them. In simulation, a sudden shift to a sad-heavy feed
+ * was detected in ~95% of sessions while fewer than 4% ever produced five
+ * sad reels in a row, so a correctly detected shift almost never reached the
+ * reminder at all. Detection's own significance test is what controls false
+ * alarms; the run requirement added no evidence, only silence. The window
+ * count keeps an effect-size floor (five reels of the category) without
+ * requiring the recommender to serve them back to back.
+ */
+export function levelFor(
+  streak: number,
+  windowCount: number,
+  levels: UserSettings['interventionLevels'],
+): InterventionLevel | null {
+  const byRun = levelForStreak(streak, levels);
+  if (byRun) return byRun;
+  return windowCount >= levels.notifyAfterStreak ? 'notify' : null;
+}
+
 export type SuppressionReason =
   | 'no-level-earned'
   | 'already-fired-this-session'
@@ -148,6 +175,8 @@ export interface InterventionDecision {
 export interface InterventionInput {
   detected: boolean;
   streak: number;
+  /** Reels of the detected category in the window. Absent = 0 (run rule only). */
+  windowCount?: number;
   settings: UserSettings;
   state: InterventionState;
   sessionId: string;
@@ -183,6 +212,7 @@ export function couldIntervene(detected: boolean, settings: UserSettings): boole
  */
 export function decideIntervention(input: InterventionInput): InterventionDecision {
   const { detected, streak, settings, state, sessionId, now, onBreak } = input;
+  const windowCount = input.windowCount ?? 0;
 
   if (!couldIntervene(detected, settings)) {
     return { act: false, level: null, reason: 'disabled' };
@@ -199,7 +229,7 @@ export function decideIntervention(input: InterventionInput): InterventionDecisi
   // invisibly and that level can never fire again in the session.
   if (onBreak) return { act: false, level: null, reason: 'on-a-break' };
 
-  const level = levelForStreak(streak, settings.interventionLevels);
+  const level = levelFor(streak, windowCount, settings.interventionLevels);
   if (!level) return { act: false, level: null, reason: 'no-level-earned' };
 
   // Once per level per session. Without this, a run that stays above a

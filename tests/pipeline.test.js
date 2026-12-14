@@ -135,9 +135,10 @@ describe('real storage → classification → detection → intervention pipelin
         ok: true,
         data: { queued: true },
       });
-    expect(notifications).toHaveLength(1);
-    expect(tabMessages.map((message) => message.level)).toEqual(['overlay', 'block']);
-    expect(tabMessages[1]).toMatchObject({ tabId: 42, streak: 20 });
+    // Every level on the page by default: no desktop permission needed.
+    expect(notifications).toHaveLength(0);
+    expect(tabMessages.map((message) => message.level)).toEqual(['notify', 'overlay', 'block']);
+    expect(tabMessages[2]).toMatchObject({ tabId: 42, streak: 20 });
     expect((await getSession('session-current')).reelCount).toBe(25);
     const decisions = await getInterventionLog();
     expect(decisions).toHaveLength(3);
@@ -163,7 +164,15 @@ describe('real storage → classification → detection → intervention pipelin
       detected: false,
       reason: 'insufficient-window-sample',
     });
-    expect(tabMessages).toHaveLength(2);
+    expect(tabMessages).toHaveLength(3);
+  });
+
+  it('uses a desktop notification for the gentlest level when chosen', async () => {
+    store[SETTINGS_KEY] = { ...store[SETTINGS_KEY], reminderChannel: 'desktop' };
+    await baseline();
+    for (let i = 0; i < 25; i++) await send('REEL_VIEW_LOGGED', event(i));
+    expect(notifications).toHaveLength(1);
+    expect(tabMessages.map((message) => message.level)).toEqual(['overlay', 'block']);
   });
 
   it('deduplicates concurrent retries in events, session totals, and detection', async () => {

@@ -13,6 +13,10 @@ export const DEFAULT_SETTINGS: UserSettings = {
   interventionEnabled: false,
   timeReminderMinutes: 0,
 
+  // On the page by default: it is the one channel whose rendering the
+  // extension can confirm, and it needs no extra permission.
+  reminderChannel: 'page',
+
   // A diagnostic surface, not a feature. Off unless someone is deliberately
   // running a live validation session.
   debugHud: false,

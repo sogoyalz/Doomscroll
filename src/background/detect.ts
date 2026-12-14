@@ -185,6 +185,7 @@ export async function runDetection(
     decideIntervention({
       detected: detection.detected,
       streak: detection.streak,
+      windowCount: detection.windowCount,
       settings,
       state: await readState(),
       sessionId,
@@ -207,6 +208,7 @@ export async function runDetection(
     // detectPattern already computes this for the category it reports; falling
     // back keeps the field populated on the early returns that name none.
     streak: detection.streak,
+    windowCount: detection.windowCount,
     reason: detection.reason,
     baselineShareLong: detection.category
       ? (chargedBaselineShares(longDays, now).shares[detection.category] ?? 0)

@@ -184,6 +184,23 @@ test('a declined desktop notification test leaves automatic reminders and histor
   expect(await send('GET_INTERVENTION_LOG')).toHaveLength(0);
 });
 
+test('the page reminder test reaches an open Instagram page without tab access and records nothing', async () => {
+  const button = options.getByRole('button', { name: 'Test reminder on the Instagram page' });
+  await button.click();
+  await expect(options.getByText('No open Instagram page answered', { exact: false }).first()).toBeVisible();
+
+  const page = await feed();
+  const before = (await events()).length;
+  await options.bringToFront();
+  await button.click();
+  await expect(options.getByText('A sample reminder is showing', { exact: false })).toBeVisible();
+  await expect(page.locator('#reel-notice')).toHaveCount(1);
+  expect(await send('GET_INTERVENTION_LOG')).toHaveLength(0);
+  expect((await events()).length).toBe(before);
+  expect(await options.evaluate(async () =>
+    (await chrome.storage.local.get('doomscroll:testNotice'))['doomscroll:testNotice'])).toBeUndefined();
+});
+
 test('real content scripts record scrolling, extract audio, and respect SPA privacy exclusions', async () => {
   await send('UPDATE_SETTINGS', { debugHud: true });
   const page = await feed();
@@ -421,6 +438,7 @@ test.describe('with desktop notification permission', () => {
     const now = Date.now();
     await seedBaselineAndSession(now);
     await options.reload();
+    await chooseDesktopChannel();
     await options.locator('label.toggle').filter({ hasText: 'Allow Doomscroll to interrupt me' }).click();
     await expect.poll(async () => (await send('GET_SETTINGS')).interventionEnabled).toBe(true);
     await seedSadRun(now, 0, 7);
@@ -693,6 +711,14 @@ for (const landing of ['/direct/inbox/', '/accounts/edit/']) {
   });
 }
 
+/** Reminders appear on the Instagram page by default; desktop is chosen here. */
+async function chooseDesktopChannel() {
+  await options.evaluate(() => { chrome.permissions.request = async () =>
+    chrome.permissions.contains({ permissions: ['notifications'] }); });
+  await options.getByLabel('Show reminders').selectOption('desktop');
+  await expect.poll(async () => (await send('GET_SETTINGS')).reminderChannel).toBe('desktop');
+}
+
 async function nearFirstReminder() {
   await options.evaluate(() => { chrome.permissions.request = async () =>
     chrome.permissions.contains({ permissions: ['notifications'] }); });
@@ -727,6 +753,7 @@ test('first-session time limit opens an in-feed reminder and snoozes without a b
 test.describe('first-session desktop timer', () => {
   test.use({ notificationsGranted: true });
   test('Chrome accepts the timer without pattern reminders or viewing history', async () => {
+    await chooseDesktopChannel();
     const page = await nearFirstReminder();
     await expect.poll(() => options.evaluate(async () => Object.keys(await chrome.notifications.getAll()).length),
       { timeout: 15000 }).toBe(1);
