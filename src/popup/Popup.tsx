@@ -5,7 +5,7 @@
 // statement about Instagram and is supportable. "You seem heartbroken" would
 // be a statement about the user, and this data cannot carry it.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { TIME_REMINDER_KEY, readTimeBudget, type TimeBudget } from '@shared/time-reminder.js';
 import { localDateKey, startOfLocalDayBefore } from '@shared/time.js';
 import { send } from '@shared/client.js';
@@ -220,11 +220,22 @@ export function Popup() {
   }, [tracking]);
 
   /** Pauses or resumes both kinds of reminder; the stored value is what the popup shows. */
+  // Pausing swaps the buttons, which would drop keyboard focus onto the page; move it to the
+  // button that replaces the one pressed.
+  const refocus = useRef(false);
+  const focusIfSwapped = useCallback((el: HTMLButtonElement | null) => {
+    if (el && refocus.current) {
+      refocus.current = false;
+      el.focus();
+    }
+  }, []);
   const setPause = useCallback(async (until: number) => {
     try {
+      refocus.current = true;
       setPausedUntil((await send('UPDATE_SETTINGS', { remindersPausedUntil: until })).remindersPausedUntil);
       setActionError(null);
     } catch {
+      refocus.current = false;
       setActionError(until ? 'Couldn’t pause reminders.' : 'Couldn’t resume reminders.');
     }
   }, []);
@@ -321,16 +332,23 @@ export function Popup() {
       {tracking && (limit > 0 || remindersEnabled) && (
         <section className="strip" aria-labelledby="reminder-pause-label">
           <span className="strip-label" id="reminder-pause-label">Reminders</span>
+          {/* Always mounted, so screen readers announce the change when it is filled. */}
+          <p role="status" className="pause-status">
+            {remindersPaused({ remindersPausedUntil: pausedUntil }, Date.now())
+              ? `${describePause(pausedUntil, Date.now())} Tracking carries on.`
+              : ''}
+          </p>
           {remindersPaused({ remindersPausedUntil: pausedUntil }, Date.now()) ? (
-            <>
-              <p role="status">{describePause(pausedUntil, Date.now())} Tracking carries on.</p>
-              <button className="link" onClick={() => void setPause(0)}>
-                Resume reminders now
-              </button>
-            </>
+            <button className="link" ref={focusIfSwapped} onClick={() => void setPause(0)}>
+              Resume reminders now
+            </button>
           ) : (
             <div className="pause-actions">
-              <button className="link" onClick={() => void setPause(pauseEnd('hour', Date.now()))}>
+              <button
+                className="link"
+                ref={focusIfSwapped}
+                onClick={() => void setPause(pauseEnd('hour', Date.now()))}
+              >
                 Pause for 1 hour
               </button>
               <button className="link" onClick={() => void setPause(pauseEnd('today', Date.now()))}>

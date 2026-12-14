@@ -499,3 +499,7 @@ body {
   flex-wrap: wrap;
   gap: 4px 16px;
 }
+
+.pause-status:empty {
+  margin: 0;
+}

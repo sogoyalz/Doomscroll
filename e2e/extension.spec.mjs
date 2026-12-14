@@ -395,7 +395,10 @@ test('reminders can be paused for an hour from the popup and resumed, with track
   expect(paused).toBeGreaterThanOrEqual(before + 3_590_000);
   expect(paused).toBeLessThanOrEqual(Date.now() + 3_600_000);
   expect((await send('GET_SETTINGS')).trackingEnabled).toBe(true);
-  await popup.getByRole('button', { name: 'Resume reminders now' }).click();
+  // Keyboard users keep their place: the button that replaced the one pressed has focus.
+  await expect(popup.getByRole('button', { name: 'Resume reminders now' })).toBeFocused();
+  await popup.keyboard.press('Enter');
+  await expect(popup.getByRole('button', { name: 'Pause for 1 hour' })).toBeFocused();
   await expect(popup.getByRole('button', { name: 'Pause for the rest of today' })).toBeVisible();
   expect((await send('GET_SETTINGS')).remindersPausedUntil).toBe(0);
   await popup.close();
