@@ -300,7 +300,8 @@ describe('diagnoseReel: what a reel\'s result comes down to', () => {
 
   it('separates unsupported language and emoji-only captions from uncertain classification', () => {
     expect(diagnoseReel(event({ captionText: 'これは本当に悲しい日です' })).kind).toBe('unsupported-language');
-    expect(diagnoseReel(event({ captionText: '😭😭🙏' })).kind).not.toBe('uncertain');
+    // Emoji the classifier has no reading for: the limit is the input, not the classifier.
+    expect(diagnoseReel(event({ captionText: '🔵🟢' }))).toMatchObject({ kind: 'missing-info', text: expect.stringMatching(/emoji only/) });
     expect(diagnoseReel(event({ captionText: 'Same shelf, different box' })).kind).toBe('uncertain');
     expect(diagnoseReel(event({ captionText: 'Crying all night, my heart is broken' })).kind).toBe('classified');
   });

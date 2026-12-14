@@ -103,8 +103,18 @@ try {
         req.onsuccess = () => ok(req.result.length);
       });
       const getAllMs = performance.now() - readStarted;
+      // Storage growth: the serialised size of one row, and what Chromium
+      // reports for the whole origin. The estimate is approximate by design
+      // (it may be rounded or padded) and includes the bundled files' cache.
+      const sample = await new Promise((ok) => {
+        const req = db.transaction('reelEvents').objectStore('reelEvents').get(`bench-${n - 1}`);
+        req.onsuccess = () => ok(req.result);
+      });
+      const rowBytes = JSON.stringify(sample).length;
+      const analysisBytes = sample?.analysis ? JSON.stringify(sample.analysis).length : 0;
+      const { usage } = await navigator.storage.estimate();
       db.close();
-      return { insertMs, getAllMs, count: all };
+      return { insertMs, getAllMs, count: all, rowBytes, analysisBytes, originUsageMB: Math.round((usage ?? 0) / 1e5) / 10 };
     }, { n, legacy, versions });
     const history = await send('GET_HISTORY_REPORTS', { tuningLimit: 24, authorLimit: 10 });
     const sessions = await send('GET_SESSIONS', { limit: 15 });
