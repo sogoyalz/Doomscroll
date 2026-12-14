@@ -118,8 +118,10 @@ export function Options() {
    * button is for the eye; this is what actually stops the work.
    */
   const exportingRef = useRef<ExportKind | null>(null);
+  const historyReportRequest = useRef(0);
 
   const load = useCallback(async () => {
+    historyReportRequest.current++;
     // Settings load on their own, and their failure is the only one that
     // blanks the page. Everything else here is a panel: a chart query that
     // fails should cost you that chart, not the tracking switch. Bundled into
@@ -593,13 +595,15 @@ export function Options() {
       </section>
 
       {(!tuning || !authors) && <button className="action" onClick={async () => {
+        const request = ++historyReportRequest.current;
         try {
-          const [report, breakdown] = await Promise.all([
-            send('GET_TUNING_REPORT', { limit: 24 }), send('GET_AUTHOR_STATS', { limit: 10 }),
-          ]);
-          setTuning(report);
-          setAuthors(breakdown);
-        } catch (err) { setActionError(String(err)); }
+          const reports = await send('GET_HISTORY_REPORTS', { tuningLimit: 24, authorLimit: 10 });
+          if (request !== historyReportRequest.current) return;
+          setTuning(reports.tuning);
+          setAuthors(reports.authors);
+        } catch (err) {
+          if (request === historyReportRequest.current) setActionError(String(err));
+        }
       }}>Load vocabulary and creator reports</button>}
       <TuningPanel tuning={tuning} />
 

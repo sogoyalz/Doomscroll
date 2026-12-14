@@ -130,13 +130,14 @@ export interface PendingRecord {
   queuedAt: number;
 }
 
-export async function readPendingViews(now = Date.now()): Promise<NewReelEvent[]> {
+export async function readPendingViews(now?: number): Promise<NewReelEvent[]> {
   return (await readPendingRecords(now)).map((record) => record.event);
 }
 
 /** Valid queued views with when they were queued; invalid or expired ones are removed. */
-export async function readPendingRecords(now = Date.now()): Promise<PendingRecord[]> {
+export async function readPendingRecords(asOf?: number): Promise<PendingRecord[]> {
   const all = await chrome.storage.local.get(null);
+  const now = asOf ?? Date.now();
   const valid: PendingRecord[] = [];
   for (const [key, value] of Object.entries(all)) {
     if (!key.startsWith(PENDING_VIEW_PREFIX)) continue;
@@ -145,7 +146,7 @@ export async function readPendingRecords(now = Date.now()): Promise<PendingRecor
       pending &&
       typeof pending.queuedAt === 'number' &&
       Number.isFinite(pending.queuedAt) &&
-      pending.queuedAt <= now &&
+      pending.queuedAt >= 0 &&
       now - pending.queuedAt <= PENDING_VIEW_MAX_AGE_MS &&
       isNewReelEvent(pending.event) &&
       key === PENDING_VIEW_PREFIX + pending.event.id
@@ -165,7 +166,7 @@ export async function readPendingRecords(now = Date.now()): Promise<PendingRecor
  * before the switch do not keep their text until delivery. `queuedAt` is
  * preserved so expiry is unchanged.
  */
-export async function scrubPendingViews(now = Date.now()): Promise<number> {
+export async function scrubPendingViews(now?: number): Promise<number> {
   let scrubbed = 0;
   for (const { event, queuedAt } of await readPendingRecords(now)) {
     if (event.minimized) continue;

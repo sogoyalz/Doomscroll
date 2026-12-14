@@ -16,7 +16,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { loadModule, readRecords } from './lib/sheet.mjs';
+import { inputOf, loadModule, readRecords } from './lib/sheet.mjs';
 import { ABSTAIN, bootstrapCI, classificationReport, cohensKappa } from './lib/metrics.mjs';
 
 const [, , command, file, ...rest] = process.argv;
@@ -25,13 +25,32 @@ const REQUIRED = ['id', 'captionText', 'hashtags', 'audioName', 'goldCategory', 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const freezePath = (f) => `${f}.freeze.json`;
 
-if (!['freeze', 'evaluate'].includes(command) || !file) {
-  console.error('Usage: node scripts/eval-classifier.mjs <freeze|evaluate> data.csv [--guideline v] [--json out.json]');
+if (!['prepare', 'freeze', 'evaluate'].includes(command) || !file) {
+  console.error('Usage: node scripts/eval-classifier.mjs <prepare|freeze|evaluate> data.csv [--split dev|test] [--guideline v] [--json out.json]');
   process.exit(1);
 }
 
 const bytes = readFileSync(file);
 const rows = file.endsWith('.json') ? JSON.parse(bytes.toString('utf8')) : readRecords(file);
+if (command === 'prepare') {
+  const split = flag('--split');
+  if (!['dev', 'test'].includes(split)) throw new Error('--split dev|test is required');
+  const ids = new Set();
+  const blind = rows.map((row) => {
+    if (!row.id || ids.has(row.id)) throw new Error('Reel export needs unique nonempty IDs');
+    ids.add(row.id);
+    return {
+      id: row.id,
+      captionText: row.captionText ?? '',
+      hashtags: row.hashtags ?? '',
+      audioName: row.audioName ?? '',
+      captionCompleteness: inputOf(row).captionCompleteness ?? 'unknown',
+      goldCategory: '', goldCategory2: '', split,
+    };
+  });
+  process.stdout.write(JSON.stringify(blind, null, 2) + '\n');
+  process.exit(0);
+}
 const missing = REQUIRED.filter((c) => !(c in (rows[0] ?? {})));
 if (missing.length) throw new Error(`Dataset is missing columns: ${missing.join(', ')}`);
 const { LEXICON_VERSION } = await loadModule('src/shared/lexicon.ts');
@@ -69,14 +88,30 @@ const manifest = JSON.parse(readFileSync(freezePath(file), 'utf8'));
 if (manifest.sha256 !== sha256(bytes)) throw new Error('Dataset changed after freezing (checksum mismatch).');
 
 const { classify } = await loadModule('src/shared/classifier.ts');
-const { CHARGED_CATEGORIES } = await loadModule('src/shared/taxonomy.ts');
+const { CATEGORIES, CHARGED_CATEGORIES } = await loadModule('src/shared/taxonomy.ts');
 
-// Exact-duplicate texts would count the same evidence twice.
+const evidenceKey = (row) => {
+  const input = inputOf(row);
+  return sha256(JSON.stringify([
+    (input.captionText ?? '').trim().toLowerCase(),
+    input.hashtags.map((tag) => tag.toLowerCase()).sort(),
+    (input.audioName ?? '').trim().toLowerCase(),
+    input.captionCompleteness ?? 'unknown',
+  ]));
+};
+const development = rows.filter((row) => row.split === 'dev');
+const devKeys = new Set(development.map(evidenceKey));
+const devIds = new Set(development.map((row) => row.id).filter(Boolean));
 const seen = new Set();
 let duplicates = 0;
+let overlap = 0;
 const test = [];
 for (const r of rows.filter((x) => x.split === 'test' && x.goldCategory)) {
-  const key = sha256(`${(r.captionText ?? '').trim().toLowerCase()}|${r.hashtags ?? ''}`);
+  const key = evidenceKey(r);
+  if (devKeys.has(key) || devIds.has(r.id)) {
+    overlap++;
+    continue;
+  }
   if (seen.has(key)) {
     duplicates++;
     continue;
@@ -84,26 +119,21 @@ for (const r of rows.filter((x) => x.split === 'test' && x.goldCategory)) {
   seen.add(key);
   test.push(r);
 }
-const input = (r) => ({
-  captionText: r.captionText || null,
-  hashtags: (r.hashtags ?? '').split(/\s+/).filter(Boolean),
-  audioName: r.audioName || null,
-});
-const rules = (r) => classify(input(r))?.category ?? ABSTAIN;
+const rules = (r) => classify(inputOf(r))?.category ?? ABSTAIN;
 const majorityLabel = (() => {
-  const dev = rows.filter((r) => r.split === 'dev' && r.goldCategory);
   const counts = {};
-  for (const r of dev.length ? dev : test) counts[r.goldCategory] = (counts[r.goldCategory] ?? 0) + 1;
-  return Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'neutral';
+  for (const r of development.filter((row) => CATEGORIES.includes(row.goldCategory))) {
+    counts[r.goldCategory] = (counts[r.goldCategory] ?? 0) + 1;
+  }
+  return Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 })();
-const categories = [...new Set(rows.map((r) => r.goldCategory).filter(Boolean))];
 const keyword = (r) => {
   const text = `${r.captionText ?? ''} ${r.hashtags ?? ''}`.toLowerCase();
-  return categories.find((c) => new RegExp(`(^|[^a-z])#?${c}([^a-z]|$)`).test(text)) ?? 'neutral';
+  return CATEGORIES.find((c) => new RegExp(`(^|[^a-z])#?${c}([^a-z]|$)`).test(text)) ?? 'neutral';
 };
 const systems = {
   rules,
-  'majority-class': () => majorityLabel,
+  ...(majorityLabel ? { 'majority-class': () => majorityLabel } : {}),
   'always-neutral (never charged)': () => 'neutral',
   'category-name keyword': keyword,
 };
@@ -116,22 +146,35 @@ const report = {
   lexiconChangedSinceFreeze: LEXICON_VERSION !== manifest.lexiconVersionAtFreeze,
   testItems: test.length,
   duplicatesDropped: duplicates,
-  majorityLabelFrom: rows.some((r) => r.split === 'dev') ? 'dev split' : 'test split (optimistic)',
+  developmentOverlapDropped: overlap,
+  majorityLabelFrom: majorityLabel ? 'dev split' : 'unavailable without labeled development rows',
   agreement: rows.some((r) => r.goldCategory2)
     ? cohensKappa(test.map((r) => r.goldCategory), test.map((r) => r.goldCategory2 || ''))
     : { kappa: null, note: 'single annotator — agreement cannot be estimated' },
   systems: {},
+  byCaptionCompleteness: {},
 };
 for (const [name, predict] of Object.entries(systems)) {
   const pairs = test.map((r) => ({ gold: r.goldCategory, predicted: predict(r) }));
   const full = classificationReport(pairs, { charged: CHARGED_CATEGORIES });
   full.macroF1CI = bootstrapCI(pairs, (s) => classificationReport(s).macroF1, { iterations: 1000 });
   report.systems[name] = full;
+  if (name === 'rules') {
+    for (const completeness of ['complete', 'truncated', 'missing', 'unknown']) {
+      const group = pairs.filter((_, index) =>
+        (inputOf(test[index]).captionCompleteness ?? 'unknown') === completeness);
+      if (!group.length) continue;
+      report.byCaptionCompleteness[completeness] = {
+        testItems: group.length,
+        ...classificationReport(group, { charged: CHARGED_CATEGORIES }),
+      };
+    }
+  }
 }
 
 const pct = (x) => (x === null || x === undefined ? '—' : `${(100 * x).toFixed(1)}%`);
 const ci = (c) => (c ? `[${pct(c[0])}–${pct(c[1])}]` : '');
-console.log(`Frozen ${manifest.frozenAt.slice(0, 10)} · guideline ${manifest.guidelineVersion} · ${test.length} test items (${duplicates} duplicates dropped)`);
+console.log(`Frozen ${manifest.frozenAt.slice(0, 10)} · guideline ${manifest.guidelineVersion} · ${test.length} test items (${duplicates} duplicates and ${overlap} development overlaps dropped)`);
 if (report.lexiconChangedSinceFreeze) console.log('WARNING: lexicon changed since freeze — only independent if no change was informed by test errors.');
 console.log(`Agreement: ${report.agreement.kappa === null ? report.agreement.note ?? 'n/a' : `Cohen's κ = ${report.agreement.kappa.toFixed(3)} on ${report.agreement.n} items`}`);
 console.log('system'.padEnd(34) + 'accuracy'.padEnd(28) + 'macro-F1'.padEnd(26) + 'charged P'.padEnd(12) + 'charged R'.padEnd(12) + 'coverage');

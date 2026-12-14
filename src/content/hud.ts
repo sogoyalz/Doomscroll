@@ -40,10 +40,12 @@ let body: HTMLElement | null = null;
 let sessionReels = 0;
 let savedReels = 0;
 let skippedReels = 0;
+let generation = 0;
 const history: HudRow[] = [];
 
 /** Called once per successful worker reply, never optimistically on capture. */
-export function confirmHudDelivery(saved: boolean): void {
+export function confirmHudDelivery(saved: boolean, captureGeneration = generation): void {
+  if (captureGeneration !== generation) return;
   if (saved) savedReels++;
   else skippedReels++;
   render();
@@ -110,6 +112,18 @@ export function unmountHud(): void {
   host = null;
   root = null;
   body = null;
+  history.length = 0;
+}
+
+export function clearHudRows(): void {
+  history.length = 0;
+  render();
+}
+
+export function resetHud(): void {
+  generation++;
+  sessionReels = savedReels = skippedReels = 0;
+  clearHudRows();
 }
 
 export function isHudMounted(): boolean {
@@ -122,8 +136,12 @@ export function isHudMounted(): boolean {
  * Counting happens whether or not the panel is mounted, so turning the HUD on
  * mid-session shows a running total rather than restarting from zero.
  */
-export function pushHudRow(reel: ExtractedReel, watchDurationMs: number): void {
+export function pushHudRow(reel: ExtractedReel, watchDurationMs: number, includeMetadata = true): number {
   sessionReels++;
+  if (!includeMetadata || !isHudMounted()) {
+    render();
+    return generation;
+  }
   history.unshift({
     identity: reel.identity,
     source: reel.shortcodeSource,
@@ -135,6 +153,7 @@ export function pushHudRow(reel: ExtractedReel, watchDurationMs: number): void {
   });
   history.length = Math.min(history.length, HISTORY_LIMIT);
   render();
+  return generation;
 }
 
 function render(): void {

@@ -6,10 +6,11 @@
 // unit-testable without stubbing browser observers.
 
 import { localDateKey, startOfLocalDayBefore } from '../shared/time.js';
+import { EXPOSURE_MIN_MS } from '../shared/measurement.js';
 import type { CaptureCalendar } from '../shared/types.js';
 
 /** Below this, a reel was flicked past during momentum scroll, not shown. */
-export const MIN_DWELL_MS = 250;
+export const MIN_DWELL_MS = EXPOSURE_MIN_MS;
 
 /**
  * Above this, the clock was left running by a bug or a stuck tab. Durations

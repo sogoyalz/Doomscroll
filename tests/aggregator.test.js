@@ -62,6 +62,32 @@ it('preserves the captured dates and splits midnight minutes without a second vi
   expect(await recomputeDay('2026-08-03')).toMatchObject({ totalReels: 0, totalMinutes: 0 });
 });
 
+it('preserves cross-midnight duration after retention and repairs the remaining session', async () => {
+  const midnight = new Date(2026, 7, 4).getTime();
+  const previous = makeEvent(midnight - 500, 1000);
+  const remaining = makeEvent(midnight + 1500, 1000);
+  previous.calendar = { zone: 'UTC', startDay: '2026-08-03',
+    watchMsByDay: { '2026-08-03': 500, '2026-08-04': 500 } };
+  remaining.calendar = { zone: 'UTC', startDay: '2026-08-04',
+    watchMsByDay: { '2026-08-04': 1000 } };
+  await recordReelView(previous);
+  await recordReelView(remaining);
+  const day = '2026-08-04';
+  const original = await recomputeDay(day);
+  expect(original).toMatchObject({ totalMinutes: 1500 / 60_000, totalReels: 1 });
+  const now = noon(2026, 8, 11);
+  expect(await db.pruneOldData(now, 7)).toBe(1);
+  expect(await db.getReelEvent(previous.id)).toBeUndefined();
+  expect(await db.pruneOldData(now, 7)).toBe(0);
+  await closeDB();
+  expect(await db.getSession(previous.sessionId)).toMatchObject({
+    startedAt: remaining.startedAt, endedAt: remaining.endedAt, reelCount: 1, totalDurationMs: 1000,
+  });
+  expect(await recomputeDay(day)).toMatchObject({ totalMinutes: original.totalMinutes, totalReels: 1 });
+  await recomputeAllDays();
+  expect((await getDailyAggregates(day, day))[0]).toMatchObject({ totalMinutes: original.totalMinutes });
+});
+
 let nextId = 0;
 
 function makeEvent(startedAt, durationMs = 5000) {

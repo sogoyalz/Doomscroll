@@ -335,6 +335,13 @@ export function feedClustering(history: ReelEvent[]): number {
 
 /** Reels of history (older than the window) the clustering estimate may use. */
 export const CLUSTERING_HISTORY = 120;
+
+export function selectClusteringHistory(recent: ReelEvent[], latest: ReelEvent[]): ReelEvent[] {
+  const inWindow = new Set(recent.map((event) => event.id));
+  const oldest = recent.at(-1)?.startedAt ?? Infinity;
+  return latest.filter((event) => event.startedAt <= oldest && !inWindow.has(event.id))
+    .slice(0, CLUSTERING_HISTORY);
+}
 /** Lags treated as "far": clustering of ρ ≤ 0.5 has faded below 7% by lag 4. */
 const FAR_LAG_MIN = 4;
 const FAR_LAG_MAX = 8;

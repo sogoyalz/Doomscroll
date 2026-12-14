@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clampNewReelEvent,
   keepPendingView,
@@ -45,6 +45,25 @@ beforeEach(() => {
 });
 
 describe('durable pending views', () => {
+  it('recovers a valid view queued during the asynchronous storage scan', async () => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(3000);
+    const event = view();
+    const key = PENDING_VIEW_PREFIX + event.id;
+    const scan = vi.spyOn(chrome.storage.local, 'get').mockImplementationOnce(async () => {
+      await Promise.resolve();
+      clock.mockReturnValue(3001);
+      store[key] = { event, queuedAt: 3001 };
+      return { ...store };
+    });
+    try {
+      expect(await readPendingRecords()).toEqual([{ event, queuedAt: 3001 }]);
+      expect(store[key]).toBeDefined();
+    } finally {
+      scan.mockRestore();
+      clock.mockRestore();
+    }
+  });
+
   it('keeps separate views without overwriting another tab’s pending copy', async () => {
     await Promise.all([keepPendingView(view('a')), keepPendingView(view('b'))]);
     expect(await readPendingViews()).toHaveLength(2);

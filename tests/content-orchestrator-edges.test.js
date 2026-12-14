@@ -342,6 +342,33 @@ describe('breaks', () => {
 });
 
 describe('settings and storage failures', () => {
+  it('keeps HUD metadata behind standard debug mode and erases it on wipe', async () => {
+    const text = () => document.getElementById('reel-diag')?.shadowRoot?.textContent ?? '';
+    try {
+      await setSettings({ debugHud: false });
+      await scrollTo(0);
+      await tick(1000);
+      await scrollTo(1);
+      await setSettings({ debugHud: true });
+      expect(text()).toContain('Doomscroll HUD');
+      expect(text()).not.toContain('@creator_');
+
+      await tick(1000);
+      await scrollTo(0);
+      expect(text()).toContain('@creator_1');
+      await chrome.storage.local.set({ 'doomscroll:discardViewsBefore': Date.now() });
+      expect(text()).not.toContain('@creator_');
+
+      await setSettings({ debugHud: true, collectionMode: 'minimal' });
+      await tick(1000);
+      await scrollTo(1);
+      expect(text()).toContain('Doomscroll HUD');
+      expect(text()).not.toContain('@creator_');
+    } finally {
+      await setSettings({});
+    }
+  });
+
   it('pauses tracking while settings cannot be read, then recovers on retry', async () => {
     failSettingsReads = 2;
     await chrome.storage.local.set({ 'doomscroll:settings': { trackingEnabled: true } });

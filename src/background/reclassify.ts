@@ -191,9 +191,11 @@ async function reclassifyStep(
   const last = page.at(-1);
   const next = last ? { startedAt: last.startedAt, id: last.id } : after;
   const done = page.length < RECLASSIFY_CHUNK;
-  await chrome.storage.local.set({
-    [RECLASSIFY_PROGRESS_KEY]: { version: LEXICON_VERSION, after: next },
-  });
+  if (!done) {
+    await chrome.storage.local.set({
+      [RECLASSIFY_PROGRESS_KEY]: { version: LEXICON_VERSION, after: next },
+    });
+  }
   return { next, changed: rewrites.length, done };
 }
 

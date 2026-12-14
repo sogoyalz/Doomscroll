@@ -15,6 +15,10 @@ export function modelEnabled(env = process.env) {
   return env[MODEL_FLAG] === '1';
 }
 
+export function archiveName(version, model) {
+  return `doomscroll-${version}${model ? '-model' : ''}.zip`;
+}
+
 const RULES_CSP = "script-src 'self'; object-src 'self'; connect-src 'self'";
 const MODEL_CSP = "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; connect-src 'self'";
 

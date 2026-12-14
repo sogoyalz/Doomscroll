@@ -13,7 +13,7 @@
 // not a validated attention boundary; research should report results at more
 // than one threshold.
 
-/** Shortest focused dwell that counts as an exposure. Mirrors dwell-timer. */
+/** Shortest focused dwell that counts as an exposure. */
 export const EXPOSURE_MIN_MS = 250;
 
 /** Focused dwell at which an exposure counts as sustained. */
@@ -30,8 +30,13 @@ export function isSustained(watchDurationMs: number): boolean {
   return watchDurationMs >= SUSTAINED_MS;
 }
 
+export function isPublishedShortcode(value: unknown): value is string {
+  return typeof value === 'string' && /^[A-Za-z0-9_-]{6,32}$/.test(value);
+}
+
 /** Fallback identities ("author|file") are not unique; only shortcodes count. */
 export function uniqueIdentity(reelShortcode: string): string | null {
   // Shortcodes, and the keyed pseudonyms minimal mode stores instead.
-  return /^(?:[A-Za-z0-9_-]{6,32}|p:[A-Za-z0-9_-]{22})$/.test(reelShortcode) ? reelShortcode : null;
+  return isPublishedShortcode(reelShortcode) || /^p:[A-Za-z0-9_-]{22}$/.test(reelShortcode)
+    ? reelShortcode : null;
 }

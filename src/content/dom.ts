@@ -28,11 +28,7 @@ export const SHORTCODE_SRC_ATTR = 'data-reel-code-src';
  * the same attribute itself. Anything outside this shape is not an identity
  * the extension should store or treat as fiber-derived.
  */
-const PUBLISHED_SHORTCODE = /^[A-Za-z0-9_-]{6,32}$/;
-
-export function isPublishedShortcode(value: unknown): value is string {
-  return typeof value === 'string' && PUBLISHED_SHORTCODE.test(value);
-}
+export { isPublishedShortcode } from '../shared/measurement.js';
 
 export type ShortcodeSource = 'fiber' | 'fallback';
 

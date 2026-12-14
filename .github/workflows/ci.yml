@@ -27,6 +27,16 @@ jobs:
       # null/shift simulations (tests/detector-calibration.test.js).
       - run: npm test
 
+  research:
+    name: Python research tests
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 -m venv .venv
+      - run: .venv/bin/python -m pip install -r research/requirements.txt
+      - run: .venv/bin/python -m pytest -q research/tests
+
   release:
     name: Rules-only release build + packaged browser tests
     needs: core

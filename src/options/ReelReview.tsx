@@ -3,6 +3,7 @@ import { classifyDimensions } from '@shared/classifier.js';
 import { TOPIC_CATEGORIES, CHARGED_CATEGORIES } from '@shared/taxonomy.js';
 import { send } from '@shared/client.js';
 import type { ReelEvent } from '@shared/types.js';
+import { isPublishedShortcode } from '@shared/measurement.js';
 
 export function ReelReview({ reel }: { reel: ReelEvent }) {
   const predicted = reel.classificationDetails ?? classifyDimensions(reel);
@@ -35,7 +36,7 @@ export function ReelReview({ reel }: { reel: ReelEvent }) {
       <p>
         Hashtags: {reel.hashtags.join(' ') || 'None'} · Audio: {reel.audioName || 'Unknown'}
       </p>
-      {/^[A-Za-z0-9_-]{5,30}$/.test(reel.reelShortcode) && (
+      {(isPublishedShortcode(reel.reelShortcode) || /^[A-Za-z0-9_-]{5}$/.test(reel.reelShortcode)) && (
         <a
           href={`https://www.instagram.com/reel/${reel.reelShortcode}/`}
           target="_blank"

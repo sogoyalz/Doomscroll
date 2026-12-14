@@ -143,6 +143,20 @@ describe('tagContainers republishes the shortcode', () => {
     // The reel is still on screen; losing its identity would split the view.
     expect(el.getAttribute(SHORTCODE_ATTR)).toBe('Dbv6giIR-kt');
   });
+
+  it('clears obsolete identity when the player is recycled and the new shortcode is unavailable', () => {
+    const el = container({ code: 'Dbv6giIR-kt' });
+    const video = document.createElement('video');
+    video.src = 'https://example.invalid/first.mp4';
+    el.querySelector('[aria-label="Video player"]').append(video);
+    mw.tagContainers();
+    expect(el.getAttribute(SHORTCODE_ATTR)).toBe('Dbv6giIR-kt');
+    delete el[FIBER_KEY];
+    video.src = 'https://example.invalid/second.mp4';
+    mw.tagContainers();
+    expect(el.getAttribute(SHORTCODE_ATTR)).toBeNull();
+    expect(el.hasAttribute(SHORTCODE_SRC_ATTR)).toBe(false);
+  });
 });
 
 describe('what the bridge reports, and what it means', () => {

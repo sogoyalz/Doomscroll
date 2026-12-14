@@ -11,6 +11,8 @@ if (!modelEnabled()) {
 import { readFile, writeFile, mkdir, copyFile, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
+import { createRequire } from 'node:module';
+const resolveModelRuntime = createRequire(import.meta.resolve('@huggingface/transformers')).resolve;
 const metadata = JSON.parse(
   await readFile(new URL('./model-assets.json', import.meta.url), 'utf8'),
 );
@@ -34,7 +36,7 @@ for (const suffix of ['.asyncify']) {
   for (const extension of ['mjs', 'wasm']) {
     const name = `ort-wasm-simd-threaded${suffix}.${extension}`;
     await copyFile(
-      join('node_modules/onnxruntime-web/dist', name),
+      resolveModelRuntime(`onnxruntime-web/${name}`),
       join('public/runtime', name),
     );
   }

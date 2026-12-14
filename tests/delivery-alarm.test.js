@@ -116,6 +116,43 @@ describe('delivery alarm lifecycle', () => {
     expect(JSON.stringify(stored)).not.toMatch(/MINIMALCODE|lonely|someone|Artist/);
   });
 
+  it('re-arms recovery when a queue write overlaps clearing the old alarm', async () => {
+    await chrome.storage.local.set({ 'doomscroll:settings': { trackingEnabled: true, collectionMode: 'standard' } });
+    await settle();
+    expect(alarms.has(DELIVERY)).toBe(false);
+    const timestamp = Date.now();
+    const event = {
+      id: 'alarm-race', reelShortcode: 'RACECODE123', sessionId: 'doomscroll:unassigned',
+      startedAt: timestamp - 1000, endedAt: timestamp, watchDurationMs: 1000,
+      captionText: null, hashtags: [], audioName: null, authorHandle: null,
+    };
+    alarms.set(DELIVERY, { periodInMinutes: 1 });
+    let release;
+    let entered;
+    const blocked = new Promise((resolve) => { entered = resolve; });
+    const get = vi.spyOn(chrome.alarms, 'get').mockImplementationOnce(async () => {
+      entered();
+      await new Promise((resolve) => { release = resolve; });
+      return { name: DELIVERY };
+    });
+    try {
+      await chrome.storage.local.remove('doomscroll:pendingView:empty');
+      await blocked;
+      await keepPendingView(event);
+      await settle();
+      release();
+      await settle();
+      expect(alarms.has(DELIVERY)).toBe(true);
+      alarmListener({ name: DELIVERY });
+      await vi.waitFor(async () => {
+        expect((await getAllReelEvents()).filter((stored) => stored.id === event.id)).toHaveLength(1);
+      });
+    } finally {
+      get.mockRestore();
+      await chrome.storage.local.remove('doomscroll:pendingView:' + event.id);
+    }
+  });
+
   it('minimal mode: the pseudonym is stable per install and differs per reel', async () => {
     const { pseudonymFor } = await import('../src/background/minimize.ts');
     const a = await pseudonymFor('MINIMALCODE');

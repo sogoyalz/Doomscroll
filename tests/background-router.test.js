@@ -14,6 +14,9 @@ vi.mock('../src/background/detect.ts', () => detect);
 let store = {};
 let listener;
 let alarmListener;
+let installListener;
+let settingsReadError;
+let dirtyWriteError;
 
 globalThis.chrome = {
   runtime: {
@@ -23,8 +26,9 @@ globalThis.chrome = {
         listener = fn;
       },
     },
-    onInstalled: { addListener() {} },
+    onInstalled: { addListener: (fn) => (installListener = fn) },
     onStartup: { addListener() {} },
+    openOptionsPage(callback) { callback(); },
     getURL: (p) => `chrome-extension://test/${p}`,
   },
   alarms: {
@@ -44,10 +48,12 @@ globalThis.chrome = {
   storage: {
     local: {
       async get(key) {
+        if (key === 'doomscroll:settings' && settingsReadError) throw settingsReadError;
         if (key == null) return { ...store };
         return key in store ? { [key]: store[key] } : {};
       },
       async set(entries) {
+        if ('doomscroll:dirtyDays' in entries && dirtyWriteError) throw dirtyWriteError;
         Object.assign(store, entries);
       },
       async remove(key) {
@@ -101,6 +107,8 @@ function send(message, sender = trustedSender) {
 
 beforeEach(async () => {
   store = {};
+  settingsReadError = undefined;
+  dirtyWriteError = undefined;
   detect.runDetection.mockReset();
   detect.runDetection.mockResolvedValue({
     detected: false,
@@ -124,7 +132,71 @@ beforeEach(async () => {
   });
 });
 
+describe('retention policy lifecycle', () => {
+  it('leaves raw history alone on a failed policy read and retries with the saved policy', async () => {
+    const startedAt = Date.now() - 40 * 86_400_000;
+    const view = payload({ id: 'retained', startedAt, endedAt: startedAt + 5000 });
+    store['doomscroll:settings'] = { retentionDays: 90 };
+    await send({ type: 'REEL_VIEW_LOGGED', payload: view });
+    await send({ type: 'GET_SESSIONS', payload: { limit: 1 } });
+    expect(await getAllReelEvents()).toHaveLength(1);
+    settingsReadError = new Error('synthetic settings outage');
+    alarmListener({ name: 'doomscroll:prune' });
+    await send({ type: 'GET_SESSIONS', payload: { limit: 1 } });
+    expect(await getAllReelEvents()).toHaveLength(1);
+
+    settingsReadError = undefined;
+    alarmListener({ name: 'doomscroll:prune' });
+    await send({ type: 'GET_SESSIONS', payload: { limit: 1 } });
+    expect(await getAllReelEvents()).toHaveLength(1);
+    store['doomscroll:settings'].retentionDays = 30;
+    alarmListener({ name: 'doomscroll:prune' });
+    await send({ type: 'GET_SESSIONS', payload: { limit: 1 } });
+    expect(await getAllReelEvents()).toHaveLength(0);
+  });
+
+  it.each([
+    ['install', undefined, undefined, 30],
+    ['update', '1.1.2', undefined, 90],
+    ['update', '1.1.2', 7, 7],
+    ['update', '1.2.0', undefined, 30],
+    ['update', undefined, undefined, 30],
+  ])('initializes the retention policy for %s from %s with preference %s', async (reason, previousVersion, saved, expected) => {
+    if (saved !== undefined) store['doomscroll:settings'] = { retentionDays: saved };
+    installListener({ reason, previousVersion });
+    await send({ type: 'GET_SESSIONS', payload: { limit: 1 } });
+    expect(store['doomscroll:settings']?.retentionDays).toBe(expected);
+  });
+
+  it('does not prune history from a profile whose migration has not saved a policy', async () => {
+    const startedAt = Date.now() - 40 * 86_400_000;
+    const event = payload({ id: 'migration-unknown', startedAt, endedAt: startedAt + 5000 });
+    await send({ type: 'REEL_VIEW_LOGGED', payload: event });
+    alarmListener({ name: 'doomscroll:prune' });
+    await send({ type: 'GET_SESSIONS', payload: { limit: 1 } });
+    expect(await getAllReelEvents()).toHaveLength(1);
+  });
+});
+
 describe('REEL_VIEW_LOGGED', () => {
+  it('keeps a pending copy until the durable rollup marker can be written', async () => {
+    const event = payload({ id: 'dirty-retry' });
+    const key = 'doomscroll:pendingView:' + event.id;
+    store[key] = { event, queuedAt: Date.now() };
+    dirtyWriteError = new Error('synthetic dirty marker write failure');
+    const failed = await send({ type: 'REEL_VIEW_LOGGED', payload: event });
+    expect(failed.ok).toBe(false);
+    expect(store[key]).toBeDefined();
+    expect(await getAllReelEvents()).toHaveLength(0);
+    dirtyWriteError = undefined;
+    alarmListener({ name: 'doomscroll:delivery' });
+    await vi.waitFor(async () => {
+      expect(await getAllReelEvents()).toHaveLength(1);
+      expect(store[key]).toBeUndefined();
+      expect(store[DIRTY_DAYS_KEY]).toContain('2026-08-20');
+    });
+  });
+
   it('recovers later queued views when an earlier record fails, then retries it safely', async () => {
     const first = payload({ id: 'retry-first' });
     const second = payload({ id: 'retry-second', startedAt: NOW + 1, endedAt: NOW + 5001 });
@@ -187,6 +259,27 @@ describe('REEL_VIEW_LOGGED', () => {
     expect(await getAllReelEvents()).toHaveLength(0);
     expect(store[DIRTY_DAYS_KEY]).toBeUndefined();
   });
+});
+
+it('builds vocabulary and creator reports from one history read with legacy response parity', async () => {
+  await send({ type: 'REEL_VIEW_LOGGED', payload: payload() });
+  const tuning = await send({ type: 'GET_TUNING_REPORT', payload: { limit: 24 } });
+  const authors = await send({ type: 'GET_AUTHOR_STATS', payload: { limit: 10 } });
+  const reads = vi.spyOn(db, 'getAllReelEvents');
+  try {
+    const result = await send({ type: 'GET_HISTORY_REPORTS', payload: { tuningLimit: 24, authorLimit: 10 } });
+    expect(result).toEqual({ ok: true, data: { tuning: tuning.data, authors: authors.data } });
+    expect(reads).toHaveBeenCalledTimes(1);
+  } finally {
+    reads.mockRestore();
+  }
+});
+
+it('clears the reclassification checkpoint with viewing history', async () => {
+  const key = 'doomscroll:reclassifyProgress';
+  store[key] = { version: 14, after: { startedAt: NOW, id: 'previous-view-id' } };
+  await send({ type: 'CLEAR_DATA', payload: {} });
+  expect(store[key]).toBeUndefined();
 });
 
 describe('the router itself', () => {

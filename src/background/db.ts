@@ -16,7 +16,8 @@ import type {
   ReelEvent,
   Session,
 } from '@shared/types.js';
-import { startOfLocalDayBefore } from '@shared/time.js';
+import { localDayRange, startOfLocalDayBefore } from '@shared/time.js';
+import { aggregateDay } from '@shared/aggregation.js';
 
 const DB_NAME = 'doomscroll';
 // v2 adds detectionLog. v3 adds ReelEvent.authorHandle — an additive field
@@ -483,19 +484,42 @@ export async function pruneOldData(
   const cutoff = startOfLocalDayBefore(now, retentionDays);
   const db = await getDB();
   const tx = db.transaction(
-    ['reelEvents', 'sessions', 'detectionLog', 'interventionLog'],
+    ['reelEvents', 'sessions', 'detectionLog', 'interventionLog', 'dailyAggregates'],
     'readwrite',
   );
 
   let deleted = 0;
-  const events = tx.objectStore('reelEvents').index('by-startedAt');
+  const reels = tx.objectStore('reelEvents');
+  const events = reels.index('by-startedAt');
+  const spill = new Map<string, number>();
   for (
     let cursor = await events.openCursor(IDBKeyRange.upperBound(cutoff, true));
     cursor;
     cursor = await cursor.continue()
   ) {
+    const calendar = cursor.value.calendar;
+    if (calendar) {
+      for (const [day, duration] of Object.entries(calendar.watchMsByDay)) {
+        if (day !== calendar.startDay && duration > 0) spill.set(day, (spill.get(day) ?? 0) + duration);
+      }
+    }
     await cursor.delete();
     deleted++;
+  }
+
+  const daily = tx.objectStore('dailyAggregates');
+  for (const [day, duration] of spill) {
+    const saved = await daily.get(day);
+    if (saved) {
+      await daily.put({ ...saved, archivedWatchMs: (saved.archivedWatchMs ?? 0) + duration });
+    } else {
+      const { from, to } = localDayRange(day);
+      const [legacy, captured] = await Promise.all([
+        events.getAll(IDBKeyRange.bound(from, to)),
+        reels.index('by-capture-day').getAll(day),
+      ]);
+      await daily.put(aggregateDay(day, [...legacy.filter((event) => !event.calendar), ...captured], undefined, duration));
+    }
   }
 
   const sessions = tx.objectStore('sessions').index('by-startedAt');
@@ -504,8 +528,16 @@ export async function pruneOldData(
     cursor;
     cursor = await cursor.continue()
   ) {
-    if (!(await tx.objectStore('reelEvents').index('by-session').getKey(cursor.primaryKey))) {
+    const remaining = await reels.index('by-session').getAll(cursor.primaryKey);
+    if (!remaining.length) {
       await cursor.delete();
+    } else {
+      const totals = remaining.reduce((summary, event) => ({
+        startedAt: Math.min(summary.startedAt, event.startedAt),
+        endedAt: Math.max(summary.endedAt, event.endedAt),
+        totalDurationMs: summary.totalDurationMs + event.watchDurationMs,
+      }), { startedAt: Infinity, endedAt: 0, totalDurationMs: 0 });
+      await cursor.update({ ...cursor.value, ...totals, reelCount: remaining.length, dominantCategory: null });
     }
   }
 

@@ -25,6 +25,9 @@ import {
   TRACKING_ATTR,
   VIDEO_PLAYER_SELECTOR,
 } from './dom.js';
+import { extractAuthorHandle, extractVideoBasename } from './extractor.js';
+
+const published = new WeakMap<HTMLElement, { author: string | null; video: string | null }>();
 
 // The live October 2026 player stack exceeded the former 30-level limit.
 // Keep the walk bounded and avoid revisiting shared ancestors or cycles.
@@ -136,12 +139,23 @@ export function tagContainers(): void {
     const { code, hasFiber } = readFiber(container);
     if (hasFiber) withFiber++;
     if (code) resolved++;
-    // Only overwrite on a successful resolve. Placeholder containers never
-    // resolve, and blanking a previously-good value would lose identity for
-    // a reel that is still on screen. Skip the write when the value already
-    // matches: this runs constantly, and writing an attribute React does not
-    // manage is not free.
-    if (code && container.getAttribute(SHORTCODE_ATTR) !== code) {
+    const previous = published.get(container);
+    if (!code && !previous) continue;
+    const author = extractAuthorHandle(container);
+    const video = extractVideoBasename(container);
+    if (!code && previous) {
+      if ((author && previous.author && author !== previous.author) ||
+          (video && previous.video && video !== previous.video)) {
+        container.removeAttribute(SHORTCODE_ATTR);
+        container.removeAttribute(SHORTCODE_SRC_ATTR);
+        published.delete(container);
+      }
+      continue;
+    }
+    if (!code) continue;
+    published.set(container, { author, video });
+    if (container.getAttribute(SHORTCODE_ATTR) !== code ||
+        container.getAttribute(SHORTCODE_SRC_ATTR) !== 'fiber') {
       container.setAttribute(SHORTCODE_ATTR, code);
       // Marks the value as fiber-derived. Written alongside the shortcode
       // rather than on every pass, for the same reason: attribute writes React

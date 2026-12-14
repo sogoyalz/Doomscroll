@@ -82,6 +82,7 @@ export interface DailyAggregate {
   date: string; // YYYY-MM-DD, local time
   totalReels: number;
   totalMinutes: number;
+  archivedWatchMs?: number;
   avgReelsPerSec: number;
   longestBingeMs: number;
   categoryBreakdown: Record<string, number>; // category -> count

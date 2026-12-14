@@ -30,17 +30,18 @@ import {
   AGGREGATE_ALARM,
   backfillMissingAggregates,
   flushDirtyDays,
-  markDayDirty,
   recomputeAllDays,
   recomputeDay,
+  restoreAggregateAlarm,
   scheduleAggregateFlush,
+  stageDirtyDays,
 } from './aggregator.js';
 import { classifyReel } from './classify.js';
 import { runDetection } from './detect.js';
 import { beginBreak, endBreak, maybeIntervene, recordOutcome } from './intervene.js';
-import { reclassifyIfLexiconChanged } from './reclassify.js';
-import { getSettings, readSettings, retentionMigration, SETTINGS_KEY, updateSettings } from '@shared/settings.js';
-import { noteStorageFailure, noteStorageWorking } from '@shared/storage-health.js';
+import { reclassifyIfLexiconChanged, RECLASSIFY_PROGRESS_KEY } from './reclassify.js';
+import { getSettings, initializeRetention, readPruneSettings, readSettings, SETTINGS_KEY, updateSettings } from '@shared/settings.js';
+import { noteStorageFailure, noteStorageWorking, STORAGE_RECOVERY_KEY } from '@shared/storage-health.js';
 import { recordExtraction } from '@shared/health.js';
 import { detectionLogToCSV, interventionLogToCSV, reelEventsToCSV } from '@shared/csv.js';
 import { buildTuningReport } from '@shared/tuning.js';
@@ -67,6 +68,15 @@ import { tickBudget, respondToTimer } from './time-reminder.js';
 import { TIME_REMINDER_KEY } from '@shared/time-reminder.js';
 
 const serializeHistory = createSerialQueue();
+const serializeDeliveryAlarm = createSerialQueue();
+let retentionInitialization: { previousVersion?: string } | null = null;
+
+async function ensureRetentionInitialized(): Promise<void> {
+  const pending = retentionInitialization;
+  if (!pending) return;
+  await initializeRetention(pending.previousVersion);
+  if (retentionInitialization === pending) retentionInitialization = null;
+}
 const serializeCapture = createSerialQueue();
 const serializeTimer = createSerialQueue();
 
@@ -176,6 +186,10 @@ const handlers: HandlerMap = {
         ) };
       }
       let inserted: boolean;
+      const undoDirty = await stageDirtyDays(new Set([
+        payload.calendar?.startDay ?? localDateKey(payload.startedAt),
+        ...Object.keys(payload.calendar?.watchMsByDay ?? {}),
+      ]));
       try {
         // Classified above on the full text; in minimal mode only the
         // derived fields are persisted (see minimize.ts).
@@ -187,20 +201,12 @@ const handlers: HandlerMap = {
         );
         inserted = stored.inserted;
       } catch (err) {
+        await undoDirty().catch(() => undefined);
         await noteStorageFailure(err);
         throw err;
       }
       await noteStorageWorking();
 
-      // Bookkeeping immediately after the write, and BEFORE anything that reads
-      // the history back. These two are what get the day rolled up, and the
-      // rollups are what the detector's baseline is computed from — so a failure
-      // in detection that skipped them would starve the very thing that failed,
-      // silently and self-reinforcingly. The reel would sit in the store while
-      // its day never became an aggregate.
-      for (const day of new Set([payload.calendar?.startDay, ...Object.keys(payload.calendar?.watchMsByDay ?? {})])) {
-        await markDayDirty(payload.startedAt, day);
-      }
       await scheduleAggregateFlush();
       await forgetPendingView(payload.id);
       // A previous worker may have saved this view and stopped before marking
@@ -293,7 +299,8 @@ const handlers: HandlerMap = {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
       throw new Error('Invalid settings patch');
     }
-    const before = await getSettings();
+    await ensureRetentionInitialized();
+    const before = await readSettings();
     const after = await updateSettings(payload);
     if (!after.trackingEnabled || after.timeReminderMinutes !== before.timeReminderMinutes) {
       await serializeTimer(() => chrome.storage.local.remove(TIME_REMINDER_KEY));
@@ -314,7 +321,7 @@ const handlers: HandlerMap = {
     // the same number twice and must not rebuild twice.
     // Shortening retention takes effect now, not at the next daily prune.
     if (after.retentionDays < before.retentionDays) {
-      await flushPending();
+      await flushDirtyDays(after.sessionGapThresholdMs);
       await pruneOldData(Date.now(), after.retentionDays);
     }
 
@@ -359,6 +366,14 @@ const handlers: HandlerMap = {
 
   async GET_AUTHOR_STATS({ limit }) {
     return authorBreakdown(await getAllReelEvents(), listLimit(limit, 200));
+  },
+
+  async GET_HISTORY_REPORTS({ tuningLimit, authorLimit }) {
+    const events = await getAllReelEvents();
+    return {
+      tuning: buildTuningReport(events, listLimit(tuningLimit, 200)),
+      authors: authorBreakdown(events, listLimit(authorLimit, 200)),
+    };
   },
 
   async GET_SESSIONS({ limit }) {
@@ -416,6 +431,8 @@ const handlers: HandlerMap = {
       SESSION_KEY,
       'doomscroll:extractionHealth',
       'doomscroll:storageFailure',
+      STORAGE_RECOVERY_KEY,
+      RECLASSIFY_PROGRESS_KEY,
       'doomscroll:break',
       'doomscroll:dirtyDays',
       'doomscroll:interventionState',
@@ -481,7 +498,7 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
   if (message.type === 'REEL_VIEW_LOGGED') request = serializeCapture(run);
   else if (message.type === 'TIME_TICK') request = serializeTimer(run);
   else if (message.type === 'TIME_RESPONSE') request = serializeHistory(() => serializeTimer(run));
-  else if (['GET_SETTINGS', 'GET_AUTHOR_STATS', 'GET_TUNING_REPORT', 'EXPORT_DATA'].includes(message.type))
+  else if (['GET_SETTINGS', 'GET_AUTHOR_STATS', 'GET_TUNING_REPORT', 'GET_HISTORY_REPORTS', 'EXPORT_DATA'].includes(message.type))
     request = Promise.resolve().then(run);
   else request = serializeHistory(run);
   request
@@ -511,8 +528,9 @@ async function flushPending(): Promise<void> {
  */
 const TEXTLESS_RECOVERY_GRACE_MS = 60_000;
 
-async function retryPendingViews(now = Date.now()): Promise<void> {
-  const records = await readPendingRecords(now);
+async function retryPendingViews(): Promise<void> {
+  const records = await readPendingRecords();
+  const now = Date.now();
   for (const { event, queuedAt } of records) {
     if (event.minimized && now - queuedAt < TEXTLESS_RECOVERY_GRACE_MS) continue;
     // Recovered views update history and detection, but never interrupt a tab
@@ -537,11 +555,13 @@ async function retryPendingViews(now = Date.now()): Promise<void> {
  * recovery. Checked after each retry and after each queue change, so a view
  * queued while the alarm was being cleared re-creates it.
  */
-async function syncDeliveryAlarm(): Promise<void> {
-  const pending = (await readPendingViews()).length > 0;
-  const existing = await chrome.alarms.get(DELIVERY_ALARM);
-  if (pending && !existing) await chrome.alarms.create(DELIVERY_ALARM, { periodInMinutes: 1 });
-  else if (!pending && existing) await chrome.alarms.clear(DELIVERY_ALARM);
+function syncDeliveryAlarm(): Promise<void> {
+  return serializeDeliveryAlarm(async () => {
+    const pending = (await readPendingViews()).length > 0;
+    const existing = await chrome.alarms.get(DELIVERY_ALARM);
+    if (pending && !existing) await chrome.alarms.create(DELIVERY_ALARM, { periodInMinutes: 1 });
+    else if (!pending && existing) await chrome.alarms.clear(DELIVERY_ALARM);
+  });
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {
@@ -556,8 +576,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
       return value?.event !== undefined && value.event.minimized !== true;
     });
     if (fullCopy) {
-      void readSettings()
-        .then((current) => (current.collectionMode === 'minimal' ? scrubPendingViews() : 0))
+      void serializeHistory(async () => {
+        if ((await readSettings()).collectionMode === 'minimal') await scrubPendingViews();
+      })
         .catch(() => undefined);
     }
   }
@@ -565,7 +586,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   // queued a moment before the switch.
   const settings = changes[SETTINGS_KEY]?.newValue as { collectionMode?: unknown } | undefined;
   if (settings?.collectionMode === 'minimal') {
-    void scrubPendingViews().catch(() => undefined);
+    void serializeHistory(scrubPendingViews).catch(() => undefined);
   }
 });
 
@@ -577,6 +598,7 @@ async function ensureMaintenanceAlarms(): Promise<void> {
   }
   // The delivery alarm exists only while views are pending.
   await syncDeliveryAlarm();
+  await restoreAggregateAlarm().catch(() => undefined);
 }
 // A worker can start after an extension reload or process eviction without
 // runtime.onStartup firing. Recover durable deliveries on every worker start;
@@ -605,13 +627,6 @@ chrome.runtime.onInstalled.addListener((details) => {
   // happens next, which disappears on its own once there is history.
   // Retention became configurable in 1.2 with a 30-day default. A profile that
   // already had history was promised 90 days; keep that until the user changes it.
-  if (details.reason === 'update') {
-    void chrome.storage.local.get(SETTINGS_KEY).then(async (data) => {
-      const patch = retentionMigration(data[SETTINGS_KEY]);
-      if (patch) await updateSettings(patch);
-    }).catch(() => undefined);
-  }
-
   if (details.reason === 'install') {
     chrome.runtime.openOptionsPage(() => {
       // Ignored: failing to open a tab is not a reason to abort the install
@@ -620,7 +635,11 @@ chrome.runtime.onInstalled.addListener((details) => {
     });
   }
 
+  if (details.reason === 'install' || details.reason === 'update') {
+    retentionInitialization = { previousVersion: details.reason === 'update' ? details.previousVersion : undefined };
+  }
   void serializeHistory(async () => {
+    await ensureRetentionInitialized();
     const { sessionGapThresholdMs, classificationMode } = await getSettings();
     // Rolls up history recorded before aggregation existed.
     await backfillMissingAggregates(sessionGapThresholdMs);
@@ -654,8 +673,10 @@ chrome.alarms.onAlarm.addListener((alarm) => {
     // Flush first: pruning destroys the events an aggregate is derived from,
     // so a day rolled up after its events are gone would read as empty.
     void serializeHistory(async () => {
-      await flushPending();
-      await pruneOldData(Date.now(), (await getSettings()).retentionDays);
+      await ensureRetentionInitialized();
+      const { sessionGapThresholdMs, retentionDays } = await readPruneSettings();
+      await flushDirtyDays(sessionGapThresholdMs);
+      await pruneOldData(Date.now(), retentionDays);
     }).catch((err: unknown) => {
       console.error('Doomscroll: prune failed', err);
     });

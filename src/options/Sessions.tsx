@@ -175,7 +175,7 @@ export function Sessions({ sessions }: Props) {
                   <p className="empty">Couldn&rsquo;t load this session&rsquo;s reels.</p>
                 ) : reels.length === 0 ? (
                   <p className="empty">
-                    This session&rsquo;s reels have been deleted — history is kept for 90 days.
+                    No reels remain for this session.
                   </p>
                 ) : (
                   <>

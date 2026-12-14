@@ -28,23 +28,21 @@ export const DIRTY_DAYS_KEY = 'doomscroll:dirtyDays';
 /** Recomputes one local day from its events and persists the result. */
 export async function recomputeDay(dateKey: string, gapMs?: number): Promise<DailyAggregate> {
   const { from, to } = localDayRange(dateKey);
-  const [legacy, captured] = await Promise.all([getReelEvents(from, to),
-    (await getDB()).getAllFromIndex('reelEvents', 'by-capture-day', dateKey)]);
+  const db = await getDB();
+  const [legacy, captured, saved] = await Promise.all([getReelEvents(from, to),
+    db.getAllFromIndex('reelEvents', 'by-capture-day', dateKey), db.get('dailyAggregates', dateKey)]);
   const events = [...legacy.filter(event => !event.calendar), ...captured];
-  const aggregate = aggregateDay(dateKey, events, gapMs);
+  if (!events.length && saved) return saved;
+  const aggregate = aggregateDay(dateKey, events, gapMs, saved?.archivedWatchMs);
   await putDailyAggregate(aggregate);
   return aggregate;
 }
 
 async function readDirtyDays(): Promise<string[]> {
-  try {
-    const { [DIRTY_DAYS_KEY]: stored } = await chrome.storage.local.get(DIRTY_DAYS_KEY);
-    return Array.isArray(stored)
-      ? stored.filter((d): d is string => typeof d === 'string')
-      : [];
-  } catch {
-    return [];
-  }
+  const { [DIRTY_DAYS_KEY]: stored } = await chrome.storage.local.get(DIRTY_DAYS_KEY);
+  return Array.isArray(stored)
+    ? stored.filter((day): day is string => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day))
+    : [];
 }
 
 export const AGGREGATE_ALARM = 'doomscroll:aggregate';
@@ -66,27 +64,31 @@ export const AGGREGATE_DELAY_MINUTES = 1;
 export async function scheduleAggregateFlush(): Promise<void> {
   try {
     if (await chrome.alarms.get(AGGREGATE_ALARM)) return;
-    chrome.alarms.create(AGGREGATE_ALARM, { delayInMinutes: AGGREGATE_DELAY_MINUTES });
+    await chrome.alarms.create(AGGREGATE_ALARM, { delayInMinutes: AGGREGATE_DELAY_MINUTES });
   } catch {
-    // Scheduling is best-effort; GET_STATS recomputes today on demand.
+    // The markers survive for the next worker wake or daily maintenance.
   }
 }
 
 /**
- * Notes that a day's events changed and its aggregate is now stale.
- *
- * Read-modify-write on a shared key can drop a concurrent mark. The cost is a
- * stale aggregate until that day is touched again or read via GET_STATS,
- * which recomputes today anyway — not worth a lock.
+ * Notes that a day's events are about to change, under the history queue.
  */
 export async function markDayDirty(timestamp: number, dateKey = localDateKey(timestamp)): Promise<void> {
+  await stageDirtyDays([dateKey]);
+}
+
+export async function stageDirtyDays(dates: Iterable<string>): Promise<() => Promise<void>> {
   const dirty = await readDirtyDays();
-  if (dirty.includes(dateKey)) return;
-  try {
-    await chrome.storage.local.set({ [DIRTY_DAYS_KEY]: [...dirty, dateKey] });
-  } catch {
-    // Losing the mark only delays the rollup to the next GET_STATS.
-  }
+  const next = [...new Set([...dirty, ...dates])];
+  if (next.length === dirty.length) return async () => {};
+  await chrome.storage.local.set({ [DIRTY_DAYS_KEY]: next });
+  return () => dirty.length
+    ? chrome.storage.local.set({ [DIRTY_DAYS_KEY]: dirty })
+    : chrome.storage.local.remove(DIRTY_DAYS_KEY);
+}
+
+export async function restoreAggregateAlarm(): Promise<void> {
+  if ((await readDirtyDays()).length) await scheduleAggregateFlush();
 }
 
 /** Called under the history queue. Keep each marker until its write commits. */
@@ -151,11 +153,14 @@ export async function recomputeAllDays(gapMs?: number): Promise<string[]> {
   if (!events.length) return [];
 
   const byDay = groupByLocalDay(events);
+  const dates = [...byDay.keys()].sort();
+  const saved = new Map((await getDailyAggregates(dates[0]!, dates.at(-1)!))
+    .map((day) => [day.date, day.archivedWatchMs]));
   // One transaction rather than one per day: a year of history is hundreds of
   // writes, and an MV3 worker killed partway through would leave the rebuild
   // half-applied — precisely the mixed-units state this exists to remove.
   await putDailyAggregates(
-    [...byDay].map(([dateKey, dayEvents]) => aggregateDay(dateKey, dayEvents, gapMs)),
+    [...byDay].map(([dateKey, dayEvents]) => aggregateDay(dateKey, dayEvents, gapMs, saved.get(dateKey))),
   );
   return [...byDay.keys()];
 }

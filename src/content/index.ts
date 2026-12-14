@@ -18,7 +18,7 @@ import {
   isTrackingSurface,
 } from './dom.js';
 import { createDwellTracker, type CompletedView } from './dwell-timer.js';
-import { confirmHudDelivery, mountHud, pushHudRow, unmountHud } from './hud.js';
+import { clearHudRows, confirmHudDelivery, mountHud, pushHudRow, resetHud, unmountHud } from './hud.js';
 import { hideOverlay, isOverlayShowing, syncBreakReminder, showBreakReminder, showOverlay } from './overlay.js';
 import { goTo } from './navigate.js';
 import {
@@ -38,7 +38,7 @@ import {
   snapshotSettled,
   type ExtractedReel,
 } from './extractor.js';
-import { clampNewReelEvent, UNASSIGNED_SESSION_ID } from '@shared/pending-views.js';
+import { clampNewReelEvent, DISCARD_VIEWS_BEFORE_KEY, UNASSIGNED_SESSION_ID } from '@shared/pending-views.js';
 import { keepPendingView, textlessCopy } from '@shared/pending-views.js';
 import { noteStorageFailure } from '@shared/storage-health.js';
 import { deliverReelView } from '@shared/deliver-view.js';
@@ -49,7 +49,7 @@ import { send } from '@shared/client.js';
 import { ACTIVITY_EVENTS, createIdleClock } from './idle.js';
 import { readTimeReminder } from './reminder-message.js';
 import type { ExtensionMessage } from '@shared/messages.js';
-import type { NewReelEvent } from '@shared/types.js';
+import type { NewReelEvent, UserSettings } from '@shared/types.js';
 
 // Catches feed changes the observers miss (lazy-loaded batches, re-renders
 // that do not mutate the observed subtree) and drives the periodic checks
@@ -298,7 +298,7 @@ async function reportView(
   // Watch for Instagram's layout moving underneath us. Extraction degrades to
   // nulls rather than throwing, so without this a selector break looks
   // identical to a quiet week.
-  pushHudRow(reel, event.watchDurationMs);
+  const hudGeneration = pushHudRow(reel, event.watchDurationMs, hudMetadataAllowed);
   try {
     // The cached mode, never a fresh read: nothing may be awaited before
     // deliverReelView issues both writes, or a view finished by pagehide is
@@ -310,7 +310,7 @@ async function reportView(
       () => send('REEL_VIEW_LOGGED', event),
     );
     if (!delivered.stored) await noteStorageFailure(new Error('pending view was not stored'));
-    confirmHudDelivery(delivered.result.queued);
+    confirmHudDelivery(delivered.result.queued, hudGeneration);
   } catch {
     // The worker retries a durable copy after reconnecting. The health sample
     // is separate and must not block that.
@@ -377,6 +377,7 @@ function stopObserving(): void {
 }
 
 let settingsRequest = 0;
+let hudMetadataAllowed = false;
 let retryDelay = 1000;
 let retrySettings: ReturnType<typeof setTimeout> | undefined;
 
@@ -386,6 +387,7 @@ async function applyTrackingSetting(): Promise<void> {
   const settings = await readSettings().catch(() => null);
   if (request !== settingsRequest || unloaded) return;
   if (!settings) {
+    hudMetadataAllowed = false;
     trackingEnabled = false;
     minimalCollection = true;
     activeSince = null;
@@ -402,6 +404,7 @@ async function applyTrackingSetting(): Promise<void> {
   minimalCollection = settings.collectionMode === 'minimal';
   trackingEnabled = settings.trackingEnabled;
   const { debugHud } = settings;
+  hudMetadataAllowed = debugHud && trackingEnabled && !minimalCollection;
   if (debugHud) {
     console.log(`[Doomscroll] tracking ${trackingEnabled ? 'enabled' : 'PAUSED'}`);
   }
@@ -616,7 +619,22 @@ function start(): void {
       timeDialogId = null;
       syncDwellClock();
     }
-    if (changes[SETTINGS_KEY]) void applyTrackingSetting();
+    const settingsChange = changes[SETTINGS_KEY];
+    if (settingsChange) {
+      const next = settingsChange.newValue as Partial<UserSettings> | undefined;
+      hudMetadataAllowed = false;
+      if (!next?.debugHud || next.trackingEnabled === false || next.collectionMode === 'minimal') {
+        clearHudRows();
+      }
+      void applyTrackingSetting();
+    }
+    if (changes[DISCARD_VIEWS_BEFORE_KEY]) {
+      resetHud();
+      const target = tracker.currentTarget();
+      if (target) snapshots.delete(target);
+      tracker.discard();
+      scheduleSync();
+    }
     // A break started in this tab, or in another one — either way this tab
     // should honour it, which is the point of keeping the state in storage
     // rather than in the page.

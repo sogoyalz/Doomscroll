@@ -7,7 +7,7 @@
 // classifier was even shown, which is the one thing this tooling exists to
 // pin down.
 
-import { readFileSync, mkdtempSync } from 'node:fs';
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -72,15 +72,19 @@ export async function loadModule(entry) {
   const esbuild = await import('esbuild');
   const dir = mkdtempSync(join(tmpdir(), 'doomscroll-eval-'));
   const out = join(dir, 'mod.mjs');
-  await esbuild.build({
-    entryPoints: [entry],
-    bundle: true,
-    format: 'esm',
-    platform: 'node',
-    outfile: out,
-    logLevel: 'silent',
-  });
-  return import(pathToFileURL(out).href);
+  try {
+    await esbuild.build({
+      entryPoints: [entry],
+      bundle: true,
+      format: 'esm',
+      platform: 'node',
+      outfile: out,
+      logLevel: 'silent',
+    });
+    return await import(pathToFileURL(out).href);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 export const loadClassifier = () => loadModule('src/shared/classifier.ts');
@@ -89,10 +93,12 @@ export const loadTaxonomy = () => loadModule('src/shared/taxonomy.ts');
 
 /** A CSV row as the classifier sees it. */
 export function inputOf(rec) {
+  const completeness = rec.captionCompleteness;
   return {
     captionText: rec.captionText || null,
     hashtags: (rec.hashtags || '').split(/\s+/).filter(Boolean),
     audioName: rec.audioName || null,
+    ...(['complete', 'truncated', 'missing'].includes(completeness) ? { captionCompleteness: completeness } : {}),
   };
 }
 

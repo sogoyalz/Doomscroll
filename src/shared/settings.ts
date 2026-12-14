@@ -32,10 +32,22 @@ export async function getSettings(): Promise<UserSettings> {
   }
 }
 
-export async function readSettings(): Promise<UserSettings> {
+async function readStoredSettings(): Promise<Partial<UserSettings> | undefined> {
   const { [SETTINGS_KEY]: stored } = await chrome.storage.local.get(SETTINGS_KEY);
   if (stored !== undefined && (!stored || typeof stored !== 'object' || Array.isArray(stored))) {
     throw new Error('Saved settings are unreadable');
+  }
+  return stored;
+}
+
+export async function readSettings(): Promise<UserSettings> {
+  return mergeSettings(DEFAULT_SETTINGS, await readStoredSettings());
+}
+
+export async function readPruneSettings(): Promise<UserSettings> {
+  const stored = await readStoredSettings();
+  if (stored?.retentionDays === undefined || !RETENTION_CHOICES.includes(stored.retentionDays)) {
+    throw new Error('Saved retention policy is unreadable');
   }
   return mergeSettings(DEFAULT_SETTINGS, stored);
 }
@@ -114,6 +126,23 @@ export const RETENTION_CHOICES: UserSettings['retentionDays'][] = [7, 30, 90];
 export function retentionMigration(stored: unknown): Partial<UserSettings> | null {
   if (stored && typeof stored === 'object' && 'retentionDays' in stored) return null;
   return { retentionDays: 90 };
+}
+
+function isLegacyRetentionVersion(version: string | undefined): boolean {
+  if (!version || !/^\d+\.\d+(?:\.\d+){0,2}$/.test(version)) return false;
+  const [major = 0, minor = 0, patch = 0, build = 0] = version.split('.').map(Number);
+  return major === 0 || (major === 1 &&
+    (minor === 0 || (minor === 1 && (patch < 2 || (patch === 2 && build === 0)))));
+}
+
+export function initializeRetention(previousVersion?: string): Promise<void> {
+  return serializeUpdate(async () => {
+    const stored = await readStoredSettings();
+    const legacy = retentionMigration(stored);
+    if (!legacy) return;
+    const retentionDays = isLegacyRetentionVersion(previousVersion) ? 90 : DEFAULT_SETTINGS.retentionDays;
+    await chrome.storage.local.set({ [SETTINGS_KEY]: { ...stored, retentionDays } });
+  });
 }
 const MODES: UserSettings['classificationMode'][] = ['local-rules', 'local-ml'];
 

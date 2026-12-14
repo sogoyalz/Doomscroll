@@ -1,6 +1,19 @@
 // Text alternatives for the colour-only parts of the dashboard (sprint 2).
 import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describeMix, describeRuns } from '../src/options/Sessions.tsx';
+import { ReelReview } from '../src/options/ReelReview.tsx';
+
+it('links captured 32-character reel identities while keeping pseudonyms private', () => {
+  const shortcode = 'a'.repeat(32);
+  const render = (reelShortcode) => renderToStaticMarkup(createElement(ReelReview, {
+    reel: { reelShortcode, captionText: null, hashtags: [], audioName: null, authorHandle: null },
+  }));
+  expect(render(shortcode)).toContain(`https://www.instagram.com/reel/${shortcode}/`);
+  expect(render('p:' + 'a'.repeat(22))).not.toContain('https://www.instagram.com/reel/');
+  expect(render('abcde')).toContain('https://www.instagram.com/reel/abcde/');
+});
 
 const reel = (category) => ({ category });
 

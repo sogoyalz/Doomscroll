@@ -95,8 +95,9 @@ export function aggregateDay(
   date: string,
   events: ReelEvent[],
   gapMs: number = DEFAULT_BINGE_GAP_MS,
+  archivedWatchMs = 0,
 ): DailyAggregate {
-  const totalMs = events.reduce((sum, e) => sum + (e.calendar ? e.calendar.watchMsByDay[date] ?? 0 : e.watchDurationMs), 0);
+  const totalMs = events.reduce((sum, e) => sum + (e.calendar ? e.calendar.watchMsByDay[date] ?? 0 : e.watchDurationMs), archivedWatchMs);
   events = events.filter(e => !e.calendar || e.calendar.startDay === date);
   const totalSeconds = totalMs / 1000;
 
@@ -104,6 +105,7 @@ export function aggregateDay(
     date,
     totalReels: events.length,
     totalMinutes: totalMs / 60_000,
+    ...(archivedWatchMs ? { archivedWatchMs } : {}),
     avgReelsPerSec: totalSeconds > 0 ? events.length / totalSeconds : 0,
     longestBingeMs: longestBingeMs(events, gapMs),
     categoryBreakdown: categoryBreakdown(events),

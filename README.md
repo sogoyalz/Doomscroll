@@ -22,7 +22,7 @@ Publishing to the Chrome Web Store follows [docs/store-listing.md](docs/store-li
 Copy that listing as written. Do not add claims the privacy policy does not
 already make.
 
-**Version 1.2.0 · Manifest V3 · Chrome 116+ · All rights reserved (source-available, not open source)**
+**Version 1.3.0 candidate · Manifest V3 · Chrome 116+ · All rights reserved (source-available, not open source)**
 
 > **Evidence status.** No real-world classifier accuracy has been measured. The only reproducible figure is 42/48 (87.5%, 95% CI 75–94%) on author-written *synthetic* captions, which is a regression check, not an accuracy estimate. The pattern detector's false-alarm rate has been validated **in simulation only** ([detector validation](docs/implementation/06_DETECTOR_VALIDATION.md)). See [evaluation protocol](docs/research/EVALUATION.md).
 
@@ -347,7 +347,8 @@ dependencies; use `npx playwright install --with-deps chromium`.
 | `npm run lint`           | Check source with ESLint                                               |
 | `npm test`               | Run unit and integration tests and print V8 coverage                   |
 | `npm run test:browser`   | Test the existing release ZIP in Chromium; run `npm run package` first |
-| `npm run package`        | Build and create `doomscroll-1.1.2.zip` with a SHA-256 sidecar         |
+| `npm run package`        | Build the rules-only `doomscroll-1.3.0.zip` with a SHA-256 sidecar |
+| `DOOMSCROLL_MODEL=1 npm run package` | Build the experimental `doomscroll-1.3.0-model.zip` and sidecar |
 | `npm run package:verify` | Build independently twice and check that archive bytes match           |
 | `npm run security:check` | Scan committed Git history for secrets and private-data files          |
 | `npm audit`              | Check dependency advisories                                            |
@@ -395,7 +396,7 @@ behavior for those inputs, not compatibility with every live layout.
 | Old behavior after an update         | Rebuild, reload the extension, and refresh open Instagram tabs.                                                                                             |
 | Browser tests cannot launch          | Install Playwright Chromium and its system dependencies, then rebuild the release ZIP.                                                                      |
 
-Use the [live-session protocol](docs/live-session-protocol.md) for a structured
+Use the [manual Instagram validation protocol](docs/validation/MANUAL_INSTAGRAM_TEST_PROTOCOL.md) for a structured
 manual check. Report reproducible issues with browser/extension versions and
 sanitized steps; do not attach private exports, credentials, or feed captures.
 
@@ -452,7 +453,7 @@ decorative emoji cannot establish either label. Ties show **Uncertain**.
 The existing summary bars and alert detector still use the legacy single category.
 
 Reviews stay in local history, survive automatic reclassification, and are
-removed with history (including the 90-day retention limit). Export reels includes
+removed with history (including when raw views pass their configured retention limit). Export reels includes
 human labels, predictions at review time, and the classifier version. Reviews
 are evaluation examples; saving them does not automatically train a model or
 rewrite past alerts. The rules' confidence is not measured accuracy.

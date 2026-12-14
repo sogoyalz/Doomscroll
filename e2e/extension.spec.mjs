@@ -4,10 +4,14 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { archiveName, isModelManifest, modelEnabled } from '../scripts/lib/build-variant.mjs';
 
 const { version } = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
 );
+const model = modelEnabled();
+const artifact = archiveName(version, model);
 
 const test = base.extend({
   notificationsGranted: [false, { option: true }],
@@ -115,11 +119,14 @@ test.beforeEach(async ({ notificationsGranted }) => {
   profile = await mkdtemp(join(tmpdir(), 'doomscroll-browser-'));
   const extracted = join(profile, 'packaged-extension');
   // Test exactly what users receive, rather than only the build directory.
-  execFileSync('unzip', ['-q', resolve(`doomscroll-${version}.zip`), '-d', extracted]);
+  const digest = createHash('sha256').update(readFileSync(artifact)).digest('hex');
+  expect(readFileSync(artifact + '.sha256', 'utf8').trim()).toBe(`${digest}  ${artifact}`);
+  execFileSync('unzip', ['-q', resolve(artifact), '-d', extracted]);
   const manifestPath = join(extracted, 'manifest.json');
   const packagedManifest = readFileSync(manifestPath, 'utf8');
   const manifest = JSON.parse(packagedManifest);
   expect(manifest.version).toBe(version);
+  expect(isModelManifest(manifest)).toBe(model);
   expect(Number(manifest.minimum_chrome_version)).toBeGreaterThanOrEqual(116);
   if (notificationsGranted) {
     // Headless Chromium can't click the native optional-permission prompt. Seed the

@@ -128,7 +128,7 @@ beforeEach(async () => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('real storage → classification → detection → intervention pipeline', () => {
-  it('reaches every default intervention level with a 15-reel dominance window', async () => {
+  it('reaches every default intervention level within the default dominance window', async () => {
     await baseline();
     for (let i = 0; i < 25; i++)
       expect(await send('REEL_VIEW_LOGGED', event(i))).toEqual({

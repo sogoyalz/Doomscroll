@@ -22,7 +22,7 @@ import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { auditSourceTree } from './lib/store-permissions.mjs';
-import { isModelManifest } from './lib/build-variant.mjs';
+import { archiveName, isModelManifest, modelEnabled } from './lib/build-variant.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const dist = join(root, 'dist');
@@ -77,6 +77,7 @@ inspect(dist);
 // model file; the default build must carry none of it — no weights, no WASM
 // runtime, no offscreen page.
 const model = isModelManifest(manifest);
+if (model !== modelEnabled()) problems.push('Built manifest does not match the requested variant');
 function filesUnder(directory, prefix = '') {
   if (!existsSync(directory)) return [];
   return readdirSync(directory).flatMap((name) => {
@@ -168,7 +169,7 @@ if (problems.length) {
   process.exit(1);
 }
 
-const zipName = `doomscroll-${pkg.version}.zip`;
+const zipName = archiveName(pkg.version, model);
 const zipPath = join(root, zipName);
 rmSync(zipPath, { force: true });
 

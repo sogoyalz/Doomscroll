@@ -65,7 +65,7 @@ are rejected.
 >
 > Nothing is sent anywhere. There is no account, no server, and no analytics. Tracking is disabled on Instagram direct messages and account settings, and it does not read your login or cookies.
 >
-> You can pause tracking, export your history as CSV, or delete it. Daily maintenance removes raw history older than 90 local days. Daily summaries remain until you delete your history.
+> You can pause tracking, export your history as CSV, or delete it. Choose 7, 30 or 90 local days of raw history. New installs default to 30 days. Daily summaries remain until you delete your history.
 >
 > The categories describe the reel's text, not your mood. A reel with no usable text signal is left uncategorised.
 >
@@ -83,7 +83,7 @@ are rejected.
 1. Sign in to the [Developer Dashboard](https://chrome.google.com/webstore/devconsole).
    First-time publishers register and pay Google's one-time fee. Enable
    2-Step Verification on the publisher account. For a new listing, select
-   **New item**. Build the upload with `npm run package`. Upload `doomscroll-1.1.2.zip` only.
+   **New item**. Once the candidate passes the manual release gates, build with `npm run package` and select `doomscroll-1.3.0.zip`. The separate model ZIP is experimental.
    Do not upload the repository folder or `dist/` by hand.
 2. Paste the single purpose, the permission justifications, and the listing
    copy from this file.
@@ -139,9 +139,9 @@ still has open live and beta gates. Do not describe those as passed in the
 store form.
 
 - [x] Privacy policy text is in `PRIVACY.md`, including the limited-use statement the form asks you to certify.
-- [x] Version `1.1.2` matches in `manifest.json` and `package.json`.
+- [x] Candidate version `1.3.0` matches in `manifest.json` and `package.json`.
 - [x] `npm run package` checks that the zip's permissions match the source, that source code does not send network requests (bundled model/runtime files are read locally), and that Direct and Accounts stay excluded.
-- [ ] You upload `doomscroll-1.1.2.zip` and pay or confirm the developer registration in your own Google account.
+- [ ] Verify the rules ZIP digest and confirm the candidate release gates before uploading it.
 - [x] The public privacy policy URL serves the project's policy (checked 23 November 2026).
 
 Review usually takes a few days. A reviewer who asks about Instagram access

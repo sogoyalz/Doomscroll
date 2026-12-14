@@ -251,7 +251,7 @@ export function extractShortcode(container: HTMLElement): string | null {
  */
 export const UNIDENTIFIED_IDENTITY = 'unknown|';
 
-function extractVideoBasename(container: HTMLElement): string | null {
+export function extractVideoBasename(container: HTMLElement): string | null {
   const video = container.querySelector('video');
   const src = video?.currentSrc || video?.getAttribute('src') || '';
   const basename = src.split('?')[0]?.split('/').pop() ?? '';
@@ -442,6 +442,7 @@ export function fillMissingFields(
  * split every view in two.
  */
 export function isSameReel(a: ExtractedReel, b: ExtractedReel): boolean {
+  if (a.authorHandle && b.authorHandle && a.authorHandle !== b.authorHandle) return false;
   if (a.shortcode && b.shortcode) return a.shortcode === b.shortcode;
 
   // Neither side could be named. That happens two ways, and conflating them
@@ -467,13 +468,6 @@ export function isSameReel(a: ExtractedReel, b: ExtractedReel): boolean {
   }
 
   if (isUnidentified(a) || isUnidentified(b)) return true;
-
-  // Two known-but-different authors mean a different reel, and this must be
-  // checked BEFORE the shortcode-asymmetry rule below. Otherwise a container
-  // recycled from an untagged reel to a tagged one looks like "the bridge
-  // resolved our shortcode late", and the first reel's watch time gets filed
-  // under the second reel's identity.
-  if (a.authorHandle && b.authorHandle && a.authorHandle !== b.authorHandle) return false;
 
   // A shortcode arriving can also mean the container was recycled for another
   // reel by the same creator. Keep the video signal independent of identity

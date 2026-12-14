@@ -21,6 +21,7 @@ import {
   CLUSTERING_HISTORY,
   chargedBaselineShares,
   detectPattern,
+  selectClusteringHistory,
   type PatternDetection,
 } from '@shared/patterns.js';
 import { localDateKey, startOfLocalDayBefore } from '@shared/time.js';
@@ -153,10 +154,7 @@ export async function runDetection(
     getRecentReelEvents(settings.patternWindowSize + CLUSTERING_HISTORY),
     getDailyAggregates(longFrom, to),
   ]);
-  const inWindow = new Set(recent.map((e) => e.id));
-  const clusteringHistory = latest
-    .filter((e) => !inWindow.has(e.id) && e.startedAt <= (recent.at(-1)?.startedAt ?? Infinity))
-    .slice(0, CLUSTERING_HISTORY);
+  const clusteringHistory = selectClusteringHistory(recent, latest);
   const baselineDays = longDays.filter((d) => d.date >= shortFrom);
 
   const detection = detectPattern(

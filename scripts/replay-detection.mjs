@@ -23,7 +23,7 @@
 // Read-only. Touches no extension storage.
 
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadModule, readRecords } from './lib/sheet.mjs';
@@ -65,19 +65,22 @@ async function patternsAt(ref) {
   const dir = mkdtempSync(join(tmpdir(), 'doomscroll-replay-'));
   // Its relative imports must resolve, so it is placed where it normally sits.
   const path = join(dir, 'patterns.ts');
-  writeFileSync(path, source);
-  for (const dep of ['aggregation', 'taxonomy', 'types', 'time', 'lexicon']) {
-    try {
-      writeFileSync(
-        join(dir, `${dep}.ts`),
-        execFileSync('git', ['show', `${ref}:src/shared/${dep}.ts`], { encoding: 'utf8' }),
-      );
-    } catch {
-      // Not every ref has every module; the bundle will fail loudly if one
-      // patterns.ts actually needs is missing.
+  try {
+    writeFileSync(path, source);
+    for (const dep of ['aggregation', 'taxonomy', 'types', 'time', 'lexicon', 'measurement']) {
+      try {
+        writeFileSync(
+          join(dir, `${dep}.ts`),
+          execFileSync('git', ['show', `${ref}:src/shared/${dep}.ts`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }),
+        );
+      } catch {
+        // Older refs may not have every module.
+      }
     }
+    return await loadModule(path);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
-  return loadModule(path);
 }
 
 function toEvent(rec) {
@@ -85,7 +88,7 @@ function toEvent(rec) {
   return {
     id: rec.id,
     reelShortcode: rec.reelShortcode,
-    sessionId: rec.sessionId,
+    sessionId: rec.sessionId || 'unavailable',
     startedAt,
     endedAt: Date.parse(rec.endedAt),
     watchDurationMs: Number(rec.watchDurationMs) || 0,
@@ -102,7 +105,7 @@ function toEvent(rec) {
 const events = readRecords(file)
   .map(toEvent)
   .filter((e) => Number.isFinite(e.startedAt))
-  .sort((a, b) => a.startedAt - b.startedAt);
+  .sort((a, b) => a.startedAt - b.startedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
 if (!events.length) {
   console.error('No usable rows — expected an export with startedAt and category columns.');
@@ -119,25 +122,31 @@ for (const [date, dayEvents] of groupByLocalDay(events)) {
 /**
  * Every decision the detector makes over the history, in order.
  *
- * The window is the trailing `windowSize` reels newest-first, and the baseline
- * is the aggregates for the days before the one being judged — the same
- * construction runDetection uses, so a replayed decision matches what would
- * have been logged at the time.
+ * Uses the worker's session and clustering boundaries with available export
+ * history. The export lacks historical settings, capture dates and delivery.
  */
-function replay(detectPattern, baselineWindowDays) {
+function replay(detector, current) {
   const decisions = [];
+  const sessionWindows = new Map();
+  const latest = [];
 
-  for (let i = 0; i < events.length; i++) {
-    const at = events[i].startedAt;
-    const recent = events.slice(Math.max(0, i - config.windowSize + 1), i + 1).reverse();
+  for (const event of events) {
+    const at = event.startedAt;
+    const recent = sessionWindows.get(event.sessionId) ?? [];
+    recent.unshift(event);
+    if (recent.length > config.windowSize) recent.pop();
+    sessionWindows.set(event.sessionId, recent);
+    latest.unshift(event);
+    if (latest.length > config.windowSize + current.CLUSTERING_HISTORY) latest.pop();
+    const clusteringHistory = current.selectClusteringHistory(recent, latest);
 
-    const fromKey = localDateKey(startOfLocalDayBefore(at, baselineWindowDays));
+    const fromKey = localDateKey(startOfLocalDayBefore(at, detector.BASELINE_WINDOW_DAYS));
     const toKey = localDateKey(startOfLocalDayBefore(at, 1));
     const baselineDays = [...aggregatesByDate.entries()]
       .filter(([date]) => date >= fromKey && date <= toKey)
       .map(([, aggregate]) => aggregate);
 
-    decisions.push(detectPattern(recent, baselineDays, config, at));
+    decisions.push(detector.detectPattern(recent, baselineDays, { ...config, clusteringHistory }, at));
   }
   return decisions;
 }
@@ -164,17 +173,18 @@ function report(label, decisions) {
 }
 
 const current = await loadModule('src/shared/patterns.ts');
-const currentDecisions = replay(current.detectPattern, current.BASELINE_WINDOW_DAYS);
+const currentDecisions = replay(current, current);
 
 const first = new Date(events[0].startedAt).toISOString().slice(0, 10);
 const last = new Date(events[events.length - 1].startedAt).toISOString().slice(0, 10);
 console.log(`\n  ${events.length} reels, ${aggregatesByDate.size} days (${first} .. ${last})`);
+console.log('  Approximate replay using default settings, local dates and available export rows.');
 
 report('CURRENT', currentDecisions);
 
 if (against) {
   const previous = await patternsAt(against);
-  const previousDecisions = replay(previous.detectPattern, previous.BASELINE_WINDOW_DAYS);
+  const previousDecisions = replay(previous, current);
   report(`AT ${against}`, previousDecisions);
 
   const changed = [];

@@ -11,8 +11,8 @@
 
 ## Procedure for a real evaluation
 1. Export reels from your **own** browser (Settings → Export reels). Keep it out of Git (`*.csv` is ignored).
-2. Sample ~400 rows with `scripts/pick-to-label.mjs`. Stratify by predicted class so rare charged classes have support, **and** keep a separate simple random sample of ≥150 to estimate natural prevalence. Report the two separately.
-3. Assign `split`: about 30% `dev`, 70% `test`. Annotate blind (`ANNOTATION_GUIDELINES.md`); a second annotator does ≥100 `test` rows.
+2. Have a coordinator select ~400 rows stratified by predicted class so rare charged classes have support. Keep a separate simple random sample of ≥150 to estimate natural prevalence and report it separately. The legacy `scripts/pick-to-label.mjs` sheet contains predictions and is for development use.
+3. Assign about 30% to `dev` and 70% to `test`, grouping duplicate Reels together. For each selected CSV use `node scripts/eval-classifier.mjs prepare selected.csv --split test > research/raw/blind-test.json` (use `--split dev` for the development set). The JSON includes the stable event ID and classifier inputs without labels, predicted class or explicit creator column. Caption and audio text can still identify people. Annotate locally with the guidelines, keep both sets out of Git and have a second blind annotator label ≥100 test rows. Merge the labeled JSON arrays into one dataset before freezing.
 4. `node scripts/eval-classifier.mjs freeze data.csv --guideline 1.0` **before** anyone looks at classifier errors on `test`.
 5. Tune only on `dev`. Then `node scripts/eval-classifier.mjs evaluate data.csv --json report.json`.
 6. Report: accuracy, balanced accuracy, macro/micro/weighted F1 (bootstrap CI), per-class P/R/F1 with support, confusion matrix, coverage and abstention, charged precision/recall/FPR/FNR (Wilson CI), κ, and all baselines.
@@ -31,4 +31,4 @@ The extractor records whether a caption was complete, truncated ("… more" visi
 
 **No completeness field** (history before 1.2.0): classified as before.
 
-Evaluation sets should keep the `truncated` column (see ANNOTATION_GUIDELINES.md) and report accuracy separately for truncated rows. The effect has not yet been measured on labelled real captions.
+Preserve the `captionCompleteness` field. The JSON report gives separate counts, coverage and label metrics for complete, truncated, missing and unknown rows with support. Real-world effects still require independent labels.

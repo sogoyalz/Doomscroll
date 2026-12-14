@@ -18,9 +18,11 @@ const NOW = 1_700_000_000_000;
 
 let store = {};
 let failStorage = false;
+const changeListeners = [];
 
 globalThis.chrome = {
   storage: {
+    onChanged: { addListener: (listener) => changeListeners.push(listener) },
     local: {
       async get(key) {
         if (failStorage) throw new Error('storage unavailable');
@@ -71,6 +73,42 @@ describe('recording a failure', () => {
 });
 
 describe('clearing on recovery', () => {
+  it('observes a backup failure from another context after caching a healthy result', async () => {
+    await noteStorageWorking();
+    const newValue = { at: NOW, message: 'backup could not be written', occurrence: 'backup' };
+    store[KEY] = newValue;
+    for (const listener of changeListeners) listener({ [KEY]: { newValue } }, 'local');
+    expect(await readStorageFailure()).toMatchObject({ message: newValue.message });
+    await noteStorageWorking();
+    expect(await readStorageFailure()).toBeNull();
+  });
+
+  it('never erases a different failure that lands while recovery is being recorded', async () => {
+    await noteStorageFailure(new Error('first failure'), NOW);
+    const set = chrome.storage.local.set;
+    const remove = chrome.storage.local.remove;
+    const failAgain = () => {
+      const newValue = { at: NOW, message: 'second failure', occurrence: 'second' };
+      store[KEY] = newValue;
+      for (const listener of changeListeners) listener({ [KEY]: { newValue } }, 'local');
+    };
+    const setSpy = vi.spyOn(chrome.storage.local, 'set').mockImplementationOnce(async (entries) => {
+      failAgain();
+      await set(entries);
+    });
+    const removeSpy = vi.spyOn(chrome.storage.local, 'remove').mockImplementationOnce(async (key) => {
+      failAgain();
+      await remove(key);
+    });
+    try {
+      await noteStorageWorking();
+      expect(await readStorageFailure()).toMatchObject({ message: 'second failure' });
+    } finally {
+      setSpy.mockRestore();
+      removeSpy.mockRestore();
+    }
+  });
+
   it('retries clearing a stale banner after local storage recovers', async () => {
     await noteStorageFailure(new Error('full'), NOW);
     failStorage = true;

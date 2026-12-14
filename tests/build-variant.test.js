@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import source from '../manifest.json';
-import { isModelManifest, modelEnabled, variantManifest } from '../scripts/lib/build-variant.mjs';
+import { archiveName, isModelManifest, modelEnabled, variantManifest } from '../scripts/lib/build-variant.mjs';
 import { auditStorePermissions } from '../scripts/lib/store-permissions.mjs';
 import { normalizeClassificationMode } from '../src/shared/settings.ts';
 
@@ -9,6 +9,11 @@ const sources = [
 ];
 
 describe('build variants', () => {
+  it('retains the rules release name and gives the experimental artifact a separate name', () => {
+    expect(archiveName(source.version, false)).toBe(`doomscroll-${source.version}.zip`);
+    expect(archiveName(source.version, true)).toBe(`doomscroll-${source.version}-model.zip`);
+  });
+
   it('only enables the model build for DOOMSCROLL_MODEL=1 exactly', () => {
     expect(modelEnabled({})).toBe(false);
     expect(modelEnabled({ DOOMSCROLL_MODEL: '0' })).toBe(false);

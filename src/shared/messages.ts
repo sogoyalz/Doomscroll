@@ -70,6 +70,7 @@ export type ExtensionMessage =
   | { type: 'GET_DETECTION_LOG'; payload: { limit?: number } }
   | { type: 'GET_TUNING_REPORT'; payload: { limit?: number } }
   | { type: 'GET_AUTHOR_STATS'; payload: { limit?: number } }
+  | { type: 'GET_HISTORY_REPORTS'; payload: { tuningLimit?: number; authorLimit?: number } }
   | { type: 'GET_SESSIONS'; payload: { limit?: number } }
   | { type: 'GET_SESSION_REELS'; payload: { sessionId: string } }
   | { type: 'GET_SETTINGS'; payload: Record<string, never> }
@@ -106,6 +107,7 @@ export interface MessageResponses {
   GET_DETECTION_LOG: DetectionLogEntry[];
   GET_TUNING_REPORT: TuningReport;
   GET_AUTHOR_STATS: AuthorBreakdown;
+  GET_HISTORY_REPORTS: { tuning: TuningReport; authors: AuthorBreakdown };
   GET_SESSIONS: SessionSummary[];
   /** One session's reels, oldest first — the sequence, not a rollup. */
   GET_SESSION_REELS: ReelEvent[];
