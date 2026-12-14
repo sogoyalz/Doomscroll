@@ -81,9 +81,17 @@ writes only `deliveries.test`: no view, no intervention row, no cooldown, no det
 input, and nothing in the research exports. These are verified in unit tests and a packaged-browser
 test. With several tabs open, a tab that shows it outranks a tab that refused it.
 
+Since 1.5 (R-8 closed):
+- A real reminder or time dialog replacing a test sample records it as `cancelled` /
+  `superseded`.
+- A sample answered or timed out in one tab is taken down in the other tabs through
+  `doomscroll:testNoticeEnded`, without a second record.
+- A break started in one tab withdraws an open pattern reminder in another as `cancelled` /
+  `superseded`.
+- A pause set from the popup holds both kinds of reminder. A held pattern decision is logged as
+  `paused`, and a due time reminder is delivered on the first sample after the pause ends.
+
 Known gaps:
-- If a real gentle card replaces a test card, the test record is left `rendered`. It closes as
-  `expired` / `no-response` after 30 min instead of `cancelled`.
 - Only Chrome's `onClosed` distinguishes a person's close from a system close. Focus or Do Not
   Disturb modes may suppress a notification without any event.
 

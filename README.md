@@ -24,7 +24,7 @@ already make.
 
 **Version 1.3.0 candidate · Manifest V3 · Chrome 116+ · All rights reserved (source-available, not open source)**
 
-> **Evidence status.** No real-world classifier accuracy has been measured. The only reproducible figure is 41/48 (85.4%, 95% CI 73–93%) on author-written *synthetic* captions (rules build, lexicon v15; it was 42/48 with v14), which is a regression check, not an accuracy estimate. The pattern detector's false-alarm rate has been validated **in simulation only** ([detector validation](docs/implementation/06_DETECTOR_VALIDATION.md)). See [evaluation protocol](docs/research/EVALUATION.md).
+> **Evidence status.** No real-world classifier accuracy has been measured. The only reproducible figure is 43/48 (89.6%, 95% CI 78–95%) on author-written *synthetic* captions (rules build, lexicon v16; 41/48 with v15), which is a regression check, not an accuracy estimate. The holdout was read once after the v16 matching changes were frozen. The pattern detector's false-alarm rate has been validated **in simulation only** ([detector validation](docs/implementation/06_DETECTOR_VALIDATION.md)). See [evaluation protocol](docs/research/EVALUATION.md).
 
 > **Release candidate:** automated tests cover the application and packaged
 > extension. Live Instagram acceptance testing is only partially complete, and
@@ -72,6 +72,8 @@ history, extraction health, and CSV exports.
 | Spot unusual repetition | Compare recent content with a recency-weighted baseline from your own previous fourteen days. |
 | Choose interruptions    | Enable notifications, full-screen prompts, or prompts with a short dismissal delay.           |
 | Reels time reminder      | Choose an active viewing limit from day one, shown on the Instagram page (or as a desktop notification if chosen) with a five-minute snooze. |
+| Pause reminders         | Hold both kinds of reminder for an hour or the rest of the day from the popup; tracking carries on. |
+| Correct a label         | Give a reel your own topic and tone; your label is shown in session details and exports.      |
 | Take a break            | Leave the Reels feed and receive a reminder if you return during a fifteen-minute break.      |
 | Inspect decisions       | See detection reasons, delivered prompts, responses, and failed delivery counts.              |
 | Diagnose extraction     | A page notice when reel identity cannot be read, plus health details in Settings.             |
@@ -137,7 +139,10 @@ plays twice. The static diagram above contains the same workflow.
 ### 1. Observe the active reel
 
 The content script identifies the reel around the viewport midpoint and reads
-its caption, hashtags, audio attribution, and creator handle when available.
+its caption, hashtags, audio attribution, and creator handle when available. When
+the page already exposes words shown in the video as text (the quoted part of
+Instagram's own image description, or subtitle lines the player has loaded), it
+reads those too. It never fetches subtitles, reads pixels or captures audio.
 A separate MAIN-world bridge reads the identity from React's player data,
 supporting both `media.code` and numeric `mediaId` layouts. If that fails, the
 extractor uses a creator/video-filename fallback.

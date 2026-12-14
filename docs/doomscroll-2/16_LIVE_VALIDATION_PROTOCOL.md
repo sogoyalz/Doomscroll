@@ -52,8 +52,10 @@ Focus settings. Never copy other people's captions, handles or Reel links into t
 18. Caption cut off at "… more".
 19. English, Devanagari Hindi, romanised Hindi, and an uncovered script (expect "language not
     supported", not a label).
-20. Observation only: whether the player exposes a visible subtitle/text track or meaningful
-    `alt`/`aria-label` text (27). Inspect in DevTools; do not copy the text.
+20. On-screen text (1.5): with **Show capture diagnostics** on, the HUD row reads
+    `on-screen text: image-description`, `subtitles` or `—`. Record how many of 50 Reels show a
+    source. In DevTools, confirm no request is made for a `.vtt` or subtitle file that the player
+    did not already load. Do not copy the text.
 
 ## 7. Errors, idle, tabs and the worker
 21. Stop interacting for > 90 s while a Reel plays: active time stops growing.
@@ -92,5 +94,20 @@ Focus settings. Never copy other people's captions, handles or Reel links into t
     `analysisScript` in those rows.
 37. **Delete history**: popup and Settings show zero, Reminder status cleared, any card still on a
     tab reports nothing afterwards, export empty. Settings (including the reminder choice) are kept.
+
+## 12. Added in 1.5
+38. Popup → **Pause for 1 hour**: the popup says "Paused until …" and Reminder status shows the
+    pause. Let a time reminder fall due while paused: nothing appears. **Resume reminders now**:
+    it appears on the next scrolled Reel.
+39. Two Instagram tabs open, **Test reminder on the Instagram page**: dismiss the sample in one tab;
+    it disappears from the other. Reminder status shows one "dismissed".
+40. With a test sample showing, let a real reminder appear on that tab: Reminder status shows the
+    test as "cancelled, superseded".
+41. Review a Reel with a wrong label, save: its strip cell now says "(your label)", and the export
+    row's `effectiveCategory` is yours.
+42. Hindi and Hinglish: record five romanised Hindi captions with spelling variants (for example
+    "udas", "pyaar"/"pyar") and whether each was labelled correctly.
+43. After at least 100 reviews: `node scripts/selective-accuracy.mjs doomscroll-reels.csv`. Record
+    accuracy when answered, coverage and the calibration error, with the sample size.
 
 Record results in docs/beta-results-template.md format.

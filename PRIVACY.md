@@ -14,7 +14,7 @@ contains no machine-learning model. A separate experimental developer build can
 bundle a pretrained text model; building it downloads pinned public model files
 from Hugging Face, but an installed extension never downloads models or code.
 
-**Retention.** Per-reel history (captions, hashtags, audio names, creator
+**Retention.** Per-reel history (captions, on-screen text, hashtags, audio names, creator
 handles, timings and content labels) is kept for 7, 30 or 90 days, as you choose
 in Settings. New installs default to 30 days; installs updated from version
 1.1.2 or earlier keep 90 days until changed. Daily summaries (counts per
@@ -22,7 +22,7 @@ category) are kept until you delete history.
 
 **Minimal collection mode.** Off by default (Settings → Privacy and data). When
 on, each new reel is classified on your device and then saved with only its
-category, confidence, timings and session. The caption, hashtags, audio name,
+category, confidence, timings and session. The caption, on-screen text, hashtags, audio name,
 creator handle and matched keywords are not saved. The reel itself is stored as
 a keyed pseudonym (HMAC-SHA-256 with a random secret kept in this browser), so
 repeat views can be counted without storing the reel's ID. This is
@@ -53,6 +53,7 @@ Stored locally in your browser (IndexedDB and `chrome.storage.local`):
 | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
 | Reel identifier (shortcode, or creator handle + video filename when no shortcode resolves)                                     | To tell one reel from another                                                       |
 | Caption text, hashtags, audio track name                                                                                       | The only signal available for categorising content                                  |
+| On-screen text, when the page already exposes it as text: the quoted words after "text that says" in Instagram's own image description, or subtitle lines the video player has already loaded. Instagram's description of people or objects is discarded, not stored. Nothing is fetched, and no pixels or audio are read | Words shown in the video are often the only readable signal when a reel has no caption |
 | Focused watch duration, start and end time, capture time zone, and milliseconds per local date                                                                                             | Daily watch-time totals and session duration                                                |
 | Session identifier (a random UUID)                                                                                             | To group a continuous stretch of scrolling                                          |
 | Assigned category and confidence                                                                                               | The dashboard breakdown                                                             |
@@ -69,7 +70,12 @@ Capture-health counters and the last observation time help identify missing capt
 
 Human topic/tone reviews, model identifiers, and uncertainty/fallback status are
 stored with each reel and included in exports. Reviews are deleted with history
-and are not automatically used for training.
+and are not automatically used for training. A label you give is shown in place of
+the automatic one in session details and exports. It does not change daily totals,
+your baseline or past reminders.
+
+**Pausing reminders.** When you pause reminders from the popup, the time the pause
+ends is stored with your settings. Nothing else is recorded about it.
 
 **Creator handles are included.** They are stored alongside each reel for the
 per-creator breakdown, and when a reel's shortcode cannot be resolved the

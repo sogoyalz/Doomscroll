@@ -383,6 +383,23 @@ test('popup shows whether automatic reminders are off, enabled, or paused', asyn
   await popup.getByRole('button', { name: 'Pause tracking' }).click();
   await expect(popup.getByText('Automatic reminders are paused', { exact: false })).toBeVisible();
 });
+
+test('reminders can be paused for an hour from the popup and resumed, with tracking left on', async () => {
+  await send('UPDATE_SETTINGS', { trackingEnabled: true, interventionEnabled: true, remindersPausedUntil: 0 });
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${extensionId}/src/popup/index.html`);
+  const before = Date.now();
+  await popup.getByRole('button', { name: 'Pause for 1 hour' }).click();
+  await expect(popup.getByRole('status').filter({ hasText: 'Paused until' })).toBeVisible();
+  const paused = (await send('GET_SETTINGS')).remindersPausedUntil;
+  expect(paused).toBeGreaterThanOrEqual(before + 3_590_000);
+  expect(paused).toBeLessThanOrEqual(Date.now() + 3_600_000);
+  expect((await send('GET_SETTINGS')).trackingEnabled).toBe(true);
+  await popup.getByRole('button', { name: 'Resume reminders now' }).click();
+  await expect(popup.getByRole('button', { name: 'Pause for the rest of today' })).toBeVisible();
+  expect((await send('GET_SETTINGS')).remindersPausedUntil).toBe(0);
+  await popup.close();
+});
 /** Scrolls to a reel and waits until the view that just ended is stored. */
 async function watchNext(page, index) {
   const before = (await events()).length;
