@@ -71,7 +71,7 @@ history, extraction health, and CSV exports.
 | Understand your feed    | Browse category breakdowns, daily trends, sessions, and creator statistics.                   |
 | Spot unusual repetition | Compare recent content with a recency-weighted baseline from your own previous fourteen days. |
 | Choose interruptions    | Enable notifications, full-screen prompts, or prompts with a short dismissal delay.           |
-| Reels time reminder      | Choose an active viewing limit from day one, with desktop or in-feed delivery and a five-minute snooze. |
+| Reels time reminder      | Choose an active viewing limit from day one, shown on the Instagram page (or as a desktop notification if chosen) with a five-minute snooze. |
 | Take a break            | Leave the Reels feed and receive a reminder if you return during a fifteen-minute break.      |
 | Inspect decisions       | See detection reasons, delivered prompts, responses, and failed delivery counts.              |
 | Diagnose extraction     | A page notice when reel identity cannot be read, plus health details in Settings.             |
@@ -227,7 +227,7 @@ cooldown and session limits permit it.
 
 | Level               | Default classified streak | Behavior                                                         | Cooldown between sessions |
 | ------------------- | ------------------------- | ---------------------------------------------------------------- | ------------------------- |
-| Notification        | 5                         | A local Chrome notification; requires optional permission        | 10 minutes                |
+| Notification        | 5 in a row, or 5 in the window once a pattern is detected | A small card on the Instagram page (default), or a desktop notification if chosen | 10 minutes                |
 | Full-screen prompt  | 10                        | Offers **Take a break** or **Keep scrolling**                    | 20 minutes                |
 | Prompt with a delay | 20                        | Keeps **Take a break** available; delays dismissal by 10 seconds | 30 minutes by default     |
 
@@ -390,7 +390,7 @@ behavior for those inputs, not compatibility with every live layout.
 | No reels recorded                    | Load `dist/`, enable tracking, refresh Instagram after extension reload, and keep the Reel visible in the focused window for at least 250 ms before moving on.                            |
 | Pattern detection is still learning  | It needs seven nonempty historical days and enough charged samples within the trailing fourteen days; today does not count toward that baseline.            |
 | No prompt despite a detected pattern | Check opt-in, the selected categories, streak length, current break, per-session limits, and cooldowns.                                                     |
-| Notifications do not appear          | In Settings → Interventions, click **Test desktop notification**. You can run the test before you have a viewing baseline. If Chrome accepts it but no banner appears, check system notification settings for Chrome and Focus or Do Not Disturb. |
+| Notifications do not appear          | Open Settings → **Reminder status**: it shows whether each reminder type is on, whether personalized reminders have enough history, the last decision and the last delivery step. **Test reminder on the Instagram page** shows a sample on an open Instagram tab without recording anything. For desktop delivery, click **Test desktop notification**. You can run the test before you have a viewing baseline. If Chrome accepts it but no banner appears, check system notification settings for Chrome and Focus or Do Not Disturb. |
 | Missing audio or reel identities     | A notice appears on the page when identity cannot be read. Settings still has the full extraction health. Some reels simply have no caption or song credit. |
 | Stats say saves are failing          | Inspect the storage warning and extension service-worker errors. Available disk/storage and extension reloads can affect persistence.                       |
 | Old behavior after an update         | Rebuild, reload the extension, and refresh open Instagram tabs.                                                                                             |

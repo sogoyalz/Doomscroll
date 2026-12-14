@@ -59,6 +59,8 @@ Stored locally in your browser (IndexedDB and `chrome.storage.local`):
 | Detection log entries                                                                                                          | So you can review what the detector would have flagged                              |
 | Creator handle                                                                                                                 | Per-creator watch-time stats on the options page                                    |
 | Interruption records (level, what prompted it, what you did about it, confirmed delivery and any request to end a break early) | So you can review intervention decisions and responses                              |
+| Per-reel analysis: status (for example "no recognized topic" or "caption cut off"), topic, tone of the content, which inputs were present, writing system, classifier versions | To explain each label and count what could not be understood. Labels and counts only, no text; in minimal mode the writing system is not kept |
+| Reminder status: the last reminder decision and delivery step (enums and times) | So Settings can say why a reminder did or did not appear |
 | Whether the last save failed                                                                                                   | So the dashboard can say "reels aren't being saved" instead of showing an empty day |
 | Your settings                                                                                                                  | To remember your preferences                                                        |
 
