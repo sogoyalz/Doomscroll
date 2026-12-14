@@ -67,6 +67,8 @@ function add(vector: Float32Array, feature: string, weight: number): void {
 
 export interface TextVector {
   vector: Float32Array;
+  /** Indices of the vector's non-zero entries, ascending: a caption fills about 50 of 1024. */
+  nonZero: Uint16Array;
   tokens: number;
 }
 
@@ -94,14 +96,33 @@ export function textVector(captionText: string | null, hashtags: readonly string
   for (const value of vector) norm += value * value;
   if (norm === 0) return null;
   const scale = 1 / Math.sqrt(norm);
-  for (let i = 0; i < DIMENSIONS; i++) vector[i]! *= scale;
-  return { vector, tokens: words.length + tags.length };
+  const nonZero: number[] = [];
+  for (let i = 0; i < DIMENSIONS; i++) {
+    vector[i]! *= scale;
+    if (vector[i] !== 0) nonZero.push(i);
+  }
+  return { vector, nonZero: Uint16Array.from(nonZero), tokens: words.length + tags.length };
 }
 
 /** Cosine similarity of two normalised vectors, in [-1, 1]. */
 export function cosine(a: Float32Array, b: Float32Array): number {
   let dot = 0;
   for (let i = 0; i < a.length; i++) dot += a[i]! * b[i]!;
+  return dot;
+}
+
+/**
+ * cosine() over a's non-zero entries only. Visiting them in ascending order
+ * adds the same terms in the same order, minus the zeros, so the result is
+ * identical; it is about 20 times faster on caption-sized texts.
+ */
+export function similarity(a: TextVector, b: TextVector): number {
+  let dot = 0;
+  const { nonZero } = a;
+  for (let k = 0; k < nonZero.length; k++) {
+    const i = nonZero[k]!;
+    dot += a.vector[i]! * b.vector[i]!;
+  }
   return dot;
 }
 
@@ -137,7 +158,7 @@ export function summarizeSimilarity(
   reels: readonly { captionText: string | null; hashtags: readonly string[] }[],
 ): SimilaritySummary {
   const vectors = reels.map((reel) => textVector(reel.captionText, reel.hashtags));
-  const recent: Float32Array[] = [];
+  const recent: TextVector[] = [];
   let nearDuplicates = 0;
   let run = 0;
   let longest = 0;
@@ -152,12 +173,12 @@ export function summarizeSimilarity(
       continue;
     }
     gap = 0;
-    const best = recent.reduce((max, previous) => Math.max(max, cosine(item.vector, previous)), -1);
+    const best = recent.reduce((max, previous) => Math.max(max, similarity(item, previous)), -1);
     if (best >= NEAR_DUPLICATE) nearDuplicates++;
     // A run counts reels, so its first member is the one the second resembled.
     run = best >= SIMILAR ? (run === 0 ? 2 : run + 1) : 0;
     longest = Math.max(longest, run);
-    recent.push(item.vector);
+    recent.push(item);
     if (recent.length > LOOKBACK) recent.shift();
   }
   const readable = vectors.filter(Boolean) as TextVector[];
@@ -168,7 +189,7 @@ export function summarizeSimilarity(
     let pairs = 0;
     for (let i = 0; i < sample.length; i++) {
       for (let j = i + 1; j < sample.length; j++) {
-        total += cosine(sample[i]!.vector, sample[j]!.vector);
+        total += similarity(sample[i]!, sample[j]!);
         pairs++;
       }
     }
@@ -209,16 +230,16 @@ const MAX_THEMES = 3;
 export function clusterReels(
   reels: readonly { captionText: string | null; hashtags: readonly string[]; screenText?: string | null }[],
 ): ReelTheme[] | null {
-  const groups: { leader: Float32Array; members: number[] }[] = [];
+  const groups: { leader: TextVector; members: number[] }[] = [];
   let readable = 0;
   reels.forEach((reel, index) => {
     const caption = [reel.captionText, reel.screenText].filter(Boolean).join(' ') || null;
     const item = textVector(caption, reel.hashtags);
     if (!item) return;
     readable++;
-    const group = groups.find((candidate) => cosine(candidate.leader, item.vector) >= SIMILAR);
+    const group = groups.find((candidate) => similarity(candidate.leader, item) >= SIMILAR);
     if (group) group.members.push(index);
-    else groups.push({ leader: item.vector, members: [index] });
+    else groups.push({ leader: item, members: [index] });
   });
   if (!readable) return null;
   return groups

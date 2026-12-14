@@ -4,6 +4,7 @@ import {
   cosine,
   NEAR_DUPLICATE,
   SIMILAR,
+  similarity,
   summarizeSimilarity,
   textVector,
 } from '../src/shared/similarity.ts';
@@ -40,6 +41,20 @@ describe('textVector', () => {
     const b = textVector('pyar dosti zindgi', []);
     const c = textVector('cricket match highlights today', []);
     expect(cosine(a.vector, b.vector)).toBeGreaterThan(cosine(a.vector, c.vector));
+  });
+
+  it('computes exactly the dense cosine from the non-zero entries alone', () => {
+    const texts = [
+      ['Part 2 of the celebrity feud everyone is talking about', ['drama']],
+      ['easy pasta recipe with garlic and butter', ['recipe']],
+      ['pyaar dosti zindagi', []],
+      ['dil toot gaya yaar', ['sad']],
+      ['my first marathon training week', ['running', 'fitness']],
+    ].map(([text, tags]) => textVector(text, tags));
+    for (const a of texts) {
+      expect(a.nonZero.length).toBeLessThan(200);
+      for (const b of texts) expect(similarity(a, b)).toBe(cosine(a.vector, b.vector));
+    }
   });
 
   it('ignores the soundtrack entirely', () => {
