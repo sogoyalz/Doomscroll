@@ -160,6 +160,27 @@ test('packaged popup and settings load with a working pause control', async () =
   await expect(pausedFeed.locator('[data-reel-code]')).toHaveCount(0);
 });
 
+test('reminder setup turns on only what is chosen, and "not now" changes nothing', async () => {
+  const card = options.getByRole('region', { name: 'Choose your reminders' });
+  await expect(card).toBeVisible();
+  const before = await send('GET_SETTINGS');
+  await card.getByRole('button', { name: 'Not now' }).click();
+  await expect(card).toHaveCount(0);
+  await options.reload();
+  await expect(options.getByRole('region', { name: 'Choose your reminders' })).toHaveCount(0);
+  expect(await send('GET_SETTINGS')).toEqual(before);
+
+  await options.getByRole('button', { name: 'Walk me through choosing reminders' }).click();
+  const reopened = options.getByRole('region', { name: 'Choose your reminders' });
+  await reopened.getByLabel('Remind me in a session after').selectOption('15');
+  await reopened.getByRole('button', { name: 'Save my reminders' }).click();
+  await expect(reopened).toHaveCount(0);
+  const after = await send('GET_SETTINGS');
+  expect(after.timeReminderMinutes).toBe(15);
+  expect(after.interventionEnabled).toBe(false);
+  expect(after.reminderChannel).toBe('page');
+});
+
 test('reminders can be switched off after their baseline expires', async () => {
   await send('UPDATE_SETTINGS', { interventionEnabled: true });
   await options.reload();

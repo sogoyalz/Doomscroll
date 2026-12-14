@@ -37,9 +37,9 @@ interface Props {
   canNotify: boolean;
 }
 
-type PageTestResult = 'shown' | 'busy' | 'no-answer';
+export type PageTestResult = 'shown' | 'busy' | 'no-answer';
 
-const PAGE_TEST_FEEDBACK: Record<PageTestResult, string> = {
+export const PAGE_TEST_FEEDBACK: Record<PageTestResult, string> = {
   shown: 'A sample reminder is showing on your open Instagram page. Switch to it to see it.',
   busy: 'A real reminder is on your Instagram page right now, so the sample was not shown over it.',
   'no-answer': 'No open Instagram page answered. Open or reload Instagram in a tab, then try again.',
@@ -51,7 +51,7 @@ const TEST_WAIT_MS = 2_000;
  * Asks every open Instagram page to show a sample, through storage, and waits
  * briefly for one to report what happened to this request.
  */
-async function requestPageTest(): Promise<PageTestResult> {
+export async function requestPageTest(): Promise<PageTestResult> {
   const id = crypto.randomUUID();
   await chrome.storage.local.set({ [TEST_NOTICE_KEY]: { id, at: Date.now() } });
   try {

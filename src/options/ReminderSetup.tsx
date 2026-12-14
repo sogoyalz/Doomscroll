@@ -1,0 +1,215 @@
+// Choosing reminders, once, on purpose.
+//
+// Both reminder types ship off. That is deliberate: nothing interrupts anyone
+// who did not ask for it. But "off" must not look like "broken", so new users
+// get one short card that explains each type, lets them pick what they want,
+// preview it, and says how to turn it off. Nothing is switched on unless the
+// person chooses it here or in Settings, and "Not now" leaves everything off.
+
+import { useState } from 'react';
+import { showDesktopNotification } from '@shared/desktop-notification.js';
+import type { UserSettings } from '@shared/types.js';
+import { PAGE_TEST_FEEDBACK, requestPageTest, type PageTestResult } from './NotificationHealthPanel.js';
+
+/** Whether the person has already made, or declined, the choice. */
+export const REMINDER_SETUP_KEY = 'doomscroll:reminderSetup';
+
+export interface ReminderSetupRecord {
+  decidedAt: number;
+  choice: 'saved' | 'skipped';
+}
+
+export function readReminderSetup(value: unknown): ReminderSetupRecord | null {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Partial<ReminderSetupRecord>;
+  if (typeof v.decidedAt !== 'number' || !Number.isFinite(v.decidedAt)) return null;
+  if (v.choice !== 'saved' && v.choice !== 'skipped') return null;
+  return { decidedAt: v.decidedAt, choice: v.choice };
+}
+
+/** Shown until a choice is recorded, and never to someone who already turned a reminder on. */
+export function needsReminderSetup(settings: UserSettings, record: ReminderSetupRecord | null): boolean {
+  return record === null && !settings.interventionEnabled && settings.timeReminderMinutes === 0;
+}
+
+/** How soon a personalized reminder may appear, as similar reels in the recent window. */
+const SENSITIVITY = {
+  standard: { notifyAfterStreak: 5, overlayAfterStreak: 10, blockAfterStreak: 20 },
+  fewer: { notifyAfterStreak: 8, overlayAfterStreak: 15, blockAfterStreak: 30 },
+} as const;
+/** A rung nobody reaches is a rung switched off (see SETTING_BOUNDS). */
+const GENTLE_ONLY_AFTER = 100;
+
+type Sensitivity = keyof typeof SENSITIVITY;
+
+interface Props {
+  settings: UserSettings;
+  patch: (update: Partial<UserSettings>) => Promise<void>;
+  requestNotifications: () => Promise<boolean>;
+  onDone: (choice: ReminderSetupRecord['choice']) => Promise<void>;
+}
+
+export function ReminderSetup({ settings, patch, requestNotifications, onDone }: Props) {
+  const [minutes, setMinutes] = useState(0);
+  const [pattern, setPattern] = useState(false);
+  const [sensitivity, setSensitivity] = useState<Sensitivity>('standard');
+  const [gentleOnly, setGentleOnly] = useState(true);
+  const [channel, setChannel] = useState<UserSettings['reminderChannel']>(settings.reminderChannel);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function previewReminder(): Promise<void> {
+    setPreview(null);
+    if (channel === 'desktop') {
+      const allowed = await requestNotifications().catch(() => false);
+      if (!allowed) {
+        setPreview('Chrome has not allowed desktop notifications for Doomscroll. Reminders would appear on the Instagram page instead.');
+        return;
+      }
+      const result = await showDesktopNotification(
+        'Doomscroll preview',
+        'This is how a reminder appears on your desktop. Nothing was recorded.',
+      );
+      setPreview(
+        result === 'accepted'
+          ? 'Chrome accepted the preview. If no banner appeared, check your system notification settings for Chrome (Focus or Do Not Disturb).'
+          : 'Chrome did not show the preview. Reminders would appear on the Instagram page instead.',
+      );
+      return;
+    }
+    const result: PageTestResult = await requestPageTest().catch(() => 'no-answer' as const);
+    setPreview(PAGE_TEST_FEEDBACK[result]);
+  }
+
+  async function save(): Promise<void> {
+    setSaving(true);
+    try {
+      if (channel === 'desktop' && (minutes > 0 || pattern)) await requestNotifications().catch(() => false);
+      const levels = SENSITIVITY[sensitivity];
+      await patch({
+        timeReminderMinutes: minutes,
+        interventionEnabled: pattern,
+        reminderChannel: channel,
+        ...(pattern
+          ? {
+              interventionLevels: {
+                ...settings.interventionLevels,
+                notifyAfterStreak: levels.notifyAfterStreak,
+                overlayAfterStreak: gentleOnly ? GENTLE_ONLY_AFTER : levels.overlayAfterStreak,
+                blockAfterStreak: gentleOnly ? GENTLE_ONLY_AFTER : levels.blockAfterStreak,
+              },
+            }
+          : {}),
+      });
+      await onDone('saved');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const nothingChosen = minutes === 0 && !pattern;
+
+  return (
+    <section className="section setup" aria-labelledby="reminder-setup-heading">
+      <h2 className="section-label" id="reminder-setup-heading">
+        Choose your reminders
+      </h2>
+      <p className="section-note">
+        Doomscroll records what you watch from now on, but it will not remind you of anything
+        until you choose a reminder here. Both kinds are off until you turn them on.
+      </p>
+
+      <fieldset>
+        <legend>Time reminder</legend>
+        <p className="fine">
+          A reminder after a set amount of active Reel time in one session. Works from today and
+          does not depend on what the Reels are about.
+        </p>
+        <label>
+          Remind me in a session after{' '}
+          <select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
+            <option value={0}>No time reminder</option>
+            {[5, 10, 15, 30, 60].map((m) => (
+              <option key={m} value={m}>
+                {m} minutes
+              </option>
+            ))}
+          </select>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Personalized content reminder</legend>
+        <p className="fine">
+          A reminder when your recent Reels lean toward sad, breakup, anxious or angry content far
+          more than your own usual mix. It describes the content, never you. It needs about a week
+          of your viewing to learn your usual mix, so it cannot appear before then.
+        </p>
+        <label className="toggle">
+          <input type="checkbox" checked={pattern} onChange={(e) => setPattern(e.target.checked)} />
+          <span className="switch" />
+          <span className="toggle-text">Turn on once there is enough history</span>
+        </label>
+        {pattern && (
+          <>
+            <label>
+              How soon{' '}
+              <select value={sensitivity} onChange={(e) => setSensitivity(e.target.value as Sensitivity)}>
+                <option value="standard">After 5 similar Reels (standard)</option>
+                <option value="fewer">After 8 similar Reels (fewer reminders)</option>
+              </select>
+            </label>
+            <label className="toggle">
+              <input type="checkbox" checked={gentleOnly} onChange={(e) => setGentleOnly(e.target.checked)} />
+              <span className="switch" />
+              <span className="toggle-text">
+                Only gentle reminders
+                <span className="fine">
+                  A small card in the corner. Full-screen prompts are pushed back to 100 similar
+                  Reels in a row, the most the settings allow. Turn this off to allow them sooner
+                  when the pattern keeps going.
+                </span>
+              </span>
+            </label>
+          </>
+        )}
+      </fieldset>
+
+      <fieldset>
+        <legend>Where reminders appear</legend>
+        <label>
+          <input type="radio" name="setup-channel" checked={channel === 'page'} onChange={() => setChannel('page')} /> On
+          the Instagram page (recommended: Doomscroll can confirm it appeared)
+        </label>
+        <label>
+          <input
+            type="radio"
+            name="setup-channel"
+            checked={channel === 'desktop'}
+            onChange={() => setChannel('desktop')}
+          />{' '}
+          As desktop notifications (asks Chrome for permission; your system may hide them)
+        </label>
+        <button className="action" type="button" onClick={() => void previewReminder()}>
+          Preview a reminder
+        </button>
+        <p className="fine" role="status">
+          {preview ?? 'The preview is not recorded as a view, a reminder or a cooldown.'}
+        </p>
+      </fieldset>
+
+      <p className="fine">
+        You can change or turn off either reminder at any time in the sections below, or pause
+        all tracking from the toolbar popup.
+      </p>
+      <div className="setup-actions">
+        <button className="action" type="button" disabled={saving} onClick={() => void save()}>
+          {nothingChosen ? 'Keep reminders off' : 'Save my reminders'}
+        </button>
+        <button className="link" type="button" disabled={saving} onClick={() => void onDone('skipped')}>
+          Not now
+        </button>
+      </div>
+    </section>
+  );
+}

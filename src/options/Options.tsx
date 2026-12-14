@@ -39,6 +39,13 @@ import { DetectionLogPanel } from './DetectionLogPanel.js';
 import { ExtractionHealthPanel } from './ExtractionHealthPanel.js';
 import { TuningPanel } from './TuningPanel.js';
 import { NotificationHealthPanel } from './NotificationHealthPanel.js';
+import {
+  needsReminderSetup,
+  readReminderSetup,
+  REMINDER_SETUP_KEY,
+  ReminderSetup,
+  type ReminderSetupRecord,
+} from './ReminderSetup.js';
 import { CoveragePanel } from './CoveragePanel.js';
 import type { CoverageReport } from '@shared/analysis.js';
 import { Sessions } from './Sessions.js';
@@ -98,6 +105,9 @@ export function Options() {
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   // Granted separately from install, so it has to be read rather than assumed.
   const [canNotify, setCanNotify] = useState(true);
+  /** undefined until read; null when no reminder choice has been made yet. */
+  const [setupRecord, setSetupRecord] = useState<ReminderSetupRecord | null | undefined>(undefined);
+  const [setupOpen, setSetupOpen] = useState(false);
   const [testingNotification, setTestingNotification] = useState(false);
   const [notificationResult, setNotificationResult] = useState<NotificationResult | null>(null);
   const [writeFailure, setWriteFailure] = useState<StorageFailure | null>(null);
@@ -138,6 +148,10 @@ export function Options() {
       setError(String(err));
       return;
     }
+    void chrome.storage.local
+      .get(REMINDER_SETUP_KEY)
+      .then((stored) => setSetupRecord(readReminderSetup(stored[REMINDER_SETUP_KEY])))
+      .catch(() => setSetupRecord(null));
 
     // Each panel settles independently. A rejection leaves that panel at its
     // initial empty state, which every one of them already renders as "nothing
@@ -234,6 +248,13 @@ export function Options() {
     return allowed;
   }
 
+  async function finishSetup(choice: ReminderSetupRecord['choice']): Promise<void> {
+    const record: ReminderSetupRecord = { decidedAt: Date.now(), choice };
+    await chrome.storage.local.set({ [REMINDER_SETUP_KEY]: record }).catch(() => undefined);
+    setSetupRecord(record);
+    setSetupOpen(false);
+  }
+
   async function enableInterventions(on: boolean): Promise<void> {
     if (on && settings?.reminderChannel === 'desktop') {
       await requestNotifications().catch(() => setCanNotify(false));
@@ -300,6 +321,15 @@ export function Options() {
         audioDark={audioDark}
         textless={textless}
       />
+
+      {(setupOpen || (setupRecord !== undefined && needsReminderSetup(settings, setupRecord))) && (
+        <ReminderSetup
+          settings={settings}
+          patch={patch}
+          requestNotifications={requestNotifications}
+          onDone={finishSetup}
+        />
+      )}
 
       <section className="section">
         <h2 className="section-label">Tracking</h2>
@@ -401,6 +431,11 @@ export function Options() {
           it; if Chrome refuses it, the reminder is shown on the page instead.
         </p>
       </section>
+      {!setupOpen && (
+        <button className="link" type="button" onClick={() => setSetupOpen(true)}>
+          Walk me through choosing reminders
+        </button>
+      )}
       <NotificationHealthPanel
         settings={settings}
         baseline={{

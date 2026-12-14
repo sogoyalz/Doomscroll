@@ -35,22 +35,18 @@ export function Alerts({
     <>
       {brandNew && (
         <div className="alert info welcome">
-          <h2>You&rsquo;re set up. There&rsquo;s nothing else to do.</h2>
+          <h2>You&rsquo;re set up. Tracking has started.</h2>
           <p>
             Go and use Instagram the way you normally would — this watches the Reels you
             actually stop on and works out what they have in common. Everything stays on this
             machine.
           </p>
           <p>
-            Choose a Reels time reminder below for your first session. Pattern detection flags a category only
-            when it runs well above <em>your own</em> usual rate for it, so it needs to learn
-            your usual rate first. A fixed threshold would spend that week accusing you of a
+            <strong>Reminders are off until you choose them.</strong> A time reminder works from
+            your first session. A personalized content reminder flags a category only when it runs
+            well above <em>your own</em> usual rate for it, so it needs about a week of history
+            before it can appear. A fixed threshold would spend that week accusing you of a
             problem it had no way to measure.
-          </p>
-          <p>
-            Personalized pattern reminders are optional, and their switch stays
-            disabled until the baseline exists. Come back in a few days and the popup will show
-            how far along it is.
           </p>
         </div>
       )}
