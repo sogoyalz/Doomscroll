@@ -11,7 +11,7 @@
 
 const HOST_ID = 'reel-notice';
 
-/** Long enough to read; it then gets out of the way. No outcome is recorded for a timeout. */
+/** Long enough to read; it then gets out of the way and reports itself expired via onTimeout. */
 export const NOTICE_TIMEOUT_MS = 30_000;
 
 export interface NoticeOptions {
@@ -20,6 +20,8 @@ export interface NoticeOptions {
   /** Primary action; omitted for informational notices such as tests. */
   primary?: { label: string; onClick: () => void };
   onDismiss?: () => void;
+  /** Called when the card closes itself unanswered. */
+  onTimeout?: () => void;
   timeoutMs?: number;
 }
 
@@ -119,6 +121,9 @@ export function showNotice(options: NoticeOptions): boolean {
   card.append(title, body, actions);
   root.append(style, card);
   document.documentElement.append(host);
-  timer = setTimeout(hideNotice, options.timeoutMs ?? NOTICE_TIMEOUT_MS);
+  timer = setTimeout(() => {
+    hideNotice();
+    options.onTimeout?.();
+  }, options.timeoutMs ?? NOTICE_TIMEOUT_MS);
   return isNoticeShowing();
 }

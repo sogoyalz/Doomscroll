@@ -1,4 +1,5 @@
 import type { ReelAnalysis } from './analysis.js';
+import type { DeliveryReason, DeliveryState } from './notification-health.js';
 
 export type Abstention = 'unsure' | 'other';
 export interface ReelReview {
@@ -260,11 +261,15 @@ export interface InterventionLogEntry {
   /** Where it was delivered. Absent on rows from before 2.0 (desktop for notify, page otherwise). */
   channel?: 'page' | 'desktop';
   /**
-   * How far delivery can be followed: 'api-accepted' (desktop: Chrome took
-   * it, the system may have hidden it), 'rendered' (the page confirmed it),
-   * 'interacted' (the person responded). Absent on older rows.
+   * Where the reminder is in its lifecycle (see notification-health.ts):
+   * requested → api-accepted (desktop: Chrome took it, the system may have
+   * hidden it) or rendered (the page confirmed it) → one terminal state.
+   * `outcome` stays the person's answer; this is what happened to delivery.
+   * Absent on rows from before 2.0.
    */
-  deliveryState?: 'api-accepted' | 'rendered' | 'interacted';
+  deliveryState?: DeliveryState;
+  /** Why it failed, was cancelled or expired, or why desktop delivery was not used. */
+  deliveryReason?: DeliveryReason | null;
   /** The content pattern that prompted it. Never a claim about the person. */
   category: string | null;
   streak: number;

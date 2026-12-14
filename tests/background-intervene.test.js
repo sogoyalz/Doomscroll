@@ -7,9 +7,12 @@ import {
   endBreak,
   maybeIntervene,
   readBreak,
+  endReminder,
   readState,
   recordOutcome,
+  settleInterventions,
 } from '../src/background/intervene.ts';
+import { REQUEST_TIMEOUT_MS, UNANSWERED_TIMEOUT_MS } from '../src/shared/notification-health.ts';
 import { BREAK_DESTINATION, isBreakActive } from '../src/shared/break.ts';
 import { DEFAULT_SETTINGS } from '../src/shared/defaults.ts';
 import { COOLDOWN_MS } from '../src/shared/intervene.ts';
@@ -106,10 +109,11 @@ describe('maybeIntervene', () => {
     const [row] = await getInterventionLog();
     expect(row).toMatchObject({ channel: 'desktop', deliveryState: 'api-accepted' });
     // Chrome accepting it is recorded as exactly that, never as "seen".
-    expect(store['doomscroll:notificationHealth'].lastDelivery).toMatchObject({
+    expect(store['doomscroll:notificationHealth'].deliveries.pattern).toMatchObject({
       kind: 'pattern',
       channel: 'desktop',
       state: 'api-accepted',
+      ref: row.id,
     });
   });
 
@@ -120,7 +124,7 @@ describe('maybeIntervene', () => {
     expect(tabMessages).toHaveLength(1);
     expect(tabMessages[0]).toMatchObject({ tabId: 7, message: { type: 'INTERVENE', payload: { level: 'notify' } } });
     expect((await getInterventionLog())[0]).toMatchObject({ channel: 'page', deliveryState: 'rendered' });
-    expect(store['doomscroll:notificationHealth'].lastDecision).toMatchObject({
+    expect(store['doomscroll:notificationHealth'].decisions.pattern).toMatchObject({
       kind: 'pattern',
       outcome: 'eligible',
       reason: null,
@@ -154,7 +158,7 @@ describe('maybeIntervene', () => {
     expect(
       await maybeIntervene(detection({ streak: 1, windowCount: 1 }), on, 'session-1', 7, NOW),
     ).toBeNull();
-    expect(store['doomscroll:notificationHealth'].lastDecision).toMatchObject({
+    expect(store['doomscroll:notificationHealth'].decisions.pattern).toMatchObject({
       outcome: 'suppressed',
       reason: 'no-level-earned',
     });
@@ -300,8 +304,18 @@ describe('maybeIntervene', () => {
     // rather than silently dropping the reminder.
     await expect(maybeIntervene(detection(), desktop, 'session-1', 1, NOW)).resolves.toBe('notify');
     expect(tabMessages).toHaveLength(1);
-    expect((await getInterventionLog())[0]).toMatchObject({ channel: 'page', deliveryState: 'rendered' });
-    expect(store['doomscroll:notificationHealth'].totals).toMatchObject({ failed: 1, rendered: 1 });
+    // One reminder, shown once, on the page; the record says why desktop was not used.
+    expect((await getInterventionLog())[0]).toMatchObject({
+      channel: 'page',
+      deliveryState: 'rendered',
+      deliveryReason: 'api-failed',
+    });
+    expect(notifications).toHaveLength(0);
+    expect(store['doomscroll:notificationHealth'].deliveries.pattern).toMatchObject({
+      channel: 'page',
+      state: 'rendered',
+      reason: 'api-failed',
+    });
 
     warn.mockRestore();
     chrome.notifications.create = create;
@@ -315,14 +329,22 @@ describe('maybeIntervene', () => {
     try {
       expect(await maybeIntervene(detection(), desktop, 'session-1', 1, NOW)).toBeNull();
       expect(notifications).toHaveLength(0);
-      expect((await getInterventionLog())[0].deliveredAt).toBeNull();
+      expect((await getInterventionLog())[0]).toMatchObject({
+        deliveredAt: null,
+        deliveryState: 'failed',
+        deliveryReason: 'tab-unreachable',
+      });
       expect((await readState()).firedInSession).toEqual([]);
-      expect(store['doomscroll:notificationHealth'].lastDelivery).toMatchObject({
+      expect(store['doomscroll:notificationHealth'].deliveries.pattern).toMatchObject({
         state: 'failed',
-        error: 'tab-unreachable',
+        reason: 'tab-unreachable',
       });
       tabSendFails = false;
       expect(await maybeIntervene(detection(), desktop, 'session-1', 1, NOW + DELIVERY_RETRY_MS)).toBe('notify');
+      // The retry reuses the session's one gentle row and moves it on.
+      const rows = await getInterventionLog();
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ deliveryState: 'api-accepted', deliveryReason: null });
     } finally {
       permission.mockRestore();
     }
@@ -386,6 +408,83 @@ describe('recordOutcome', () => {
     const log = await getInterventionLog();
     expect(log.find((e) => e.id === 'stale').outcome).toBe('pending');
     expect(log.find((e) => e.id === 'current').outcome).toBe('bypassed');
+  });
+});
+
+describe('every reminder reaches one terminal state', () => {
+  const seed = async (over = {}) => {
+    const entry = {
+      id: 'i1', at: NOW, sessionId: 'session-1', level: 'notify', category: 'sad', streak: 5,
+      share: 0.8, ratio: 2.1, outcome: 'pending', respondedAt: null, deliveredAt: NOW,
+      channel: 'page', deliveryState: 'rendered', breakStartedAt: null, breakEndedEarlyAt: null,
+      ...over,
+    };
+    await putInterventionLog(entry);
+    return entry;
+  };
+  const row = async (id = 'i1') => (await getInterventionLog()).find((e) => e.id === id);
+
+  it('records an answer as its own ending: break taken or dismissed', async () => {
+    await seed();
+    await seed({ id: 'i2' });
+    await recordOutcome('i1', 'accepted', NOW + 1);
+    await recordOutcome('i2', 'bypassed', NOW + 1);
+    expect(await row('i1')).toMatchObject({ outcome: 'accepted', deliveryState: 'break-taken' });
+    expect(await row('i2')).toMatchObject({ outcome: 'bypassed', deliveryState: 'dismissed' });
+    expect(store['doomscroll:notificationHealth'].deliveries.pattern).toMatchObject({ state: 'dismissed', ref: 'i2' });
+  });
+
+  it('ends an unanswered card once, and a late or repeated report changes nothing', async () => {
+    await seed();
+    expect(await endReminder('i1', 'expired', 'timed-out', NOW + 30_000)).toBe(true);
+    expect(await endReminder('i1', 'expired', 'timed-out', NOW + 31_000)).toBe(false);
+    expect(await endReminder('i1', 'cancelled', 'left-feed', NOW + 32_000)).toBe(false);
+    expect(await row()).toMatchObject({ outcome: 'pending', deliveryState: 'expired', deliveryReason: 'timed-out' });
+    expect(store['doomscroll:notificationHealth'].totals).toEqual({ expired: 1 });
+  });
+
+  it('lets a real answer replace an expiry but never a cancellation or an earlier answer', async () => {
+    await seed();
+    await endReminder('i1', 'expired', 'closed-by-system', NOW + 1);
+    await recordOutcome('i1', 'bypassed', NOW + 2);
+    expect(await row()).toMatchObject({ outcome: 'bypassed', deliveryState: 'dismissed' });
+    await seed({ id: 'c1' });
+    await endReminder('c1', 'cancelled', 'tracking-paused', NOW + 1);
+    await recordOutcome('c1', 'accepted', NOW + 2);
+    expect(await row('c1')).toMatchObject({ outcome: 'pending', deliveryState: 'cancelled' });
+    await recordOutcome('i1', 'accepted', NOW + 3);
+    expect(await row()).toMatchObject({ outcome: 'bypassed' });
+  });
+
+  it('settles reminders a stopped worker or a closed tab left open, only after their timeouts', async () => {
+    await seed({ id: 'requested', deliveryState: 'requested', deliveredAt: null });
+    await seed({ id: 'shown' });
+    await seed({ id: 'answered', outcome: 'bypassed', deliveryState: 'dismissed' });
+    // Rows from before delivery states existed.
+    await seed({ id: 'old-undelivered', deliveryState: undefined, deliveredAt: null });
+    await seed({ id: 'old-delivered', deliveryState: undefined });
+
+    expect(await settleInterventions(NOW + REQUEST_TIMEOUT_MS - 1)).toBe(0);
+    expect(await settleInterventions(NOW + REQUEST_TIMEOUT_MS)).toBe(2);
+    expect(await row('requested')).toMatchObject({ deliveryState: 'failed', deliveryReason: 'interrupted' });
+    expect(await row('old-undelivered')).toMatchObject({ deliveryState: 'failed', deliveryReason: 'interrupted' });
+    expect(await row('shown')).toMatchObject({ deliveryState: 'rendered' });
+
+    expect(await settleInterventions(NOW + UNANSWERED_TIMEOUT_MS)).toBe(2);
+    expect(await row('shown')).toMatchObject({ outcome: 'pending', deliveryState: 'expired', deliveryReason: 'no-response' });
+    expect(await row('old-delivered')).toMatchObject({ deliveryState: 'expired' });
+    expect(await row('answered')).toMatchObject({ deliveryState: 'dismissed' });
+    expect(await settleInterventions(NOW + 10 * UNANSWERED_TIMEOUT_MS)).toBe(0);
+  });
+
+  it('settling changes no cooldown, detection or break state', async () => {
+    await seed({ deliveryState: 'requested', deliveredAt: null });
+    const before = { ...store };
+    delete before['doomscroll:notificationHealth'];
+    await settleInterventions(NOW + UNANSWERED_TIMEOUT_MS);
+    const after = { ...store };
+    delete after['doomscroll:notificationHealth'];
+    expect(after).toEqual(before);
   });
 });
 
@@ -539,7 +638,7 @@ describe('cost on the path almost every reel takes', () => {
     // never cooldowns or break state, so "why did nothing appear" has an answer.
     await maybeIntervene(detection(), DEFAULT_SETTINGS, 'session-1', 1, NOW);
     expect(get.mock.calls.map(([key]) => key)).toEqual(['doomscroll:notificationHealth']);
-    expect(store['doomscroll:notificationHealth'].lastDecision).toMatchObject({
+    expect(store['doomscroll:notificationHealth'].decisions.pattern).toMatchObject({
       outcome: 'suppressed',
       reason: 'disabled',
     });

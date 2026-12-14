@@ -791,3 +791,7 @@ select {
   color: var(--muted, #9a9aa5);
   font-size: 0.85em;
 }
+/* A dt/dd pair wrapped for keying; laid out as if unwrapped. */
+.facts-row {
+  display: contents;
+}

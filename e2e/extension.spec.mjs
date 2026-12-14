@@ -456,6 +456,28 @@ test.describe('with desktop notification permission', () => {
   });
 });
 
+test('a gentle reminder card on the page is recorded as rendered, then withdrawn when tracking is paused', async () => {
+  const now = Date.now();
+  await seedBaselineAndSession(now);
+  await send('UPDATE_SETTINGS', { interventionEnabled: true });
+  await seedSadRun(now, 0, 7);
+  const page = await feed();
+  await watchNext(page, 1);
+  const card = page.locator('#reel-notice');
+  await expect(card).toHaveCount(1);
+  await expect.poll(async () => (await send('GET_INTERVENTION_LOG'))[0]?.deliveryState).toBe('rendered');
+  const [shown] = await send('GET_INTERVENTION_LOG');
+  expect(shown).toMatchObject({ level: 'notify', channel: 'page', outcome: 'pending' });
+
+  await send('UPDATE_SETTINGS', { trackingEnabled: false });
+  await expect(card).toHaveCount(0);
+  await expect.poll(async () => (await send('GET_INTERVENTION_LOG'))[0]?.deliveryState).toBe('cancelled');
+  expect((await send('GET_INTERVENTION_LOG'))[0]).toMatchObject({ deliveryReason: 'tracking-paused', outcome: 'pending' });
+  // The Reminder status panel says the same thing in words.
+  await options.reload();
+  await expect(options.getByText('it was withdrawn (tracking was paused)', { exact: false })).toBeVisible();
+});
+
 test('tracking restarts after a persisted page restoration', async () => {
   const page = await feed();
   await page.waitForTimeout(400);

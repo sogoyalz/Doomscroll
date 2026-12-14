@@ -67,6 +67,16 @@ globalThis.chrome = {
       return 'granted';
     },
     async create() {},
+    clear() {},
+    onClosed: {
+      listeners: [],
+      addListener(fn) { this.listeners.push(fn); },
+      hasListener(fn) { return this.listeners.includes(fn); },
+    },
+    onClicked: {
+      listeners: [],
+      addListener(fn) { this.listeners.push(fn); },
+    },
   },
   tabs: { async sendMessage() {} },
 };
@@ -749,4 +759,98 @@ it.each(['pause', 'delete'])('honors %s while classification is still running', 
     release(null);
     spy.mockRestore();
   }
+});
+
+describe('REMINDER_ENDED', () => {
+  const instagram = { id: 'test', url: 'https://www.instagram.com/reels/example/', tab: { id: 7 }, frameId: 0 };
+  const seed = async () => {
+    const { putInterventionLog } = await import('../src/background/db.ts');
+    await putInterventionLog({
+      id: 'notify-s1', at: NOW, sessionId: 's1', level: 'notify', category: 'sad', streak: 5, share: 0.8,
+      ratio: 2, outcome: 'pending', respondedAt: null, deliveredAt: NOW, channel: 'page',
+      deliveryState: 'rendered', breakStartedAt: null, breakEndedEarlyAt: null,
+    });
+  };
+  const ended = (payload) => ({ type: 'REMINDER_ENDED', payload: { kind: 'pattern', id: 'notify-s1', ...payload } });
+
+  it('accepts an expiry or a withdrawal from the Instagram page and closes the reminder', async () => {
+    const { getInterventionLog } = await import('../src/background/db.ts');
+    await seed();
+    expect(await send(ended({ state: 'expired', reason: 'timed-out' }), instagram)).toEqual({ ok: true, data: { ok: true } });
+    expect((await getInterventionLog())[0]).toMatchObject({ deliveryState: 'expired', deliveryReason: 'timed-out' });
+  });
+
+  it('refuses endings and reasons the page may not claim', async () => {
+    const { getInterventionLog } = await import('../src/background/db.ts');
+    await seed();
+    // The page may not record an answer, a failure, or a reason from another ending.
+    for (const payload of [
+      { state: 'dismissed', reason: 'timed-out' },
+      { state: 'failed', reason: 'interrupted' },
+      { state: 'expired', reason: 'tracking-paused' },
+      { state: 'cancelled', reason: 'no-response' },
+    ]) {
+      expect((await send(ended(payload), instagram)).ok).toBe(false);
+    }
+    expect((await send({ type: 'REMINDER_ENDED', payload: { kind: 'test', id: 'x', state: 'expired', reason: 'timed-out' } }, instagram)).ok).toBe(false);
+    expect((await getInterventionLog())[0].deliveryState).toBe('rendered');
+  });
+
+  it('settles reminders left open when the dashboard reads the log', async () => {
+    const { putInterventionLog } = await import('../src/background/db.ts');
+    await putInterventionLog({
+      id: 'overlay-1', at: Date.now() - 10 * 60_000, sessionId: 's1', level: 'overlay', category: 'sad', streak: 10,
+      share: 0.8, ratio: 2, outcome: 'pending', respondedAt: null, deliveredAt: null,
+      deliveryState: 'requested', breakStartedAt: null, breakEndedEarlyAt: null,
+    });
+    const { data } = await send({ type: 'GET_INTERVENTION_LOG', payload: {} });
+    expect(data[0]).toMatchObject({ deliveryState: 'failed', deliveryReason: 'interrupted' });
+  });
+});
+
+describe('desktop reminders closed or clicked in the system', () => {
+  const seed = async (id) => {
+    const { putInterventionLog } = await import('../src/background/db.ts');
+    await putInterventionLog({
+      id, at: NOW, sessionId: 's1', level: 'notify', category: 'sad', streak: 5, share: 0.8, ratio: 2,
+      outcome: 'pending', respondedAt: null, deliveredAt: NOW, channel: 'desktop',
+      deliveryState: 'api-accepted', breakStartedAt: null, breakEndedEarlyAt: null,
+    });
+  };
+  const rowOf = async (id) => (await db.getInterventionLog()).find((e) => e.id === id);
+
+  it('records a close by the person as dismissed and a close by the system as expired, never as seen', async () => {
+    await seed('notify-a');
+    await seed('notify-b');
+    expect(chrome.notifications.onClosed.listeners).toHaveLength(1);
+    const [closed] = chrome.notifications.onClosed.listeners;
+    closed('notify-a', true);
+    closed('notify-b', false);
+    await vi.waitFor(async () => {
+      expect(await rowOf('notify-a')).toMatchObject({ outcome: 'bypassed', deliveryState: 'dismissed' });
+      expect(await rowOf('notify-b')).toMatchObject({
+        outcome: 'pending',
+        deliveryState: 'expired',
+        deliveryReason: 'closed-by-system',
+      });
+    });
+  });
+
+  it('opens Doomscroll from a click and records why the reminder ended', async () => {
+    await seed('notify-c');
+    const open = vi.spyOn(chrome.runtime, 'openOptionsPage');
+    chrome.notifications.onClicked.listeners[0]('notify-c');
+    expect(open).toHaveBeenCalled();
+    await vi.waitFor(async () =>
+      expect(await rowOf('notify-c')).toMatchObject({ deliveryState: 'dismissed', deliveryReason: 'opened-dashboard' }),
+    );
+    open.mockRestore();
+  });
+
+  it('ignores closes for notifications that are not reminders', async () => {
+    const [closed] = chrome.notifications.onClosed.listeners;
+    closed('some-test-notification', true);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(store['doomscroll:notificationHealth']).toBeUndefined();
+  });
 });

@@ -37,6 +37,7 @@ globalThis.IntersectionObserver = class {
 
 let store = {};
 const changeListeners = [];
+const messageListeners = [];
 let listener;
 let sendMessage;
 
@@ -45,6 +46,7 @@ globalThis.chrome = {
     id: 'doomscroll-test',
     onMessage: {
       addListener: (fn) => {
+        messageListeners.push(fn);
         listener = fn;
       },
     },
@@ -282,7 +284,7 @@ describe('test reminder from the dashboard', () => {
     request({ id: 't1', at: Date.now() });
     await settle();
     expect(document.getElementById('reel-notice')).not.toBeNull();
-    await vi.waitFor(() => expect(store[NOTIFICATION_HEALTH_KEY]?.lastDelivery).toMatchObject({ kind: 'test', state: 'rendered' }));
+    await vi.waitFor(() => expect(store[NOTIFICATION_HEALTH_KEY]?.deliveries.test).toMatchObject({ kind: 'test', state: 'rendered', ref: 't1' }));
     expect(sendMessage).not.toHaveBeenCalled();
     expect(Object.keys(store)).toEqual([NOTIFICATION_HEALTH_KEY]);
   });
@@ -293,5 +295,119 @@ describe('test reminder from the dashboard', () => {
     await settle();
     expect(document.getElementById('reel-notice')).toBeNull();
     expect(store[NOTIFICATION_HEALTH_KEY]).toBeUndefined();
+  });
+});
+
+const { DISCARD_VIEWS_BEFORE_KEY } = await import('../src/shared/pending-views.ts');
+const { SETTINGS_KEY } = await import('../src/shared/settings.ts');
+
+describe('a reminder on screen always ends in a reported state', () => {
+  const change = (changes) => {
+    for (const fn of changeListeners) fn(changes, 'local');
+  };
+  const sentOf = (type) => sendMessage.mock.calls.map(([m]) => m).filter((m) => m?.type === type);
+  const notice = () => document.getElementById('reel-notice');
+
+  beforeEach(() => {
+    // History deletion clears whatever an earlier test left on screen, silently.
+    change({ [DISCARD_VIEWS_BEFORE_KEY]: { newValue: Date.now() } });
+    sendMessage.mockClear();
+  });
+
+  it('reports a gentle card that closes itself as expired, once', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      expect(await intervene({ id: 'n1', level: 'notify' })).toEqual({ ok: true, data: { shown: true } });
+      vi.advanceTimersByTime(30_000);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(notice()).toBeNull();
+    expect(sentOf('REMINDER_ENDED')).toEqual([
+      { type: 'REMINDER_ENDED', payload: { kind: 'pattern', id: 'n1', state: 'expired', reason: 'timed-out' } },
+    ]);
+  });
+
+  it('reports nothing extra once the card was answered', async () => {
+    await intervene({ id: 'n2', level: 'notify' });
+    [...notice().shadowRoot.querySelectorAll('button')].find((b) => b.textContent === 'Dismiss').click();
+    await settle();
+    expect(sentOf('INTERVENTION_DISMISSED')).toHaveLength(1);
+    change({ [SETTINGS_KEY]: { newValue: { interventionEnabled: false } } });
+    expect(sentOf('REMINDER_ENDED')).toHaveLength(0);
+  });
+
+  it('withdraws a card when its reminder type is switched off', async () => {
+    await intervene({ id: 'n3', level: 'notify' });
+    change({ [SETTINGS_KEY]: { newValue: { interventionEnabled: false, trackingEnabled: true } } });
+    expect(notice()).toBeNull();
+    expect(sentOf('REMINDER_ENDED')[0].payload).toEqual({
+      kind: 'pattern', id: 'n3', state: 'cancelled', reason: 'reminders-off',
+    });
+  });
+
+  it('withdraws a card when tracking is paused', async () => {
+    await intervene({ id: 'n8', level: 'notify' });
+    store[SETTINGS_KEY] = { trackingEnabled: false };
+    change({ [SETTINGS_KEY]: { newValue: { trackingEnabled: false } } });
+    await vi.waitFor(() => expect(sentOf('REMINDER_ENDED')).toHaveLength(1));
+    expect(notice()).toBeNull();
+    expect(sentOf('REMINDER_ENDED')[0].payload).toEqual({
+      kind: 'pattern', id: 'n8', state: 'cancelled', reason: 'tracking-paused',
+    });
+    store[SETTINGS_KEY] = { trackingEnabled: true };
+    change({ [SETTINGS_KEY]: { newValue: { trackingEnabled: true } } });
+    await settle();
+  });
+
+  it('clears the screen without reporting when history is deleted', async () => {
+    await intervene({ id: 'n4', level: 'notify' });
+    change({ [DISCARD_VIEWS_BEFORE_KEY]: { newValue: Date.now() } });
+    expect(notice()).toBeNull();
+    expect(sentOf('REMINDER_ENDED')).toHaveLength(0);
+  });
+
+  it('never stacks a reminder on a prompt, and replaces a gentle card with a stronger one', async () => {
+    await intervene({ id: 'n5', level: 'notify' });
+    expect(await intervene({ id: 'o1', level: 'overlay' })).toEqual({ ok: true, data: { shown: true } });
+    expect(notice()).toBeNull();
+    expect(sentOf('REMINDER_ENDED')[0].payload).toMatchObject({ id: 'n5', state: 'cancelled', reason: 'superseded' });
+    expect(await intervene({ id: 'n6', level: 'notify' })).toEqual({
+      ok: true, data: { shown: false, reason: 'another-reminder' },
+    });
+    click(/Take a break/);
+    await settle();
+  });
+
+  it('reports "keep scrolling" on the time dialog as a dismissal, and withdraws a gentle card under it', async () => {
+    store[SETTINGS_KEY] = { timeReminderMinutes: 1, trackingEnabled: true };
+    change({ [SETTINGS_KEY]: { newValue: store[SETTINGS_KEY] } });
+    await settle();
+    await intervene({ id: 'n9', level: 'notify' });
+    const show = (message) =>
+      new Promise((resolve) => {
+        for (const fn of messageListeners) fn(message, { id: 'doomscroll-test' }, resolve);
+      });
+    expect(await show({ type: 'SHOW_TIME_REMINDER', id: 'time-1', minutes: 1 })).toBe(true);
+    expect(sentOf('REMINDER_ENDED')[0].payload).toMatchObject({ id: 'n9', reason: 'superseded' });
+    click(/Keep scrolling/);
+    await settle();
+    expect(sentOf('TIME_RESPONSE')).toEqual([
+      { type: 'TIME_RESPONSE', payload: { id: 'time-1', action: 'dismiss' } },
+    ]);
+    store[SETTINGS_KEY] = { trackingEnabled: true };
+    change({ [SETTINGS_KEY]: { newValue: store[SETTINGS_KEY] } });
+    await settle();
+  });
+
+  it('does not let a test sample displace a real reminder', async () => {
+    await intervene({ id: 'n7', level: 'notify' });
+    change({ [TEST_NOTICE_KEY]: { newValue: { id: 't9', at: Date.now() } } });
+    await settle();
+    expect(notice().shadowRoot.textContent).toMatch(/Ready for a pause/);
+    await vi.waitFor(() =>
+      expect(store[NOTIFICATION_HEALTH_KEY]?.deliveries.test).toMatchObject({ state: 'failed', reason: 'another-reminder', ref: 't9' }),
+    );
+    expect(sentOf('REMINDER_ENDED')).toHaveLength(0);
   });
 });

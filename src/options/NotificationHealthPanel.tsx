@@ -9,11 +9,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { cooldownFor, LEVEL_LABELS } from '@shared/intervene.js';
 import { REASON_LABELS, formatDuration, formatTimestamp } from '@shared/format.js';
 import {
-  DELIVERY_ERROR_LABELS,
-  DELIVERY_STATE_LABELS,
+  describeDelivery,
   noteDelivery,
   readNotificationHealth,
   TEST_NOTICE_KEY,
+  type DecisionRecord,
+  type DeliveryRecord,
   type NotificationHealth,
 } from '@shared/notification-health.js';
 import { readTimeBudget, TIME_REMINDER_KEY, type TimeBudget } from '@shared/time-reminder.js';
@@ -36,10 +37,11 @@ interface Props {
   canNotify: boolean;
 }
 
-type PageTestResult = 'shown' | 'no-answer';
+type PageTestResult = 'shown' | 'busy' | 'no-answer';
 
 const PAGE_TEST_FEEDBACK: Record<PageTestResult, string> = {
   shown: 'A sample reminder is showing on your open Instagram page. Switch to it to see it.',
+  busy: 'A real reminder is on your Instagram page right now, so the sample was not shown over it.',
   'no-answer': 'No open Instagram page answered. Open or reload Instagram in a tab, then try again.',
 };
 
@@ -47,21 +49,55 @@ const TEST_WAIT_MS = 2_000;
 
 /**
  * Asks every open Instagram page to show a sample, through storage, and waits
- * briefly for one to report that it rendered.
+ * briefly for one to report what happened to this request.
  */
-async function requestPageTest(): Promise<boolean> {
-  const at = Date.now();
-  await chrome.storage.local.set({ [TEST_NOTICE_KEY]: { id: crypto.randomUUID(), at } });
+async function requestPageTest(): Promise<PageTestResult> {
+  const id = crypto.randomUUID();
+  await chrome.storage.local.set({ [TEST_NOTICE_KEY]: { id, at: Date.now() } });
   try {
     for (let waited = 0; waited < TEST_WAIT_MS; waited += 200) {
       await new Promise((resolve) => setTimeout(resolve, 200));
-      const last = (await readNotificationHealth()).lastDelivery;
-      if (last?.kind === 'test' && last.state === 'rendered' && last.at >= at) return true;
+      const last = (await readNotificationHealth()).deliveries.test;
+      if (last?.ref !== id) continue;
+      if (last.state === 'rendered') return 'shown';
+      if (last.state === 'failed' && last.reason === 'another-reminder') return 'busy';
     }
-    return false;
+    await noteDelivery({ kind: 'test', at: Date.now(), channel: 'page', state: 'failed', reason: 'no-instagram-tab', ref: id });
+    return 'no-answer';
   } finally {
     await chrome.storage.local.remove(TEST_NOTICE_KEY);
   }
+}
+
+const KIND_LABELS = { time: 'Time reminder', pattern: 'Personalized reminder', test: 'Test' } as const;
+
+/** What to do next, for the endings a person can fix. */
+function adviceFor(delivery: DeliveryRecord | undefined): string | null {
+  if (!delivery) return null;
+  if (delivery.state === 'api-accepted') {
+    return 'If no banner appeared, check your system notification settings for Chrome (Focus or Do Not Disturb), or choose "On the Instagram page".';
+  }
+  if (delivery.reason === 'permission-required' || delivery.reason === 'blocked') {
+    return 'Allow notifications for Doomscroll, or choose "On the Instagram page", which needs no permission.';
+  }
+  if (delivery.state === 'failed' && delivery.reason === 'tab-not-ready') {
+    return 'It will be shown when an Instagram tab with a Reel is in front.';
+  }
+  return null;
+}
+
+/** One line per reminder kind: the latest delivery, and a later hold-back if there was one. */
+function kindLine(decision: DecisionRecord | undefined, delivery: DeliveryRecord | undefined): string {
+  const parts: string[] = [];
+  if (delivery) parts.push(`${formatTimestamp(delivery.at)}. ${describeDelivery(delivery)}`);
+  if (decision && decision.outcome === 'suppressed' && (!delivery || decision.at > delivery.at)) {
+    parts.push(
+      `Last held back ${formatTimestamp(decision.at)}: ${
+        decision.reason ? (SUPPRESSION_LABELS[decision.reason] ?? decision.reason) : 'not due'
+      }.`,
+    );
+  }
+  return parts.length ? parts.join(' ') : 'None yet.';
 }
 
 export function NotificationHealthPanel({ settings, baseline, latest, canNotify }: Props) {
@@ -90,13 +126,9 @@ export function NotificationHealthPanel({ settings, baseline, latest, canNotify 
 
   async function testOnPage(): Promise<void> {
     setPageTest(null);
-    const shown = await requestPageTest().catch(() => false);
-    setPageTest(shown ? 'shown' : 'no-answer');
-    if (!shown) {
-      // A test is recorded as a test: it never touches the intervention log,
-      // cooldowns, detection or viewing history.
-      await noteDelivery({ kind: 'test', at: Date.now(), channel: 'page', state: 'failed', error: 'no-instagram-tab' });
-    }
+    // A test is recorded as a test: it never touches the intervention log,
+    // cooldowns, detection or viewing history.
+    setPageTest(await requestPageTest().catch(() => 'no-answer' as const));
     await refresh();
   }
 
@@ -131,8 +163,9 @@ export function NotificationHealthPanel({ settings, baseline, latest, canNotify 
       : `${REASON_LABELS[latest.reason as keyof typeof REASON_LABELS] ?? 'No pattern'} (checked ${formatTimestamp(latest.lastAt)}).`
     : 'No reels checked yet.';
 
-  const decision = health?.lastDecision;
-  const delivery = health?.lastDelivery;
+  const decisions = health?.decisions ?? {};
+  const deliveries = health?.deliveries ?? {};
+  const advice = adviceFor(deliveries.pattern) ?? adviceFor(deliveries.time);
 
   return (
     <section className="section" aria-labelledby="notification-health-heading">
@@ -163,27 +196,14 @@ export function NotificationHealthPanel({ settings, baseline, latest, canNotify 
                 .join(' · ')
             : 'None active'}
         </dd>
-        <dt>Last decision</dt>
-        <dd>
-          {decision
-            ? `${decision.kind === 'time' ? 'Time reminder' : 'Personalized reminder'} ${
-                decision.outcome === 'eligible' ? 'was due' : 'held back'
-              } at ${formatTimestamp(decision.at)}${
-                decision.reason ? ` — ${SUPPRESSION_LABELS[decision.reason] ?? decision.reason}` : ''
-              }.`
-            : 'None yet.'}
-        </dd>
-        <dt>Last delivery</dt>
-        <dd>
-          {delivery
-            ? `${delivery.kind === 'test' ? 'Test' : delivery.kind === 'time' ? 'Time reminder' : 'Personalized reminder'} via ${
-                delivery.channel === 'desktop' ? 'desktop' : 'page'
-              } at ${formatTimestamp(delivery.at)}: ${DELIVERY_STATE_LABELS[delivery.state]}${
-                delivery.error ? ` (${DELIVERY_ERROR_LABELS[delivery.error]})` : ''
-              }.`
-            : 'None yet.'}
-        </dd>
+        {(['time', 'pattern', 'test'] as const).map((kind) => (
+          <div key={kind} className="facts-row">
+            <dt>Last {KIND_LABELS[kind].toLowerCase()}</dt>
+            <dd>{kindLine(decisions[kind], deliveries[kind])}</dd>
+          </div>
+        ))}
       </dl>
+      {advice && <p className="section-note">{advice}</p>}
       <button className="action" type="button" onClick={() => void testOnPage()}>
         Test reminder on the Instagram page
       </button>

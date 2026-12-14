@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { tickBudget, respondToTimer } from '../src/background/time-reminder.ts';
+import { endTimeReminder, tickBudget, respondToTimer } from '../src/background/time-reminder.ts';
 import { TIME_REMINDER_KEY } from '../src/shared/time-reminder.ts';
 import { SETTINGS_KEY } from '../src/shared/settings.ts';
 import { NOTIFICATION_HEALTH_KEY } from '../src/shared/notification-health.ts';
@@ -46,7 +46,7 @@ it('falls back to the page and applies a snooze only once', async () => {
   expect(await respondToTimer(reminderId, 'snooze')).toBe(false);
 });
 
-describe('delivery channel and diagnostics', () => {
+describe('delivery channel and lifecycle', () => {
   const due = () => {
     const end = Date.now();
     store[TIME_REMINDER_KEY] = { limitMinutes: 1, spentMs: 59000, targetMs: 60000,
@@ -57,23 +57,30 @@ describe('delivery channel and diagnostics', () => {
     getPermissionLevel: async () => permission,
     create: vi.fn(create),
   });
+  const health = () => store[NOTIFICATION_HEALTH_KEY];
 
   it('records a page reminder as rendered only when the page says it is showing', async () => {
     const end = due();
     await tickBudget(1, end - 1000, end, end);
-    expect(store[NOTIFICATION_HEALTH_KEY].lastDelivery).toMatchObject({ kind: 'time', channel: 'page', state: 'rendered' });
-    expect(store[NOTIFICATION_HEALTH_KEY].lastDecision).toMatchObject({ kind: 'time', outcome: 'eligible' });
+    const { reminderId } = store[TIME_REMINDER_KEY];
+    expect(health().deliveries.time).toMatchObject({ kind: 'time', channel: 'page', state: 'rendered', ref: reminderId });
+    expect(health().decisions.time).toMatchObject({ kind: 'time', outcome: 'eligible' });
+    expect(health().totals).toEqual({ requested: 1, rendered: 1 });
   });
 
-  it('keeps the reminder due and records why when the page cannot show it', async () => {
+  it('keeps the reminder due and records why when the page cannot show it, then retries', async () => {
     chrome.tabs.sendMessage = vi.fn(async (_tab, message) => message.type === 'TIME_REMINDER_READY');
     const end = due();
     await tickBudget(1, end - 1000, end, end);
     expect(store[TIME_REMINDER_KEY].delivered).toBe(false);
-    expect(store[NOTIFICATION_HEALTH_KEY].lastDelivery).toMatchObject({ state: 'failed', error: 'tab-not-ready' });
+    expect(health().deliveries.time).toMatchObject({ state: 'failed', reason: 'tab-not-ready' });
+    chrome.tabs.sendMessage = vi.fn(async () => true);
+    await tickBudget(1, end, end + 1000, end + 1000);
+    expect(store[TIME_REMINDER_KEY].delivered).toBe(true);
+    expect(health().deliveries.time).toMatchObject({ state: 'rendered' });
   });
 
-  it('reports a desktop notification as accepted, never as seen', async () => {
+  it('reports a desktop notification as accepted, never as seen, and does not also show it on the page', async () => {
     store[SETTINGS_KEY] = { timeReminderMinutes: 1, reminderChannel: 'desktop' };
     chrome.notifications = notifications('granted');
     chrome.runtime = { getURL: (p) => p };
@@ -81,27 +88,45 @@ describe('delivery channel and diagnostics', () => {
     await tickBudget(1, end - 1000, end, end);
     expect(chrome.notifications.create).toHaveBeenCalledOnce();
     expect(chrome.tabs.sendMessage).not.toHaveBeenCalledWith(1, expect.objectContaining({ type: 'SHOW_TIME_REMINDER' }));
-    expect(store[NOTIFICATION_HEALTH_KEY].lastDelivery).toMatchObject({ channel: 'desktop', state: 'api-accepted' });
+    expect(health().deliveries.time).toMatchObject({ channel: 'desktop', state: 'api-accepted', reason: null });
     expect(store[TIME_REMINDER_KEY].delivered).toBe(true);
   });
 
-  it('falls back to the page when Chrome blocks desktop notifications, and records both', async () => {
+  it('shows it on the page once when Chrome blocks desktop notifications, and says why', async () => {
     store[SETTINGS_KEY] = { timeReminderMinutes: 1, reminderChannel: 'desktop' };
     chrome.notifications = notifications('denied');
     const end = due();
     await tickBudget(1, end - 1000, end, end);
-    expect(chrome.tabs.sendMessage).toHaveBeenCalledWith(1, expect.objectContaining({ type: 'SHOW_TIME_REMINDER' }));
-    expect(store[NOTIFICATION_HEALTH_KEY].totals).toEqual({ failed: 1, rendered: 1 });
-    expect(store[NOTIFICATION_HEALTH_KEY].lastDelivery).toMatchObject({ channel: 'page', state: 'rendered' });
+    const shows = chrome.tabs.sendMessage.mock.calls.filter(([, m]) => m.type === 'SHOW_TIME_REMINDER');
+    expect(shows).toHaveLength(1);
+    expect(health().deliveries.time).toMatchObject({ channel: 'page', state: 'rendered', reason: 'blocked' });
   });
 
-  it('records an interaction only for a valid action on a delivered reminder', async () => {
+  it('records snooze, break and dismiss as distinct endings, once, and refuses unknown actions', async () => {
     const end = due();
     await tickBudget(1, end - 1000, end, end);
     const { reminderId } = store[TIME_REMINDER_KEY];
-    expect(await respondToTimer(reminderId, 'dismiss')).toBe(false);
-    expect(store[NOTIFICATION_HEALTH_KEY].totals.interacted).toBeUndefined();
+    expect(await respondToTimer(reminderId, 'ignore')).toBe(false);
+    expect(health().totals.snoozed).toBeUndefined();
+    expect(await respondToTimer(reminderId, 'dismiss')).toBe(true);
+    expect(health().deliveries.time).toMatchObject({ state: 'dismissed', ref: reminderId });
+    // Dismissed stays delivered: it does not come back this session.
+    expect(store[TIME_REMINDER_KEY].delivered).toBe(true);
+    // A second answer for the same reminder (another tab, the popup) changes nothing.
     expect(await respondToTimer(reminderId, 'snooze')).toBe(true);
-    expect(store[NOTIFICATION_HEALTH_KEY].totals.interacted).toBe(1);
+    expect(health().deliveries.time.state).toBe('dismissed');
+    expect(health().totals).toEqual({ requested: 1, rendered: 1, dismissed: 1 });
+  });
+
+  it('ends a reminder the page withdrew, but only the reminder still in force', async () => {
+    const end = due();
+    await tickBudget(1, end - 1000, end, end);
+    const { reminderId } = store[TIME_REMINDER_KEY];
+    expect(await endTimeReminder('some-other-id', 'cancelled', 'tracking-paused')).toBe(false);
+    expect(await endTimeReminder(reminderId, 'cancelled', 'tracking-paused')).toBe(true);
+    expect(health().deliveries.time).toMatchObject({ state: 'cancelled', reason: 'tracking-paused' });
+    // History deleted: the budget is gone, so a late report is ignored.
+    delete store[TIME_REMINDER_KEY];
+    expect(await endTimeReminder(reminderId, 'expired', 'timed-out')).toBe(false);
   });
 });

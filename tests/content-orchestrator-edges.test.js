@@ -237,7 +237,7 @@ describe('prompts pause the reel clock', () => {
     focused = false;
     window.dispatchEvent(new Event('blur'));
     await tick(50);
-    expect(dispatch(intervention())).toEqual([{ ok: true, data: { shown: false } }]);
+    expect(dispatch(intervention())).toEqual([{ ok: true, data: { shown: false, reason: 'tab-not-ready' } }]);
     expect(dispatch({ type: 'PATTERN_REMINDER_READY' })).toEqual([false]);
     focused = true;
     window.dispatchEvent(new Event('focus'));

@@ -230,6 +230,11 @@ const INTERVENTION_HEADER = [
   'breakEndedEarlyAt',
   'breakHeldMs',
   'deliveredAt',
+  // Appended in 1.4: where it was delivered and how its delivery ended
+  // (empty on rows saved before delivery states existed).
+  'channel',
+  'deliveryState',
+  'deliveryReason',
 ];
 
 /**
@@ -264,6 +269,9 @@ export function interventionLogToCSV(entries: InterventionLogEntry[]): string {
       ? ''
       : e.breakEndedEarlyAt - e.breakStartedAt,
     e.deliveredAt == null ? '' : isoOrEmpty(e.deliveredAt),
+    e.channel ?? '',
+    e.deliveryState ?? '',
+    e.deliveryReason ?? '',
   ]);
   return toCSV(INTERVENTION_HEADER, rows);
 }
