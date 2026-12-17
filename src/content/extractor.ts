@@ -314,7 +314,8 @@ function loadedSubtitleText(container: HTMLElement): string | null {
     for (let j = 0; j < cues.length; j++) {
       const cue = cues[j] as (TextTrackCue & { text?: unknown }) | undefined;
       const text = typeof cue?.text === 'string' ? cue.text.replace(/<[^>]*>/g, ' ').trim() : '';
-      if (text && lines[lines.length - 1] !== text) lines.push(text);
+      if (text && !lines.includes(text)) lines.push(text);
+      if (lines.join(' ').length >= SCREEN_TEXT_MAX) break;
     }
     if (lines.length) break;
   }

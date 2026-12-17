@@ -195,6 +195,7 @@ function mergeSettings(base: UserSettings, patch: unknown): UserSettings {
   return {
     ...merged,
     trackingEnabled: bool(merged.trackingEnabled, false),
+    repetitionEnabled: bool(merged.repetitionEnabled, false),
     interventionEnabled: bool(merged.interventionEnabled, DEFAULT_SETTINGS.interventionEnabled),
     timeReminderMinutes: Math.round(clamp(merged.timeReminderMinutes, { min: 0, max: 180 }, 0)),
     debugHud: bool(merged.debugHud, DEFAULT_SETTINGS.debugHud),

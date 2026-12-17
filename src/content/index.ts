@@ -108,7 +108,7 @@ let timeDialogId: string | null = null;
  * or ends. Whatever ends it without an answer reports how, so every reminder
  * reaches a terminal state instead of staying "showing" forever.
  */
-let activeReminder: { kind: 'pattern' | 'time'; id: string } | null = null;
+let activeReminder: { kind: 'pattern' | 'time'; id: string; repetition?: boolean } | null = null;
 
 function endActiveReminder(state: 'expired' | 'cancelled', reason: DeliveryReason): void {
   const active = activeReminder;
@@ -690,9 +690,9 @@ function start(): void {
     if (activeReminder && nextSettings) {
       const off =
         activeReminder.kind === 'pattern'
-          ? nextSettings.interventionEnabled === false
+          ? activeReminder.repetition ? !nextSettings.repetitionEnabled || nextSettings.collectionMode === 'minimal' : nextSettings.interventionEnabled === false
           : nextSettings.timeReminderMinutes === 0;
-      if (off) {
+      if (off || (nextSettings.remindersPausedUntil ?? 0) > Date.now()) {
         if (activeReminder.kind === 'time') timeDialogId = null;
         hideOverlay();
         hideNotice();
@@ -857,7 +857,7 @@ function start(): void {
         title: 'Ready for a pause?',
         body: category
           ? `Your recent Reels have leaned toward ${category} content much more than your usual mix.`
-          : 'Your recent Reels have leaned toward one kind of content much more than your usual mix.',
+          : 'Several recent Reels used similar wording. Would you like a short break?',
         primary: {
           label: 'Take a break',
           onClick: () => {
@@ -870,7 +870,7 @@ function start(): void {
         onDismiss: () => respond('bypassed'),
         onTimeout: () => endActiveReminder('expired', 'timed-out'),
       });
-      if (shown) activeReminder = { kind: 'pattern', id };
+      if (shown) activeReminder = { kind: 'pattern', id, repetition: category === null };
       sendResponse({ ok: true, data: { shown } });
       return false;
     }

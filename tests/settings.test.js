@@ -364,3 +364,13 @@ describe('remindersPausedUntil', () => {
     expect((await getSettings()).remindersPausedUntil).toBe(4_102_444_800_000);
   });
 });
+
+it('leaves both existing choices untouched and repetition off on upgrade', async () => {
+  store['doomscroll:settings'] = { interventionEnabled: true, timeReminderMinutes: 15 };
+  expect(await getSettings()).toMatchObject({
+    interventionEnabled: true, timeReminderMinutes: 15, repetitionEnabled: false,
+  });
+  expect(await updateSettings({ repetitionEnabled: true })).toMatchObject({
+    interventionEnabled: true, timeReminderMinutes: 15, repetitionEnabled: true,
+  });
+});

@@ -217,6 +217,7 @@ function simulate(scenario, seed) {
     byPostShift: { '<20': [0, 0], '20-49': [0, 0], '50+': [0, 0] },
   }]));
   let sessions = 0, reels = 0, checks = 0, detectedChecks = 0, eligibleShiftSessions = 0, endedSessions = 0;
+  const lastLoopCheck = {};
   const now0 = Date.UTC(2026, 11, 14, 9);
 
   for (let u = 0; u < USERS; u++) {
@@ -254,6 +255,10 @@ function simulate(scenario, seed) {
           clusteringHistory: [...events.slice(SETTINGS.patternWindowSize), ...history].slice(0, P.CLUSTERING_HISTORY),
         }, clock);
         det.streak = det.category ? P.currentStreak(events, det.category) : 0;
+        if (scenario.exact && i === len - 1) {
+          const key = det.reason ?? 'detected';
+          lastLoopCheck[key] = (lastLoopCheck[key] ?? 0) + 1;
+        }
         checks++;
         if (det.detected) detectedChecks++;
         if (!det.detected) continue;
@@ -303,7 +308,7 @@ function simulate(scenario, seed) {
   const median = (xs) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] : null);
   const q = (xs, p) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(xs.length * p))] : null);
   return {
-    scenario: scenario.name, kind: scenario.kind, sessions, reels, checks, detectedChecks,
+    lastLoopCheck, scenario: scenario.name, kind: scenario.kind, sessions, reels, checks, detectedChecks,
     eligibleShiftSessions, endedSessions,
     rules: Object.fromEntries(names.map((n) => {
       const a = acc[n];
@@ -337,6 +342,75 @@ const frac = (k, n) => `${k}/${n} = ${n ? ((100 * k) / n).toFixed(1) : '—'}% [
 
 const seed = SEEDS[SPLIT];
 if (seed === undefined) throw new Error(`unknown split ${SPLIT}`);
+// A separate denominator: text evidence on a cold install. No category,
+// baseline, or operating-system delivery is simulated here.
+async function simulateWording(split) {
+  const { RepetitionWindow } = await loadModule('src/shared/repetition.ts');
+  const { decideIntervention, recordFired, EMPTY_STATE } = I;
+  const settings = { ...D.DEFAULT_SETTINGS, repetitionEnabled: true };
+  const dev = split === 'dev';
+  const anchors = dev
+    ? ['climbing glacier mountain', 'river flood rescue', 'film award nominations']
+    : ['volcano eruption evacuation', 'गांव बारिश बाढ़', 'dil toot gaya', 'yaar exam stress'];
+  const tails = dev ? ['summit', 'update', 'safety'] : ['footage', 'report', 'story', 'details'];
+  const topics = ['pasta tomato basil', 'football penalty corner', 'rocket engine landing', 'garden soil seedlings',
+    'cricket batting catch', 'guitar jazz solo', 'dance ballet class', 'skincare night routine'];
+  const seeds = dev ? [17, 89] : [1009, 3571, 5039, 7001];
+  const scenarios = ['3','5','6','10','20','same prose','one missing','two missing','replay','generic','tags',
+    'diverse','alternating','ordinary interest','stationary','stationary templates'];
+  for (const name of scenarios) {
+    let hits = 0, delivered = 0, late = 0, duplicates = 0, eligible = 0;
+    const delays = [];
+    for (const seed of seeds) {
+      const r = rng(seed);
+      const pick = a => a[Math.floor(r() * a.length)];
+      for (let s = 0; s < 100; s++) {
+        const detector = new RepetitionWindow();
+        const anchor = anchors[s % anchors.length];
+        const length = Number(name) || (name.startsWith('stationary') ? 60 : 6);
+        let topic = pick(topics), count = 0, first = 0, state = EMPTY_STATE;
+        for (let i = 0; i < length + 3; i++) {
+          let text = anchor + ' ' + pick(tails);
+          if (name === 'same prose') text = anchor;
+          if (name === 'one missing' && i === 2 || name === 'two missing' && (i === 1 || i === 3)) text = null;
+          if (name === 'generic') text = 'Watch until the end! What do you think? Follow for more';
+          if (name === 'tags') text = '#training #healthy #exercise';
+          if (name === 'alternating') text = topics[i % 2];
+          if (name === 'diverse') text = topics[i];
+          if (name === 'ordinary interest') text = 'cooking ' + ['pasta basil','seafood curry','rye bread','pork chops','lemon cake','fried rice'][i];
+          if (name.startsWith('stationary')) {
+            if (r() >= 0.4) topic = pick(topics);
+            // Compare recurring categories with and without a repeated three-word template.
+            text = name === 'stationary templates' ? topic + ' ' + pick(tails) :
+              topic.split(' ')[0] + ' subject' + i + ' example' + i + ' detail' + i;
+          }
+          if (i >= length) text = 'unrelated museum history exhibition';
+          const now = 10000000 + i * 2000;
+          const evidence = detector.observe({ sessionId: 's', startedAt: now - 1500, endedAt: now,
+            reelShortcode: name === 'replay' ? 'sameid' : 'source' + i, captionText: text }, 'doc', 120000);
+          if (!evidence.eligible) continue;
+          if (i >= length) { late++; continue; }
+          first ||= i + 1;
+          eligible++;
+          const decision = decideIntervention({ repetition: true, settings, state, sessionId: 's', now, onBreak: false });
+          if (!decision.act) continue;
+          state = recordFired(state, decision.level, 's', now);
+          count++;
+        }
+        if (first) { hits++; delays.push(first); }
+        if (count) delivered++;
+        duplicates += Math.max(0, count - 1);
+      }
+    }
+    console.log(name, frac(hits, seeds.length * 100), {eligible, admittedSessions: delivered,
+      medianFirst: delays.sort((a,b) => a-b)[Math.floor(delays.length / 2)] ?? null, late, duplicates});
+  }
+}
+
+if (args.includes('--wording')) {
+  await simulateWording(SPLIT);
+  process.exit(0);
+}
 const results = scenarios(SPLIT).map((s, i) => simulate(s, seed + i * 7919));
 console.log(`split ${SPLIT} · seed ${seed} · ${USERS} users × ${SESSIONS_PER_USER} sessions per scenario`);
 for (const res of results) {

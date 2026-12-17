@@ -14,9 +14,8 @@
 // (docs/doomscroll-2/08_SEMANTIC_SIMILARITY.md) once labelled pairs exist to
 // choose its thresholds on.
 //
-// Status: EXPERIMENTAL and REPORT-ONLY. The thresholds below are provisional
-// and were not fitted on real data, because none is available. Nothing here
-// triggers a reminder. A cosine similarity is not a probability.
+// Session summaries are EXPERIMENTAL and REPORT-ONLY. The thresholds below are provisional
+// and were not fitted on real data, because none is available. The opt-in repetition window adds stricter evidence gates. A cosine similarity is not a probability.
 //
 // Privacy: vectors are computed in memory from text that is already stored,
 // and are never persisted. Minimal-mode history has no text and therefore no
@@ -48,6 +47,8 @@ const STOPWORDS = new Set([
   'the', 'a', 'an', 'and', 'or', 'but', 'of', 'to', 'in', 'on', 'for', 'with', 'is', 'it',
   'this', 'that', 'my', 'your', 'i', 'you', 'me', 'we', 'be', 'are', 'was', 'at', 'so',
   'just', 'like', 'follow', 'share', 'comment', 'save', 'tag', 'link', 'bio', 'more',
+  'literally', 'real', 'watch', 'until', 'till', 'end', 'wait', 'part', 'what', 'do', 'think',
+  'double', 'tap', 'if', 'agree', 'drop', 'comments', 'below', 'let', 'know', 'swipe', 'right', 'content',
   'hai', 'ke', 'ki', 'ka', 'ko', 'se', 'aur', 'bhi',
 ]);
 
@@ -80,11 +81,19 @@ export interface TextVector {
  */
 export function textVector(captionText: string | null, hashtags: readonly string[]): TextVector | null {
   const { captionText: prose, hashtags: tags } = captionSignals(captionText, [...hashtags]);
-  const words = (prose ?? '')
+  const words = meaningfulWords(prose ?? '');
+  if (words.length + tags.length < MIN_TOKENS) return null;
+  return vectorFor(words, tags);
+}
+
+export function meaningfulWords(prose: string): string[] {
+  return prose
     .toLowerCase()
     .split(/[^\p{L}\p{N}\p{M}]+/u)
     .filter((word) => word.length > 1 && !STOPWORDS.has(word));
-  if (words.length + tags.length < MIN_TOKENS) return null;
+}
+
+function vectorFor(words: string[], tags: string[]) {
   const vector = new Float32Array(DIMENSIONS);
   for (const word of words) {
     add(vector, `w:${word}`, 1);

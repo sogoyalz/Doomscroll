@@ -122,6 +122,7 @@ export interface UserSettings {
    */
   trackingEnabled: boolean;
   interventionEnabled: boolean;
+  repetitionEnabled: boolean;
   timeReminderMinutes: number;
   /**
    * Where reminders appear. 'page' renders on the Instagram tab, where
@@ -267,6 +268,7 @@ export interface DetectionLogEntry {
  * interruption is costing attention and buying nothing.
  */
 export interface InterventionLogEntry {
+  repetition?: boolean;
   id: string;
   at: number;
   sessionId: string;

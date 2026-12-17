@@ -854,3 +854,35 @@ describe('desktop reminders closed or clicked in the system', () => {
     expect(store['doomscroll:notificationHealth']).toBeUndefined();
   });
 });
+
+it('deletes the coordination reservation with history', async () => {
+  store['doomscroll:lastReminder'] = { at: NOW, kind: 'repetition', id: 'notify-s' };
+  await send({ type: 'CLEAR_DATA', payload: {} });
+  expect(store['doomscroll:lastReminder']).toBeUndefined();
+});
+
+it('never sends minimal, paused, replayed or expired views to the text window', async () => {
+  const { RepetitionWindow } = await import('../src/shared/repetition.ts');
+  const observe = vi.spyOn(RepetitionWindow.prototype, 'observe');
+  const sender = { id: 'test', tab: {id: 17}, documentId: 'private-test', url: 'https://www.instagram.com/reels/' };
+  const at = Date.now();
+  const submit = (id, end = at) => send({type:'REEL_VIEW_LOGGED', payload: payload({
+    id, reelShortcode: 'unique' + id, captionText: 'private mountain hiking weather',
+    startedAt: end - 500, endedAt: end, watchDurationMs: 500,
+  })}, sender);
+  try {
+    await send({type:'UPDATE_SETTINGS', payload: {repetitionEnabled:true, collectionMode:'minimal'}});
+    await submit('minimal');
+    expect((await getAllReelEvents())[0]).toMatchObject({minimized:true, captionText:null});
+    await send({type:'UPDATE_SETTINGS', payload: {collectionMode:'standard', remindersPausedUntil:at + 60000}});
+    await submit('paused');
+    await send({type:'UPDATE_SETTINGS', payload: {remindersPausedUntil:0}});
+    await submit('expired', at - 20000);
+    expect(observe).not.toHaveBeenCalled();
+    await submit('fresh');
+    await submit('fresh');
+    expect(observe).toHaveBeenCalledTimes(1);
+  } finally {
+    observe.mockRestore();
+  }
+});

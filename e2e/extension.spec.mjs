@@ -22,7 +22,7 @@ const fixture = `<!doctype html><html><head><meta charset="utf-8"><style>
 html,body{margin:0}#feed{height:100vh;overflow-y:auto}section{height:100vh;position:relative}
 .zero-wrap{height:0}[aria-label="Video player"]{position:absolute;height:70vh}video{width:200px;height:100px}
 </style></head><body><div id="feed">${Array.from(
-  { length: 3 },
+  { length: 7 },
   (_, i) => `
 <section data-reel="${i}"><div class="zero-wrap"><div aria-label="Video player"><video preload="none" src="https://media.example.invalid/${i}.mp4"></video></div>
 <a aria-label="synthetic_creator reels" href="/synthetic_creator/reels/">synthetic_creator</a>
@@ -824,3 +824,51 @@ test.describe('first-session desktop timer', () => {
     expect(await send('GET_INTERVENTION_LOG')).toHaveLength(0);
   });
 });
+
+test('first-day repetition uses the real page, no baseline, and one gentle slot', async () => {
+  const setup = options.getByRole('region', { name: 'Choose your reminders' });
+  await setup.getByText('Remind me about repeated wording').click();
+  await setup.getByRole('button', { name: 'Save my reminders' }).click();
+  await expect(setup).toHaveCount(0);
+  expect(await send('GET_SETTINGS')).toMatchObject({
+    repetitionEnabled: true, interventionEnabled: false, timeReminderMinutes: 0,
+  });
+  const page = await feed();
+  for (let i = 1; i <= 4; i++) await watchNext(page, i);
+  expect(await send('GET_INTERVENTION_LOG')).toHaveLength(0);
+  await watchNext(page, 5);
+  const card = page.locator('#reel-notice');
+  await expect(card).toContainText('similar wording');
+  await expect.poll(async () => (await send('GET_INTERVENTION_LOG'))[0]?.deliveryState).toBe('rendered');
+  await send('UPDATE_SETTINGS', { remindersPausedUntil: Date.now() + 60000 });
+  await expect(card).toHaveCount(0);
+  await expect.poll(async () => (await send('GET_INTERVENTION_LOG'))[0]?.deliveryState).toBe('cancelled');
+  await send('UPDATE_SETTINGS', { remindersPausedUntil: 0 });
+  await watchNext(page, 6);
+  const log = await send('GET_INTERVENTION_LOG');
+  expect(log).toHaveLength(1);
+  expect(log[0]).toMatchObject({ level: 'notify', repetition: true, category: null });
+  const popup = await context.newPage();
+  await popup.goto('chrome-extension://' + extensionId + '/src/popup/index.html');
+  await expect(popup.getByText('This session · saved views')).toBeVisible();
+  await expect(popup.getByText(/Classified 6 of 6/)).toBeVisible();
+});
+
+// Optional independent accessibility audit. Never bundle the test library.
+if (process.env.DOOMSCROLL_AXE) {
+  test('accessibility audit of setup, settings and popup', async () => {
+    const audit = async page => {
+      await page.evaluate(readFileSync(process.env.DOOMSCROLL_AXE, 'utf8'));
+      const issues = await page.evaluate(async () => (await window.axe.run()).violations.map(
+        v => [v.id, v.nodes.map(n => n.target)]));
+      expect(issues).toEqual([]);
+    };
+    await audit(options);
+    await options.getByRole('button', { name: 'Not now' }).click();
+    await audit(options);
+    const popup = await context.newPage();
+    await popup.goto('chrome-extension://' + extensionId + '/src/popup/index.html');
+    await expect(popup.getByText('Personalized patterns')).toBeVisible();
+    await audit(popup);
+  });
+}

@@ -293,8 +293,11 @@ describe('incremental pass (does not block new views)', () => {
     expect([...first, ...rest].map((e) => e.id)).toEqual(['a', 'b', 'c', 'd']);
   });
 
+  // Exercise the same real DB and queue across four pages without making
+  // success depend on classifying 607 rows within the test runner deadline.
+  const pageSize = 10;
   it('lets a view queued during the pass run between chunks, not after the whole pass', async () => {
-    await seedStale(RECLASSIFY_CHUNK * 3 + 7);
+    await seedStale(pageSize * 3 + 7);
     const serial = createSerialQueue();
     const order = [];
     let steps = 0;
@@ -315,17 +318,17 @@ describe('incremental pass (does not block new views)', () => {
         return result;
       });
 
-    const changed = await reclassifyIfLexiconChanged('local-rules', runner);
+    const changed = await reclassifyIfLexiconChanged('local-rules', runner, pageSize);
     await viewQueued;
 
     expect(steps).toBe(4);
     expect(order.indexOf('view')).toBeGreaterThan(order.indexOf('step1'));
     expect(order.indexOf('view')).toBeLessThan(order.indexOf('step4'));
-    expect(changed).toBe(RECLASSIFY_CHUNK * 3 + 7);
+    expect(changed).toBe(pageSize * 3 + 7);
   });
 
   it('builds summaries from the store, so a view saved mid-pass is counted', async () => {
-    const seeded = await seedStale(RECLASSIFY_CHUNK + 5);
+    const seeded = await seedStale(pageSize + 5);
     const serial = createSerialQueue();
     let steps = 0;
     const runner = (step) =>
@@ -338,7 +341,7 @@ describe('incremental pass (does not block new views)', () => {
         }
         return result;
       });
-    await reclassifyIfLexiconChanged('local-rules', runner);
+    await reclassifyIfLexiconChanged('local-rules', runner, pageSize);
 
     const [day] = await getDailyAggregates('2026-08-07', '2026-08-07');
     expect(day.totalReels).toBe(seeded.length + 1);

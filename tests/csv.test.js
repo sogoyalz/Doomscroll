@@ -195,11 +195,18 @@ describe('interventionLogToCSV', () => {
       entry({ outcome: 'pending', respondedAt: null, channel: 'page', deliveryState: 'expired', deliveryReason: 'timed-out' }),
     ]).split('\n');
     const columns = header.split(',');
-    expect(columns.slice(-4)).toEqual(['deliveredAt', 'channel', 'deliveryState', 'deliveryReason']);
-    expect(row.split(',').slice(-3)).toEqual(['"page"', '"expired"', '"timed-out"']);
+    expect(columns.slice(13, 17)).toEqual(['deliveredAt', 'channel', 'deliveryState', 'deliveryReason']);
+    expect(row.split(',').slice(14, 17)).toEqual(['"page"', '"expired"', '"timed-out"']);
     // Rows from before delivery states existed leave the new columns empty.
     const [, old] = interventionLogToCSV([entry()]).split('\n');
-    expect(old.split(',').slice(-3)).toEqual(['""', '""', '""']);
+    expect(old.split(',').slice(14, 17)).toEqual(['""', '""', '""']);
+  });
+
+  it('names repetition and omits inapplicable statistical metrics', () => {
+    const [header, row] = interventionLogToCSV([entry({repetition: true, category: null})]).split('\n');
+    expect(header.split(',').at(-1)).toBe('mechanism');
+    expect(row.split(',').at(-1)).toBe('"repetition"');
+    expect(row.split(',').slice(3, 7)).toEqual(['""', '""', '""', '""']);
   });
 
   it('writes an unbounded ratio as inf rather than crashing a spreadsheet', () => {

@@ -391,6 +391,24 @@ export function Options() {
         </section>
       )}
       <section className="section">
+        <h2 className="section-label">Repetition reminder</h2>
+        <label className="toggle">
+          <input type="checkbox" checked={settings.repetitionEnabled}
+            disabled={settings.collectionMode === 'minimal' && !settings.repetitionEnabled}
+            onChange={(e) => {
+              if (e.target.checked && settings.reminderChannel === 'desktop') void requestNotifications().catch(() => setCanNotify(false));
+              void patch({ repetitionEnabled: e.target.checked });
+            }} />
+          <span className="switch" />
+          <span className="toggle-text">Flag repeated wording in this session</span>
+        </label>
+        <p className="section-note">
+          Five distinct Reels with similar wording among the last six can trigger a gentle prompt
+          from day one. This needs standard collection. It shares one gentle prompt per session
+          with personalized reminders. Different reminder types are spaced at least ten minutes apart.
+        </p>
+      </section>
+      <section className="section">
         <h2 className="section-label">Reels time reminder</h2>
         <label>
           Remind me after{' '}
@@ -451,13 +469,12 @@ export function Options() {
       <section className="section">
         <h2 className="section-label">Interventions</h2>
         <p className="section-note">
-          Detection runs either way. With this off, results only go to the log below — which is
-          how the first week is best spent.
+          Personalized reminders compare your recent mix with your history. These can include full-screen prompts.
         </p>
 
         {!baselineReady && (
           <div className="gate">
-            <strong>Automatic reminders are waiting for more history.</strong> In the previous{' '}
+            <strong>Personalized reminders are waiting for more history.</strong> In the previous{' '}
             {BASELINE_WINDOW_DAYS} days, you have {readiness.days} of {MIN_BASELINE_DAYS} active
             days needed and {readiness.sample} of {MIN_BASELINE_SAMPLE} reels with an emotional
             tone needed.
@@ -640,7 +657,7 @@ export function Options() {
       <section className="section">
         <h2 className="section-label">Categories worth flagging</h2>
         <p className="section-note">
-          Only these can trigger an intervention. Being shown a lot of joyful content is not a
+          Only these can trigger a personalized intervention. Being shown a lot of joyful content is not a
           problem worth interrupting.
         </p>
         <div className="chips">

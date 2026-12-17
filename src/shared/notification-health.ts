@@ -46,7 +46,7 @@ export function readTestNoticeRequest(value: unknown, now = Date.now()): TestNot
   return { id: v.id, at: v.at };
 }
 
-export type ReminderKind = 'time' | 'pattern' | 'test';
+export type ReminderKind = 'time' | 'pattern' | 'repetition' | 'test';
 export type DeliveryChannel = 'page' | 'desktop';
 
 /**
@@ -169,7 +169,7 @@ export function emptyNotificationHealth(): NotificationHealth {
   return { decisions: {}, deliveries: {}, totals: {} };
 }
 
-const KINDS = new Set<string>(['time', 'pattern', 'test']);
+const KINDS = new Set<string>(['time', 'pattern', 'repetition', 'test']);
 const CHANNELS = new Set<string>(['page', 'desktop']);
 const STATES = new Set<string>(DELIVERY_STATES);
 const REASONS = new Set<string>(DELIVERY_REASONS);

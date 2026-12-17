@@ -186,6 +186,7 @@ export interface InterventionDecision {
 }
 
 export interface InterventionInput {
+  repetition?: boolean;
   detected: boolean;
   streak: number;
   /** Reels of the detected category in the window. Absent = 0 (run rule only). */
@@ -242,7 +243,7 @@ export function decideIntervention(input: InterventionInput): InterventionDecisi
   const { detected, streak, settings, state, sessionId, now, onBreak } = input;
   const windowCount = input.windowCount ?? 0;
 
-  if (!couldIntervene(detected, settings)) {
+  if (input.repetition ? !settings.repetitionEnabled : !couldIntervene(detected, settings)) {
     return { act: false, level: null, reason: 'disabled' };
   }
 
@@ -261,7 +262,7 @@ export function decideIntervention(input: InterventionInput): InterventionDecisi
   // once-per-session slot and the cooldown stay available for after.
   if (remindersPaused(settings, now)) return { act: false, level: null, reason: 'paused' };
 
-  const level = levelFor(streak, windowCount, settings.interventionLevels, input.recentCount);
+  const level = input.repetition ? 'notify' : levelFor(streak, windowCount, settings.interventionLevels, input.recentCount);
   if (!level) {
     // Say why: enough of the category, but not lately, is a different
     // answer from not enough of it.

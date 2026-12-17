@@ -1,6 +1,6 @@
 // Choosing reminders, once, on purpose.
 //
-// Both reminder types ship off. That is deliberate: nothing interrupts anyone
+// All reminder types ship off. That is deliberate: nothing interrupts anyone
 // who did not ask for it. But "off" must not look like "broken", so new users
 // get one short card that explains each type, lets them pick what they want,
 // preview it, and says how to turn it off. Nothing is switched on unless the
@@ -29,7 +29,7 @@ export function readReminderSetup(value: unknown): ReminderSetupRecord | null {
 
 /** Shown until a choice is recorded, and never to someone who already turned a reminder on. */
 export function needsReminderSetup(settings: UserSettings, record: ReminderSetupRecord | null): boolean {
-  return record === null && !settings.interventionEnabled && settings.timeReminderMinutes === 0;
+  return record === null && !settings.interventionEnabled && !settings.repetitionEnabled && settings.timeReminderMinutes === 0;
 }
 
 /** How soon a personalized reminder may appear, as similar reels in the recent window. */
@@ -53,6 +53,7 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone }:
   // Starts from what is already set, so reopening the card and saving never
   // switches off a reminder the person did not touch.
   const [minutes, setMinutes] = useState(settings.timeReminderMinutes);
+  const [repeat, setRepeat] = useState(settings.repetitionEnabled);
   const [pattern, setPattern] = useState(settings.interventionEnabled);
   const [sensitivity, setSensitivity] = useState<Sensitivity>('standard');
   const [gentleOnly, setGentleOnly] = useState(true);
@@ -89,10 +90,11 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone }:
   async function save(): Promise<void> {
     setSaving(true);
     try {
-      if (channel === 'desktop' && (minutes > 0 || pattern)) await requestNotifications().catch(() => false);
+      if (channel === 'desktop' && (minutes > 0 || pattern || repeat)) await requestNotifications().catch(() => false);
       const levels = SENSITIVITY[sensitivity];
       await patch({
         timeReminderMinutes: minutes,
+        repetitionEnabled: repeat,
         interventionEnabled: pattern,
         reminderChannel: channel,
         ...(pattern && (ladderTouched || !settings.interventionEnabled)
@@ -112,7 +114,7 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone }:
     }
   }
 
-  const nothingChosen = minutes === 0 && !pattern;
+  const nothingChosen = minutes === 0 && !pattern && !repeat;
 
   return (
     <section className="section setup" aria-labelledby="reminder-setup-heading">
@@ -121,7 +123,7 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone }:
       </h2>
       <p className="section-note">
         Doomscroll records what you watch from now on, but it will not remind you of anything
-        until you choose a reminder here. Both kinds are off until you turn them on.
+        until you choose a reminder here. All three are off until you turn them on.
       </p>
 
       <fieldset>
@@ -143,6 +145,17 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone }:
         </label>
       </fieldset>
 
+      <fieldset>
+        <legend>Repetition reminder</legend>
+        <p className="fine">From your first session, get a gentle prompt when five distinct recent
+          Reels use similar wording. Requires standard collection. No viewing history needed.</p>
+        <label className="toggle">
+          <input type="checkbox" checked={repeat} disabled={settings.collectionMode === 'minimal' && !repeat}
+            onChange={(e) => setRepeat(e.target.checked)} />
+          <span className="switch" />
+          <span className="toggle-text">Remind me about repeated wording</span>
+        </label>
+      </fieldset>
       <fieldset>
         <legend>Personalized content reminder</legend>
         <p className="fine">

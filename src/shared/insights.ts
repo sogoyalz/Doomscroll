@@ -8,6 +8,7 @@
 // right now" — and deliberately allowed to be looser, because a chart is read
 // by a person who can see the sample size, where a detector acts on its own.
 
+import { isSustained } from './measurement.js';
 import { effectiveCategory } from './review.js';
 import { describeEvent, statusCounts, type AnalysisStatus } from './analysis.js';
 import { clusterReels, summarizeSimilarity, type ReelTheme, type SimilaritySummary } from './similarity.js';
@@ -256,6 +257,7 @@ export function longestChargedRun(events: ReelEvent[]): Run | null {
 }
 
 export interface SessionSummary {
+  sustained: number;
   id: string;
   startedAt: number;
   endedAt: number;
@@ -343,6 +345,7 @@ export function summarizeSession(session: Session, events: ReelEvent[]): Session
   });
 
   return {
+    sustained: events.filter(e => isSustained(e.watchDurationMs)).length,
     id: session.id,
     startedAt: session.startedAt,
     endedAt: session.endedAt,

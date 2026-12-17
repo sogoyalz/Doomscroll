@@ -120,7 +120,7 @@ const CORROBORATED_EVIDENCE = 2;
  * stop crying" affirms the emotion.
  */
 const NEGATORS = new Set([
-  'not', 'no', 'never', "isn't", "don't", "doesn't", "didn't", "wasn't", "aren't",
+  'नहीं', 'नही', 'not', 'no', 'never', "isn't", "don't", "doesn't", "didn't", "wasn't", "aren't",
   "weren't", "ain't", "won't", 'nahi', 'nahin', 'nah', 'nope', 'without',
 ]);
 
@@ -160,6 +160,8 @@ export function maskNegated(normalized: string): string {
       const keep = tokens.map(() => true);
       tokens.forEach((token, index) => {
         if (!NEGATORS.has(token)) return;
+        // Hindi often places the negator after the predicate (udas nahi).
+        if (index && ['नहीं', 'नही', 'nahi', 'nahin'].includes(token)) keep[index - 1] = false;
         const next = tokens.slice(index + 1, index + 1 + NEGATION_WINDOW);
         if (next[0] === 'only') return;
         if (token === 'never' && next.some((word) => NEVER_INTENSIFIERS.has(word))) return;
@@ -405,7 +407,10 @@ function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): 
   if (input.captionText) {
     const caption = isCharged(category) ? maskNegated(normalize(input.captionText)) : input.captionText;
     scoreText(lexicon, caption, 1, true, result, false);
-    scoreEmojiOnly(lexicon, input.captionText, result);
+    // An ambiguous emoji cannot undo explicit Hindi negation.
+    if (!isCharged(category) || !/(?:^|\s)(?:nahi|nahin|नहीं|नही)(?=$|[^\p{L}\p{M}])/u.test(normalize(input.captionText))) {
+      scoreEmojiOnly(lexicon, input.captionText, result);
+    }
   }
   // Words in the video itself, read the same way as the caption.
   if (input.screenText) {
@@ -458,7 +463,13 @@ function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): 
 }
 
 function cleanInput(input: ClassifierInput): ClassifierInput {
-  return { ...input, ...captionSignals(input.captionText, input.hashtags) };
+  const authored = captionSignals(input.captionText, input.hashtags);
+  // Screen descriptions and subtitle cues can repeat the caption verbatim.
+  const screen = captionSignals(input.screenText ?? null, []);
+  const echo = matchText(screen.captionText ?? '') === matchText(authored.captionText ?? '');
+  const screenText = [echo ? null : screen.captionText, ...screen.hashtags.filter(tag => !authored.hashtags.includes(tag))]
+    .filter(Boolean).join(' ') || null;
+  return { ...input, ...authored, screenText };
 }
 
 /**
@@ -473,11 +484,14 @@ const SONG_TOPICS: readonly ClassifiableCategory[] = ['music', 'dance'];
 
 /** True when there is nothing at all for the classifier to read. */
 export function hasSignal(input: ClassifierInput): boolean {
-  const signals = cleanInput(input);
+  return hasCleanSignal(cleanInput(input));
+}
+
+function hasCleanSignal(signals: ClassifierInput): boolean {
   return Boolean(
     signals.captionText ||
-      normalize(input.screenText ?? '') ||
-      normalize(input.audioName ?? '') ||
+      normalize(signals.screenText ?? '') ||
+      normalize(signals.audioName ?? '') ||
       signals.hashtags.length,
   );
 }
@@ -535,7 +549,7 @@ export interface DetailedClassification {
  */
 export function classifyDetailed(raw: ClassifierInput): DetailedClassification {
   const input = cleanInput(raw);
-  if (!hasSignal(raw)) {
+  if (!hasCleanSignal(input)) {
     return { result: null, scores: [], written: false, input, hasSignal: false, tone: null, topic: null };
   }
   const scores: ScoredCategory[] = TIE_BREAK_ORDER.map((category) => ({

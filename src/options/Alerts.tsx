@@ -43,7 +43,7 @@ export function Alerts({
           </p>
           <p>
             <strong>Reminders are off until you choose them.</strong> A time reminder works from
-            your first session. A personalized content reminder flags a category only when it runs
+            your first session. A repetition reminder flags similar wording across distinct Reels. A personalized content reminder flags a category only when it runs
             well above <em>your own</em> usual rate for it, so it needs about a week of history
             before it can appear. A fixed threshold would spend that week accusing you of a
             problem it had no way to measure.

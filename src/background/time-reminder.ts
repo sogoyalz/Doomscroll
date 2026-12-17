@@ -20,7 +20,9 @@ import { DISCARD_VIEWS_BEFORE_KEY } from '@shared/pending-views.js';
 import { getSettings } from '@shared/settings.js';
 import { beginBreak, readBreak } from './intervene.js';
 
-export async function tickBudget(tabId: number, start: number, end: number, now = Date.now()): Promise<void> {
+import { reserve } from './coordination.js';
+
+export async function tickBudget(tabId: number, start: number, end: number, now = Date.now(), documentId?: string): Promise<void> {
   if (
     !Number.isFinite(start) ||
     !Number.isFinite(end) ||
@@ -52,9 +54,14 @@ export async function tickBudget(tabId: number, start: number, end: number, now 
   if (remindersPaused(settings, Date.now())) return;
   // Recheck the originating document before presenting a reminder.
   const ready = await chrome.tabs
-    .sendMessage(tabId, { type: 'TIME_REMINDER_READY' })
+    .sendMessage(tabId, { type: 'TIME_REMINDER_READY' }, ...(documentId ? [{ documentId }] : []))
     .catch(() => false);
   if (ready !== true) return;
+  const releaseFailed = await reserve('time', now, state.reminderId);
+  if (!releaseFailed) {
+    await noteDecision({ kind: 'time', at: now, outcome: 'suppressed', reason: 'cooling-down' });
+    return;
+  }
   await noteDecision({ kind: 'time', at: Date.now(), outcome: 'eligible', reason: null });
   const id = state.reminderId;
   const minutes = Math.round(state.targetMs / 60000);
@@ -86,15 +93,15 @@ export async function tickBudget(tabId: number, start: number, end: number, now 
         type: 'SHOW_TIME_REMINDER',
         id,
         minutes,
-      })
+      }, ...(documentId ? [{ documentId }] : []))
       .catch(() => false);
     if (shown !== true) {
+      await releaseFailed();
       // Still due: the next sample from a tab in front tries again.
       await noteDelivery({ kind: 'time', at: Date.now(), channel: 'page', state: 'failed', reason: 'tab-not-ready', ref: id });
       return;
     }
   }
-  await chrome.storage.local.set({ [TIME_REMINDER_KEY]: { ...state, delivered: true } });
   await noteDelivery({
     kind: 'time',
     at: Date.now(),
@@ -103,6 +110,8 @@ export async function tickBudget(tabId: number, start: number, end: number, now 
     reason: desktopRefused,
     ref: id,
   });
+  const delivered = { [TIME_REMINDER_KEY]: { ...state, delivered: true } };
+  await chrome.storage.local.set(delivered).catch(() => chrome.storage.local.set(delivered));
 }
 
 /** The current reminder's id, if it was delivered and is still the one in force. */

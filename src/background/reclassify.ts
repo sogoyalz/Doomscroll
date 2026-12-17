@@ -184,12 +184,13 @@ function readProgress(value: unknown): Progress | null {
  */
 async function reclassifyStep(
   after: EventCursor | null,
+  pageSize: number,
 ): Promise<{ next: EventCursor | null; changed: number; done: boolean }> {
   // Read under the lock, per step: the pass spans many steps, and a session
   // gap changed between them (which rebuilds every day under the new gap)
   // must not be undone by later steps rebuilding days under the old one.
   const gapMs = (await getSettings()).sessionGapThresholdMs;
-  const page = await getReelEventsPage(after, RECLASSIFY_CHUNK);
+  const page = await getReelEventsPage(after, pageSize);
   const rewrites: ReelEvent[] = [];
   let changed = 0;
   for (const event of page) {
@@ -210,7 +211,7 @@ async function reclassifyStep(
 
   const last = page.at(-1);
   const next = last ? { startedAt: last.startedAt, id: last.id } : after;
-  const done = page.length < RECLASSIFY_CHUNK;
+  const done = page.length < pageSize;
   if (!done) {
     await chrome.storage.local.set({
       [RECLASSIFY_PROGRESS_KEY]: { version: LEXICON_VERSION, after: next },
@@ -240,16 +241,18 @@ let running: Promise<number> | null = null;
 export function reclassifyIfLexiconChanged(
   mode: UserSettings['classificationMode'] = 'local-rules',
   runStep: StepRunner = direct,
+  pageSize = RECLASSIFY_CHUNK,
 ): Promise<number> {
   void mode;
+  if (!Number.isSafeInteger(pageSize) || pageSize < 1) throw new RangeError("Invalid page size");
   if (running) return running;
-  running = runPass(runStep).finally(() => {
+  running = runPass(runStep, pageSize).finally(() => {
     running = null;
   });
   return running;
 }
 
-async function runPass(runStep: StepRunner): Promise<number> {
+async function runPass(runStep: StepRunner, pageSize: number): Promise<number> {
   let stored: Record<string, unknown>;
   try {
     stored = await chrome.storage.local.get([LEXICON_VERSION_KEY, RECLASSIFY_PROGRESS_KEY]);
@@ -261,7 +264,7 @@ async function runPass(runStep: StepRunner): Promise<number> {
   let after = readProgress(stored[RECLASSIFY_PROGRESS_KEY])?.after ?? null;
   let changed = 0;
   for (;;) {
-    const step = await runStep(() => reclassifyStep(after));
+    const step = await runStep(() => reclassifyStep(after, pageSize));
     changed += step.changed;
     after = step.next;
     if (step.done) break;

@@ -56,6 +56,11 @@ describe('extractScreenText', () => {
     });
   });
 
+  it('drops non-adjacent repeated subtitle cues', () => {
+    const tracks = list(track('subtitles', 'showing', ['first', 'second', 'first']));
+    expect(extractScreenText(container({ tracks })).text).toBe('first second');
+  });
+
   it('ignores disabled, unloaded and non-subtitle tracks, and never changes a mode', () => {
     const disabled = track('captions', 'disabled', ['should not be read']);
     const unloaded = track('subtitles', 'showing', null);

@@ -18,6 +18,7 @@ import {
   planTrend,
   THIN_DAY_SAMPLE,
   type DayShare,
+  type SessionSummary,
 } from '@shared/insights.js';
 import { TrendChart } from './TrendChart.js';
 import {
@@ -167,6 +168,8 @@ export function Popup() {
   const [budget, setBudget] = useState<TimeBudget>();
   const [tracking, setTracking] = useState(true);
   const [remindersEnabled, setRemindersEnabled] = useState(false);
+  const [repeat, setRepeat] = useState(false);
+  const [session, setSession] = useState<SessionSummary>();
   const [pausedUntil, setPausedUntil] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [writeFailed, setWriteFailed] = useState(false);
@@ -190,6 +193,10 @@ export function Popup() {
       const state = readTimeBudget((await chrome.storage.local.get(TIME_REMINDER_KEY))[TIME_REMINDER_KEY]);
       setBudget(state && Date.now() - state.lastEnd <= settings.sessionGapThresholdMs ? state : undefined);
       setRemindersEnabled(settings.interventionEnabled);
+      setRepeat(settings.repetitionEnabled && settings.collectionMode === 'standard');
+      void send('GET_SESSIONS', { limit: 1 }).then(([latest]) => {
+        setSession(latest && Date.now() - latest.endedAt <= settings.sessionGapThresholdMs ? latest : undefined);
+      }).catch(() => setSession(undefined));
       setPausedUntil(settings.remindersPausedUntil ?? 0);
       setWriteFailed(failure !== null);
       setError(null);
@@ -219,7 +226,7 @@ export function Popup() {
     }
   }, [tracking]);
 
-  /** Pauses or resumes both kinds of reminder; the stored value is what the popup shows. */
+  /** Pauses or resumes all reminders; the stored value is what the popup shows. */
   // Pausing swaps the buttons, which would drop keyboard focus onto the page; move it to the
   // button that replaces the one pressed.
   const refocus = useRef(false);
@@ -329,7 +336,7 @@ export function Popup() {
           )}
         </section>
       )}
-      {tracking && (limit > 0 || remindersEnabled) && (
+      {tracking && (limit > 0 || remindersEnabled || repeat) && (
         <section className="strip" aria-labelledby="reminder-pause-label">
           <span className="strip-label" id="reminder-pause-label">Reminders</span>
           {/* Always mounted, so screen readers announce the change when it is filled. */}
@@ -450,9 +457,19 @@ export function Popup() {
         </>
       )}
 
+      {tracking && session && (
+        <section className="strip">
+          <span className="strip-label">This session · saved views</span>
+          <p>{formatDuration(session.totalDurationMs)} focused · {session.reelCount} Reels · {session.sustained} sustained</p>
+          <p>Classified {session.analysis.classified} of {session.reelCount}.
+            {session.concentration && <> Most common label: {session.concentration.topCategory}.</>}
+            {session.themes?.[0] && <> Possible repeated theme: {session.themes[0].label}.</>}
+          </p>
+        </section>
+      )}
       <section className="strip">
         <div className="strip-head">
-          <span className="strip-label">Pattern detection</span>
+          <span className="strip-label">Personalized patterns</span>
           <span className="strip-value">
             {!tracking
               ? 'paused'
@@ -482,8 +499,9 @@ export function Popup() {
               : baselineReady
                 ? remindersEnabled
                   ? 'Automatic reminders are on for the categories you selected in Settings.'
+                  : repeat || limit > 0 ? 'Personalized reminders are off. Other reminders work independently.'
                   : 'Automatic reminders are off. You can turn them on in Settings.'
-                : 'Compares against your own normal, so it needs a week of history first.'}
+                : `Uses your previous 14 days. Recorded ${readiness.days} of 7 active days and ${readiness.sample} of 20 emotional Reels. Time and repetition reminders work without history.`}
         </p>
       </section>
 

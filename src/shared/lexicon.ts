@@ -35,7 +35,7 @@ import { CHARGED_CATEGORIES, TOPIC_CATEGORIES, type Category } from './taxonomy.
  * romanised-Hindi spelling variants and compound hashtags, and three
  * heartbreak idioms are added.
  */
-export const LEXICON_VERSION = 16;
+export const LEXICON_VERSION = 17;
 
 export type ClassifiableCategory = Exclude<Category, 'neutral'>;
 
@@ -61,6 +61,7 @@ const CHARGED: Record<(typeof CHARGED_CATEGORIES)[number], CategoryLexicon> = {
       'happiness',
       'joy',
       'joyful',
+      'खुश',
       'smile',
       'smiling',
       'cheerful',

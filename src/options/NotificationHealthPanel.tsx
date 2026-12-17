@@ -72,7 +72,7 @@ export async function requestPageTest(): Promise<PageTestResult> {
   }
 }
 
-const KIND_LABELS = { time: 'Time reminder', pattern: 'Personalized reminder', test: 'Test' } as const;
+const KIND_LABELS = { time: 'Time reminder', pattern: 'Personalized reminder', repetition: 'Repetition reminder', test: 'Test' } as const;
 
 /** What to do next, for the endings a person can fix. */
 function adviceFor(delivery: DeliveryRecord | undefined): string | null {
@@ -168,7 +168,7 @@ export function NotificationHealthPanel({ settings, baseline, latest, canNotify 
 
   const decisions = health?.decisions ?? {};
   const deliveries = health?.deliveries ?? {};
-  const advice = adviceFor(deliveries.pattern) ?? adviceFor(deliveries.time);
+  const advice = adviceFor(deliveries.repetition) ?? adviceFor(deliveries.pattern) ?? adviceFor(deliveries.time);
 
   return (
     <section className="section" aria-labelledby="notification-health-heading">
@@ -196,6 +196,8 @@ export function NotificationHealthPanel({ settings, baseline, latest, canNotify 
         </dd>
         <dt>Time reminders</dt>
         <dd>{timeLine}</dd>
+        <dt>Repetition reminders</dt>
+        <dd>{!settings.repetitionEnabled ? 'Off' : settings.collectionMode === 'minimal' ? 'Unavailable in minimal mode' : 'On'}</dd>
         <dt>Personalized reminders</dt>
         <dd>{patternLine}</dd>
         <dt>Latest check</dt>
@@ -208,7 +210,7 @@ export function NotificationHealthPanel({ settings, baseline, latest, canNotify 
                 .join(' · ')
             : 'None active'}
         </dd>
-        {(['time', 'pattern', 'test'] as const).map((kind) => (
+        {(['time', 'repetition', 'pattern', 'test'] as const).map((kind) => (
           <div key={kind} className="facts-row">
             <dt>Last {KIND_LABELS[kind].toLowerCase()}</dt>
             <dd>{kindLine(decisions[kind], deliveries[kind])}</dd>

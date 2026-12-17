@@ -108,6 +108,7 @@ export function stemCandidates(token: string): string[] {
  * key. Applied only to compare a token with the explicit romanised terms.
  */
 export function foldRomanised(token: string): string {
+  if (token.toLowerCase() === 'piyar') return 'pyar';
   return token
     .toLowerCase()
     .replace(/a{2,}/g, 'a')

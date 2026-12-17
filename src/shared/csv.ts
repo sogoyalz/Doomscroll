@@ -242,6 +242,7 @@ const INTERVENTION_HEADER = [
   'channel',
   'deliveryState',
   'deliveryReason',
+  'mechanism',
 ];
 
 /**
@@ -261,9 +262,9 @@ export function interventionLogToCSV(entries: InterventionLogEntry[]): string {
     e.sessionId,
     e.level,
     e.category ?? '',
-    e.streak,
-    e.share.toFixed(3),
-    Number.isFinite(e.ratio) ? e.ratio.toFixed(2) : 'inf',
+    e.repetition ? '' : e.streak,
+    e.repetition ? '' : e.share.toFixed(3),
+    e.repetition ? '' : Number.isFinite(e.ratio) ? e.ratio.toFixed(2) : 'inf',
     e.outcome,
     e.respondedAt === null ? '' : isoOrEmpty(e.respondedAt),
     e.respondedAt === null ? '' : e.respondedAt - e.at,
@@ -279,6 +280,7 @@ export function interventionLogToCSV(entries: InterventionLogEntry[]): string {
     e.channel ?? '',
     e.deliveryState ?? '',
     e.deliveryReason ?? '',
+    e.repetition ? 'repetition' : 'personalized',
   ]);
   return toCSV(INTERVENTION_HEADER, rows);
 }

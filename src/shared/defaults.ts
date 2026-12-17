@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   // act. Falling back to a fixed threshold during the cold-start window would
   // reintroduce exactly the false positives the baseline exists to avoid.
   interventionEnabled: false,
+  repetitionEnabled: false,
   timeReminderMinutes: 0,
 
   // On the page by default: it is the one channel whose rendering the

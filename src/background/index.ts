@@ -71,6 +71,9 @@ import { endTimeReminder, tickBudget, respondToTimer } from './time-reminder.js'
 import { TIME_REMINDER_KEY } from '@shared/time-reminder.js';
 import { NOTIFICATION_HEALTH_KEY, PAGE_ENDINGS, TEST_NOTICE_KEY } from '@shared/notification-health.js';
 
+import { RepetitionWindow } from '@shared/repetition.js';
+import { CONTACT_KEY } from './coordination.js';
+
 const serializeHistory = createSerialQueue();
 const serializeDeliveryAlarm = createSerialQueue();
 let retentionInitialization: { previousVersion?: string } | null = null;
@@ -83,6 +86,7 @@ async function ensureRetentionInitialized(): Promise<void> {
 }
 const serializeCapture = createSerialQueue();
 const serializeTimer = createSerialQueue();
+const repetition = new RepetitionWindow();
 
 const PRUNE_ALARM = 'doomscroll:prune';
 const PRUNE_PERIOD_MINUTES = 24 * 60;
@@ -158,7 +162,7 @@ type HandlerMap = {
 const handlers: HandlerMap = {
   async TIME_TICK({ start, end }, sender, receivedAt) {
     if (sender.tab?.id === undefined || !sender.url?.startsWith('https://www.instagram.com/')) return false;
-    await tickBudget(sender.tab.id, start, end, receivedAt);
+    await tickBudget(sender.tab.id, start, end, receivedAt, sender.documentId);
     return true;
   },
   async TIME_RESPONSE({ id, action }) {
@@ -266,7 +270,15 @@ const handlers: HandlerMap = {
         // Interrupting is a separate decision with its own thresholds and
         // cooldowns, and it no-ops unless the user has switched it on.
         if (isFreshTabDelivery()) {
-          await maybeIntervene(detection, settings, payload.sessionId, sender.tab?.id, Date.now(), sender.documentId);
+          await serializeTimer(async () => {
+            if (!isFreshTabDelivery()) return;
+            const immediate = inserted && settings.repetitionEnabled &&
+              settings.remindersPausedUntil <= Date.now() && settings.collectionMode === 'standard' &&
+              !!sender.documentId && Date.now() - payload.endedAt < 10_000 &&
+              repetition.observe(payload, sender.documentId, settings.sessionGapThresholdMs).eligible;
+            await maybeIntervene(detection, settings, payload.sessionId, sender.tab?.id,
+              Date.now(), sender.documentId, immediate);
+          });
         }
       } catch (err) {
         console.error('Doomscroll: detection failed for a recorded reel', err);
@@ -335,6 +347,8 @@ const handlers: HandlerMap = {
     await ensureRetentionInitialized();
     const before = await readSettings();
     const after = await updateSettings(payload);
+    if (!after.trackingEnabled || !after.repetitionEnabled || after.collectionMode === 'minimal' ||
+        after.remindersPausedUntil !== before.remindersPausedUntil) repetition.clear();
     if (!after.trackingEnabled || after.timeReminderMinutes !== before.timeReminderMinutes) {
       await serializeTimer(() => chrome.storage.local.remove(TIME_REMINDER_KEY));
     }
@@ -461,10 +475,12 @@ const handlers: HandlerMap = {
   },
 
   async CLEAR_DATA() {
+    repetition.clear();
     await chrome.storage.local.set({ [DISCARD_VIEWS_BEFORE_KEY]: Date.now() });
     await clearPendingViews();
     await serializeTimer(() => chrome.storage.local.remove(TIME_REMINDER_KEY));
     await chrome.storage.local.remove([
+      CONTACT_KEY,
       SESSION_KEY,
       'doomscroll:extractionHealth',
       'doomscroll:storageFailure',

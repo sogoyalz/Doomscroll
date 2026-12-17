@@ -27,6 +27,7 @@ import {
 } from '@shared/break.js';
 import {
   couldIntervene,
+  levelFor,
   decideIntervention,
   EMPTY_STATE,
   recordFired,
@@ -35,6 +36,7 @@ import {
 import type { PatternDetection } from '@shared/patterns.js';
 import type { InterventionLevel, InterventionLogEntry, UserSettings } from '@shared/types.js';
 
+import { reserve } from './coordination.js';
 const RETRY_KEY = 'doomscroll:interventionRetryAfter';
 export const DELIVERY_RETRY_MS = 60_000;
 
@@ -94,11 +96,17 @@ export async function maybeIntervene(
   tabId: number | undefined,
   now: number = Date.now(),
   documentId?: string,
+  immediate = false,
 ): Promise<InterventionLevel | null> {
   // Nothing is read until it can matter. Two storage round trips per reel, at
   // a dozen reels a minute, for a feature that ships off and stays off for
   // anyone who never turns it on.
-  if (!couldIntervene(detection.detected, settings)) {
+  const repetition = immediate && settings.repetitionEnabled &&
+    !(couldIntervene(detection.detected, settings) &&
+      levelFor(detection.streak, detection.windowCount, settings.interventionLevels, detection.recentCount));
+  const kind = repetition ? 'repetition' : 'pattern';
+  if (repetition) detection = { ...detection, category: null, streak: 0, share: 0, ratio: 0 };
+  if (!repetition && !couldIntervene(detection.detected, settings)) {
     // Only a detection is worth a diagnostic row: "the rules found a pattern
     // but reminders are off" is the answer to "why did nothing appear".
     if (detection.detected) {
@@ -109,6 +117,7 @@ export async function maybeIntervene(
 
   const [state, currentBreak] = await Promise.all([readState(), readBreak()]);
   const decision = decideIntervention({
+    repetition,
     detected: detection.detected,
     streak: detection.streak,
     windowCount: detection.windowCount,
@@ -121,7 +130,7 @@ export async function maybeIntervene(
   });
 
   await noteDecision({
-    kind: 'pattern',
+    kind,
     at: now,
     outcome: decision.act ? 'eligible' : 'suppressed',
     reason: decision.reason,
@@ -139,12 +148,6 @@ export async function maybeIntervene(
   ) {
     return null;
   }
-  // Persist before delivery so worker eviction cannot create a tight retry loop.
-  // Failed delivery does not consume the once-per-session allowance.
-  await chrome.storage.local.set({
-    [RETRY_KEY]: { ...retryAfter, [level]: now + DELIVERY_RETRY_MS },
-  });
-
   // Recorded before it is shown, and before the state is updated. If the
   // worker stops mid-delivery the row is left 'requested', and the settle
   // pass turns it into 'failed' (interrupted) rather than losing it. Writing
@@ -174,6 +177,7 @@ export async function maybeIntervene(
     // This attempt's start: the in-flight timeout is measured from it, not
     // from a failed attempt minutes earlier.
     at: now,
+    repetition,
     category: detection.category,
     streak: detection.streak,
     share: detection.share,
@@ -181,15 +185,26 @@ export async function maybeIntervene(
     deliveryState: 'requested',
     deliveryReason: null,
   };
+  const releaseFailed = await reserve(kind, now, id);
+  if (!releaseFailed) {
+    await noteDecision({ kind, at: now, outcome: 'suppressed', reason: 'cooling-down' });
+    return null;
+  }
+  // Persist before delivery so worker eviction cannot create a tight retry loop.
+  // Failed delivery does not consume the once-per-session allowance.
+  await chrome.storage.local.set({
+    [RETRY_KEY]: { ...retryAfter, [level]: now + DELIVERY_RETRY_MS },
+  });
+
   await putInterventionLog(entry);
   const channel: DeliveryChannel = level === 'notify' ? settings.reminderChannel : 'page';
-  await noteDelivery({ kind: 'pattern', at: now, channel, state: 'requested', reason: null, ref: id });
+  await noteDelivery({ kind, at: now, channel, state: 'requested', reason: null, ref: id });
   const delivery =
     level === 'notify'
       ? await notify(entry.id, tabId, detection, settings.reminderChannel, documentId)
       : await viaPage(tabId, entry.id, level, detection, documentId);
   await noteDelivery({
-    kind: 'pattern',
+    kind,
     at: Date.now(),
     channel: delivery.channel,
     state: delivery.state,
@@ -197,6 +212,7 @@ export async function maybeIntervene(
     ref: id,
   });
   if (delivery.state === 'failed') {
+    await releaseFailed();
     await putInterventionLog({
       ...entry,
       channel: delivery.channel,
@@ -258,6 +274,7 @@ async function notify(
   if (channel === 'desktop') {
     const result = await showDesktopNotification(
       'Ready for a pause?',
+      detection.category === null ? 'Several recent Reels used similar wording. Would you like a short break?' :
       'Your recent Reels have leaned toward one kind of content much more than usual. Open Doomscroll to review your session.',
       id,
     );
@@ -331,7 +348,7 @@ export async function recordOutcome(
     deliveryState: state,
     deliveryReason: reason,
   });
-  await noteDelivery({ kind: 'pattern', at: now, channel: entry.channel ?? 'page', state, reason, ref: id });
+  await noteDelivery({ kind: entry.repetition ? 'repetition' : 'pattern', at: now, channel: entry.channel ?? 'page', state, reason, ref: id });
 }
 
 /**
@@ -348,7 +365,7 @@ export async function endReminder(
   const entry = await getInterventionById(id);
   if (!entry || !isOpen(entry)) return false;
   await putInterventionLog({ ...entry, deliveryState: state, deliveryReason: reason });
-  await noteDelivery({ kind: 'pattern', at: now, channel: entry.channel ?? 'page', state, reason, ref: id });
+  await noteDelivery({ kind: entry.repetition ? 'repetition' : 'pattern', at: now, channel: entry.channel ?? 'page', state, reason, ref: id });
   return true;
 }
 
