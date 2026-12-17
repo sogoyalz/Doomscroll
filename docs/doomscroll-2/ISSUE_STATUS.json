@@ -1,7 +1,10 @@
 {
-  "version": "1.3.0 (unreleased working tree)",
-  "base": "c417a4e",
+  "version": "1.6.0 (local candidate)",
+  "base": "2b3024d",
   "issues": [
+    {"id":"R-5","title":"Immediate wording detection independent of personalized baseline","status":"IMPLEMENTED_LIVE_VALIDATION_PENDING","evidence":["../../PROJECT_STATUS.md"]},
+    {"id":"R-16","title":"Reclassification queue fixture deadline","status":"IMPLEMENTED_AND_VERIFIED_LOCALLY","evidence":["../../tests/reclassify.test.js"]},
+    {"id":"R-17","title":"Repeated templates can trigger wording reminders on a stationary feed","status":"BLOCKED_BY_REAL_DATA","evidence":["../../PROJECT_STATUS.md"]},
     {
       "id": "F1",
       "title": "Neutral shown for unrecognized text",

@@ -8,7 +8,7 @@ most common cause of rejection.
 ## Single purpose
 
 > Doomscroll tracks which Instagram Reels the user watches and shows them when
-> the feed has locked onto one kind of content.
+> recent Reels repeat similar wording or differ from their usual mix.
 
 Reviewers reject listings whose stated purpose is broader than the code. This
 one is narrow and matches: one site, one behaviour, no secondary features.
@@ -21,11 +21,11 @@ Each must match `manifest.json` exactly. Copy verbatim into the form.
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `storage`                   | Saves the user's settings and their local viewing history. No data leaves the device.                                                                                                                                                                                                                              |
 | `alarms`                    | Runs daily maintenance — rolling up statistics and deleting history older than your retention setting (7, 30 or 90 days). A Manifest V3 service worker is terminated when idle and cannot use `setTimeout` for scheduled work, so alarms are the only mechanism available.                                                                           |
-| `notifications` (optional) | Requested only when the user chooses desktop reminders (reminders appear on the Instagram page by default). Shows local desktop reminders when the user enables interventions and their viewing history supports a detection, or when they reach a Reels time limit they chose. The time limit works from the first session. In versions with a notification test, the user can also request one sample from Settings. |
+| `notifications` (optional) | Requested only when the user chooses desktop reminders (reminders appear on the Instagram page by default). Shows local desktop reminders for independently enabled time limits, repeated wording, and personalized patterns. The time limit works from the first session. In versions with a notification test, the user can also request one sample from Settings. |
 | `https://www.instagram.com/*` | Reads the caption, hashtags, audio name, and any on-screen text the page already exposes as text (Instagram's own image-text description or subtitles the player has loaded) of the reel currently on screen in order to categorise it. This is the only site the extension runs on, and it is excluded from `/direct/` and `/accounts/`.                                                                                                           |
 
 **Remote code:** none. Everything executes from the packaged bundle; the
-extension sends no reel data externally. Model weights and WASM execute from the package.
+extension sends no reel data externally. The store build includes no model weights or WASM.
 
 **Data usage disclosures.** Select the following for this build. Google asks
 developers to disclose data handled on the device as well. [User Data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq)
@@ -37,7 +37,7 @@ developers to disclose data handled on the device as well. [User Data FAQ](https
 | User activity | Time spent on each reel, viewing sessions and responses to break reminders. |
 | Website content | Reel captions, hashtags, audio attribution and page-provided on-screen text read from the page. |
 
-Certify the three limited-use statements for this build. Data stays on the
+Verify the current disclosures and certifications before submitting. Data stays on the
 device and is used only for the extension's stated purpose.
 
 ## Listing copy
@@ -58,6 +58,10 @@ are rejected.
 **Detailed description:**
 
 > Doomscroll records which Instagram Reels you watch and how long each one stays on screen. It groups them into 29 text-based categories (7 emotional tones and 22 topics) and shows the mix.
+>
+> Local rules use available captions, hashtags, audio titles and page-provided text. Standard mode stores this text, Reel identifiers, creator handles and activity locally. Minimal mode omits those text fields for new views and replaces identifiers with pseudonyms. The extension does not analyse video frames or record audio. Labels can be missing or incorrect, including in Hindi and Hinglish.
+>
+> In standard mode, you can enable a gentle first-session reminder when several distinct Reels share similar wording. Repeated templates can also match. This works without a historical baseline.
 >
 > Choose a Reels time limit to get a break reminder from your first session. The timer counts active viewing and offers a five-minute snooze. Reminders can be paused for an hour or the rest of the day from the toolbar popup.
 >
@@ -83,7 +87,7 @@ are rejected.
 1. Sign in to the [Developer Dashboard](https://chrome.google.com/webstore/devconsole).
    First-time publishers register and pay Google's one-time fee. Enable
    2-Step Verification on the publisher account. For a new listing, select
-   **New item**. Once the candidate passes the manual release gates, build with `npm run package` and select `doomscroll-1.3.0.zip`. The separate model ZIP is experimental.
+   **New item**. Once the candidate passes the manual release gates, build with `npm run package` and select `doomscroll-1.6.0.zip`. The separate model ZIP is experimental.
    Do not upload the repository folder or `dist/` by hand.
 2. Paste the single purpose, the permission justifications, and the listing
    copy from this file.
@@ -134,16 +138,20 @@ real account.
 
 ## Still yours to finish
 
-An archive is not approval. [release-readiness.md](release-readiness.md)
+An archive is not approval. [Current status](../PROJECT_STATUS.md)
 still has open live and beta gates. Do not describe those as passed in the
 store form.
 
 - [x] Privacy policy text is in `PRIVACY.md`, including the limited-use statement the form asks you to certify.
-- [x] Candidate version `1.3.0` matches in `manifest.json` and `package.json`.
-- [x] `npm run package` checks that the zip's permissions match the source, that source code does not send network requests (bundled model/runtime files are read locally), and that Direct and Accounts stay excluded.
+- [x] Candidate version `1.6.0` matches in `manifest.json` and `package.json`.
+- [x] `npm run package` checks that the zip's permissions match the source, that source code does not send network requests, and that Direct and Accounts stay excluded.
 - [ ] Verify the rules ZIP digest and confirm the candidate release gates before uploading it.
-- [x] The public privacy policy URL serves the project's policy (checked 23 November 2026).
+- [ ] Verify that the hosted privacy policy contains the 1.6.0 disclosures.
 
 Review usually takes a few days. A reviewer who asks about Instagram access
 should be pointed at the single purpose, the lack of any network request, and
 the exclusion of `/direct/` and `/accounts/`.
+
+### Candidate policy review, 17 December 2026
+
+[Chrome Limited Use](https://developer.chrome.com/docs/webstore/program-policies/limited-use) requires prominent disclosure of necessary browsing activity in the listing and interface. [Permission rules](https://developer.chrome.com/docs/webstore/program-policies/permissions) require the narrowest access. This package adds no permissions. Recheck the live form, policy URL and screenshots for consistency. [Instagram Terms of Use](https://srt.facebook.com/help/instagram/581066165581870/) restrict automated collection without express permission. Resolve applicability and authorization for local DOM measurement before distribution. No approval is implied.

@@ -22,13 +22,13 @@ Publishing to the Chrome Web Store follows [docs/store-listing.md](docs/store-li
 Copy that listing as written. Do not add claims the privacy policy does not
 already make.
 
-**Version 1.3.0 candidate · Manifest V3 · Chrome 116+ · All rights reserved (source-available, not open source)**
+**[Version 1.6.0 candidate](PROJECT_STATUS.md) · Manifest V3 · Chrome 116+ · All rights reserved (source-available, not open source)**
 
-> **Evidence status.** No real-world classifier accuracy has been measured. The only reproducible figure is 43/48 (89.6%, 95% CI 78–95%) on author-written *synthetic* captions (rules build, lexicon v16; 41/48 with v15), which is a regression check, not an accuracy estimate. The holdout was read once after the v16 matching changes were frozen. The pattern detector's false-alarm rate has been validated **in simulation only** ([detector validation](docs/implementation/06_DETECTOR_VALIDATION.md)). See [evaluation protocol](docs/research/EVALUATION.md).
+> **Evidence status.** No real-world classifier accuracy has been measured. The only reproducible figure is 43/48 (89.6%, 95% CI 78–95%) on author-written *synthetic* captions (rules build, lexicon v17, unchanged from v16), which is a regression check, not an accuracy estimate. This previously examined set is now a regression fixture. The pattern detector's false-alarm rate has been validated **in simulation only** ([detector validation](docs/implementation/06_DETECTOR_VALIDATION.md)). See [evaluation protocol](docs/research/EVALUATION.md).
 
 > **Release candidate:** automated tests cover the application and packaged
 > extension. Live Instagram acceptance testing is only partially complete, and
-> a multi-user beta is still pending. See [release readiness](docs/release-readiness.md)
+> a multi-user beta is still pending. See [current status](PROJECT_STATUS.md)
 > for the remaining gates.
 
 [Install](#install-locally) · [Screenshots](#a-look-inside) ·
@@ -72,7 +72,7 @@ history, extraction health, and CSV exports.
 | Spot unusual repetition | Compare recent content with a recency-weighted baseline from your own previous fourteen days. |
 | Choose interruptions    | Enable notifications, full-screen prompts, or prompts with a short dismissal delay.           |
 | Reels time reminder      | Choose an active viewing limit from day one, shown on the Instagram page (or as a desktop notification if chosen) with a five-minute snooze. |
-| Pause reminders         | Hold both kinds of reminder for an hour or the rest of the day from the popup; tracking carries on. |
+| Pause reminders         | Hold all three reminder types for an hour or the rest of the day from the popup; tracking carries on. |
 | Correct a label         | Give a reel your own topic and tone; your label is shown in session details and exports.      |
 | Take a break            | Leave the Reels feed and receive a reminder if you return during a fifteen-minute break.      |
 | Inspect decisions       | See detection reasons, delivered prompts, responses, and failed delivery counts.              |
@@ -113,9 +113,14 @@ reload the extension on `chrome://extensions`, and refresh open Instagram tabs.
 ### What to expect on the first day
 
 Tracking starts enabled. Interventions and the on-page diagnostic panel start
-switched off. The extension can show viewing statistics immediately, but it
-waits for sufficient history before flagging unusual patterns or allowing
-interventions to be enabled in settings.
+switched off. The popup reports saved views, focused time, sustained exposures, classification coverage and supported themes for the active session.
+Choose any combination of three reminders in Settings.
+
+- A time limit works immediately, including in minimal collection mode.
+- A gentle repetition reminder can appear when five distinct Reels among six recent views share meaningful wording in one document. It needs standard collection. Replaying one Reel or sharing hashtags alone cannot qualify. Templates can match, and different descriptions of the same subject can be missed.
+- Personalized reminders compare your current feed with your own history after the baseline is ready.
+
+Different reminder types are spaced at least ten minutes apart. Both content reminders share a single gentle prompt per session. Only personalized patterns can escalate. A timer that comes due during a pause or cooldown waits for eligible activity.
 
 A view is recorded when it finishes, such as when you move to another reel.
 Very fast passes under **250 milliseconds** are ignored. The watch-time clock
@@ -177,11 +182,11 @@ terms; that score is not a calibrated probability.
 | Category group                                     | Labels                                                                                                         |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | Emotional categories, called “charged” in the code | Joyful, sad, breakup, anxious, angry, motivational, romantic                                                   |
-| Topics                                             | Comedy, music, dance, food, fitness, sports, tech, fashion, travel, gaming, pets, art, entertainment, learning |
+| Topics                                             | Comedy, music, dance, food, fitness, sports, tech, fashion, travel, gaming, pets, art, entertainment, learning, finance, news, science, relationships, beauty, family, home, vehicles |
 | Neutral                                            | Readable text that did not produce a qualifying category match                                                 |
 | Unclassified                                       | No usable text signal; stored separately from neutral                                                          |
 
-The default classifier uses **local rules**. Settings also offers a trained local
+The production classifier uses **local rules**. Only the experimental build offers a trained local
 DeBERTa model (`local-ml`) for new views. There is no image understanding,
 speech transcription, comment-thread analysis, or remote inference.
 
@@ -232,14 +237,14 @@ cooldown and session limits permit it.
 
 | Level               | Default classified streak | Behavior                                                         | Cooldown between sessions |
 | ------------------- | ------------------------- | ---------------------------------------------------------------- | ------------------------- |
-| Notification        | 5 in a row, or 5 in the window once a pattern is detected | A small card on the Instagram page (default), or a desktop notification if chosen | 10 minutes                |
+| Notification        | 5 in a row, or 5 in the window including 2 of the last 5 classified once a pattern is detected | A small card on the Instagram page (default), or a desktop notification if chosen | 10 minutes                |
 | Full-screen prompt  | 10                        | Offers **Take a break** or **Keep scrolling**                    | 20 minutes                |
 | Prompt with a delay | 20                        | Keeps **Take a break** available; delays dismissal by 10 seconds | 30 minutes by default     |
 
 Each level can fire at most once per session. The strongest eligible level is
 chosen directly; a long streak does not have to pass through every weaker
 prompt first. Unclassified reels neither extend nor break a classified streak.
-Streak counting spans the session independently of the fifteen-view window.
+Streak counting spans the session independently of the 30-view window.
 The ladder values above are defaults in code; not every value is exposed as a
 settings control.
 
@@ -352,8 +357,8 @@ dependencies; use `npx playwright install --with-deps chromium`.
 | `npm run lint`           | Check source with ESLint                                               |
 | `npm test`               | Run unit and integration tests and print V8 coverage                   |
 | `npm run test:browser`   | Test the existing release ZIP in Chromium; run `npm run package` first |
-| `npm run package`        | Build the rules-only `doomscroll-1.3.0.zip` with a SHA-256 sidecar |
-| `DOOMSCROLL_MODEL=1 npm run package` | Build the experimental `doomscroll-1.3.0-model.zip` and sidecar |
+| `npm run package`        | Build the rules-only `doomscroll-1.6.0.zip` with a SHA-256 sidecar |
+| `DOOMSCROLL_MODEL=1 npm run package` | Build the experimental `doomscroll-1.6.0-model.zip` and sidecar |
 | `npm run package:verify` | Build independently twice and check that archive bytes match           |
 | `npm run security:check` | Scan committed Git history for secrets and private-data files          |
 | `npm audit`              | Check dependency advisories                                            |
@@ -395,13 +400,13 @@ behavior for those inputs, not compatibility with every live layout.
 | No reels recorded                    | Load `dist/`, enable tracking, refresh Instagram after extension reload, and keep the Reel visible in the focused window for at least 250 ms before moving on.                            |
 | Pattern detection is still learning  | It needs seven nonempty historical days and enough charged samples within the trailing fourteen days; today does not count toward that baseline.            |
 | No prompt despite a detected pattern | Check opt-in, the selected categories, streak length, current break, per-session limits, and cooldowns.                                                     |
-| Notifications do not appear          | Both reminder types start off; a new install shows a **Choose your reminders** card, which can be reopened from Settings. Open Settings → **Reminder status**: it shows whether each reminder type is on, whether personalized reminders have enough history, the last decision and the last delivery step. **Test reminder on the Instagram page** shows a sample on an open Instagram tab without recording anything. For desktop delivery, click **Test desktop notification**. You can run the test before you have a viewing baseline. If Chrome accepts it but no banner appears, check system notification settings for Chrome and Focus or Do Not Disturb. |
+| Notifications do not appear          | All three reminder types start off; a new install shows a **Choose your reminders** card, which can be reopened from Settings. Open Settings → **Reminder status**: it shows whether each reminder type is on, whether personalized reminders have enough history, the last decision and the last delivery step. **Test reminder on the Instagram page** shows a sample on an open Instagram tab without recording anything. For desktop delivery, click **Test desktop notification**. You can run the test before you have a viewing baseline. If Chrome accepts it but no banner appears, check system notification settings for Chrome and Focus or Do Not Disturb. |
 | Missing audio or reel identities     | A notice appears on the page when identity cannot be read. Settings still has the full extraction health. Some reels simply have no caption or song credit. |
 | Stats say saves are failing          | Inspect the storage warning and extension service-worker errors. Available disk/storage and extension reloads can affect persistence.                       |
 | Old behavior after an update         | Rebuild, reload the extension, and refresh open Instagram tabs.                                                                                             |
 | Browser tests cannot launch          | Install Playwright Chromium and its system dependencies, then rebuild the release ZIP.                                                                      |
 
-Use the [manual Instagram validation protocol](docs/validation/MANUAL_INSTAGRAM_TEST_PROTOCOL.md) for a structured
+Use the [manual Instagram validation protocol](docs/doomscroll-2/16_LIVE_VALIDATION_PROTOCOL.md) for a structured
 manual check. Report reproducible issues with browser/extension versions and
 sanitized steps; do not attach private exports, credentials, or feed captures.
 
@@ -424,7 +429,7 @@ sanitized steps; do not attach private exports, credentials, or feed captures.
   not establish reduced scrolling or improved well-being. Exploratory
   single-person classifier results are not a general accuracy guarantee.
 
-Live sampling has verified some extraction and save behavior. The latest public
+Earlier builds (October 2026) verified some extraction and save behavior. The latest public
 layout check resolved all four mounted reel identities and readable captions
 and authors; comments required login and were not validated. Full live
 acceptance, a multi-user beta, and public-release gates remain open.
@@ -433,7 +438,7 @@ acceptance, a multi-user beta, and public-release gates remain open.
 
 - [Architecture](docs/architecture.md) and [implementation internals](docs/INTERNALS.md)
 - [DOM extraction notes](docs/dom-notes.md)
-- [Release readiness](docs/release-readiness.md) and [browser compatibility](docs/browser-compatibility.md)
+- [Release readiness](PROJECT_STATUS.md) and [browser compatibility](docs/browser-compatibility.md)
 - [Beta tester guide](docs/beta-tester-guide.md) and [acceptance criteria](docs/beta-acceptance.md)
 - [Research background](docs/PAPER.md)
 - [Privacy policy](PRIVACY.md) and [security safeguards](docs/security.md)
@@ -503,7 +508,7 @@ interruptions. The model adds roughly 84 MB of weights plus a 27 MB ONNX/WASM ru
 pre-release `onnxruntime-web` pulled in by `@huggingface/transformers`). It has no
 measured accuracy on real reels and isn't a store candidate.
 
-`npm run build` prepares pinned, SHA-256-verified model assets using
+`DOOMSCROLL_MODEL=1 npm run build` prepares pinned, SHA-256-verified model assets using
 `scripts/model-assets.json`; the first developer build needs network access.
 An installed extension runs offline. Model assets are generated and ignored by Git.
 Run `node scripts/eval-model.mjs` after preparation for a synthetic development

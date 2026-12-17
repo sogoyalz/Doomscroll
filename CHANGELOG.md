@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.0 — local candidate, 17 December 2026
+
+- Added optional first-session repetition reminders and coordinated delivery with timers and personalized prompts.
+- Added current-session coverage to the popup and a reminder mechanism column to intervention exports.
+- Updated Hindi negation, spelling and duplicate text handling in lexicon v17. The 29 categories are unchanged.
+- Isolated queue timing tests and updated Vite and semver in the lockfile.
+
+See [current status](PROJECT_STATUS.md) for evidence and release gates.
+
 ## 1.5.0 — unreleased
 
 Not published. Every change is backward compatible: no database schema change, the new setting
