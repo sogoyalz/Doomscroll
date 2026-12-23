@@ -94,6 +94,27 @@ export function maskLiteralIdioms(text: string): string {
   return LITERAL_IDIOMS.reduce((masked, idiom) => masked.replace(idiom, ' '), text);
 }
 
+/**
+ * "In love with" a city, a kitchen or a song is enthusiasm. It is romance only
+ * when a person follows. A bare name cannot be told from a place, so a name
+ * does not count either; other romantic words in the caption still do.
+ */
+const LOVED_PERSON = [
+  '(?:you|u|him|her|his|your|them|someone|somebody|each other|one another)',
+  'the way (?:you|he|she|they|we)',
+  "(?:my|this|that|the|a|an|one|same|another)(?: [\\p{L}\\p{M}']+){0,2} (?:man|woman|girl|guy|boy|person|stranger|soulmate|partner|husband|hubby|wife|boyfriend|girlfriend|bf|gf|fianc[eé]e?|crush|friend|bestie)",
+].join('|');
+const LOVED_THING = new RegExp(`(?<=^|\\s)in love with(?=\\s+[\\p{L}\\p{N}])(?!\\s+(?:${LOVED_PERSON})(?![\\p{L}\\p{M}\\p{N}]))`, 'gu');
+
+export function maskLovedThings(text: string): string {
+  return text.replace(LOVED_THING, ' ');
+}
+
+/** The heartbreak emoji among some matched terms. */
+export function heartbreakEmoji(matched: ReadonlySet<string>): number {
+  return CORROBORATING_EMOJI.breakup.filter((emoji) => matched.has(emoji)).length;
+}
+
 export function isWatchedTone(category: string): category is WatchedTone {
   return Object.hasOwn(WEAK, category);
 }

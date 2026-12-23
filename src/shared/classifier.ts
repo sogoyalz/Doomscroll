@@ -27,7 +27,7 @@ import {
 } from './taxonomy.js';
 import type { ClassificationResult } from './types.js';
 import { captionSignals } from './caption.js';
-import { isWatchedTone, maskLiteralIdioms, toneIsSupported } from './tone-evidence.js';
+import { heartbreakEmoji, isWatchedTone, maskLiteralIdioms, maskLovedThings, toneIsSupported } from './tone-evidence.js';
 
 export { cleanCaption } from './caption.js';
 
@@ -403,6 +403,7 @@ function scoreEmojiOnly(
 /** Text a charged category is scored on: negated terms and literal idioms removed. */
 function chargedText(category: ClassifiableCategory, text: string): string {
   const normalized = normalize(text);
+  if (category === 'romantic') return maskNegated(maskLovedThings(normalized));
   return maskNegated(isWatchedTone(category) ? maskLiteralIdioms(normalized) : normalized);
 }
 
@@ -661,7 +662,22 @@ function decide(
     }
   }
 
-  const confidence = confidenceFor(metric(best), runnerUp);
+  let confidence = confidenceFor(metric(best), runnerUp);
+
+  // Heartbreak captions borrow romance words ("couple goals", #relationship).
+  // When the creator wrote about a breakup and added 💔 or 🥀, those emoji say
+  // which of the two it is, so here they count, on both sides.
+  if (best.category === 'romantic') {
+    const breakup = scores.find((candidate) => candidate.category === 'breakup');
+    const hearts = breakup ? heartbreakEmoji(breakup.matched) : 0;
+    if (breakup && hearts && breakup.lexical > 0) {
+      const romance = best.lexical + LEXICON.romantic.emoji.filter((emoji) => best.matched.has(emoji)).length;
+      if (breakup.lexical + hearts >= romance) {
+        best = breakup;
+        confidence = confidenceFor(breakup.lexical + hearts, romance);
+      }
+    }
+  }
 
   // Weak emotional evidence yields to the best topic, or to neutral. A charged
   // label that rests only on ambiguous words, or appears in a sales caption,

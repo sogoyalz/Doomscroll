@@ -13,6 +13,8 @@ const { version } = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
 );
 const model = modelEnabled();
+// Seeded history must carry the packaged classifier's version, or it is rightly ignored.
+const classifier = Number(/LEXICON_VERSION = (\d+)/.exec(readFileSync(new URL('../src/shared/lexicon.ts', import.meta.url), 'utf8'))[1]);
 const artifact = archiveName(version, model);
 
 const test = base.extend({
@@ -266,7 +268,7 @@ test('real content scripts record scrolling, extract audio, and respect SPA priv
 
 test('the default 20-reel block is delivered and its dismiss delay can always expire', async () => {
   const now = Date.now();
-  await options.evaluate(async (now) => {
+  await options.evaluate(async ({ now, classifier }) => {
     const open = indexedDB.open('doomscroll');
     await new Promise((resolve, reject) => {
       open.onsuccess = resolve;
@@ -285,7 +287,7 @@ test('the default 20-reel block is delivered and its dismiss delay can always ex
         avgReelsPerSec: 0.1,
         longestBingeMs: 60_000,
         categoryBreakdown: { joyful: 90, sad: 10 },
-        evidence: { version: 22, counts: { joyful: 90, sad: 10 } },
+        evidence: { version: classifier, counts: { joyful: 90, sad: 10 } },
       });
     }
     await new Promise((resolve, reject) => {
@@ -296,7 +298,7 @@ test('the default 20-reel block is delivered and its dismiss delay can always ex
     await chrome.storage.local.set({
       'doomscroll:session': { id: 'synthetic-session', lastActivityAt: now },
     });
-  }, now);
+  }, { now, classifier });
   await send('UPDATE_SETTINGS', { interventionEnabled: true });
   for (let i = 0; i < 19; i++)
     await send('REEL_VIEW_LOGGED', {
@@ -328,7 +330,7 @@ test('the default 20-reel block is delivered and its dismiss delay can always ex
 });
 
 async function seedBaselineAndSession(now) {
-  await options.evaluate(async (now) => {
+  await options.evaluate(async ({ now, classifier }) => {
     const open = indexedDB.open('doomscroll');
     await new Promise((resolve, reject) => {
       open.onsuccess = resolve;
@@ -347,7 +349,7 @@ async function seedBaselineAndSession(now) {
         avgReelsPerSec: 0.1,
         longestBingeMs: 60_000,
         categoryBreakdown: { joyful: 90, sad: 10 },
-        evidence: { version: 22, counts: { joyful: 90, sad: 10 } },
+        evidence: { version: classifier, counts: { joyful: 90, sad: 10 } },
       });
     }
     await new Promise((resolve, reject) => {
@@ -358,7 +360,7 @@ async function seedBaselineAndSession(now) {
     await chrome.storage.local.set({
       'doomscroll:session': { id: 'synthetic-session', lastActivityAt: now },
     });
-  }, now);
+  }, { now, classifier });
 }
 async function seedSadRun(now, from, to) {
   for (let i = from; i < to; i++)
@@ -835,6 +837,7 @@ test.describe('first-session desktop timer', () => {
 test('first-day repetition uses the real page, no baseline, and one gentle slot', async () => {
   const setup = options.getByRole('region', { name: 'Choose your reminders' });
   await setup.getByText('Remind me about repeated wording').click();
+  await expect(setup.getByText('Not saved yet.')).toBeVisible();
   await setup.getByRole('button', { name: 'Save my reminders' }).click();
   await expect(setup).toHaveCount(0);
   expect(await send('GET_SETTINGS')).toMatchObject({
@@ -1005,14 +1008,14 @@ test('worker handshake matches packaged manifest and reload invalidates existing
   const expected = buildId(version, model);
   expect(await send('CHECK_BUILD', {build:'stale'})).toMatchObject({compatible:false});
   const runtime = await send('CHECK_BUILD',{build:expected});
-  expect(runtime).toMatchObject({compatible:true,build:expected,classifier:22,taxonomy:2});
+  expect(runtime).toMatchObject({compatible:true,build:expected,classifier,taxonomy:2});
   expect(runtime.revision).toBe(model ? JSON.parse(readFileSync('scripts/model-assets.json')).revision : '');
   const page=await feed();
   await page.waitForTimeout(1500);
   await advance(page,1);
   await expect.poll(async()=> (await events()).length).toBe(1);
   const [event]=await events();
-  expect(event).toMatchObject({contentBuild:expected,audit:{worker:expected,classifier:22,taxonomy:2,delivery:'live'}});
+  expect(event).toMatchObject({contentBuild:expected,audit:{worker:expected,classifier,taxonomy:2,delivery:'live'}});
   await worker.evaluate(()=>setTimeout(()=>chrome.runtime.reload(),50));
   await expect(page.getByText(/Refresh this Instagram tab/)).toBeVisible({timeout:12000});
 });
