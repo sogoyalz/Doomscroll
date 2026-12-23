@@ -212,6 +212,17 @@ describe('a limit the person set is not lost', () => {
     }
   });
 
+  it('lets the time limit follow the Reel limit after one minute, not ten', async () => {
+    store[TIME_REMINDER_KEY] = { ...store[TIME_REMINDER_KEY], spentMs: 60_000 };
+    store['doomscroll:lastReminder'] = { kind: 'count', id: 'reels', at: now - 59_000 };
+    await time();
+    expect(prompts).toHaveLength(0);
+    store['doomscroll:lastReminder'].at = now - 60_000;
+    await tickBudget(13, now, now + 1000, now + 1000, 'doc-B');
+    expect(prompts.map((p) => p.message.type)).toEqual(['SHOW_TIME_REMINDER']);
+    expect(store[TIME_REMINDER_KEY].delivered).toBe(true);
+  });
+
   it('asks again when the worker stopped before hearing the answer', async () => {
     // What a stopped worker leaves behind: reserved, never answered.
     store[TIME_REMINDER_KEY] = { ...store[TIME_REMINDER_KEY], spentMs: 60_000, reminderId: 'interrupted' };

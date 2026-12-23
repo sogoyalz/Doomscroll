@@ -449,7 +449,8 @@ export function Options() {
         <p className="section-note">
           Counts every Reel view Doomscroll saves in the session, starting when you set the limit.
           Going back to a Reel counts again. You can snooze for ten more. If both limits are set,
-          their reminders are at least ten minutes apart.
+          the time reminder waits at least one minute after the Reel reminder, and the Reel
+          reminder at least ten minutes after the time reminder.
         </p>
         <p className="section-note">
           Works from your first session and does not depend on what the Reels are about. Only time

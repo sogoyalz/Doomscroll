@@ -4,9 +4,9 @@ Written 23 December 2026. Start here, then see the [tracker](TRACKER.md) for all
 
 ## State
 
-- Folder: `/Users/souravgoyal/Desktop/doomscroll-next`, branch `integration/next-build`, no uncommitted changes. The code was tested at `ef9d9b5`; later commits change only documents.
+- Folder: `/Users/souravgoyal/Desktop/doomscroll-next`, branch `integration/next-build`, no uncommitted changes. The last code change is `fix/limits-spacing`.
 - The branch is on GitHub with an open pull request to `main`; its checks are shown there. `main` is untouched. Merging and releasing each need the owner's approval.
-- `dist/` is the rules build `1.9.2/rules/capture-2/bb82d857a0ff`.
+- `dist/` is the rules build `1.9.2/rules/capture-2/e8399404daa2`.
 - One folder per card is listed by `git worktree list`. Do not touch the original `Doomscroll` folder: it has the owner's own unsaved files.
 
 ## Done in the last sprint
@@ -18,17 +18,18 @@ Written 23 December 2026. Start here, then see the [tracker](TRACKER.md) for all
 | `fix/correction-wording` | Privacy text now says that corrections count toward reminders. One test runs the whole labelling and evaluation chain on made-up data |
 | `feature/hindi-topics` | Common Hindi and Hinglish topic words, word list 24 ([details](hindi-topics.md)) |
 | `feature/ocr-buttons` | Experimental build: reads words on solid boxes, ignores more noise ([details](media-schedule.md#how-the-frame-is-read)) |
+| `fix/limits-spacing` | With both limits set, the time reminder waits one minute after the Reel reminder, not ten. Found by a [rehearsal](release-candidate.md#rehearsal-on-a-made-up-page) |
 
-## Tests at `ef9d9b5`
+## Tests
 
 | Check | Result |
 |---|---|
-| Unit tests | 1,787 of 1,787 |
+| Unit tests | 1,788 of 1,788 |
 | Types, lint, private-data scan, dependency advisories | Pass, 0 advisories |
-| Browser, rules build, with accessibility scan | 34 passed, 3 skipped |
-| Browser, experimental build, with accessibility scan | 36 passed, 1 skipped |
-| Browser, E5 build, with accessibility scan | 36 passed, 1 skipped |
-| Chrome 116, rules build | 32 passed, 3 skipped, 2 accessibility scans not run |
+| Browser, rules build, with accessibility scan | 35 passed, 3 skipped |
+| Browser, experimental build, with accessibility scan (before `fix/limits-spacing`) | 36 passed, 1 skipped |
+| Browser, E5 build, with accessibility scan (before `fix/limits-spacing`) | 36 passed, 1 skipped |
+| Chrome 116, rules build | 33 passed, 3 skipped, 2 accessibility scans not run |
 | Two separate builds | Identical |
 
 Not run here: Instagram itself, a real screen reader, an ordinary laptop.

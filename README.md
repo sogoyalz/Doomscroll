@@ -127,7 +127,7 @@ Choose any combination of four reminders in Settings.
 - A gentle repetition reminder can appear when five distinct Reels among six recent views share meaningful wording in one document. It needs standard collection. Replaying one Reel or sharing hashtags alone cannot qualify. Templates can match, and different descriptions of the same subject can be missed.
 - Personalized reminders compare your current feed with your own history after the baseline is ready.
 
-Different reminder types are spaced ten minutes apart, except that a time or Reel limit you set waits only one minute after an automatic reminder. Both content reminders share a single gentle prompt per session. Only personalized patterns can escalate. A timer that comes due during a pause or cooldown waits for eligible activity.
+Different reminder types are spaced ten minutes apart, except that a time or Reel limit you set waits only one minute after an automatic reminder, and a time limit waits only one minute after a Reel limit. Both content reminders share a single gentle prompt per session. Only personalized patterns can escalate. A timer that comes due during a pause or cooldown waits for eligible activity.
 
 A view is recorded when it finishes, such as when you move to another reel.
 Very fast passes under **250 milliseconds** are ignored. The watch-time clock
