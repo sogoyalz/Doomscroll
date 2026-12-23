@@ -13,7 +13,9 @@
  */
 export type CaptionCompleteness = 'complete' | 'truncated' | 'missing';
 
-const TRUNCATION_MARKER = /\s*(?:…|\.\.\.)\s*more\s*$/iu;
+// The Hindi forms are translations, not strings captured from a live Hindi
+// interface. A caption ending "… और" ("… and") is cut off either way.
+const TRUNCATION_MARKER = /\s*(?:…|\.\.\.)\s*(?:more|और(?: देखें)?)\s*$/iu;
 
 export function captionCompleteness(raw: string | null): CaptionCompleteness {
   if (raw == null || !raw.trim()) return 'missing';
@@ -22,7 +24,7 @@ export function captionCompleteness(raw: string | null): CaptionCompleteness {
 
 export function cleanCaption(caption: string | null): string | null {
   if (caption == null) return null;
-  const cleaned = caption.replace(/\s*(?:…|\.\.\.)\s*more\s*$/iu, '').trim();
+  const cleaned = caption.replace(TRUNCATION_MARKER, '').trim();
   return cleaned || null;
 }
 

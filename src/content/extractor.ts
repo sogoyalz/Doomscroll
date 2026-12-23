@@ -9,6 +9,7 @@ import { captionCompleteness, cleanCaption, type CaptionCompleteness } from '@sh
 import {
   CAPTION_REQUEST, CAPTION_RESPONSE,
   AUTHOR_LINK_SELECTOR,
+  authorHandleFromHref,
   isPublishedShortcode,
   SHORTCODE_ATTR,
   SHORTCODE_SRC_ATTR,
@@ -51,7 +52,14 @@ export interface ExtractedReel {
    */
   screenText: string | null;
   screenTextSource: ScreenTextSource | null;
+  /**
+   * Fields whose read threw, as opposed to fields that are not on the page.
+   * Absent when every read worked. Names only, never content.
+   */
+  failed?: ReelField[];
 }
+
+export type ReelField = 'author' | 'shortcode' | 'video' | 'caption' | 'hashtags' | 'audio' | 'screenText';
 
 /** Where on-screen text came from. */
 export type ScreenTextSource = 'image-description' | 'subtitles';
@@ -265,8 +273,8 @@ export function extractAuthorHandle(container: HTMLElement): string | null {
     if (handle) return handle;
   }
 
-  for (const link of container.querySelectorAll<HTMLAnchorElement>('a[href$="/reels/"]')) {
-    const fromHref = (link.getAttribute('href') ?? '').match(/^\/([^/]+)\/reels\/$/)?.[1];
+  for (const link of container.querySelectorAll('a[href*="/reels/"]')) {
+    const fromHref = authorHandleFromHref(link.getAttribute('href'));
     if (fromHref) return fromHref;
   }
 
@@ -375,13 +383,32 @@ export function extractScreenText(container: HTMLElement): {
   return { text: null, source: null };
 }
 
+/**
+ * Reads every field, each on its own: a field that throws is left empty and
+ * named in `failed`. Losing one field must not lose the view.
+ */
 export function extractReel(container: HTMLElement): ExtractedReel {
-  const authorHandle = extractAuthorHandle(container);
-  const shortcode = extractShortcode(container);
-  const audio = extractAudio(container);
-  const videoBasename = extractVideoBasename(container);
-  const screen = extractScreenText(container);
-  const caption = readCaption(container);
+  const failed: ReelField[] = [];
+  const read = <T>(field: ReelField, from: () => T, empty: T): T => {
+    try {
+      return from();
+    } catch {
+      failed.push(field);
+      return empty;
+    }
+  };
+  const authorHandle = read('author', () => extractAuthorHandle(container), null);
+  const shortcode = read('shortcode', () => extractShortcode(container), null);
+  const audio = read('audio', () => extractAudio(container), { name: null, channel: null });
+  const videoBasename = read('video', () => extractVideoBasename(container), null);
+  const screen = read('screenText', () => extractScreenText(container), { text: null, source: null });
+  const caption = read<ReturnType<typeof readCaption>>('caption', () => readCaption(container), {
+    text: null,
+    completeness: 'missing',
+    recovered: false,
+  });
+  const recovered = caption.recovered ? (caption.text ?? undefined) : undefined;
+  const hashtags = read('hashtags', () => extractHashtags(container, recovered), []);
 
   return {
     shortcode,
@@ -390,13 +417,14 @@ export function extractReel(container: HTMLElement): ExtractedReel {
     captionText: caption.text,
     captionCompleteness: caption.completeness,
     ...(caption.recovered && { captionRecovered: true }),
-    hashtags: extractHashtags(container, caption.recovered ? caption.text ?? undefined : undefined),
+    hashtags,
     audioName: audio.name,
     authorHandle,
     shortcodeSource: shortcode ? 'fiber' : 'fallback',
     audioChannel: audio.channel,
     screenText: screen.text,
     screenTextSource: screen.source,
+    ...(failed.length > 0 && { failed }),
   };
 }
 
@@ -453,7 +481,7 @@ function hasUnreadAudioRow(snapshot: ExtractedReel, container: HTMLElement): boo
 }
 
 export function snapshotSettled(snapshot: ExtractedReel, container: HTMLElement): boolean {
-  if (snapshot.captionCompleteness === 'truncated') return false;
+  if (snapshot.captionCompleteness === 'truncated' || snapshot.failed) return false;
   if (!snapshot.shortcode || !snapshot.captionText || !snapshot.videoBasename) return false;
   // Original-audio reels never grow a row, so they can settle. A row that
   // appears after the caption must still be read — dropping it is how a live
@@ -469,6 +497,7 @@ export function snapshotSettled(snapshot: ExtractedReel, container: HTMLElement)
 /** True when a snapshot is missing text or video identity a later read might supply. */
 export function isIncomplete(reel: ExtractedReel): boolean {
   return (
+    reel.failed !== undefined ||
     reel.captionCompleteness === 'truncated' ||
     reel.captionText === null ||
     reel.audioName === null ||
@@ -538,6 +567,7 @@ export function fillMissingFields(
   // Identity precedence: a real shortcode, then the snapshot's own derived
   // identity — unless the snapshot never identified anything, in which case
   // the placeholder `unknown|` must give way to whatever hydration produced.
+  const failed = snapshot.failed?.filter((field) => fresh.failed?.includes(field)) ?? [];
   const identity = shortcode ?? (isUnidentified(snapshot) ? fresh.identity : snapshot.identity);
 
   return {
@@ -558,6 +588,7 @@ export function fillMissingFields(
     // Subtitles load as the video plays, so a later read often has them.
     screenText: snapshot.screenText ?? fresh.screenText ?? null,
     screenTextSource: snapshot.screenText ? snapshot.screenTextSource : (fresh.screenTextSource ?? null),
+    ...(failed.length > 0 && { failed }),
   };
 }
 

@@ -674,6 +674,16 @@ describe('delivery and sender regressions', () => {
     }
   });
 
+  it('rejects a caption outcome that is not a known state', async () => {
+    const reply = await send(
+      { type: 'EXTRACTION_OBSERVED', payload: { hasAuthor: true, hasText: true, hasAudio: false, fromFiber: true,
+        audioChannel: null, bridgeStatus: 'ok', now: NOW, caption: 'the text of a caption' } },
+      { id: 'test', url: 'https://www.instagram.com/reels/example/', tab: { id: 7 } },
+    );
+    expect(reply.error).toContain('Invalid extraction sample');
+    expect(store['doomscroll:extractionHealth']).toBeUndefined();
+  });
+
   it('counts extraction samples from two tabs without dropping one', async () => {
     const sender = {
       id: 'test',

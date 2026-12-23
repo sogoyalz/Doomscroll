@@ -10,6 +10,26 @@
 export const VIDEO_PLAYER_SELECTOR = 'div[aria-label="Video player"]';
 export const AUTHOR_LINK_SELECTOR = 'a[aria-label$=" reels"]';
 
+/** First path segments Instagram uses itself, so never an author. */
+const RESERVED_SEGMENTS = new Set(['reels', 'reel', 'explore', 'p', 'stories', 'direct', 'accounts', 'tv']);
+
+/**
+ * The author handle in a `/<handle>/reels/` link. The path is the same in
+ * every interface language, unlike the aria-label.
+ */
+export function authorHandleFromHref(href: string | null): string | null {
+  const handle = href?.match(/^\/([\w.]+)\/reels\/(?:\?.*)?$/)?.[1];
+  return handle && !RESERVED_SEGMENTS.has(handle.toLowerCase()) ? handle : null;
+}
+
+function hasAuthorLink(root: HTMLElement): boolean {
+  if (root.querySelector(AUTHOR_LINK_SELECTOR)) return true;
+  for (const link of root.querySelectorAll('a[href*="/reels/"]')) {
+    if (authorHandleFromHref(link.getAttribute('href'))) return true;
+  }
+  return false;
+}
+
 // The MAIN-world bridge republishes the React fiber shortcode here, because
 // an isolated-world script cannot read page-set expando properties.
 export const CAPTION_REQUEST = 'doomscroll:caption-request';
@@ -111,6 +131,12 @@ export function startOnTrackingSurface(start: () => void): void {
 // The author link sits a few levels above the video player; 12 is well clear
 // of the observed depth while still bailing out before reaching the feed root.
 const MAX_ANCESTOR_WALK = 12;
+// Without an English label the walk starts at the <video>, inside the player.
+const MAX_VIDEO_ANCESTOR_WALK = 20;
+
+function ancestorLimit(player: HTMLElement): number {
+  return player instanceof HTMLVideoElement ? MAX_VIDEO_ANCESTOR_WALK : MAX_ANCESTOR_WALK;
+}
 
 // Fallback container detection accepts an ancestor whose height is within
 // this fraction of the viewport, since each reel occupies roughly one screen.
@@ -153,7 +179,7 @@ function countPlayersUnderAncestors(players: readonly HTMLElement[]): Map<HTMLEl
   const counts = new Map<HTMLElement, number>();
   for (const player of players) {
     let node = player.parentElement;
-    for (let depth = 0; depth < MAX_ANCESTOR_WALK && node; depth++) {
+    for (let depth = 0; depth < ancestorLimit(player) && node; depth++) {
       if (node === document.body || node === document.documentElement) break;
       counts.set(node, (counts.get(node) ?? 0) + 1);
       node = node.parentElement;
@@ -207,7 +233,7 @@ function resolveContainer(
   const candidates: HTMLElement[] = [];
   let node = player.parentElement;
 
-  for (let depth = 0; depth < MAX_ANCESTOR_WALK && node; depth++) {
+  for (let depth = 0; depth < ancestorLimit(player) && node; depth++) {
     // <body> and <html> contain every reel. Returning one would collapse the
     // whole feed into a single container and attribute every view to it.
     if (node === document.body || node === document.documentElement) break;
@@ -229,7 +255,7 @@ function resolveContainer(
     // zero-height wrapper. That wrapper has the right text but no geometry
     // for midpoint tracking; use the first enclosing box with actual height.
     if (
-      candidate.querySelector(AUTHOR_LINK_SELECTOR) &&
+      hasAuthorLink(candidate) &&
       (candidate.clientHeight > 0 || candidate.getBoundingClientRect().height > 0)
     )
       return candidate;

@@ -419,6 +419,8 @@ async function reportView(
     hasAudio: Boolean(reel.audioName),
     fromFiber: reel.shortcodeSource === 'fiber',
     audioChannel: reel.audioChannel,
+    caption: reel.failed?.includes('caption') ? 'error' : reel.captionCompleteness,
+    readError: reel.failed !== undefined,
     bridgeStatus: bridgeStatus(),
     startedAt: view.startedAt,
     now: view.endedAt,

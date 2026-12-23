@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Find Reels without relying on English interface labels, keep a view when one field cannot be read, and count cut-off, missing and unreadable captions separately. See [capture resilience](docs/capture-resilience.md).
+
 ## 1.9.2 — local candidate
 
 - Verify collector and worker versions, warn on stale tabs and validate model replies.
