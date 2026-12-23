@@ -24,6 +24,7 @@
 //
 // Never prints captions.
 import { readFileSync, writeFileSync } from 'node:fs';
+import { buildVocabulary, trainLogReg } from './lib/text-baseline.mjs';
 import { inputOf, loadModule, readRecords } from './lib/sheet.mjs';
 import { ABSTAIN, bootstrapCI, classificationReport } from './lib/metrics.mjs';
 
@@ -77,17 +78,11 @@ if (leaking && !rest.includes('--allow-leakage')) {
 const labels = [...new Set(train.map((row) => row.goldCategory))].sort();
 const counts = (row) => L.featureCounts(inputOf(row));
 const trainCounts = train.map(counts);
-const df = new Map();
-for (const c of trainCounts) for (const feature of c.keys()) df.set(feature, (df.get(feature) ?? 0) + 1);
-const minDf = train.length >= 500 ? 2 : 1;
-const MAX_FEATURES = 30000;
-const kept = [...df].filter(([, n]) => n >= minDf).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, MAX_FEATURES);
-const vocabulary = Object.fromEntries(kept.map(([feature], i) => [feature, i]));
-const idf = kept.map(([, n]) => Math.log((1 + train.length) / (1 + n)) + 1);
+const { vocabulary, idf } = buildVocabulary(trainCounts);
 const vec = (c) => L.vectorize(c, vocabulary, idf);
 const X = trainCounts.map(vec);
 const y = train.map((row) => labels.indexOf(row.goldCategory));
-const D = kept.length;
+const D = idf.length;
 const K = labels.length;
 
 function rng(seed) {
@@ -99,31 +94,6 @@ function rng(seed) {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-}
-
-// ── softmax logistic regression (full batch, L2, deterministic) ──────────
-function trainLogReg({ epochs = 300, rate = 1, lambda = 1e-4 } = {}) {
-  const W = Array.from({ length: K }, () => new Float64Array(D));
-  const b = new Float64Array(K);
-  for (let epoch = 0; epoch < epochs; epoch++) {
-    const gW = Array.from({ length: K }, () => new Map());
-    const gb = new Float64Array(K);
-    X.forEach((x, i) => {
-      const p = L.softmax(labels.map((_, k) => { let s = b[k]; for (const [j, v] of x) s += W[k][j] * v; return s; }));
-      for (let k = 0; k < K; k++) {
-        const err = p[k] - (y[i] === k ? 1 : 0);
-        gb[k] += err;
-        for (const [j, v] of x) gW[k].set(j, (gW[k].get(j) ?? 0) + err * v);
-      }
-    });
-    const n = X.length;
-    for (let k = 0; k < K; k++) {
-      for (let j = 0; j < D; j++) W[k][j] *= 1 - rate * lambda;
-      for (const [j, g] of gW[k]) W[k][j] -= (rate * g) / n;
-      b[k] -= (rate * gb[k]) / n;
-    }
-  }
-  return { format: L.LINEAR_MODEL_FORMAT, labels, features: L.DEFAULT_FEATURES, vocabulary, idf, weights: W.map((r) => Array.from(r)), bias: Array.from(b), temperature: 1 };
 }
 
 // ── one-vs-rest linear SVM (Pegasos) ─────────────────────────────────────
@@ -189,7 +159,7 @@ function argmax(xs) {
   return best;
 }
 
-const logreg = trainLogReg();
+const logreg = { format: L.LINEAR_MODEL_FORMAT, labels, features: L.DEFAULT_FEATURES, vocabulary, idf, ...trainLogReg(X, y, K, D, L.softmax), temperature: 1 };
 if (validation.length) {
   // Temperature by grid search on validation negative log-likelihood.
   let best = { T: 1, nll: Infinity };

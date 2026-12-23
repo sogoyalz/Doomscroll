@@ -25,6 +25,10 @@ Write `predictions-NAME-SPLIT.jsonl` into the dataset folder. The first line des
 
 Every sample needs exactly one line. Abstaining is written down as `unknown`; a missing line is an error, not an abstention. A wrong dataset hash or split, a repeated or unknown sample, or a label outside the contract stops the scoring.
 
+## The learned baseline
+
+`node scripts/predict-baseline.mjs $D --split dev` trains TF-IDF with logistic regression on the `train` split and writes predictions as run `tfidf-dev`. Any larger model must beat it, not only the rules. It has only run on made-up samples: **there is no result yet.** The pilot is excluded from every split, so this needs the development and training sets from the annotation plan.
+
 ## What the numbers mean
 
 | Number | Meaning |
