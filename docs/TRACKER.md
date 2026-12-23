@@ -1,35 +1,59 @@
 # Tracker
 
-The one list of roadmap work. Where to continue: [handoff](HANDOFF.md). Update it at each merge. Last updated 23 December 2026.
+The one list of roadmap work and open problems. Where to continue: [handoff](HANDOFF.md). Honest summary: [current status](CURRENT_DEVELOPMENT_STATUS.md). Update this file at each merge. Last updated 23 December 2026.
 
-"Joined" means merged into `integration/next-build`. **Nothing is merged into `main`.** Passing tests ran on made-up pages, not on real Instagram.
+**Nothing is merged into `main` and nothing is released.** Tests ran on made-up pages, not on real Instagram. "In the extension" means the rules build that would be released; "experimental" means a separate build or a research tool.
 
-| Card | Branch | Status | Evidence | Still missing |
-|---|---|---|---|---|
-| B01 Baseline | `baseline/v1.9.2-reviewed` | Joined | [baseline](v1.9.2.md) | – |
-| B02 Dependencies | `chore/ci-dependencies` | Joined | [audit](dependency-audit.md) | – |
-| B03 Reminders | `fix/reminder-reliability` | Joined, live check open | [results](reminder-reliability.md) | Owner's 1-minute reminder did not appear on Instagram; [likely an unsaved choice](reminder-visibility.md), to confirm live |
-| B04 Tone | `fix/tone-precision` | Joined | [results](tone-precision.md) | Real accuracy (labels) |
-| B05 Capture | `fix/capture-extraction` | Joined | [results](capture-resilience.md) | Wider live check |
-| B06 Records | `feature/analysis-provenance` | Joined | [description](analysis-provenance.md) | – |
-| B07 Media safety | `fix/media-safety-benchmark` | Joined | [results](media-benchmark.md) | Ordinary laptop |
-| B08 Labelling | `research/annotation-tooling` | Tool joined, **blocked** | [workflow](research/ANNOTATION_WORKFLOW.md) | Pilot labels, a second person, ethics review |
-| B09 Labels contract | `feature/taxonomy-contract` | Draft joined | [contract](taxonomy-contract.md) | Freeze after the pilot |
-| B10 Evaluation | `research/evaluation-harness` | Tool joined | [harness](research/EVALUATION_HARNESS.md) | Labels |
-| B11 Baselines | `research/text-baselines` | Tool joined | [harness](research/EVALUATION_HARNESS.md#the-learned-baseline) | Labels for any result |
-| B12 Language models | `research/multilingual-encoder` | Tool joined, speed measured | [candidates](research/TEXT_MODELS.md) | Labels for any choice |
-| B13 Confidence | `research/calibration-fusion` | Tool joined | [decisions](research/DECISIONS.md) | Labels for any fit |
-| B14 New recognition engine | – | **Blocked** | – | A candidate that passes the gate. Saving first and analysing later is already done: [save first](save-first.md) |
-| B15 Media schedule | `feature/media-scheduler` | Joined, experimental build | [schedule](media-schedule.md) | Ordinary laptop |
-| B16 On-screen text | `feature/ocr-frame-choice` | Better frame choice joined, experimental build; rest **blocked** | [which frame](media-schedule.md#which-frame-is-read) | Permitted reference frames and labels |
-| B17 Speech and images | – | **Blocked** | – | Permission for reference audio and frames, and proof that text is not enough |
-| B18 Insights page | `feature/content-insights` | Prototype joined, not in the extension. Step 5 done: Advanced section and plain answers in Settings | [prototype](content-insights.md) | B14; screen reader check |
-| B19 Limits | `feature/repetition-and-goals` | Reel limit joined | [Reel limit](reel-limit.md) | Topic goals need B14 |
-| B20 Release | `release/recognition-next` | Prepared, **not released** | [release candidate](release-candidate.md) | Live test and owner decisions |
+## Cards
 
-Also joined: `fix/full-review` (a check of every source file), `fix/live-test-findings` ([label fixes](live-test-label-fixes.md)), `feature/save-first`, `feature/separate-corrections`, `fix/spa-return-test`, `feature/start-tracking`.
+| Card | Status | Where it is | Evidence | Still missing | Can it be released? |
+|---|---|---|---|---|---|
+| B01 Baseline | Completed and verified | In the extension | [baseline](v1.9.2.md) | – | Yes |
+| B02 Dependencies | Completed and verified | In the extension | [audit](dependency-audit.md), 0 advisories | – | Yes |
+| B03 Reminders | Implemented but not independently verified | In the extension | [delivery](reminder-visibility.md), [false reminders](reminder-reliability.md) | Live check; 3 of 80 no-change cases still above 3.5% | Time and Reel limits after the live check. Personalized: off by default, gate not passed |
+| B04 Tone | Implemented but not independently verified | In the extension | [results](tone-precision.md) | Real accuracy (labels) | Yes, described as suggestions |
+| B05 Capture | Implemented but not independently verified | In the extension | [results](capture-resilience.md) | 30-Reel live check | After the live check |
+| B06 Records | Completed and verified | In the extension | [description](analysis-provenance.md) | – | Yes |
+| B07 Media safety | Experimental | Model build | [results](media-benchmark.md) | Ordinary laptop | No |
+| B08 Labelling | Blocked by human-labelled data | Tool | [workflow](research/ANNOTATION_WORKFLOW.md); runs end to end on made-up data | Pilot labels, a second person, ethics review | Not part of the extension |
+| B09 Label list | Partially implemented | Draft contract, used by the tools and prototype | [contract](taxonomy-contract.md) | Freeze after the pilot | No |
+| B10 Evaluation | Blocked by human-labelled data | Tool | [harness](research/EVALUATION_HARNESS.md); runs end to end | Labels | Not part of the extension |
+| B11 Baselines | Blocked by human-labelled data | Tool | [harness](research/EVALUATION_HARNESS.md#the-learned-baseline); runs end to end | Labels for any result | No |
+| B12 Language models | Experimental | Tool, and two engines in test builds | [candidates](research/TEXT_MODELS.md), [engines](recognition-engines.md) | Labels for any choice | No. The E5 copy states no licence |
+| B13 Confidence | Blocked by human-labelled data | Tool | [decisions](research/DECISIONS.md); runs end to end | Labels for any fit | No |
+| B14 New recognition engine | Partially implemented | One interface for engines, and [save first](save-first.md) | `tests/engines.test.js` | A candidate that passes the gate | No |
+| B15 Media schedule | Experimental | Model build | [schedule](media-schedule.md) | Ordinary laptop; labels to show it helps | No |
+| B16 On-screen text | Experimental | Model build | [which frame](media-schedule.md#which-frame-is-read), [how it is read](media-schedule.md#how-the-frame-is-read) | Permitted real frames and labels | No |
+| B17 Speech and images | Partially implemented (English speech); images not started | Model build | [limits](media-benchmark.md) | Permission for reference sound and frames; proof that text is not enough | No |
+| B18 Insights page | Experimental | Prototype outside the extension | [prototype](content-insights.md) | B14; screen reader check | No |
+| B19 Limits | Partially implemented | Reel limit in the extension | [Reel limit](reel-limit.md) | Topic goals need B14 | Reel limit: yes |
+| B20 Release | Blocked by authorization | Prepared | [release candidate](release-candidate.md) | Live test and owner decisions | – |
+
+Also joined, beyond the cards: a check of every source file, Start tracking on new installs, fixes from the first live test, separate corrections, [Hindi topics](hindi-topics.md).
+
+## Open problems
+
+| # | Priority | Problem | Next step |
+|---|---|---|---|
+| 1 | P0 | The owner's missed 1-minute reminder is not explained for certain. Two real faults were fixed, but neither fits that session | Repeat on Instagram and export settings and reminder status at once |
+| 2 | P0 | The public privacy page (24 November) does not match this build | Owner publishes the new text with the release |
+| 3 | P0 | No live test of this build on Instagram | 30-Reel test in the release candidate |
+| 4 | P1 | Accuracy on real Reels has never been measured | Pilot labels |
+| 5 | P1 | Personalized reminders miss the 3.5% limit when false sad labels come in runs and history was read less reliably than today: up to 4.8% | Better labels; the detector alone cannot tell |
+| 6 | P1 | About half of the owner's 61 test Reels got no topic. Most had text without a known word | Labels, then a language model |
+| 7 | P1 | That test's detection log export was empty although 60 views were saved. It holds one line in every repeat; it may have been exported before scrolling | Export it again after the live test |
+| 8 | P2 | A loop that returns in every session is caught less often than before | Decide after real use whether that is wanted |
+| 9 | P2 | Test builds need up to 2 GB of memory and seconds per Reel | A smaller model; not for release |
+| 10 | P2 | The normal build still stores topic and tone as one label | Move to the new contract with B14 |
+| 11 | P2 | Reminders after five Reels with similar wording also fire on templates | Needs real examples |
+| 12 | P2 | Hindi tone words are few | Needs labels, because tones start reminders |
+| 13 | P3 | A page can tell that the extension is installed | Accepted for now |
+| 14 | P3 | `main` has no branch protection | Owner, in GitHub settings |
+| 15 | – | Licence of the project, its name, Instagram's terms, retention wording | [Owner decisions](implementation/14_BLOCKERS_AND_DECISIONS.md) |
+
+Closed today: reminders lost after an automatic one or a stopped worker; false reminders from repeated runs (12 → 3 cases over the limit); wrong text saying corrections do not affect reminders; topics missing in Hindi; words on solid boxes not read; labelling choices lost on Back. Older numbered issues: [register](implementation/ISSUE_REGISTER.md).
 
 ## What unblocks the most
 
-1. Pilot labels → freeze the label list (B09) → development labels → first real results (B10–B13) → B14 → B18.
+1. Pilot labels → freeze the label list (B09) → first real results (B10–B13) → B14 → B18.
 2. A 30-Reel live test of the rules build → B03, B05 and B20.

@@ -15,10 +15,10 @@ Not in it: any AI model, on-screen text reading, speech, or the new insights pag
 
 | | |
 |---|---|
-| Source ID | `1.9.2/rules/capture-2/23735cd6f974` |
-| ZIP | `doomscroll-1.9.2.zip`, 151,413 bytes |
-| SHA-256 | `fdcd2f24900d5b77714845c46d300e0a700903a21f1302a3140f621ef70e069a` |
-| Classifier | word list 23 |
+| Source ID | `1.9.2/rules/capture-2/bb82d857a0ff` |
+| ZIP | `doomscroll-1.9.2.zip`, 154,036 bytes |
+| SHA-256 | `27bc5f95279e04672bd246d83ef8a1e73dc93fa801f276ddbe68441ac802abf7` |
+| Classifier | word list 24 |
 | Permissions | `storage`, `alarms`; `notifications` only if chosen; `https://www.instagram.com/*`. Unchanged from 1.9.2 |
 | Network requests | None. The package check refuses source that makes one |
 
@@ -30,14 +30,14 @@ All on one Apple M5 Mac with made-up pages.
 
 | Check | Result |
 |---|---|
-| Unit tests | 1,744 of 1,744. Two slow simulation tests in `detector-calibration.test.js` can fail on a busy computer; they pass in quiet runs |
-| Browser tests on the packaged ZIP | 33 passed, 2 skipped (they need the experimental model), including the accessibility scan |
-| The same on Chrome 116.0.5845.96, the oldest supported | 31 passed, 2 skipped; the 2 accessibility scans were not run there |
+| Unit tests | 1,787 of 1,787. Two slow simulation tests in `detector-calibration.test.js` can fail on a busy computer; they pass in quiet runs |
+| Browser tests on the packaged ZIP | 34 passed, 3 skipped (they need an experimental build), including the accessibility scan |
+| The same on Chrome 116.0.5845.96, the oldest supported | 32 passed, 3 skipped; the 2 accessibility scans were not run there |
 | Types, lint, private-data scan | Pass |
 | Two independent builds are identical | Pass |
 | Spreadsheet formulas in exports, hostile page text, forged messages, minimal mode on disk, old database versions | Covered by the unit tests above |
 | Automatic accessibility scan (axe) | No problems in the first page, reminder setup, Settings (Advanced open) and popup. It runs only with `DOOMSCROLL_AXE` set, so GitHub does not run it |
-| 50,000 saved views (measured on the build before Start tracking) | Full history reports 0.49 s, sessions 0.02 s |
+| 50,000 saved views | Full history reports 0.32 s, sessions 0.02 s |
 | GitHub checks | Not yet run on this build; it is not pushed |
 
 **Not done:** a review by someone other than the author, a real screen reader, an ordinary 8 GB laptop, other operating systems.
@@ -45,7 +45,7 @@ All on one Apple M5 Mac with made-up pages.
 ## Blockers
 
 1. **Live test.** Follow the steps below on this exact build.
-2. **The 1-minute reminder** did not appear in the owner's own test on an earlier build. It appears in every repeat on made-up pages; the likely cause is a choice that was not saved. [What was tried](reminder-visibility.md). Not confirmed on Instagram.
+2. **The 1-minute reminder** did not appear in the owner's own test on an earlier build. Two faults that could lose a reminder are now fixed, but neither matches that session, so it is [not explained for certain](reminder-visibility.md). Not confirmed on Instagram.
 3. **Hosted privacy policy is out of date.** The public page is the version of 24 November 2026. It has to match before release; it follows `main`.
 4. **Owner decisions** below.
 
@@ -92,5 +92,6 @@ This is an engineer's reading, not legal advice.
 ## Known limits to state openly
 
 - Labels come from captions and hashtags and are often unknown. Real accuracy has never been measured.
-- Hindi and Hinglish are understood only partly.
+- Hindi and Hinglish topics are recognised by common words only; tones hardly at all.
+- Personalized reminders can be wrong. In simulations up to 4.8% of sessions without a real change still got one, above the 3.5% limit set beforehand. They are off until chosen.
 - Instagram can change its page and stop the counting until an update.
