@@ -289,6 +289,11 @@ describe('time limit', () => {
     expect(overlayRoot()).toBeNull();
   });
 
+  it('confirms a reminder it already showed instead of showing it twice', () => {
+    expect(dispatch({ type: 'SHOW_TIME_REMINDER', id: 'tr-1', minutes: 30 })).toEqual([true]);
+    expect(overlayRoot()).toBeNull();
+  });
+
   it('accepting the time reminder reports a break and leaves the feed', async () => {
     await tick(1100);
     expect(dispatch({ type: 'SHOW_TIME_REMINDER', id: 'tr-accept', minutes: 30 })).toEqual([true]);

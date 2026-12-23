@@ -131,16 +131,23 @@ export async function tickBudget(tabId: number, start: number, end: number, now 
   await chrome.storage.local.set(delivered).catch(() => chrome.storage.local.set(delivered));
 }
 
-/** The current reminder's id, if it was delivered and is still the one in force. */
-async function deliveredReminder(id: string): Promise<TimeBudget | null> {
+/**
+ * The reminder still in force, if this is its id. A report about it proves the
+ * page showed it, even when the worker stopped before writing that down.
+ */
+async function currentReminder(id: string): Promise<TimeBudget | null> {
   const data = await chrome.storage.local.get(TIME_REMINDER_KEY);
   const state = readTimeBudget(data[TIME_REMINDER_KEY]);
-  return state && state.reminderId === id && state.delivered ? state : null;
+  if (!state || state.reminderId !== id) return null;
+  if (state.delivered) return state;
+  const delivered = { ...state, delivered: true };
+  await chrome.storage.local.set({ [TIME_REMINDER_KEY]: delivered });
+  return delivered;
 }
 
 export async function respondToTimer(id: string, action: 'snooze' | 'break' | 'dismiss'): Promise<boolean> {
   if (action !== 'break' && action !== 'snooze' && action !== 'dismiss') return false;
-  const state = await deliveredReminder(id);
+  const state = await currentReminder(id);
   if (!state) return false;
   const settings = await getSettings();
   if (!settings.trackingEnabled || settings.timeReminderMinutes !== state.limitMinutes) return false;
@@ -175,7 +182,7 @@ export async function endTimeReminder(
   state: 'expired' | 'cancelled' | 'dismissed',
   reason: DeliveryReason | null,
 ): Promise<boolean> {
-  if (!(await deliveredReminder(id))) return false;
+  if (!(await currentReminder(id))) return false;
   await noteLimitEnding('time', id, state, reason);
   return true;
 }

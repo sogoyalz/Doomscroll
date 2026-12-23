@@ -191,3 +191,45 @@ it('keeps an ambiguous rendered timer from repeating after both persistence atte
   expect(prompts).toHaveLength(1);
   expect(health().deliveries.time.state).toBe('rendered');
 });
+
+describe('a limit the person set is not lost', () => {
+  it('waits one minute after an automatic reminder, not ten', async () => {
+    expect(await repeat()).toBe('notify');
+    const at = (ms) => tickBudget(13, now + ms - 1000, now + ms, now + ms, 'doc-B');
+    vi.useFakeTimers({ now, toFake: ['Date'] });
+    try {
+      vi.setSystemTime(now + 59_000);
+      await at(59_000);
+      expect(store[TIME_REMINDER_KEY].delivered).toBe(false);
+      vi.setSystemTime(now + 61_000);
+      await at(61_000);
+      expect(store[TIME_REMINDER_KEY].delivered).toBe(true);
+      expect(prompts.at(-1).message.type).toBe('SHOW_TIME_REMINDER');
+      // The automatic ones still keep their full distance from it.
+      expect(await repeat(now + 62_000)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('asks again when the worker stopped before hearing the answer', async () => {
+    // What a stopped worker leaves behind: reserved, never answered.
+    store[TIME_REMINDER_KEY] = { ...store[TIME_REMINDER_KEY], spentMs: 60_000, reminderId: 'interrupted' };
+    store['doomscroll:lastReminder'] = { kind: 'time', id: 'interrupted', at: now - 14_000 };
+    await time();
+    expect(prompts).toHaveLength(0);
+    store['doomscroll:lastReminder'].at = now - 15_000;
+    await tickBudget(13, now, now + 1000, now + 1000, 'doc-B');
+    expect(prompts.map((p) => p.message.id)).toEqual(['interrupted']);
+    expect(store[TIME_REMINDER_KEY].delivered).toBe(true);
+  });
+
+  it('honours an answer to a reminder whose delivery was never written down', async () => {
+    const { respondToTimer } = await import('../src/background/time-reminder.ts');
+    store[TIME_REMINDER_KEY] = { ...store[TIME_REMINDER_KEY], spentMs: 60_000, reminderId: 'interrupted' };
+    expect(await respondToTimer('another', 'snooze')).toBe(false);
+    expect(await respondToTimer('interrupted', 'snooze')).toBe(true);
+    expect(store[TIME_REMINDER_KEY]).toMatchObject({ targetMs: 60_000 + 5 * 60_000, delivered: false, reminderId: null });
+    expect(await respondToTimer('interrupted', 'snooze')).toBe(false);
+  });
+});

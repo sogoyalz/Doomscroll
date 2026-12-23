@@ -112,12 +112,21 @@ export function describePause(until: number, now: number): string {
   return `Paused until ${end.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`;
 }
 
+/** What is left of the time limit, and which limit is really in force. */
+export function timeLeft(ms: number, limit: number): string {
+  const set = `Your limit is ${limit} minute${limit === 1 ? '' : 's'}.`;
+  if (ms <= 0) return `${set} Time is up: the reminder appears as soon as a Reel is on screen in the window you are using.`;
+  const left = Math.ceil(ms / 60_000);
+  return `${set} ${left} active minute${left === 1 ? '' : 's'} remaining.`;
+}
+
 /** The line under "Personalized patterns" while tracking works. `others`: any reminder that needs no history. */
 export function reminderNote(state: {
   baselineReady: boolean; personalized: boolean; others: boolean; days: number; sample: number;
 }): string {
   if (!state.baselineReady) {
-    return `Uses your previous 14 days. Recorded ${state.days} of 7 active days and ${state.sample} of 20 clearly emotional Reels. Time, Reel limit and repetition reminders work without history.`;
+    const none = state.personalized || state.others ? '' : 'No reminder is switched on. Choose and save one in Settings. ';
+    return `${none}Uses your previous 14 days. Recorded ${state.days} of 7 active days and ${state.sample} of 20 clearly emotional Reels. Time, Reel limit and repetition reminders work without history.`;
   }
   if (state.personalized) return 'Automatic reminders are on for the categories you selected in Settings.';
   return state.others
@@ -355,7 +364,7 @@ export function Popup() {
         <section className="strip">
           <span className="strip-label">Reels time reminder</span>
           <p>{budget?.delivered ? 'Session reminder delivered' :
-            `${Math.ceil(Math.max(0, (budget?.targetMs ?? limit * 60000) - (budget?.spentMs ?? 0)) / 60000)} active minutes remaining`}</p>
+            timeLeft((budget?.targetMs ?? limit * 60000) - (budget?.spentMs ?? 0), limit)}</p>
           {budget?.delivered && budget.reminderId && (
             <button className="link" onClick={() => void snooze(budget.reminderId!)}>Snooze 5 minutes</button>
           )}
