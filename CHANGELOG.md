@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fewer false personalized reminders: a tone that always arrives in runs is no longer news. See [results and costs](docs/reminder-reliability.md#update-23-december-2026-repeated-runs).
 - Full review fixes: a Reel limit no longer counts Reels from before a pause; **Take a break** works on a reminder left open for a long time; two reminders reporting together no longer erase each other's status; the popup no longer says reminders are off while a Reel limit is on; deleting history also removes the last test-reminder marker; exports are guarded against two more kinds of spreadsheet formula; the small print on full-screen reminders is easier to read and each day of the chart is described to screen readers. The older labelling page offers all 22 topics.
 - A new install records nothing until you press **Start tracking**, beside a list of what will be saved. Updates keep tracking as it was.
 - Settings keeps tuning, diagnostics and logs under **Advanced**, and answers "Why no reminder?" and "Why no label?" in plain words. Switches in the reminder setup box no longer cover their text, and small headings have readable contrast.

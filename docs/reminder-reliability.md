@@ -68,7 +68,9 @@ Seed 66260701, written down before use, 2,000 sessions per case. [Full table](..
 - **The 40% shift gate passes** at 80% reliable labels (46.8–47.9%).
 - **What it costs:** a loop that comes back in every session is caught less often, because it counts as usual for that person. The first loop a person meets is caught as often as before (88.3% at 80% reliable labels, 95.5% at 100%, development feeds). At 56% reliable labels shifts are caught about 3 points less often.
 
-An earlier version without the floor was checked once on seed 57721566 ([table](../research/reminder-reliability/recheck.txt)). It was replaced because the single-session simulator showed more false reminders on strongly repeating feeds with a short history. That is why a second new seed was used. Eleven variants were compared on development feeds only.
+An earlier version without the floor was checked once on seed 57721566 ([table](../research/reminder-reliability/recheck.txt)). It was replaced because the single-session simulator showed more false reminders on strongly repeating feeds with a short history. That is why a second new seed was used. About twenty variants were compared, on development feeds only.
+
+The single-session simulator (`scripts/simulate-detector.mjs`, seed 77012241, 120 earlier Reels) agrees: strongly repeating feeds 7.2% → 6.0%, repeating sad-heavy feeds 5.2% → 3.8%, sudden shifts 95.0% → 94.3%, sudden shifts in a repeating feed 74.5% → 70.7%.
 
 ## Delivery
 
