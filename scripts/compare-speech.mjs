@@ -2,6 +2,7 @@
 //
 //   node scripts/compare-speech.mjs run .dev/speech/first OPTION [--part 1/4] [--groups hindi,music]
 //   node scripts/compare-speech.mjs report .dev/speech/first [OPTION[:english=0.5][:quiet=0.6][:sure=-0.8] ...]
+//   node scripts/compare-speech.mjs same .dev/speech/first     (is `extension` identical to `today`?)
 // In a report, A+B means A finds the language and B writes the words. The limits
 // refuse a clip: a low score for English, a high one for silence, or unsure words.
 //
@@ -66,8 +67,14 @@ async function reader(option) {
   const named = (id) => Object.keys(languages).find((k) => languages[k] === id)?.slice(2, -2) ?? 'unknown';
   if (option === 'extension') {
     const { listen } = await loadModule('src/model/speech.ts');
+    const encoder = run.model.sessions.model;
+    const encode = encoder.run.bind(encoder);
+    let encoded = 0;
+    encoder.run = (...args) => (encoded++, encode(...args));
     return async (audio) => {
+      encoded = 0;
       const { detectedLanguage, text } = await listen(run, Tensor, audio);
+      if (encoded !== 1) throw new Error(`The sound was encoded ${encoded} times`);
       return { language: detectedLanguage, text };
     };
   }
@@ -136,6 +143,13 @@ if (command === 'run') {
     for (const a of JSON.parse(readFileSync(`${results}/${file}`, 'utf8'))) (answers[name] ??= {})[a.file] = a;
   }
   const { cleanSpeech } = await loadModule('src/shared/fusion.ts');
+  if (command === 'same') {
+    const pairs = clips.map((c) => [answers.today?.[c.file], answers.extension?.[c.file]]);
+    const missing = pairs.filter(([a, b]) => !a || !b).length;
+    const other = pairs.filter(([a, b]) => a && b && (a.language !== b.language || cleanSpeech(a.text) !== b.text)).length;
+    console.log(`${clips.length} clips: ${missing} missing, ${other} different`);
+    process.exit(missing || other ? 1 : 0);
+  }
   const asked = process.argv.slice(4);
   const options = {};
   for (const name of asked.length ? ['today', ...asked] : Object.keys(answers)) {

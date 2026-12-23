@@ -10,6 +10,9 @@ export async function listen(
 ) {
   // Encoding the sound is most of the work. Do it once, and use the result both to
   // find the language and to write the words.
+  // The library drops an encoding it is given, and encodes again, unless the model
+  // lists it as an input. tests/speech.test.js counts this with the real library.
+  if (!model.forward_params.includes('encoder_outputs')) model.forward_params.push('encoder_outputs');
   const { input_features } = await processor(audio);
   const { last_hidden_state } = await model.sessions.model.run({
     input_features: input_features.ort_tensor,
