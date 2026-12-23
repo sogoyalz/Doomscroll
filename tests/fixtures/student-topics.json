@@ -1,5 +1,5 @@
 {
-  "note": "Fictional captions written on 23 December 2026 and committed before any word was added for them. Each row: group, allowed topics (none = no topic), caption, hashtags. Words may be chosen from `first` only; `second` is measured once. Written by the same author as the word lists, so they show coverage, not accuracy on real Reels.",
+  "note": "Fictional captions written on 23 December 2026 and committed before any word was added for them. Each row: group, allowed topics (none = no topic), caption, hashtags. Words may be chosen from `first` only; `second` is measured once. Written by the same author as the word lists, so they show coverage, not accuracy on real Reels. `emotional` holds lines about the same subjects that carry a tone: the label they had before the change must not turn into a topic.",
   "first": [
     ["admissions", ["learning"], "They waitlisted me, then this letter changed their mind", ["collegeadmissions"]],
     ["admissions", ["learning"], "Everything I put on my Common App activities list", []],
@@ -99,5 +99,23 @@
     ["lookalike", ["none", "home"], "This function hall seats four hundred", []],
     ["lookalike", ["none"], "Campus was empty and the light was perfect", []],
     ["lookalike", ["none"], "Edit: thank you all for the kind messages", []]
+  ],
+  "emotional": [
+    ["anxious", "So anxious about my college application", []],
+    ["anxious", "Anxiety before every job interview round", []],
+    ["anxious", "Panic attack the night before board exams", []],
+    ["anxious", "Overthinking my early decision results again", []],
+    ["anxious", "ghabrahat ho rahi hai, kal HR round hai", []],
+    ["anxious", "इंटरव्यू से पहले बहुत घबराहट हो रही है", []],
+    ["sad", "Heartbroken after the college decision came out", []],
+    ["sad", "I feel so lonely in my first job", []],
+    ["sad", "Crying over a rejected job application, feeling hopeless", []],
+    ["sad", "placement season mein sab khush, main akela udaas", []],
+    ["sad", "दाखिला नहीं मिला, बहुत दुखी हूँ", []],
+    ["angry", "Furious at how campus placement works", []],
+    ["angry", "gussa aata hai jab job offer cancel ho jaye", []],
+    ["breakup", "My ex left me the week of my college admission", []],
+    ["breakup", "She dumped me during placement season 💔", []],
+    ["sad", "This movie dialogue left me heartbroken", ["scenepack"]]
   ]
 }
