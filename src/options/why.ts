@@ -69,7 +69,7 @@ export function whyNoReminder(
         : 'Delivery: Chrome has no permission for desktop notifications, so reminders appear on the Instagram page.',
     );
   }
-  why.push('Different kinds of reminder are kept ten minutes apart, but a time or Reel limit you set waits only one minute after an automatic one.');
+  why.push('Different kinds of reminder are kept ten minutes apart, but a time or Reel limit you set waits only one minute after an automatic one, and a time limit only one minute after a Reel limit.');
   return why;
 }
 

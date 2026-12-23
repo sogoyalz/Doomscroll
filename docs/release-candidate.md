@@ -15,9 +15,9 @@ Not in it: any AI model, on-screen text reading, speech, or the new insights pag
 
 | | |
 |---|---|
-| Source ID | `1.9.2/rules/capture-2/bb82d857a0ff` |
-| ZIP | `doomscroll-1.9.2.zip`, 154,036 bytes |
-| SHA-256 | `27bc5f95279e04672bd246d83ef8a1e73dc93fa801f276ddbe68441ac802abf7` |
+| Source ID | `1.9.2/rules/capture-2/e8399404daa2` |
+| ZIP | `doomscroll-1.9.2.zip`, 154,074 bytes |
+| SHA-256 | `4d78fe49e70b9f8fc2fa94dac351328ff31b58913d40ebb1390ef9bd89853f54` |
 | Classifier | word list 24 |
 | Permissions | `storage`, `alarms`; `notifications` only if chosen; `https://www.instagram.com/*`. Unchanged from 1.9.2 |
 | Network requests | None. The package check refuses source that makes one |
@@ -30,9 +30,9 @@ All on one Apple M5 Mac with made-up pages.
 
 | Check | Result |
 |---|---|
-| Unit tests | 1,787 of 1,787. Two slow simulation tests in `detector-calibration.test.js` can fail on a busy computer; they pass in quiet runs |
-| Browser tests on the packaged ZIP | 34 passed, 3 skipped (they need an experimental build), including the accessibility scan |
-| The same on Chrome 116.0.5845.96, the oldest supported | 32 passed, 3 skipped; the 2 accessibility scans were not run there |
+| Unit tests | 1,788 of 1,788. Two slow simulation tests in `detector-calibration.test.js` can fail on a busy computer; they pass in quiet runs |
+| Browser tests on the packaged ZIP | 35 passed, 3 skipped (they need an experimental build), including the accessibility scan |
+| The same on Chrome 116.0.5845.96, the oldest supported | 33 passed, 3 skipped; the 2 accessibility scans were not run there |
 | Types, lint, private-data scan | Pass |
 | Two independent builds are identical | Pass |
 | Spreadsheet formulas in exports, hostile page text, forged messages, minimal mode on disk, old database versions | Covered by the unit tests above |
@@ -56,13 +56,30 @@ Use a separate Chrome profile so old records cannot mix in. Follow the [full pro
 - [ ] Settings says tracking is off. Scroll two Reels: nothing is counted. Press **Start tracking**.
 - [ ] Settings → **Advanced** shows the source ID above.
 - [ ] Scroll 30 Reels, counting by hand. Include quick swipes, one long watch, one repeat, a tab switch and a visit to a profile. Compare with the popup.
-- [ ] Time reminder at 1 minute appears; snooze and dismiss work.
-- [ ] Reel limit of 10 appears once.
+- [ ] With only the time limit on: the reminder at 1 minute appears; snooze and dismiss work.
+- [ ] With only the Reel limit on: the reminder at 10 Reels appears once. With both on, the time reminder waits at least a minute after the Reel one.
 - [ ] Desktop reminders with permission refused: a clear message, nothing lost.
 - [ ] Pause: the count stays fixed.
 - [ ] Export and delete work.
 
 Thirty Reels check that it works. They do not measure accuracy.
+
+### Rehearsal on a made-up page
+
+23 December 2026, this build, real Chromium, a script instead of a person. **This is not the live test:** the page was drawn by us, so it says nothing about Instagram's real layout.
+
+One run of 30 counted Reels each: 0.7 to 15 seconds a Reel, three swipes too quick to count, one Reel seen twice, a visit to a profile, then pause, export and delete.
+
+| Check | Time limit only | Reel limit only | Both |
+|---|---|---|---|
+| Saved before Start tracking | 0 | 0 | 0 |
+| Counted by the script / shown in the popup | 30 / 30 | 30 / 30 | 30 / 30 |
+| Time reminder | 67 s after start (62 s of viewing) | – | 108 s, one minute after the Reel reminder |
+| Reel reminder at 10 | – | Once | Once |
+| Saved while paused | 0 | 0 | 0 |
+| Rows exported, then left after delete | 30, 0 | 30, 0 | 30, 0 |
+
+It found one fault: with both limits set, the time reminder was held back ten minutes. That is fixed in this build. The Reel on screen at the moment of pausing is not saved; that is intended. Switching tabs could not be checked this way, because the automated browser keeps every tab visible.
 
 ## Decisions only the owner can make
 

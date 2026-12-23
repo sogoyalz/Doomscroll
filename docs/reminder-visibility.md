@@ -24,7 +24,7 @@ Both lose a correctly saved limit. Each was reproduced in Chromium for 95 second
 | Chrome stopped the background worker between asking the page and hearing back | No reminder for the rest of the session | Appeared within 21 s |
 | The first test's scrolling rhythm | Appeared, 68 s | Appeared, 65 s |
 
-- A limit the person set now waits one minute after an automatic reminder. Automatic reminders still wait ten minutes after any other, and the two limits still wait ten minutes for each other.
+- A limit the person set now waits one minute after an automatic reminder. Automatic reminders still wait ten minutes after any other. With both limits set, the time reminder waits one minute after the Reel reminder; until this was fixed it waited ten, so a 1-minute limit seemed not to work. The Reel reminder still waits ten minutes after a time reminder.
 - An unanswered limit reminder is asked for again after 15 seconds. The page remembers what it has shown, so it never appears twice there.
 - An answer is honoured even when the worker stopped before noting that the reminder was shown.
 - The popup now names the limit in force and the time left, or says that no reminder is switched on.

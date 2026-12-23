@@ -921,6 +921,14 @@ test('a time limit still appears soon after an automatic reminder', async () => 
   await expect(page.getByRole('dialog', { name: 'Time for your Reels break?' })).toBeVisible({ timeout: 80_000 });
 });
 
+test('a time limit still appears soon after the Reel limit', async () => {
+  await options.evaluate(() => chrome.storage.local.set({
+    'doomscroll:lastReminder': { kind: 'count', id: 'earlier', at: Date.now() - 61_000 },
+  }));
+  const page = await nearFirstReminder();
+  await expect(page.getByRole('dialog', { name: 'Time for your Reels break?' })).toBeVisible();
+});
+
 test('a Reel limit reminds on the page after that many saved Reels, and snoozes', async () => {
   await options.getByLabel('Remind me once I reach').selectOption('10');
   await expect.poll(() => options.evaluate(async () =>

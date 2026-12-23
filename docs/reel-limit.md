@@ -6,7 +6,7 @@ A reminder after a chosen number of Reels in one session: 10, 25, 50, 100 or 200
 - **Exactly once:** the total is read from saved views each time, so a view delivered twice, or a restarted worker, cannot add to it.
 - **When it appears:** as the view that reaches the limit is saved, which is when you move to the next Reel. If the tab is not in front, or reminders are paused, it waits for a later view.
 - **Answers:** snooze for ten more Reels, take a break (counting starts again), or keep scrolling (no more in this session). A break or "keep scrolling" is accepted however long the dialog was left open; a snooze is not, once the session is over.
-- **With the time reminder:** each can appear once per session, at least ten minutes apart.
+- **With the time reminder:** each can appear once per session. The time reminder waits at least one minute after the Reel reminder, and the Reel reminder at least ten minutes after the time reminder.
 - **Delivery:** the same code as the time reminder, including the desktop option and its fallback to the page.
 
 ## Limits
