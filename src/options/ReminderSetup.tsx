@@ -258,7 +258,7 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone }:
       </fieldset>
 
       <p className="fine">
-        You can change or turn off either reminder at any time in the sections below, or pause
+        You can change or turn off any reminder at any time in the sections below, or pause
         all tracking from the toolbar popup.
       </p>
       <p className="setup-unsaved" role="status">

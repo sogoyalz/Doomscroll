@@ -149,7 +149,7 @@ const STYLE = `
   .primary { background: #f4f4f6; color: #16161a; font-weight: 600; }
   .secondary { background: transparent; color: #9a9aa4; border: 1px solid #33333c; }
   .secondary[disabled] { opacity: 0.45; cursor: default; }
-  .fine { display: block; margin-top: 14px; font-size: 12px; color: #74747e; }
+  .fine { display: block; margin-top: 14px; font-size: 12px; color: #90909a; }
 `;
 
 /**

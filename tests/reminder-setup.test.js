@@ -53,7 +53,7 @@ describe('the card itself', () => {
     expect(html).toContain('Time reminder');
     expect(html).toContain('Personalized content reminder');
     expect(html).toContain('about a week');
-    expect(html).toMatch(/turn off either reminder at any time/);
+    expect(html).toMatch(/turn off any reminder at any time/);
   });
 
   it('keeps the channel the person already chose', () => {

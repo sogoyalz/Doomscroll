@@ -71,6 +71,16 @@ describe('showOverlay', () => {
   });
 });
 
+it('keeps every line of the dialog readable against its background', () => {
+  const channel = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const light = (hex) => [1, 3, 5].reduce((sum, i, n) => sum + [0.2126, 0.7152, 0.0722][n] * channel(parseInt(hex.slice(i, i + 2), 16)), 0);
+  show();
+  const css = shadow().querySelector('style').textContent;
+  const [, ground] = css.match(/background: (#[0-9a-f]{6});\s+color: #f4f4f6/);
+  const colors = ['p', '.secondary', '.fine'].map((name) => css.match(new RegExp(`\\${name.length > 1 ? '' : 's'}${name.replace('.', '.')} \\{[^}]*?[ ;]color: (#[0-9a-f]{6})`))[1]);
+  for (const color of colors) expect((light(color) + 0.05) / (light(ground) + 0.05)).toBeGreaterThanOrEqual(4.5);
+});
+
 describe('copy discipline', () => {
   it('describes the feed, never the person', () => {
     show();
