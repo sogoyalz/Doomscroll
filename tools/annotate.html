@@ -29,7 +29,7 @@
       const status = document.getElementById('status');
       const NO_TOPIC = 'no-clear-subject';
       const SHOWN = new Set(['id', 'caption', 'hashtags', 'audio', 'captionState', 'shortcode']);
-      const state = { tasks: null, annotator: '', answers: new Map(), index: 0, dirty: false };
+      const state = { tasks: null, annotator: '', answers: new Map(), drafts: new Map(), index: 0, dirty: false };
 
       // Every answer is also kept in this browser, so a closed tab loses nothing.
       // Labels and sample codes only, never a caption. Each task file and code has its own copy.
@@ -72,6 +72,7 @@
         state.tasks = checkTasks(tasks);
         state.annotator = annotator;
         state.answers = new Map();
+        state.drafts = new Map();
         const found = kept();
         for (const a of found) state.answers.set(a.id, a);
         if (previous) {
@@ -118,6 +119,22 @@
 
       const picked = (name) => [...app.querySelectorAll(`input[name="${name}"]:checked`)].map((i) => i.value);
 
+      const AXES = ['topic', 'secondary', 'tone', 'format', 'language', 'neededSignal', 'confidence', 'ambiguous'];
+      const onScreen = () => Object.fromEntries(AXES.map((name) => [name, picked(name)]));
+      /** A saved answer in the same shape as the choices on screen. */
+      const asChoices = (a) => Object.fromEntries(AXES.map((name) =>
+        [name, name === 'ambiguous' ? (a?.ambiguous ? ['ambiguous'] : []) : [a?.[name] ?? []].flat()]));
+
+      /** Sets aside choices that differ from the saved answer. They are never counted or downloaded. */
+      function setAside(sample) {
+        const now = onScreen();
+        const same = (a, b) => a.length === b.length && a.every((v) => b.includes(v));
+        const saved = asChoices(state.answers.get(sample.id));
+        if (AXES.every((name) => same(now[name], saved[name]))) state.drafts.delete(sample.id);
+        else state.drafts.set(sample.id, now);
+        return state.drafts.has(sample.id);
+      }
+
       function collect(sample) {
         const one = (name, what) => {
           const [value] = picked(name);
@@ -139,7 +156,7 @@
         const { tasks, index } = state;
         const sample = tasks.samples[index];
         const { labels } = tasks;
-        const saved = state.answers.get(sample.id);
+        const shown = state.drafts.get(sample.id) ?? asChoices(state.answers.get(sample.id));
         const card = el('section', { className: 'card' },
           el('p', { className: 'caption', textContent: sample.caption || '(no caption)' }),
           el('p', { className: 'muted', textContent: sample.hashtags.map((t) => '#' + t).join(' ') }),
@@ -153,6 +170,7 @@
         save.onclick = () => {
           try {
             state.answers.set(sample.id, collect(sample));
+            state.drafts.delete(sample.id);
             const safe = keep();
             state.dirty = !safe;
             const left = tasks.samples.length - state.answers.size;
@@ -167,15 +185,21 @@
           }
         };
         const back = el('button', { textContent: 'Back', disabled: index === 0 });
-        back.onclick = () => { state.index--; status.textContent = ''; render(); };
+        back.onclick = () => {
+          const waiting = setAside(sample);
+          state.index--;
+          render();
+          status.textContent = waiting ? `Your choices on sample ${index + 1} are not saved yet. They will be there when you return to it.` : '';
+        };
         const done = el('button', { textContent: `Download ${state.answers.size} labels` });
-        done.onclick = download;
+        done.onclick = () => { download(); status.textContent = unsaved(sample.id); };
 
         const erase = el('button', { textContent: 'Erase my answers from this browser' });
         erase.onclick = () => {
           if (!confirm('Erase the answers kept in this browser? Download them first if you need them.')) return;
           try { localStorage.removeItem(slot()); } catch { /* nothing was kept */ }
           state.answers = new Map();
+          state.drafts = new Map();
           state.dirty = false;
           state.index = 0;
           render();
@@ -184,18 +208,24 @@
 
         app.replaceChildren(
           el('h2', { tabIndex: -1, textContent: `Sample ${index + 1} of ${tasks.samples.length}` }), card,
-          choices('topic', 'Main topic', [NO_TOPIC, ...labels.topic], 'radio', saved ? [saved.topic] : []),
-          choices('secondary', 'Other topics, if any', labels.topic, 'checkbox', saved?.secondary ?? []),
-          choices('tone', 'Tone of the content', labels.tone, 'radio', saved ? [saved.tone] : []),
-          choices('format', 'Format', labels.format, 'radio', saved ? [saved.format] : []),
-          choices('language', 'Language', labels.language, 'radio', saved ? [saved.language] : []),
-          choices('neededSignal', 'What you needed to tell the topic', labels.neededSignal, 'checkbox', saved?.neededSignal ?? []),
-          choices('confidence', 'How sure are you?', labels.confidence, 'radio', saved ? [saved.confidence] : []),
-          choices('ambiguous', 'Could a careful reader disagree?', ['ambiguous'], 'checkbox', saved?.ambiguous ? ['ambiguous'] : []),
+          choices('topic', 'Main topic', [NO_TOPIC, ...labels.topic], 'radio', shown.topic),
+          choices('secondary', 'Other topics, if any', labels.topic, 'checkbox', shown.secondary),
+          choices('tone', 'Tone of the content', labels.tone, 'radio', shown.tone),
+          choices('format', 'Format', labels.format, 'radio', shown.format),
+          choices('language', 'Language', labels.language, 'radio', shown.language),
+          choices('neededSignal', 'What you needed to tell the topic', labels.neededSignal, 'checkbox', shown.neededSignal),
+          choices('confidence', 'How sure are you?', labels.confidence, 'radio', shown.confidence),
+          choices('ambiguous', 'Could a careful reader disagree?', ['ambiguous'], 'checkbox', shown.ambiguous),
           el('nav', {}, back, save, done),
           el('p', { className: 'muted', textContent: `${state.answers.size} of ${tasks.samples.length} labelled.` }),
           el('p', {}, erase),
         );
+      }
+
+      /** Names the other samples whose choices are not saved, so a download never leaves them out silently. */
+      function unsaved(current) {
+        const numbers = state.tasks.samples.flatMap((s, i) => (s.id !== current && state.drafts.has(s.id) ? [i + 1] : []));
+        return numbers.length ? `Not in the file, because the choices are not saved yet: Sample ${numbers.join(', ')}.` : '';
       }
 
       function result() {
@@ -212,7 +242,7 @@
         state.dirty = false;
       }
 
-      addEventListener('beforeunload', (event) => { if (state.dirty) event.preventDefault(); });
+      addEventListener('beforeunload', (event) => { if (state.dirty || state.drafts.size) event.preventDefault(); });
       renderStart();
     </script>
   </body>
