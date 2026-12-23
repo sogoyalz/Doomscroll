@@ -39,6 +39,7 @@ import { Alerts } from './Alerts.js';
 import { DayStacks } from './DayStacks.js';
 import { DetectionLogPanel } from './DetectionLogPanel.js';
 import { ExtractionHealthPanel } from './ExtractionHealthPanel.js';
+import { readPipelineHealth, type PipelineHealth } from '@shared/pipeline-health.js';
 import { TuningPanel } from './TuningPanel.js';
 import { NotificationHealthPanel } from './NotificationHealthPanel.js';
 import {
@@ -99,6 +100,7 @@ export function Options() {
   const [settings, setSettings] = useState<UserSettings | null>(null);
   const [log, setLog] = useState<DetectionLogEntry[]>([]);
   const [health, setHealth] = useState<ExtractionHealth | null>(null);
+  const [pipeline, setPipeline] = useState<PipelineHealth | null>(null);
   const [tuning, setTuning] = useState<TuningReport | null>(null);
   const [interventions, setInterventions] = useState<InterventionLogEntry[]>([]);
   const [authors, setAuthors] = useState<AuthorBreakdown | null>(null);
@@ -177,6 +179,7 @@ export function Options() {
       panel(chrome.permissions.contains({ permissions: ['notifications'] }), setCanNotify),
       panel(send('GET_DETECTION_LOG', { limit: LOG_LIMIT }), setLog),
       panel(readHealth(), setHealth),
+      panel(readPipelineHealth(), setPipeline),
       panel(readStorageFailure(), setWriteFailure),
       panel(send('GET_INTERVENTION_LOG', { limit: LOG_LIMIT }), setInterventions),
       panel(send('GET_STATS', { range: '30d' }), setDaily),
@@ -481,7 +484,7 @@ export function Options() {
         latest={log[0] ?? null}
         canNotify={canNotify}
       />
-      <ExtractionHealthPanel health={health} />
+      <ExtractionHealthPanel health={health} pipeline={pipeline} />
 
       <section className="section">
         <h2 className="section-label">Interventions</h2>

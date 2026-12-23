@@ -6,10 +6,13 @@
 // stopped matching produces plausible-looking dashboards built on nothing.
 
 import { fallbackIdentityShare, textlessShare, type ExtractionHealth } from '@shared/health.js';
+import { FAILURE_LABELS, type PipelineHealth } from '@shared/pipeline-health.js';
 import { formatPercent } from '@shared/format.js';
 
+const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+
 /** Renders nothing until there is a sample worth quoting a percentage from. */
-export function ExtractionHealthPanel({ health }: { health: ExtractionHealth | null }) {
+export function ExtractionHealthPanel({ health, pipeline }: { health: ExtractionHealth | null; pipeline?: PipelineHealth | null }) {
   if (!health || health.samples === 0) return null;
   const textless = textlessShare(health);
   const { complete, truncated, missing, error } = health.textStates;
@@ -80,6 +83,28 @@ export function ExtractionHealthPanel({ health }: { health: ExtractionHealth | n
                     : 'not seen yet'}
             </td>
           </tr>
+          {pipeline && pipeline.samples > 0 && (
+            <>
+              <tr>
+                <td>Wait before processing</td>
+                <td>
+                  {seconds(pipeline.queueMs)} on average, {seconds(pipeline.slowestQueueMs)} at worst
+                </td>
+              </tr>
+              <tr>
+                <td>Processing time</td>
+                <td>{seconds(pipeline.processMs)} on average</td>
+              </tr>
+              <tr>
+                <td>Last problem</td>
+                <td>
+                  {pipeline.lastFailure
+                    ? `${FAILURE_LABELS[pipeline.lastFailure.category]} (${new Date(pipeline.lastFailure.at).toLocaleString()})`
+                    : 'none recorded'}
+                </td>
+              </tr>
+            </>
+          )}
         </tbody>
       </table>
     </section>

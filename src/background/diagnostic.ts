@@ -1,3 +1,4 @@
+import { sourceOutcomes } from '@shared/provenance.js';
 import { candidates } from '@shared/evidence.js';
 import { explainAnalysis, type ReelAnalysis } from '@shared/analysis.js';
 import type { ClassificationResult, NewReelEvent } from '@shared/types.js';
@@ -58,6 +59,8 @@ export function showDiagnostic(
       taxonomy: analysis.taxonomyVersion,
       revision: page.audit?.revision,
       state: page.audit?.state,
+      'Source outcomes': sourceOutcomes({ ...page, classificationDetails: result?.details }),
+      'Queue ms': page.audit?.queueMs,
       'Normalized semantic input': normalized,
       'Top candidates': model?.candidates,
       'Decision status': analysis.status,

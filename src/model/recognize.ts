@@ -110,7 +110,7 @@ export async function recognize(sample: MediaSample, hint = false) {
       report.detectedLanguage = detectedLanguage;
       report.language = language;
       report.speechTask = speechTask;
-      report.speech = text ? 'read' : 'empty';
+      report.speech = text ? 'read' : language === 'other' ? 'unsupported-language' : 'empty';
       speech = text;
     } catch {
       report.speech = 'failed';

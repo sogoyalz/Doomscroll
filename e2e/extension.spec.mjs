@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { buildId } from '../scripts/lib/build-id.mjs';
 import { archiveName, isModelManifest, modelEnabled } from '../scripts/lib/build-variant.mjs';
 
 const { version } = JSON.parse(
@@ -1001,7 +1002,7 @@ test('automatic diagnostics saves ten new views once and clears the inspector', 
 });
 
 test('worker handshake matches packaged manifest and reload invalidates existing Instagram contexts', async () => {
-  const expected = version + (model ? '/model' : '/rules') + '/capture-2';
+  const expected = buildId(version, model);
   expect(await send('CHECK_BUILD', {build:'stale'})).toMatchObject({compatible:false});
   const runtime = await send('CHECK_BUILD',{build:expected});
   expect(runtime).toMatchObject({compatible:true,build:expected,classifier:22,taxonomy:2});

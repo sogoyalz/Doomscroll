@@ -28,7 +28,7 @@ export function isNewReelEvent(value: unknown): value is NewReelEvent {
       Object.values(e.calendar.watchMsByDay).reduce((sum, ms) => sum + ms, 0) === e.watchDurationMs
     )) &&
     e.mediaReport === undefined && e.audit === undefined &&
-    (e.contentBuild === undefined || (typeof e.contentBuild === 'string' && /^\d+\.\d+\.\d+\/(model|rules)\/capture-\d+$/.test(e.contentBuild) && e.contentBuild.length <= 64)) &&
+    (e.contentBuild === undefined || (typeof e.contentBuild === 'string' && /^\d+\.\d+\.\d+\/(model|rules)\/capture-\d+(\/[0-9a-f]{12})?$/.test(e.contentBuild) && e.contentBuild.length <= 64)) &&
     (e.captionRecovered === undefined || e.captionRecovered === true) &&
     boundedString(e.id, 256) &&
     boundedString(e.sessionId, 256) &&

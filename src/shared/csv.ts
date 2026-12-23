@@ -9,6 +9,7 @@
 
 import { effectiveCategory } from './review.js';
 import { describeEvent, isCurrent } from './analysis.js';
+import { sourceOutcomes } from './provenance.js';
 import { isSustained } from './measurement.js';
 import type { DetectionLogEntry, InterventionLogEntry, ReelEvent } from './types.js';
 
@@ -41,11 +42,12 @@ function isoOrEmpty(ms: number): string {
 }
 
 // The first group describes the immutable decision. Analysis columns describe
-// the displayed interpretation, which can change after a maintenance pass.
+// the saved interpretation, which a maintenance pass can replace.
 function provenance(e: ReelEvent) {
   const a = e.audit;
   const r = e.mediaReport;
   const prior = e.priorAnalysis;
+  const outcomes = sourceOutcomes(e);
   const attempted = (value?: string) => value ? ['read','empty','timeout','failed'].includes(value) : '';
   return {
     captureExtension: e.contentBuild?.split('/')[0], contentBuild: e.contentBuild,
@@ -63,13 +65,16 @@ function provenance(e: ReelEvent) {
     modelRevision: a?.revision, semanticInputLength: a?.candidates?.inputLength,
     topCandidates: a?.candidates ? JSON.stringify(a.candidates) : '',
     cacheClassifier: e.analysis?.classifierVersion, cacheTaxonomy: e.analysis?.taxonomyVersion,
-    analysisOrigin: e.minimized ? 'minimal-snapshot' : e.mediaReport && e.analysis ? 'media-snapshot'
-      : !isCurrent(e.analysis) ? 'computed-on-read' : e.reclassifiedAt ? 'reclassified'
+    analysisOrigin: e.minimized ? 'minimal-snapshot' : !e.analysis ? 'not-stored' : e.mediaReport ? 'media-snapshot'
+      : !isCurrent(e.analysis) ? 'outdated-snapshot' : e.reclassifiedAt ? 'reclassified'
       : a ? 'capture-cache' : 'legacy-cache',
     priorClassifier: prior?.classifier, priorTaxonomy: prior?.taxonomy,
     priorCategory: prior?.category, priorScore: prior?.score, priorTopic: prior?.topic, priorTone: prior?.tone,
     reclassifiedAt: e.reclassifiedAt ? isoOrEmpty(e.reclassifiedAt) : '',
     reviewed: !!e.review,
+    captionOutcome: outcomes.caption, ocrOutcome: outcomes.ocr, speechOutcome: outcomes.speech,
+    modelOutcome: outcomes.model, modelContributed: outcomes.modelContributed,
+    queueMs: a?.queueMs, processMs: a?.processMs,
   };
 }
 
@@ -176,8 +181,17 @@ export function reelEventRow(e: ReelEvent): string {
   ].map(escapeCSV).join(',');
 }
 
+/**
+ * The stored analysis, never a fresh one.
+ *
+ * Reading an old record with the current word lists and exporting the answer
+ * beside its capture time made one file look like two classifiers had run at
+ * once. An outdated record is exported as it was saved, with the version that
+ * made it; a record without an analysis leaves these columns empty.
+ */
 function analysisColumns(e: ReelEvent): (string | number)[] {
-  const a = describeEvent(e);
+  if (!e.analysis) return Array(9).fill('');
+  const a = isCurrent(e.analysis) ? describeEvent(e) : e.analysis;
   return [
     a.status,
     a.topic ?? '',

@@ -943,5 +943,19 @@ it('records media timeout as partial, leaves missing OCR unattempted and exclude
     expect(e.mediaReport).toMatchObject({ocr:'unavailable',speech:'timeout'});
     expect(e.audit).toMatchObject({worker:BUILD,delivery:'live',state:'partial'});
     expect(JSON.stringify(e)).not.toContain('A'.repeat(100));
+    expect(e.audit.queueMs).toBeGreaterThanOrEqual(0);
+    expect(e.audit.processMs).toBeGreaterThanOrEqual(0);
+    // Diagnostics keep a count, times and a category: nothing about the view.
+    expect(store['doomscroll:pipelineHealth']).toMatchObject({samples:1,lastFailure:{category:'media-timeout'}});
+    expect(JSON.stringify(store['doomscroll:pipelineHealth'])).not.toMatch(/caption|someone|abc/);
+    await send({type:'CLEAR_DATA',payload:{}});
+    expect(store['doomscroll:pipelineHealth']).toBeUndefined();
   } finally {pending.mockRestore()}
+});
+
+it('refuses a view from another edit of the same version',async()=>{
+  const other=BUILD.replace(/[0-9a-f]{12}$/,'0'.repeat(12));
+  expect((await send({type:'CHECK_BUILD',payload:{build:other}},feedSender)).data.compatible).toBe(false);
+  expect((await send({type:'REEL_VIEW_LOGGED',payload:payload({contentBuild:other})},feedSender)).ok).toBe(false);
+  expect(await getAllReelEvents()).toHaveLength(0);
 });

@@ -5,6 +5,8 @@ import { fileURLToPath, URL } from 'node:url';
 import baseManifest from './manifest.json';
 // @ts-expect-error — plain ESM helper shared with the packaging scripts.
 import { modelEnabled, variantManifest } from './scripts/lib/build-variant.mjs';
+// @ts-expect-error — plain ESM helper shared with the packaging scripts.
+import { sourceId } from './scripts/lib/build-id.mjs';
 
 // DOOMSCROLL_MODEL=1 builds the experimental zero-shot model variant. The
 // default build is rules-only and never touches model weights or WASM.
@@ -23,6 +25,7 @@ export default defineConfig({
   define: {
     // Vitest exercises both code paths explicitly, so tests see the model path.
     __DOOMSCROLL_MODEL__: JSON.stringify(model || process.env.VITEST === 'true'),
+    __DOOMSCROLL_SOURCE__: JSON.stringify(sourceId()),
   },
   build: {
     // Vite emits <link rel="modulepreload" crossorigin> to warm up chunks.
