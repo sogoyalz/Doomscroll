@@ -71,7 +71,6 @@ export function showDiagnostic(
       'OCR status': report?.ocr ?? 'off',
       'Speech status': report?.speech ?? 'off',
       'Speech task': report?.speechTask,
-      'Hindi hint': report?.hindiHint,
       'Romanized Hindi cues': analysis.inputs.hinglish,
       'View ended': new Date(page.endedAt).toLocaleTimeString(),
       Caption: page.captionText || 'Missing',

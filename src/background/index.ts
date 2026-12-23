@@ -36,7 +36,7 @@ import {
   scheduleAggregateFlush,
   stageDirtyDays,
 } from './aggregator.js';
-import { fuseText, hindiHint } from '@shared/fusion.js';
+import { fuseText } from '@shared/fusion.js';
 import { validSample, type MediaSample } from '@shared/media.js';
 import { recognizeMedia } from './model.js';
 import { auditView } from './audit.js';
@@ -236,8 +236,7 @@ const handlers: HandlerMap = {
     let input = payload;
     if (__DOOMSCROLL_MODEL__ && !previous && !payload.minimized && settings.collectionMode === 'standard' && settings.mediaAnalysis && !expired && validSample(media)) {
       mediaState = 'sampled';
-      const hint = hindiHint([payload.captionText, payload.screenText, ...payload.hashtags].join(' '));
-      const extra = await recognizeMedia(media, hint).catch((err) => {
+      const extra = await recognizeMedia(media).catch((err) => {
         const failure = err instanceof Error && err.message === 'Model timeout' ? 'timeout' as const : 'failed' as const;
         return { report: { ocr: media.frame ? failure : 'unavailable' as const,
           speech: media.audio === 'sampled' ? failure : media.audio }, ocr: '', speech: '' };

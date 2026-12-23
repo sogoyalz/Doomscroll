@@ -405,7 +405,8 @@ export function Options() {
           <p className="section-note">
             Enables the semantic model in standard mode. On the focused Reels page, read one frame
             and up to five seconds of player audio per view. No microphone. Samples and transcripts
-            stay in memory. Labels and recognition status are saved locally. English, Hindi and mixed speech can be misread. Short or protected
+            stay in memory. Labels and recognition status are saved locally. Only English speech is used, and it can be
+            misread; other languages are noted and ignored. Short or protected
             clips may have no usable sample.
           </p>
         </section>

@@ -19,8 +19,8 @@ export interface MediaReport {
   ocr: Recognition;
   speech: Recognition;
   detectedLanguage?: string;
+  /** `translate` and `hi` appear only on records from builds that decoded Hindi. */
   speechTask?: 'transcribe' | 'translate';
-  hindiHint?: boolean;
   language?: 'hi' | 'en' | 'other';
   sources?: string[];
   semantic?: 'ran' | 'fallback' | 'timeout' | 'no-text';

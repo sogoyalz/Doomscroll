@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest';
 import { resolveEvidence } from '../src/shared/evidence.ts';
 import { describeEvent } from '../src/shared/analysis.ts';
-import { hindiHint } from '../src/shared/fusion.ts';
 import { diagnosticCSV } from '../src/options/Inspector.tsx';
 
 const model = (topic) => ({
@@ -38,9 +37,7 @@ it('keeps decorative celebration separate from movie topics', () => {
   );
   expect(resolveEvidence(page('new drop 🎉'), model('music')).category).toBe('music');
 });
-it('recognizes short Hindi cues and written topics', () => {
-  expect(hindiHint('ek galti?')).toBe(true);
-  expect(hindiHint('ek')).toBe(false);
+it('recognizes written Hindi topics', () => {
   expect(resolveEvidence(page('फिल्म का सीन'), null).category).toBe('entertainment');
 });
 it('exports variable diagnostic columns safely', () => {

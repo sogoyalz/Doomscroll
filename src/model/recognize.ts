@@ -1,4 +1,4 @@
-import { cleanSpeech, hindiHint } from '@shared/fusion.js';
+import { cleanSpeech } from '@shared/fusion.js';
 import { createWorker, OEM, PSM, type Worker } from 'tesseract.js';
 import { pipeline, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
 import type { MediaSample, MediaReport } from '@shared/media.js';
@@ -31,7 +31,7 @@ async function read(frame: string) {
   return /(?:[a-z]{3}|[\u0900-\u097f]{3})/iu.test(text) ? text.trim().slice(0, 350) : '';
 }
 
-async function transcribe(pcm: string, hint: boolean) {
+async function transcribe(pcm: string) {
   const bytes = Uint8Array.from(atob(pcm), (c) => c.charCodeAt(0));
   const audio = Float32Array.from(new Int16Array(bytes.buffer), (n) => n / 32768);
   whisper ??= await pipeline('automatic-speech-recognition', 'whisper-base', {
@@ -52,37 +52,23 @@ async function transcribe(pcm: string, hint: boolean) {
   const languages = (config as typeof config & { lang_to_id: Record<string, number> })
     .lang_to_id;
   const detected = Object.keys(languages).find((k) => languages[k] === token);
-  // A Hindi caption alone should not force unrelated languages through Hindi.
-  const hindi = detected === '<|hi|>' || (hint && (!detected || ['<|ur|>', '<|pa|>', '<|mr|>'].includes(detected)));
   const detectedLanguage = detected?.slice(2, -2) ?? 'unknown';
-  if (!hindi && detected !== '<|en|>')
-    return { detectedLanguage, language: 'other' as const, text: '', speechTask: undefined };
-  const language = hindi ? 'hi' : 'en';
-  const decode = async (task: 'transcribe' | 'translate') => {
-    const result = await whisper!(audio, {
-      language,
-      task,
-      max_new_tokens: 64,
-      do_sample: false,
-    });
-    return (Array.isArray(result) ? result[0]?.text : result.text) ?? '';
-  };
-  const raw = await decode('transcribe');
-  let text = cleanSpeech(raw);
-  let speechTask: 'transcribe' | 'translate' = 'transcribe';
-  // Hindi can be rendered in Urdu script, outside the local rules' coverage.
-  // Preserve usable text if the translation attempt fails.
-  if (hindi && ((!text && /(.{4,})\1{2}/iu.test(raw)) || /\p{Script=Arabic}/u.test(text))) {
-    const translation = cleanSpeech(await decode('translate').catch(() => ''));
-    if (translation) {
-      speechTask = 'translate';
-      text = translation;
-    }
-  }
-  return { detectedLanguage, speechTask, language: hindi ? ('hi' as const) : ('en' as const), text };
+  // Only English is used. Published word error rates for this model size in
+  // Hindi are above 100%, so its words, transcribed or translated into
+  // English, are not evidence of what was said. Stop before decoding rather
+  // than keep text that looks usable; the report says which language it was.
+  if (detectedLanguage !== 'en') return { detectedLanguage, language: 'other' as const, text: '' };
+  const result = await whisper(audio, {
+    language: 'en',
+    task: 'transcribe',
+    max_new_tokens: 64,
+    do_sample: false,
+  });
+  const raw = (Array.isArray(result) ? result[0]?.text : result.text) ?? '';
+  return { detectedLanguage, language: 'en' as const, text: cleanSpeech(raw) };
 }
 
-export async function recognize(sample: MediaSample, hint = false) {
+export async function recognize(sample: MediaSample) {
   const report: MediaReport = {
     ocr: 'unavailable',
     speech: sample.audio === 'sampled' ? 'empty' : sample.audio,
@@ -102,14 +88,10 @@ export async function recognize(sample: MediaSample, hint = false) {
   }
   if (sample.pcm) {
     try {
-      report.hindiHint = hint || hindiHint(ocr);
-      const { text, language, detectedLanguage, speechTask } = await transcribe(
-        sample.pcm,
-        report.hindiHint,
-      );
+      const { text, language, detectedLanguage } = await transcribe(sample.pcm);
       report.detectedLanguage = detectedLanguage;
       report.language = language;
-      report.speechTask = speechTask;
+      if (language === 'en') report.speechTask = 'transcribe';
       report.speech = text ? 'read' : language === 'other' ? 'unsupported-language' : 'empty';
       speech = text;
     } catch {

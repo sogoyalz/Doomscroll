@@ -1,10 +1,5 @@
-import { looksHinglish } from './language.js';
 import { captionSignals } from './caption.js';
 import type { ClassifierInput } from './classifier.js';
-
-export function hindiHint(value: string) {
-  return /\p{Script=Devanagari}/u.test(value) || looksHinglish(value);
-}
 
 export function cleanSpeech(value: string) {
   const text = value.normalize('NFC').replace(/\s+/g, ' ').trim();
