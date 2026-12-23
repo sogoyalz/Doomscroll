@@ -120,6 +120,15 @@ describe('what each engine may read', () => {
     expect(chrome.runtime.sendMessage.mock.calls[0][0].revision).toBe(ENGINES.e5.revision);
     expect(await classifyWithModel({ ...hindi, captionText: '🎉 123' })).toBeNull();
   });
+  it('sends English and Hindi to the smaller engine, and nothing it has no words for', async () => {
+    const { classifyWithModel } = await client('e5-mini');
+    expect(await classifyWithModel(hindi)).toBe('read');
+    expect(await classifyWithModel({ ...hindi, captionText: 'paneer at home, my friend in 東京 asked' })).toBe('read');
+    chrome.runtime.sendMessage.mockClear();
+    for (const captionText of ['வீட்டில் சமைத்த உணவு', '東京でラーメンを食べた', 'сегодня готовим дома'])
+      await expect(classifyWithModel({ ...hindi, captionText })).rejects.toThrow('Unsupported model language');
+    expect(chrome.runtime.sendMessage).not.toHaveBeenCalled();
+  });
   it('keeps Hindi from the English engine', async () => {
     const { classifyWithModel } = await client('nli');
     await expect(classifyWithModel(hindi)).rejects.toThrow(/English/);

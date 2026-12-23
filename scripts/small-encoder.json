@@ -1,0 +1,18 @@
+{
+  "multilingual-e5-small-en-hi": {
+    "repository": null,
+    "revision": "761b726dd34fb83930e26aab4e9ac3899aa1fa78+en-hi-75000",
+    "madeWith": "scripts/shrink-encoder.py --latin 75000",
+    "madeFrom": "multilingual-e5-small",
+    "base": "intfloat/multilingual-e5-small",
+    "license": "MIT (base model card; the converted copy states none)",
+    "hindiListed": true,
+    "prefix": "query: ",
+    "files": {
+      "config.json": "7f3c01db80a7d2e7ed45de625369ee9b4bacadd8fa47c3d9746dab6e1acc3a03",
+      "tokenizer.json": "10eb0764014d3aff1188d725de1414571837f67b2133a99dcd5446f93736751d",
+      "tokenizer_config.json": "0b7c625f06a64043b2956d5901f4a3544b0f1fddd3faefdb3fb4083e8497906d",
+      "onnx/model_quantized.onnx": "d6763435549f24c7051281d24dcf1c4905e523b7d3810d43eda7dcc67fc016c6"
+    }
+  }
+}

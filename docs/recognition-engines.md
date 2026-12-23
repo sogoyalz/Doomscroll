@@ -19,6 +19,8 @@ DOOMSCROLL_MODEL=1 DOOMSCROLL_ENGINE=e5 npm run package
 DOOMSCROLL_MODEL=1 DOOMSCROLL_ENGINE=e5 npm run test:browser
 ```
 
+`DOOMSCROLL_ENGINE=e5-mini` is the same model with words for English and Hindi only. It answers the same and needs half the memory, but has to be [made first](research/SMALL_TEXT_MODEL.md#making-it).
+
 That build has its own file name and build ID, so a tab from one build is refused by the other.
 
 ## What E5 does here

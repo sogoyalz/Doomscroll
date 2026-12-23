@@ -1,11 +1,11 @@
 import { pipeline } from '@huggingface/transformers';
-import { ENGINES } from '@shared/engines.js';
+import { ENGINE } from '@shared/runtime.js';
 import { once, type TextEngine } from './engine.js';
 import { byMeaning, type Embed } from './meaning.js';
 
-/** Reads the caption once and compares its meaning with a sentence about each topic. */
+/** E5 Small or its smaller copy, whichever this build carries. Reads the caption once and compares its meaning with a sentence about each topic. */
 const load = once(() =>
-  pipeline('feature-extraction', ENGINES.e5.folder, { dtype: 'q8', device: 'wasm' }),
+  pipeline('feature-extraction', ENGINE.folder, { dtype: 'q8', device: 'wasm' }),
 );
 
 const embed: Embed = async (text) => {

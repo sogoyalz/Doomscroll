@@ -10,3 +10,63 @@ The candidate is E5 Small with words of other languages removed ([how](../../scr
 4. The same first topic as the full model for at least 98% of captions, and at least 95% in each of English, Hindi and Hinglish.
 
 This compares the small model with the large one. It says nothing about whether either is **right**.
+
+## Result: all four rules passed
+
+| Rule | Full E5 | Small copy | Passed |
+|---|---|---|---|
+| 1. Files | 135 MB | 59.4 MB | Yes |
+| 2. Memory added at peak, test page | 1,314 / 1,304 MB | 631 / 626 MB, **with a smaller runtime as well** | Yes, at 48% of 50% |
+| 3. Typical / slow caption, test page | 30 / 71 ms | 30 / 70 ms | Yes |
+| 4. Same first topic, 90 unseen captions | – | 89 of 90: English 30/30, Hindi 30/30, Hinglish 29/30 | Yes |
+
+On the owner's 61 test Reels, 56 with a caption, the first topic was the same for 55. Those captions stay private.
+
+**The first attempt failed rule 2.** The small model alone added 962 / 949 MB, 73% of the full one. Part of the rest was the runtime: the build carried the one with graphics card support, which is never used. The plain one is now used by every test build. Runtime memory settings made no useful difference.
+
+### In the real extension
+
+40 made-up captions one after another, no image or sound, two runs each, Apple M5, 16 GB:
+
+| Test build | Memory added at peak | Per Reel, typical / slow |
+|---|---|---|
+| Today's model (DeBERTa), old runtime | 752 / 936 MB | 1,356 / 1,717 ms |
+| Today's model, plain runtime | 716 / 747 MB | 1,337 / 1,705 ms |
+| Full E5, old runtime | 1,074 / 995 MB | 51 / 101 ms |
+| **Small E5, plain runtime** | **495 / 491 MB** | **55 / 103 ms** |
+
+With image and sound switched on, speech recognition decides the memory (about 2 GB for the whole browser) and the small model hardly helps. The plain runtime did not slow down speech or the text model in three alternating runs.
+
+### How many words to keep
+
+406 captions from this repository, share with the same first topic:
+
+| Latin pieces kept | Files | Same first topic |
+|---|---|---|
+| 10,000 | 32.7 MB | 130 |
+| 30,000 | 40.8 MB | 208 |
+| 45,000 | 46.9 MB | 295 |
+| 65,000 | 55.3 MB | 319 |
+| 70,000 | 57.3 MB | 398 |
+| **75,000** | **59.4 MB** | **404** |
+| All plain Latin pieces | 61.6 MB | 406, every number identical |
+
+## What this does not show
+
+- **Whether the topics are right.** An earlier comparison on developer-written captions put E5 slightly below today's model and below the word lists in English. Only labelled Reels can settle it.
+- An ordinary 8 GB laptop. Not measured.
+- Other languages. Text mostly in another script is refused and left to the word lists. French or Turkish in Latin letters is read badly.
+
+It never names a tone, like the full E5. The base model is MIT; the converted copy it was made from states no licence, so do not share this build either.
+
+## Making it
+
+The file is not published anywhere, so GitHub does not build it.
+
+```sh
+python3 -m venv .venv && .venv/bin/pip install onnx numpy
+.venv/bin/python scripts/shrink-encoder.py FOLDER/multilingual-e5-small .dev/model-cache/multilingual-e5-small-en-hi
+DOOMSCROLL_MODEL=1 DOOMSCROLL_ENGINE=e5-mini npm run package
+```
+
+The result is the same file every time; its hashes are pinned in `scripts/small-encoder.json`. Compare it again with `scripts/compare-encoders.mjs`, and time it with `scripts/bench-encoder.mjs --model multilingual-e5-small-en-hi`.

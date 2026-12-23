@@ -19,7 +19,7 @@ The one list of roadmap work and open problems. Where to continue: [handoff](HAN
 | B09 Label list | Partially implemented | Draft contract, used by the tools and prototype | [contract](taxonomy-contract.md) | Freeze after the pilot | No |
 | B10 Evaluation | Blocked by human-labelled data | Tool | [harness](research/EVALUATION_HARNESS.md); runs end to end | Labels | Not part of the extension |
 | B11 Baselines | Blocked by human-labelled data | Tool | [harness](research/EVALUATION_HARNESS.md#the-learned-baseline); runs end to end | Labels for any result | No |
-| B12 Language models | Experimental | Tool, and two engines in test builds | [candidates](research/TEXT_MODELS.md), [engines](recognition-engines.md) | Labels for any choice | No. The E5 copy states no licence |
+| B12 Language models | Experimental | Tool, and two engines in test builds | [candidates](research/TEXT_MODELS.md), [engines](recognition-engines.md), [small copy](research/SMALL_TEXT_MODEL.md) | Labels for any choice | No. The E5 copy states no licence |
 | B13 Confidence | Blocked by human-labelled data | Tool | [decisions](research/DECISIONS.md); runs end to end | Labels for any fit | No |
 | B14 New recognition engine | Partially implemented | One interface for engines, and [save first](save-first.md) | `tests/engines.test.js` | A candidate that passes the gate | No |
 | B15 Media schedule | Experimental | Model build | [schedule](media-schedule.md) | Ordinary laptop; labels to show it helps | No |
@@ -43,7 +43,7 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | 6 | P1 | About half of the owner's 61 test Reels got no topic. Most had text without a known word | Labels, then a language model |
 | 7 | P1 | That test's detection log export was empty although 60 views were saved. It holds one line in every repeat; it may have been exported before scrolling | Export it again after the live test |
 | 8 | P2 | A loop that returns in every session is caught less often than before | Decide after real use whether that is wanted |
-| 9 | P2 | Test builds need up to 2 GB of memory and seconds per Reel | A smaller model; not for release |
+| 9 | P2 | Test builds need about 2 GB of memory and seconds per Reel when they read sound. Captions alone now need 0.5 GB and 55 ms with E5 Mini | A smaller speech model; labels to choose the text model |
 | 10 | P2 | The normal build still stores topic and tone as one label | Move to the new contract with B14 |
 | 11 | P2 | Reminders after five Reels with similar wording also fire on templates | Needs real examples |
 | 12 | P2 | Hindi tone words are few | Needs labels, because tones start reminders |
@@ -51,7 +51,7 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | 14 | P3 | `main` has no branch protection | Owner, in GitHub settings |
 | 15 | – | Licence of the project, its name, Instagram's terms, retention wording | [Owner decisions](implementation/14_BLOCKERS_AND_DECISIONS.md) |
 
-Closed today: the time reminder held back ten minutes when a Reel limit was also set; reminders lost after an automatic one or a stopped worker; false reminders from repeated runs (12 → 3 cases over the limit); wrong text saying corrections do not affect reminders; topics missing in Hindi; words on solid boxes not read; labelling choices lost on Back. Older numbered issues: [register](implementation/ISSUE_REGISTER.md).
+Closed today: sleep counted as watch time; the time reminder held back ten minutes when a Reel limit was also set; reminders lost after an automatic one or a stopped worker; false reminders from repeated runs (12 → 3 cases over the limit); wrong text saying corrections do not affect reminders; topics missing in Hindi; words on solid boxes not read; labelling choices lost on Back. Older numbered issues: [register](implementation/ISSUE_REGISTER.md).
 
 ## What unblocks the most
 

@@ -1,6 +1,6 @@
 """Makes a small copy of a multilingual sentence model by dropping words of other languages.
 
-    python scripts/shrink-encoder.py SOURCE_FOLDER TARGET_FOLDER [--latin 30000]
+    python scripts/shrink-encoder.py SOURCE_FOLDER TARGET_FOLDER [--latin 75000]
 
 Needs `pip install onnx numpy`. Research tool: nothing here is part of the extension.
 
@@ -91,7 +91,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('source', type=Path)
     parser.add_argument('target', type=Path)
-    parser.add_argument('--latin', type=int, default=30000)
+    parser.add_argument('--latin', type=int, default=75000)
     args = parser.parse_args()
     if args.target.exists():
         parser.error('the target folder already exists')

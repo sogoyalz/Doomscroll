@@ -50,6 +50,8 @@ The last two learn topic, tone and format separately, only from the `train` spli
 
 All three ran from start to finish on 112 made-up captions with the real E5 model. That shows the tools work, nothing about accuracy.
 
+A [smaller copy of E5](SMALL_TEXT_MODEL.md) gives the same answers with half the memory.
+
 ## Not done
 
 - Any quality result, per language or at all.

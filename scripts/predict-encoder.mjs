@@ -9,7 +9,6 @@
 // dev, never on test. FOLDER holds the files listed in encoder-models.json;
 // they are checked against their pinned hashes and nothing is downloaded.
 // Vectors stay in memory. Prints counts, never captions.
-import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import * as N from './lib/encoder.mjs';
 import { fail, flagsOf, openRun, shortHash, unknown } from './lib/prediction-run.mjs';
@@ -19,7 +18,7 @@ const [dir, ...rest] = process.argv.slice(2);
 const flag = flagsOf(rest);
 const [split, id, folder, method] = ['--split', '--model', '--models', '--method'].map((name) => flag(name));
 const accept = Number(flag('--accept', 0.3));
-const known = JSON.parse(readFileSync(new URL('./encoder-models.json', import.meta.url), 'utf8'));
+const known = N.pinnedEncoders();
 if (!dir || !['dev', 'test'].includes(split) || !Object.hasOwn(known, id ?? '') || !folder || !N.METHODS.includes(method))
   fail(`usage: predict-encoder.mjs DIR --split dev|test --model ${Object.keys(known).join('|')} --models FOLDER --method ${N.METHODS.join('|')}`);
 if (!(accept >= 0 && accept <= 1)) fail('--accept must be between 0 and 1');

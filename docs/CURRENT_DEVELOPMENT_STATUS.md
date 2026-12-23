@@ -20,7 +20,7 @@ Percentages are a judgement of the card's own requirements, not measurements.
 | B08 Labelling | 60% | Tool finished; no labels, second reader or ethics review |
 | B09 Label list | 60% | Not frozen; the normal build does not use it |
 | B10 Evaluation, B11 Baselines, B13 Confidence | 60% | Tools run end to end on made-up data; no result |
-| B12 Language models | 50% | Two run in test builds; neither can be chosen without labels |
+| B12 Language models | 50% | Three run in test builds; none can be chosen without labels |
 | B14 New engine | 30% | The interface exists; no candidate has passed |
 | B15 Media schedule | 80% | Ordinary laptop; benefit unproven |
 | B16 On-screen text | 50% | Better on drawn frames; no real frames |
@@ -49,7 +49,8 @@ Test builds only: a language model on the caption, words read from one frame, an
 | Topic right on real Reels | **never measured** | 75% when answered |
 | Watched tone right on real Reels | **never measured** | 90% |
 | Views captured live | **never measured** on this build | 98% |
-| Text model, per caption (test build) | 0.55 s warm, 1.1 s first time | 0.15 s: **missed** |
+| Text model, per caption (test build) | 0.55 to 1.4 s | 0.15 s: **missed** |
+| Small E5, per caption (separate test build) | 0.055 s, 0.5 GB of memory | 0.15 s: passed. Whether it is right is unknown |
 | Word lists, per caption | 2 ms, the first one 16 ms | none |
 | 50,000 saved views, full reports | 0.32 s | none |
 | Extra history read before a personalized reminder | 3.6 ms for 630 Reels | none |

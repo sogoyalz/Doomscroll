@@ -18,7 +18,7 @@ wasm.numThreads = 1;
 wasm.proxy = false;
 wasm.wasmPaths = new URL('/runtime/', location.href).href;
 // Only this engine's model files are in the build, so only this one can run.
-const engine: TextEngine = __DOOMSCROLL_ENGINE__ === 'e5' ? e5 : nli;
+const engine: TextEngine = __DOOMSCROLL_ENGINE__ === 'nli' ? nli : e5;
 
 self.onmessage = async ({ data: message }) => {
   const infer = async () => {
