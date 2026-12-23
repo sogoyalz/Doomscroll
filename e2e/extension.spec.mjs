@@ -245,7 +245,9 @@ test('real content scripts record scrolling, extract audio, and respect SPA priv
   await page.waitForTimeout(1200); // Includes the privacy-surface heartbeat.
   expect(await events()).toHaveLength(1);
   await page.evaluate(() => history.pushState({}, '', '/reels/synthetic/'));
-  await page.waitForTimeout(1200);
+  // Tracking resumes on the next one-second heartbeat, and the view then needs
+  // 250 ms to count: up to 1250 ms, so a shorter wait fails now and then.
+  await page.waitForTimeout(2000);
   await advance(page, 0);
   await expect.poll(async () => (await events()).length).toBe(2);
   await expect(page.locator('#reel-diag')).toContainText(

@@ -36,4 +36,3 @@ Switching off tracking, media or the experimental model, choosing minimal mode, 
 - The thresholds are engineering choices. No labelled data shows yet that image or sound helps at all.
 - Not measured: an ordinary 8 GB laptop, battery, page smoothness on Instagram.
 - Battery and memory pressure are not read. Repeated timeouts stand in for a slow computer.
-- One browser test (`real content scripts record scrolling…`) fails about 1 time in 12 on a busy computer, on this branch and on the one before it. It waits a fixed 1.2 seconds. Not caused by this change and not fixed here.
