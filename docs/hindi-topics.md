@@ -1,6 +1,6 @@
 # Topics in Hindi captions
 
-Word list version 24. Made-up captions only; not accuracy on real Reels.
+Written for word list version 24; [version 25](student-topics.md) added study and work. Made-up captions only; not accuracy on real Reels.
 
 ## Problem
 

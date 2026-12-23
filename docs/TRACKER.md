@@ -29,7 +29,7 @@ The one list of roadmap work and open problems. Where to continue: [handoff](HAN
 | B19 Limits | Partially implemented | Reel limit in the extension | [Reel limit](reel-limit.md) | Topic goals need B14 | Reel limit: yes |
 | B20 Release | Partially implemented | Prepared | [release candidate](release-candidate.md) | Refreshed build and page, live test, owner decisions | No |
 
-Also joined, beyond the cards: a check of every source file, Start tracking on new installs, fixes from the first live test, separate corrections, [Hindi topics](hindi-topics.md).
+Also joined, beyond the cards: a check of every source file, Start tracking on new installs, fixes from the first live test, separate corrections, [Hindi topics](hindi-topics.md), [study and work topics](student-topics.md).
 
 ## Open problems
 
@@ -42,13 +42,14 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | 4 | P1 | Accuracy on real Reels has never been measured | Pilot labels |
 | 5 | P1 | Personalized reminders miss the 3.5% limit when false sad labels come in runs: 7 of 160 cases on two new seeds, up to 5.0% | Better labels. Counting similar wording once [was refused](reminder-reliability.md#update-23-december-2026-the-same-reel-and-similar-wording): it hid real shifts and would have changed nothing in the owner's data |
 | 5a | P1 | Personalized reminders cannot fire on the owner's history: at most 3 usable emotional labels in 30 Reels (needs 5) and 10 in 14 days (needs 20) | Say so in Settings; better labels. Do not lower the bar |
-| 6 | P1 | About half of the owner's 61 test Reels got no topic. Most had text without a known word | Labels, then a language model |
+| 6 | P1 | About half of the owner's 61 test Reels got no topic. Adding student words did not change this ([results](student-topics.md)). In the older history most unnamed Reels have no text at all | Labels, then a language model. Not more words |
 | 7 | P1 | That test's detection log export was empty although 60 views were saved. It holds one line in every repeat; it may have been exported before scrolling | Export it again after the live test |
 | 8 | P2 | A loop that returns in every session is caught less often than before | Decide after real use whether that is wanted |
 | 9 | P2 | Test builds need about 2 GB of memory and about 4 s per Reel when they read English sound. Smaller speech models [were not good enough](research/SMALL_SPEECH_MODEL.md). Captions alone need 0.5 GB and 55 ms with E5 Mini | Decide whether sound is worth its cost once there are labels |
 | 9a | P2 | Test builds only: the speech model gave words for 17 of 60 music clips. Some may be singing, but song words say little about a Reel | Test a check for likely silence on new recordings |
 | 10 | P2 | The normal build still stores topic and tone as one label | Move to the new contract with B14 |
 | 11 | P2 | Reminders after five Reels with similar wording also fire on templates | Needs real examples |
+| 11a | P2 | Older topic phrases such as "job interview" outrank one emotional word, so "anxiety before every job interview" is learning | Decide with labels: it changes what counts toward reminders |
 | 12 | P2 | Hindi tone words are few | Needs labels, because tones start reminders |
 | 12a | P2 | A confident model can never correct a wrong word-list label (test builds) | Decide with labels |
 | 12b | P2 | Settings is long and shows the reminders twice during setup | `feature/simple-settings` |
@@ -57,10 +58,10 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | 14 | P3 | `main` has no branch protection | Owner, in GitHub settings |
 | 15 | – | Licence of the project, its name, Instagram's terms, retention wording | [Owner decisions](implementation/14_BLOCKERS_AND_DECISIONS.md) |
 
-Closed today: a Reel watched back and forth counted as many Reels for the personalized reminder (`fix/duplicate-evidence`); people who update from a version before 1.9.2 are now told what is newly saved, and tracking waits for their choice (`fix/update-notice`, tried in Chrome from the real 1.3.0); sleep counted as watch time; the time reminder held back ten minutes when a Reel limit was also set; reminders lost after an automatic one or a stopped worker; false reminders from repeated runs (12 → 3 cases over the limit); wrong text saying corrections do not affect reminders; topics missing in Hindi; words on solid boxes not read; labelling choices lost on Back. Older numbered issues: [register](implementation/ISSUE_REGISTER.md).
+Closed today: common student subjects unknown and one everyday Hindi word naming a topic (`feature/student-topics`); a Reel watched back and forth counted as many Reels for the personalized reminder (`fix/duplicate-evidence`); people who update from a version before 1.9.2 are now told what is newly saved, and tracking waits for their choice (`fix/update-notice`, tried in Chrome from the real 1.3.0); sleep counted as watch time; the time reminder held back ten minutes when a Reel limit was also set; reminders lost after an automatic one or a stopped worker; false reminders from repeated runs (12 → 3 cases over the limit); wrong text saying corrections do not affect reminders; topics missing in Hindi; words on solid boxes not read; labelling choices lost on Back. Older numbered issues: [register](implementation/ISSUE_REGISTER.md).
 
 ## What unblocks the most
 
 1. Pilot labels → freeze the label list (B09) → first real results (B10–B13) → B14 → B18.
 2. A 30-Reel live test of the rules build → B03, B05 and B20.
-3. Without the owner, in this order: `feature/student-topics`, `chore/cleanup` ([plan](CURRENT_PROJECT_STATUS.md#16-next-sprint-the-ten-most-valuable-changes)).
+3. Without the owner, next: `chore/cleanup` ([plan](CURRENT_PROJECT_STATUS.md#16-next-sprint-the-ten-most-valuable-changes)).
