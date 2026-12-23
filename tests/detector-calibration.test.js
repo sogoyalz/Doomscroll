@@ -95,7 +95,8 @@ describe('beta-binomial tail', () => {
   });
 });
 
-describe('session-level false alarms on an unchanged feed', () => {
+// About a second each on an idle computer, several on a busy one.
+describe('session-level false alarms on an unchanged feed', { timeout: 60_000 }, () => {
   it.each([
     [0.13, 0.05],
     [0.3, 0.08],
@@ -120,7 +121,7 @@ describe('session-level false alarms on an unchanged feed', () => {
   });
 });
 
-describe('sensitivity to a real shift', () => {
+describe('sensitivity to a real shift', { timeout: 60_000 }, () => {
   it('detects a sudden 13% → 33% charged, sad-dominated shift in most sessions', () => {
     const rate = sessionsAlarmed({ base: feed(0.13), at: feed(0.33, 0.75), sessions: 150, seed: 11, shiftAt: 30 });
     expect(rate).toBeGreaterThan(0.8);

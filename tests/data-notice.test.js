@@ -155,18 +155,21 @@ it('asks nobody who installs now or already saw the full list', async () => {
   expect(openOptionsPage).not.toHaveBeenCalled();
 });
 
-describe('what the person sees', () => {
+describe('what the person sees', { timeout: 20_000 }, () => {
   let host, root;
   const settle = () => new Promise((done) => setTimeout(done, 40));
   const show = async (component) => { await act(async () => { root.render(createElement(component)); await settle(); }); };
   const button = (name) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === name);
   const press = (name) => act(async () => { button(name).click(); await settle(); });
+  // Waits for the page, not for a fixed time: a busy computer is slow, not wrong.
+  const until = async (ready) => { for (let i = 0; i < 100 && !ready(); i++) await act(settle); };
   beforeEach(() => { host = document.body.appendChild(document.createElement('div')); root = createRoot(host); });
   afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
 
   it('settings: says what is new before any button, instead of the new-install card', async () => {
     await update('1.3.0');
     await show(Options);
+    await until(() => button('Continue tracking'));
     const text = host.textContent;
     for (const fact of ['now saves more than before', 'words shown in a Reel', 'the full caption', 'got its label', 'when a reminder was shown', 'creator name', 'nothing is sent anywhere']) {
       expect(text.indexOf(fact), fact).toBeGreaterThan(-1);
@@ -175,6 +178,7 @@ describe('what the person sees', () => {
     expect(button('Start tracking')).toBeUndefined();
     expect(text).not.toContain('Choose your reminders');
     await press('Continue tracking');
+    await until(() => !button('Continue tracking') && document.activeElement !== document.body);
     expect(host.textContent).not.toContain('now saves more than before');
     expect(document.activeElement.textContent).toContain('Tracking is on.');
     expect(store[SETTINGS].trackingEnabled).toBe(true);
@@ -183,18 +187,22 @@ describe('what the person sees', () => {
   it('settings: someone who saves no text is not told that captions are saved', async () => {
     await update('1.3.0', { trackingEnabled: true, retentionDays: 30, collectionMode: 'minimal' });
     await show(Options);
+    await until(() => button('Continue tracking'));
     expect(host.textContent).not.toContain('words shown in a Reel');
     expect(host.textContent).toContain('You save no captions or creator names');
     expect(button('Continue, but save no captions or names')).toBeUndefined();
     await press('Continue tracking');
+    await until(() => store[SETTINGS].trackingEnabled);
     expect(store[SETTINGS]).toMatchObject({ trackingEnabled: true, collectionMode: 'minimal' });
   });
 
   it('settings: a choice that could not be saved keeps the card and says so', async () => {
     await update('1.3.0');
     await show(Options);
+    await until(() => button('Continue tracking'));
     failSet = (items) => SETTINGS in items;
     await press('Continue tracking');
+    await until(() => host.textContent.includes('Couldn’t save'));
     expect(button('Continue tracking')).toBeDefined();
     expect(host.textContent).toContain('Couldn’t save your choice');
   });
@@ -202,7 +210,7 @@ describe('what the person sees', () => {
   it('popup: points to Settings and does not resume by itself', async () => {
     await update('1.3.0');
     await show(Popup);
-    for (let i = 0; i < 25 && host.textContent === 'Loading'; i++) await act(settle);
+    await until(() => host.textContent !== 'Loading');
     expect(host.textContent).toContain('now saves more than before');
     openOptionsPage.mockClear();
     await press('See what changed');
