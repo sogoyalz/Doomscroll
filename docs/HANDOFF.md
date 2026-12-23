@@ -5,7 +5,7 @@ Written 23 December 2026. Start here, then see the [tracker](TRACKER.md) for all
 ## State
 
 - Folder: `/Users/souravgoyal/Desktop/doomscroll-next`, branch `integration/next-build`, no uncommitted changes. The code was tested at `ef9d9b5`; later commits change only documents.
-- **Nothing from today is pushed.** GitHub has `178ed7f` on this branch, and its six checks passed. `main` is untouched. Pushing, a pull request, merging and releasing each need the owner's approval.
+- The branch is on GitHub with an open pull request to `main`; its checks are shown there. `main` is untouched. Merging and releasing each need the owner's approval.
 - `dist/` is the rules build `1.9.2/rules/capture-2/bb82d857a0ff`.
 - One folder per card is listed by `git worktree list`. Do not touch the original `Doomscroll` folder: it has the owner's own unsaved files.
 
@@ -31,12 +31,12 @@ Written 23 December 2026. Start here, then see the [tracker](TRACKER.md) for all
 | Chrome 116, rules build | 32 passed, 3 skipped, 2 accessibility scans not run |
 | Two separate builds | Identical |
 
-Not run: Instagram itself, a real screen reader, an ordinary laptop, GitHub's checks on this code.
+Not run here: Instagram itself, a real screen reader, an ordinary laptop.
 
 ## Next tasks, no labels needed
 
 1. Live test of the rules build, 30 Reels ([steps](release-candidate.md#live-test-30-reels)). Export settings and reminder status right after the 1-minute reminder. Owner.
-2. Push, and let GitHub run its checks. Owner approves.
+2. Read GitHub's checks on the pull request and fix what fails. Merging waits for the live test and the owner.
 3. If the live test shows a missed reminder, trace it from that export: `src/background/time-reminder.ts`, `src/background/coordination.ts`, `src/content/index.ts`.
 4. Speed on an ordinary laptop: `scripts/bench-browser.mjs`, `scripts/bench-media.mjs`, `scripts/bench-rapid-views.mjs`.
 5. A smaller text model for the experimental build. The interface is ready: `src/model/engines/`, [how](recognition-engines.md).
@@ -59,4 +59,4 @@ Then follow [evaluation](research/EVALUATION_HARNESS.md). Fifty Reels from one r
 
 ## Blocked by the owner
 
-Push and pull request; the public privacy page; version number and release date; Instagram's terms; permission for real reference frames and sound (B16, B17).
+Merging; the public privacy page; version number and release date; Instagram's terms; permission for real reference frames and sound (B16, B17).

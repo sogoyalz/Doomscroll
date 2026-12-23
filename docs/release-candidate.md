@@ -38,7 +38,7 @@ All on one Apple M5 Mac with made-up pages.
 | Spreadsheet formulas in exports, hostile page text, forged messages, minimal mode on disk, old database versions | Covered by the unit tests above |
 | Automatic accessibility scan (axe) | No problems in the first page, reminder setup, Settings (Advanced open) and popup. It runs only with `DOOMSCROLL_AXE` set, so GitHub does not run it |
 | 50,000 saved views | Full history reports 0.32 s, sessions 0.02 s |
-| GitHub checks | Not yet run on this build; it is not pushed |
+| GitHub checks | See the pull request to `main` |
 
 **Not done:** a review by someone other than the author, a real screen reader, an ordinary 8 GB laptop, other operating systems.
 
