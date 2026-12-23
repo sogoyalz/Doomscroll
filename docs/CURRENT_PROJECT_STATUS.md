@@ -37,7 +37,7 @@ Words used here: **works** = checked by running it; **made-up** = pages, caption
 | Test build, E5 Mini | 102 MB | `e2f60af19de121aba1651017e927b98281d4576f96968080e2ea9af4af89098c` |
 | Test build, E5 Small | 147 MB | `547410fb8e4281fa91381c337f6ce93cbcfed95133b9876212c98af2f5118164` |
 
-**Clutter.** Seven old reports in the main folder describe earlier versions as if current (`PROJECT_STATUS`, two `STRUCTURAL_REPORT`s, two `IMPLEMENTATION_*`, `FINAL_PRODUCT_PLAN`, `VERIFICATION_REPORT`), and so does the `docs/doomscroll-2` folder. They should move to an archive folder.
+**Clutter.** Seven old reports in the main folder describe earlier versions as if current (`PROJECT_STATUS`, two `STRUCTURAL_REPORT`s, two `IMPLEMENTATION_*`, `FINAL_PRODUCT_PLAN`, `VERIFICATION_REPORT`), and so does the `docs/doomscroll-2` folder. *Done later the same day:* the seven are in [archive](archive/README.md), and the folder has a note saying it is historical.
 
 ## 3. Changes since the previous assessment
 
@@ -101,7 +101,7 @@ Percentages are a judgement against each card's own acceptance list, not a measu
 
 **B06 Provenance and diagnostics.** *Goal:* know which version made each label. *Works:* build, word list and engine versions saved with each view; diagnostics panel; exports; old rows readable. *Missing:* nothing on the card. *Labels:* no. *Files:* `src/shared/{analysis,provenance,csv}.ts`, `src/background/audit.ts`. *Next:* none.
 
-**B07 Media safety and benchmarks.** *Goal:* measured cost, off by default, nothing kept. *Works:* mismatched requests refused, no samples in history, text fallback. *Broken (tool only):* `scripts/bench-media.mjs` cannot time text in the E5 builds because it always sends DeBERTa's version; the extension correctly refuses it. *Missing:* an ordinary 8 GB laptop. *Labels:* no. *Files:* `src/content/media.ts`, `src/background/model.ts`. *Next:* fix the tool with other small fixes.
+**B07 Media safety and benchmarks.** *Goal:* measured cost, off by default, nothing kept. *Works:* mismatched requests refused, no samples in history, text fallback. *Tool, since repaired:* `scripts/bench-media.mjs` could not time text in the E5 builds because it always sent DeBERTa's version; the extension correctly refused it. *Missing:* an ordinary 8 GB laptop. *Labels:* no. *Files:* `src/content/media.ts`, `src/background/model.ts`. *Next:* time it on an ordinary laptop.
 
 **B08 Annotation.** *Goal:* trustworthy human labels. *Built and tested:* blind labelling page, checks, agreement, leak-free splits, on made-up data. *Missing:* every label, a second reader, ethics advice. *Labels:* this card is the labels. *Files:* `scripts/annotation.mjs`, `scripts/lib/annotation.mjs`. *Left:* agreement of at least 0.70. *Next:* 50 pilot Reels.
 
@@ -175,7 +175,7 @@ Environment: Node 26.15.0, npm 11.21.3, macOS, Apple M5, 16 GB, Chrome 156 for t
 
 **Skipped tests explained.** The rules build skips three tests of model features it does not contain. Each test build skips the one test meant for the other engine. Together every test ran.
 
-**Failures met.** `eval-evidence.mjs` rejects its own sample file `evidence-dev.json` (duplicate or missing split); no result was taken from it. `bench-media.mjs` stops on E5 builds (B07). Both are research tools; the extension is not affected.
+**Failures met.** `bench-media.mjs` stopped on E5 builds (B07); repaired since. *Correction:* this page also said that `eval-evidence.mjs` rejects its sample file. It does not. That file holds practice rows and needs `--dev`, which was left out; the script's message did not say so, and now does. Both are research tools; the extension is not affected.
 
 ## 6. Partially implemented
 
@@ -418,7 +418,7 @@ Fifty labels show whether the label list works and roughly how wrong things are.
 | 9 | P2 | Settings is long: 43 controls, 940 words, reminders shown twice | Two groups, everything else under Advanced | Screenshot check, section below | `src/options/Options.tsx` | M | none / none | One place per setting; accessibility passes | `feature/simple-settings` |
 | 10 | P3 | Clutter: seven old reports, five update branches, two broken tools | Archive, batch, fix | Section 2 and 5 | `docs`, `package.json`, `scripts` | S | none / none | One status page; checks green | `chore/cleanup` |
 
-**Result of 6, later the same day:** tried and [refused](reminder-reliability.md#update-23-december-2026-the-same-reel-and-similar-wording). It hid real shifts and would have changed nothing in the owner's data. A related fault was found and fixed: a Reel watched back and forth counted as many. The 3.5% limit is still missed. Item 2 is done.
+**Result of 6, later the same day:** tried and [refused](reminder-reliability.md#update-23-december-2026-the-same-reel-and-similar-wording). It hid real shifts and would have changed nothing in the owner's data. A related fault was found and fixed: a Reel watched back and forth counted as many. The 3.5% limit is still missed. Items 2, 8 and 10 are done. Item 8 helped made-up captions and [almost no real Reels](student-topics.md). Item 10: the seven reports are archived, both tools work, and developer tools are updated ([what was left out, and why](dependency-audit.md#update-23-december-2026)). The five update requests on GitHub are still open.
 
 The caution written before trying 6: if the simulated runs have different creators and wording, this will not help and must be reported so. The present simulator has neither, so both must be added without making the existing cases easier.
 

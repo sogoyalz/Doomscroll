@@ -53,15 +53,15 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | 12 | P2 | Hindi tone words are few | Needs labels, because tones start reminders |
 | 12a | P2 | A confident model can never correct a wrong word-list label (test builds) | Decide with labels |
 | 12b | P2 | Settings is long and shows the reminders twice during setup | `feature/simple-settings` |
-| 12c | P3 | `eval-evidence.mjs` rejects its sample file; `bench-media.mjs` cannot time text in E5 builds | `chore/cleanup` |
+| 12c | P3 | Five automatic update requests are open on GitHub. Two are covered here, one partly; React 19 is a large step nobody needs yet | Owner closes them after the merge into `main`, or says so |
 | 13 | P3 | A page can tell that the extension is installed | Accepted for now |
 | 14 | P3 | `main` has no branch protection | Owner, in GitHub settings |
 | 15 | – | Licence of the project, its name, Instagram's terms, retention wording | [Owner decisions](implementation/14_BLOCKERS_AND_DECISIONS.md) |
 
-Closed today: common student subjects unknown and one everyday Hindi word naming a topic (`feature/student-topics`); a Reel watched back and forth counted as many Reels for the personalized reminder (`fix/duplicate-evidence`); people who update from a version before 1.9.2 are now told what is newly saved, and tracking waits for their choice (`fix/update-notice`, tried in Chrome from the real 1.3.0); sleep counted as watch time; the time reminder held back ten minutes when a Reel limit was also set; reminders lost after an automatic one or a stopped worker; false reminders from repeated runs (12 → 3 cases over the limit); wrong text saying corrections do not affect reminders; topics missing in Hindi; words on solid boxes not read; labelling choices lost on Back. Older numbered issues: [register](implementation/ISSUE_REGISTER.md).
+Closed today: seven old reports in the main folder, a benchmark that stopped on E5 builds and an unclear script message (`chore/cleanup`); common student subjects unknown and one everyday Hindi word naming a topic (`feature/student-topics`); a Reel watched back and forth counted as many Reels for the personalized reminder (`fix/duplicate-evidence`); people who update from a version before 1.9.2 are now told what is newly saved, and tracking waits for their choice (`fix/update-notice`, tried in Chrome from the real 1.3.0); sleep counted as watch time; the time reminder held back ten minutes when a Reel limit was also set; reminders lost after an automatic one or a stopped worker; false reminders from repeated runs (12 → 3 cases over the limit); wrong text saying corrections do not affect reminders; topics missing in Hindi; words on solid boxes not read; labelling choices lost on Back. Older numbered issues: [register](implementation/ISSUE_REGISTER.md).
 
 ## What unblocks the most
 
 1. Pilot labels → freeze the label list (B09) → first real results (B10–B13) → B14 → B18.
 2. A 30-Reel live test of the rules build → B03, B05 and B20.
-3. Without the owner, next: `chore/cleanup` ([plan](CURRENT_PROJECT_STATUS.md#16-next-sprint-the-ten-most-valuable-changes)).
+3. Without the owner, next: `feature/honest-reminder-status`, then `feature/simple-settings` ([plan](CURRENT_PROJECT_STATUS.md#16-next-sprint-the-ten-most-valuable-changes)).

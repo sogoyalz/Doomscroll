@@ -1,6 +1,8 @@
 # Doomscroll 1.9.2 · local candidate
 
-Current state: [tracker](docs/TRACKER.md) and [release candidate](docs/release-candidate.md). Everything below documents an earlier release only.
+> **Old report, kept as a record.** It describes an earlier version. For today, see the [current status](../CURRENT_PROJECT_STATUS.md).
+
+Current state: [tracker](../TRACKER.md) and [release candidate](../release-candidate.md). Everything below documents an earlier release only.
 
 ## Archived 1.6.0 status
 
@@ -9,7 +11,7 @@ Current state: [tracker](docs/TRACKER.md) and [release candidate](docs/release-c
 - Branch `feature/content-analysis-and-reminders`, source commit `d48c81a8377b185ef9520ed4c78a1638169bc433`, clean starting point `2b3024d3b16d0a4369213dd8c1f326f06e6c25ce`. At intake [draft PR 12](https://github.com/sogoyalz/Doomscroll/pull/12) was 26 commits ahead of main. It remains on 1.5.0. No push, merge or submission.
 - Desktop Chrome, Manifest V3, declared minimum 116. This build was tested on Chromium 156.0.8078.4 on macOS, Apple M5, Node 22.23.5. Older browser acceptance remains open.
 - Local artifact `doomscroll-1.6.0.zip`, 135,351 bytes, 25 files. SHA-256 `8d231d2bc027bb8fb4b4d01228517e8b96f2b53185ca6babc3d808d9e5947e71`. ZIP and checksum are generated locally and ignored by Git.
-- **Next owner action** — resolve authorization for live testing, then use the [manual protocol](docs/doomscroll-2/16_LIVE_VALIDATION_PROTOCOL.md) with this exact ZIP and record anonymous aggregate results. Follow the [beta criteria](docs/beta-acceptance.md) with at least five consenting adults over two weeks. Reconcile at least 50 qualifying views per tester, target ≥95%, and investigate every disagreement. Do not collect raw viewing exports from participants.
+- **Next owner action** — resolve authorization for live testing, then use the [manual protocol](../doomscroll-2/16_LIVE_VALIDATION_PROTOCOL.md) with this exact ZIP and record anonymous aggregate results. Follow the [beta criteria](../beta-acceptance.md) with at least five consenting adults over two weeks. Reconcile at least 50 qualifying views per tester, target ≥95%, and investigate every disagreement. Do not collect raw viewing exports from participants.
 
 ## Decisions and release gates
 
@@ -19,7 +21,7 @@ Current state: [tracker](docs/TRACKER.md) and [release candidate](docs/release-c
 | IMPLEMENTED_LIVE_VALIDATION_PENDING | Instagram layouts, extraction and attribution, first-session guidance, wording thresholds, cross-tab behavior, actual OS notification visibility, assistive technology and unwanted prompt rates |
 | EXPERIMENTAL | Descriptive text themes, provisional similarity cutoffs, optional NLI build, offline linear training and embedding research |
 | BLOCKED_BY_REAL_DATA | Real precision, recall, confidence calibration, Hindi/Hinglish performance, template usefulness, semantic pairs, behavioral benefit and model promotion. The annotation plan targets at least 2,000 independently labelled Reels. |
-| BLOCKED_BY_OWNER_DECISION | Instagram automation authorization, final disclosure and hosted policy checks, merge, distribution and store submission. See [policy review](docs/store-listing.md#candidate-policy-review-17-december-2026). |
+| BLOCKED_BY_OWNER_DECISION | Instagram automation authorization, final disclosure and hosted policy checks, merge, distribution and store submission. See [policy review](../store-listing.md#candidate-policy-review-17-december-2026). |
 | DEFERRED_OUTSIDE_SCOPE | Mobile, other platforms, recording, remote inference and cloud services |
 
 ## Before and after
@@ -55,7 +57,7 @@ The personalized defaults stay at 7 active days of 14, 20 emotional observations
 
 ## Immediate repetition report
 
-[RepetitionWindow](src/shared/repetition.ts) compares the newest completed exposure against up to five predecessors in the same document and session. It requires five distinct published identifiers, including a fresh newest one, in at most two minutes or the shorter session gap. One missing observation is tolerable. An overlap, document change, pause, deletion or worker restart clears evidence. A reload can therefore miss a run in progress. Duplicate writes and recovery cannot add support. Only fresh live inserts under ten seconds old are admitted. Standard collection is required. Minimal mode retains time and personalized features.
+[RepetitionWindow](../../src/shared/repetition.ts) compares the newest completed exposure against up to five predecessors in the same document and session. It requires five distinct published identifiers, including a fresh newest one, in at most two minutes or the shorter session gap. One missing observation is tolerable. An overlap, document change, pause, deletion or worker restart clears evidence. A reload can therefore miss a run in progress. Duplicate writes and recovery cannot add support. Only fresh live inserts under ten seconds old are admitted. Standard collection is required. Minimal mode retains time and personalized features.
 
 Each candidate needs three unique remaining words from caption or page-provided text, two shared words with the anchor and existing cosine similarity ≥0.5. The input is limited to the first 64 filtered word occurrences. Generic prompts, mentions, URLs, hashtags, soundtrack and creator are excluded. Identity replay is descriptive only. Theme summaries remain exploratory. A wording match makes no claim about subject equivalence, health or changes relative to prior viewing.
 
@@ -91,7 +93,7 @@ Lexicon v17 keeps the taxonomy. Reproduced false sadness on “main udas nahi ho
 | Generic or unmatched text, weak tone, competing topics | No recognized topic, low confidence, unknown tone or ambiguity remain distinct in analysis. A legacy neutral value does not prove neutral meaning. |
 | Wrong associations, exceptions, incorrect labels | Require a matched fixture or a reviewed observation. No real failure percentages are available. |
 
-All 29 category lists were checked for exact overlaps. Seven word keys, two phrases, five hashtag keys and two emoji overlapped, including fashion/beauty, relationships/breakup and travel/vehicles. No category was split. Dev 61/67 and previously examined holdout 43/48 are synthetic regression checks. The [multilingual probes](tests/multilingual-review.test.js) are authored development examples. Negation scope, sarcasm, quotation, educational reporting, recovery and mixed-language ambiguity remain limited. The spelling collision script reported no unhandled dictionary collisions.
+All 29 category lists were checked for exact overlaps. Seven word keys, two phrases, five hashtag keys and two emoji overlapped, including fashion/beauty, relationships/breakup and travel/vehicles. No category was split. Dev 61/67 and previously examined holdout 43/48 are synthetic regression checks. The [multilingual probes](../../tests/multilingual-review.test.js) are authored development examples. Negation scope, sarcasm, quotation, educational reporting, recovery and mixed-language ambiguity remain limited. The spelling collision script reported no unhandled dictionary collisions.
 
 Corrections affect the session strip, mix, concentration and exported effective labels. Longest charged runs, automated coverage, historical daily counts, personal baselines and text comparisons retain their own evidence. Reviews do not train models or trigger historical reminders. Existing rules, engine/version metadata, uncertainty and local fallback remain the integration contract. No new model is approved without independent human labels, intervention precision, coverage, calibration, license, resource, privacy and fallback checks.
 
@@ -111,4 +113,4 @@ Run `npm ci`, then `npm run typecheck`, `npm run lint`, `npm test`, `npm run pac
 
 Run `node scripts/reminder-tradeoff.mjs --split validation --json /tmp/doomscroll-validation.json` for historical scenarios and append `--wording` instead of the JSON flag for immediate results. Other checks use `node scripts/simulate-detector.mjs`, `node scripts/eval-benchmark.mjs holdout rules`, `node scripts/fold-collisions.mjs`, `node --expose-gc scripts/bench-repetition.mjs` and `node scripts/bench-browser.mjs --sizes 1000,10000`.
 
-Historical evidence from 14 December 2026 remains in the [1.4 report](docs/doomscroll-2/28_FINAL_RELEASE_REPORT.md) and [1.5 report](docs/doomscroll-2/29_FINAL_PRODUCT_REPORT.md). See the [issue register](docs/doomscroll-2/ISSUE_STATUS.json) for remaining dependencies.
+Historical evidence from 14 December 2026 remains in the [1.4 report](../doomscroll-2/28_FINAL_RELEASE_REPORT.md) and [1.5 report](../doomscroll-2/29_FINAL_PRODUCT_REPORT.md). See the [issue register](../doomscroll-2/ISSUE_STATUS.json) for remaining dependencies.

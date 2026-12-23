@@ -444,7 +444,7 @@ acceptance, a multi-user beta, and public-release gates remain open.
 
 - [Architecture](docs/architecture.md) and [implementation internals](docs/INTERNALS.md)
 - [DOM extraction notes](docs/dom-notes.md)
-- [Release readiness](PROJECT_STATUS.md) and [browser compatibility](docs/browser-compatibility.md)
+- [Current status](docs/CURRENT_PROJECT_STATUS.md), [older reports](docs/archive/README.md) and [browser compatibility](docs/browser-compatibility.md)
 - [Beta tester guide](docs/beta-tester-guide.md) and [acceptance criteria](docs/beta-acceptance.md)
 - [Research background](docs/PAPER.md)
 - [Privacy policy](PRIVACY.md) and [security safeguards](docs/security.md)

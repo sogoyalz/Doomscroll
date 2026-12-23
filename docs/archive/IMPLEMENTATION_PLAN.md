@@ -1,5 +1,7 @@
 # Doomscroll development sprint
 
+> **Old report, kept as a record.** It describes an earlier version. For today, see the [current status](../CURRENT_PROJECT_STATUS.md).
+
 Baseline is commit `2c79d868a8583a29311529edd60825506f6e9c6f`. All verification uses synthetic data and isolated profiles. The original structural report remains the historical record.
 
 ## Baseline

@@ -14,7 +14,7 @@ If Hindi speech is mistaken for English, wrong words can still get through.
 
 ```sh
 DOOMSCROLL_MODEL=1 npm run package
-node scripts/bench-media.mjs speech.pcm --json out.json
+node scripts/bench-media.mjs speech.pcm --json out.json   # add --only text for the text model alone
 ```
 
 One run each, Apple M5, headless Chrome 156.0.8078.4, generated speech and a drawn frame:

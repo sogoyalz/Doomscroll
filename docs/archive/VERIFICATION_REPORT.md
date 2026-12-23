@@ -1,5 +1,7 @@
 # Doomscroll sprint verification
 
+> **Old report, kept as a record.** It describes an earlier version. For today, see the [current status](../CURRENT_PROJECT_STATUS.md).
+
 [Plan](IMPLEMENTATION_PLAN.md) · [Change register](IMPLEMENTATION_REPORT.md) · [Updated structural report](UPDATED_STRUCTURAL_REPORT.md)
 
 Starting commit `2c79d868a8583a29311529edd60825506f6e9c6f`. Tests and builds ran in a temporary copy with Node 22.20.0, npm 10.9.3, Python 3.12 and Playwright Chromium revision 1248 on arm64 macOS. Packaged browser runs used disposable profiles and intercepted Instagram fixtures. All viewing and annotation fixtures were synthetic.
