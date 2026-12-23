@@ -55,6 +55,10 @@ async function send(type, payload = {}) {
     { type, payload },
   );
 }
+/** Opens one closed part of Settings, the way a person does. */
+async function openPart(name) {
+  await options.locator('summary').filter({ hasText: new RegExp(`^${name}$`) }).click();
+}
 async function events() {
   return worker.evaluate(
     () =>
@@ -251,6 +255,30 @@ test('a reminder card opens above the diagnostic panel', async () => {
     return { overlap: box.right > notice.left && box.bottom > notice.top, top: document.elementFromPoint(x, y)?.id };
   });
   expect(front).toEqual({ overlap: true, top: 'reel-notice' });
+});
+
+test('Settings answers why there is no reminder and no label, and keeps technical parts closed', async () => {
+  await expect(options.getByText('Show the diagnostic panel on Instagram')).toBeHidden();
+  await expect(options.getByText('No reminder is switched on.', { exact: false })).toBeHidden();
+  const why = options.locator('summary').filter({ hasText: 'Why no reminder?' });
+  await why.focus();
+  await options.keyboard.press('Enter');
+  await expect(options.getByText('No reminder is switched on.', { exact: false })).toBeVisible();
+  await options.getByLabel('Remind me after').selectOption('1');
+  await expect(options.getByText('Time: 0s of 1m counted.', { exact: false })).toBeVisible();
+
+  const page = await feed();
+  await page.waitForTimeout(400);
+  await advance(page, 1);
+  await expect.poll(async () => (await events()).length).toBe(1);
+  await options.bringToFront();
+  await options.getByRole('button', { name: 'Why no label?' }).click();
+  await expect(options.getByText('1 of 1 Reels got a label.')).toBeVisible();
+  await expect(options.getByRole('button', { name: 'Check again' })).toBeFocused();
+
+  await openPart('Advanced');
+  for (const part of ['Diagnostic panel', 'Temporary classification inspector', 'What counts as a pattern', 'What Doomscroll could understand', 'Detection log'])
+    await expect(options.getByRole('heading', { name: part, exact: true })).toBeVisible();
 });
 
 test('real content scripts record scrolling, extract audio, and respect SPA privacy exclusions', async () => {
@@ -551,6 +579,7 @@ test('a gentle reminder card on the page is recorded as rendered, then withdrawn
   expect((await send('GET_INTERVENTION_LOG'))[0]).toMatchObject({ deliveryReason: 'tracking-paused', outcome: 'pending' });
   // The Reminder status panel says the same thing in words.
   await options.reload();
+  await openPart('Full status');
   await expect(options.getByText('it was withdrawn (tracking was paused)', { exact: false })).toBeVisible();
 });
 
@@ -735,6 +764,7 @@ test('bundled experimental model classifies new views without a network service'
   // Only the DOOMSCROLL_MODEL=1 build ships the model; the store build has none.
   test.skip(!packagedManifest().permissions.includes('offscreen'), 'rules-only build');
   test.setTimeout(180000);
+  await openPart('Advanced');
   const engine = options.getByRole('combobox', { name: /Engine/ });
   await engine.selectOption('local-ml');
   await expect
@@ -976,6 +1006,8 @@ if (process.env.DOOMSCROLL_AXE) {
     await audit(options);
     await options.getByRole('button', { name: 'Not now' }).click();
     await audit(options);
+    for (const part of ['Why no reminder\\?', 'Full status', 'Advanced']) await openPart(part);
+    await audit(options);
     const popup = await context.newPage();
     await popup.goto('chrome-extension://' + extensionId + '/src/popup/index.html');
     await expect(popup.getByText('Personalized patterns')).toBeVisible();
@@ -987,6 +1019,7 @@ test('local media reads a synthetic player and keeps raw samples out of history'
   test.skip(!model, 'model build only');
   test.setTimeout(90000);
   const pcm = process.env.DOOMSCROLL_TEST_PCM;
+  await openPart('Advanced');
   await options.locator('label.toggle').filter({ hasText: 'Use local OCR and speech recognition' }).click();
   await expect.poll(async () => (await send('GET_SETTINGS')).mediaAnalysis).toBe(true);
   await options.getByLabel(/Include private captions/).check();
@@ -1068,6 +1101,7 @@ test('local media reads a synthetic player and keeps raw samples out of history'
 });
 
 test('temporary inspector receives only new views and clears on minimal collection',async()=>{
+  await openPart('Advanced');
   const start=options.getByRole('button',{name:'Inspect new Reels for 5 minutes'});
   await expect(start).toBeVisible();
   await start.click();
@@ -1082,11 +1116,14 @@ test('temporary inspector receives only new views and clears on minimal collecti
   await expect(options.getByText('Page rule points')).toHaveCount(0);
   await expect(start).toHaveCount(0);
   await options.reload();
+  await openPart('Advanced');
+  await expect(options.getByText('Show the diagnostic panel on Instagram')).toBeVisible();
   await expect(start).toHaveCount(0);
   expect((await send('EXPORT_DATA',{which:'reels'})).csv).not.toMatch(/Page rule points|Selection rule/);
 });
 
 test('automatic diagnostics saves ten new views once and clears the inspector', async () => {
+  await openPart('Advanced');
   await options.getByLabel('Download diagnostic CSV after 10 views and stop').check();
   await options.getByRole('button', { name: 'Inspect new Reels for 5 minutes' }).click();
   await expect(options.getByText(/Waiting for a new completed/)).toBeVisible();

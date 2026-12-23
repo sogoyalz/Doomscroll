@@ -29,9 +29,9 @@ is what `tests/fixtures/reelFeed.js` is for. Step 6 below feeds it.
    npm run build
    ```
 
-2. In the extension's Settings, turn on **Show the diagnostic panel on
+2. In the extension's Settings, open **Advanced** and turn on **Show the diagnostic panel on
    Instagram**. On a new profile press **Start tracking** first.
-3. Open Settings → note the current **Extraction health** numbers, or clear
+3. Open Settings → Advanced → note the current **Extraction health** numbers, or clear
    data first if you want a clean read.
 4. Open instagram.com/reels/ and confirm the panel appears top-right.
 
@@ -80,7 +80,7 @@ Watch the panel as you go. The things worth stopping for:
    durable retry may later save that view without updating this page's counter,
    so investigate it using stored counts; do not equate it with confirmed loss.
    Counts reset on page reload and cover only this tab's current page lifetime.
-2. **Extraction health.** Settings → Extraction health. Expect creator name and
+2. **Extraction health.** Settings → Advanced → Extraction health. Expect creator name and
    reel ID above 90%. Text will be lower — roughly a quarter of reels carry no
    text at all, which is a property of the feed, not a fault. Note which audio
    channel, if any, is matching.

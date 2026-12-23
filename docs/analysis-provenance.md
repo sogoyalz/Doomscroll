@@ -9,7 +9,7 @@ Version 1.9.2 already recorded the capture build, worker build, classifier, taxo
 | Two edits of the same version shared one build ID | The build ID ends with a hash of the source. A tab, worker or model from another edit is refused. |
 | Each source had its own status words | `captionOutcome`, `ocrOutcome`, `speechOutcome` and `modelOutcome` use one list: usable, not-opted-in, not-attempted, unavailable, incomplete, unsupported-language, low-quality, timed-out, superseded, failed, unknown |
 | "The model ran" and "the model changed the result" looked the same | New `modelContributed` column |
-| No timing | `queueMs` and `processMs` per view, and rolling averages in Settings under Extraction health with the last problem |
+| No timing | `queueMs` and `processMs` per view, and rolling averages in Settings under Advanced → Extraction health with the last problem |
 | Speech in another language was recorded as empty | Recorded as `unsupported-language` |
 
 ## Privacy

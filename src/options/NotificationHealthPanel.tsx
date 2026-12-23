@@ -21,6 +21,7 @@ import { COUNT_REMINDER_KEY, readReelCount, type ReelCount } from '@shared/count
 import { readTimeBudget, TIME_REMINDER_KEY, type TimeBudget } from '@shared/time-reminder.js';
 import type { DetectionLogEntry, InterventionLevel, UserSettings } from '@shared/types.js';
 import { remindersPaused } from '@shared/intervene.js';
+import { whyNoReminder } from './why.js';
 
 const STATE_KEY = 'doomscroll:interventionState';
 
@@ -186,50 +187,61 @@ export function NotificationHealthPanel({ settings, baseline, latest, canNotify 
       <h2 className="section-label" id="notification-health-heading">
         Reminder status
       </h2>
-      <dl className="facts">
-        <dt>Tracking</dt>
-        <dd>{settings.trackingEnabled ? 'On' : 'Paused'}</dd>
-        {remindersPaused(settings, Date.now()) && (
-          <>
-            <dt>Reminders</dt>
-            <dd>
-              Paused until {formatTimestamp(settings.remindersPausedUntil)}. Resume them from the
-              toolbar popup; nothing is shown until then.
-            </dd>
-          </>
-        )}
-        <dt>Delivery</dt>
-        <dd>
-          {settings.reminderChannel === 'desktop'
-            ? `Desktop notifications (Chrome permission: ${permission}). Falls back to the page if Chrome refuses.`
-            : 'On the Instagram page. No permission needed.'}
-          {settings.reminderChannel === 'desktop' && !canNotify && ' Permission has not been granted.'}
-        </dd>
-        <dt>Time reminders</dt>
-        <dd>{timeLine}</dd>
-        <dt>Reel count reminders</dt>
-        <dd>{countLine}</dd>
-        <dt>Repetition reminders</dt>
-        <dd>{!settings.repetitionEnabled ? 'Off' : settings.collectionMode === 'minimal' ? 'Unavailable in minimal mode' : 'On'}</dd>
-        <dt>Personalized reminders</dt>
-        <dd>{patternLine}</dd>
-        <dt>Latest check</dt>
-        <dd>{latestLine}</dd>
-        <dt>Cooldowns</dt>
-        <dd>
-          {cooldowns.length
-            ? cooldowns
-                .map((c) => `${LEVEL_LABELS[c.level]}: ${formatDuration(c.remaining)} left`)
-                .join(' · ')
-            : 'None active'}
-        </dd>
-        {(['time', 'count', 'repetition', 'pattern', 'test'] as const).map((kind) => (
-          <div key={kind} className="facts-row">
-            <dt>Last {KIND_LABELS[kind].toLowerCase()}</dt>
-            <dd>{kindLine(decisions[kind], deliveries[kind])}</dd>
-          </div>
-        ))}
-      </dl>
+      <details className="why-box" onToggle={() => void refresh().catch(() => undefined)}>
+        <summary>Why no reminder?</summary>
+        <ul className="why">
+          {whyNoReminder(settings, { budget, count, baselineReady: baseline.ready, canNotify, now }).map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </details>
+      <details className="why-box">
+        <summary>Full status</summary>
+        <dl className="facts">
+          <dt>Tracking</dt>
+          <dd>{settings.trackingEnabled ? 'On' : 'Paused'}</dd>
+          {remindersPaused(settings, Date.now()) && (
+            <>
+              <dt>Reminders</dt>
+              <dd>
+                Paused until {formatTimestamp(settings.remindersPausedUntil)}. Resume them from the
+                toolbar popup; nothing is shown until then.
+              </dd>
+            </>
+          )}
+          <dt>Delivery</dt>
+          <dd>
+            {settings.reminderChannel === 'desktop'
+              ? `Desktop notifications (Chrome permission: ${permission}). Falls back to the page if Chrome refuses.`
+              : 'On the Instagram page. No permission needed.'}
+            {settings.reminderChannel === 'desktop' && !canNotify && ' Permission has not been granted.'}
+          </dd>
+          <dt>Time reminders</dt>
+          <dd>{timeLine}</dd>
+          <dt>Reel count reminders</dt>
+          <dd>{countLine}</dd>
+          <dt>Repetition reminders</dt>
+          <dd>{!settings.repetitionEnabled ? 'Off' : settings.collectionMode === 'minimal' ? 'Unavailable in minimal mode' : 'On'}</dd>
+          <dt>Personalized reminders</dt>
+          <dd>{patternLine}</dd>
+          <dt>Latest check</dt>
+          <dd>{latestLine}</dd>
+          <dt>Cooldowns</dt>
+          <dd>
+            {cooldowns.length
+              ? cooldowns
+                  .map((c) => `${LEVEL_LABELS[c.level]}: ${formatDuration(c.remaining)} left`)
+                  .join(' · ')
+              : 'None active'}
+          </dd>
+          {(['time', 'count', 'repetition', 'pattern', 'test'] as const).map((kind) => (
+            <div key={kind} className="facts-row">
+              <dt>Last {KIND_LABELS[kind].toLowerCase()}</dt>
+              <dd>{kindLine(decisions[kind], deliveries[kind])}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
       {advice && <p className="section-note">{advice}</p>}
       <button className="action" type="button" onClick={() => void testOnPage()}>
         Test reminder on the Instagram page

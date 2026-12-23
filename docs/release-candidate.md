@@ -53,7 +53,7 @@ All on one Apple M5 Mac with made-up pages.
 Use a separate Chrome profile so old records cannot mix in. Follow the [full protocol](live-session-protocol.md) for details. Write down only counts.
 
 - [ ] Settings says tracking is off. Scroll two Reels: nothing is counted. Press **Start tracking**.
-- [ ] Settings shows the source ID above.
+- [ ] Settings → **Advanced** shows the source ID above.
 - [ ] Scroll 30 Reels, counting by hand. Include quick swipes, one long watch, one repeat, a tab switch and a visit to a profile. Compare with the popup.
 - [ ] Time reminder at 1 minute appears; snooze and dismiss work.
 - [ ] Reel limit of 10 appears once.

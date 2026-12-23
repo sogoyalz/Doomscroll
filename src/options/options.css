@@ -12,7 +12,7 @@
   --line: #232329;
   --text: #edecef;
   --muted: #8b8b95;
-  --faint: #61616b;
+  --faint: #90909a;
   --accent: #dfae42;
   --alert: #cf5f4c;
 }
@@ -821,7 +821,7 @@ select {
   font-weight: 600;
   padding: 0 4px;
 }
-.setup label {
+.setup label:not(.toggle) {
   display: block;
   margin: 6px 0;
 }
@@ -839,4 +839,58 @@ select {
   display: flex;
   gap: 12px;
   align-items: center;
+}
+
+/* Plain answers, and the technical half of the page, both closed until asked for. */
+.advanced {
+  border-top: 1px solid var(--line);
+  padding: 26px 0;
+}
+.advanced > summary,
+.why-box > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.advanced > summary {
+  font-size: 15px;
+}
+.advanced[open] > summary {
+  margin-bottom: 8px;
+}
+.why-box {
+  margin: 0 0 14px;
+}
+.why {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  max-width: 62ch;
+}
+.why li {
+  margin-bottom: 6px;
+}
+.why-title {
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.choice {
+  display: block;
+  margin: 0 0 12px;
+}
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.page > .link {
+  margin: 0 0 26px;
+}
+.inspector button {
+  display: block;
+  margin-top: 12px;
 }

@@ -405,7 +405,7 @@ behavior for those inputs, not compatibility with every live layout.
 | No reels recorded                    | Load `dist/`, enable tracking, refresh Instagram after extension reload, and keep the Reel visible in the focused window for at least 250 ms before moving on.                            |
 | Pattern detection is still learning  | It needs seven nonempty historical days and enough charged samples within the trailing fourteen days; today does not count toward that baseline.            |
 | No prompt despite a detected pattern | Check opt-in, the selected categories, streak length, current break, per-session limits, and cooldowns.                                                     |
-| Notifications do not appear          | All three reminder types start off; a new install shows a **Choose your reminders** card, which can be reopened from Settings. Open Settings → **Reminder status**: it shows whether each reminder type is on, whether personalized reminders have enough history, the last decision and the last delivery step. **Test reminder on the Instagram page** shows a sample on an open Instagram tab without recording anything. For desktop delivery, click **Test desktop notification**. You can run the test before you have a viewing baseline. If Chrome accepts it but no banner appears, check system notification settings for Chrome and Focus or Do Not Disturb. |
+| Notifications do not appear          | All three reminder types start off; a new install shows a **Choose your reminders** card, which can be reopened from Settings. Open Settings → **Reminder status** → **Why no reminder?** for the reasons in plain words. **Full status** shows whether each reminder type is on, whether personalized reminders have enough history, the last decision and the last delivery step. **Test reminder on the Instagram page** shows a sample on an open Instagram tab without recording anything. For desktop delivery, click **Test desktop notification**. You can run the test before you have a viewing baseline. If Chrome accepts it but no banner appears, check system notification settings for Chrome and Focus or Do Not Disturb. |
 | Missing audio or reel identities     | A notice appears on the page when identity cannot be read. Settings still has the full extraction health. Some reels simply have no caption or song credit. |
 | Stats say saves are failing          | Inspect the storage warning and extension service-worker errors. Available disk/storage and extension reloads can affect persistence.                       |
 | Old behavior after an update         | Rebuild, reload the extension, and refresh open Instagram tabs.                                                                                             |
@@ -491,7 +491,7 @@ establish overall feed accuracy. An experimental zero-shot model exists in a sep
 
 Not in the default build. Build with `DOOMSCROLL_MODEL=1 npm run build` (downloads
 pinned, checksum-verified weights; needs huggingface.co). Then
-Settings → Classification engine → **Experimental zero-shot language model** enables
+Settings → Advanced → Classification engine → **Experimental zero-shot language model** enables
 pretrained natural-language inference for new reel views. The packaged model is
 `Xenova/nli-deberta-v3-xsmall`, an ONNX quantization of
 `cross-encoder/nli-deberta-v3-xsmall`, trained on SNLI and MultiNLI (Apache-2.0).

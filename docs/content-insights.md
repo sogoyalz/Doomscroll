@@ -29,4 +29,4 @@ It says labels describe the Reels, not the person.
 
 ## Left for integration
 
-Saving corrections, session details, the advanced view with versions, moving diagnostic panels, and deletion, export and minimal mode for the new record.
+Saving corrections, session details, the advanced view with versions, and deletion, export and minimal mode for the new record.

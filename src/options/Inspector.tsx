@@ -127,7 +127,7 @@ export function Inspector({ download }: { download: (name: string, csv: string) 
     };
   }, [running, auto, download, sensitive]);
   return (
-    <section className="section">
+    <section className="section inspector">
       <h2 className="section-label">Temporary classification inspector</h2>
       <p style={{ overflowWrap: 'anywhere' }}>
         Installed {chrome.runtime.getManifest().version} · {runtime}
@@ -162,12 +162,14 @@ export function Inspector({ download }: { download: (name: string, csv: string) 
       )}
       {running && rows.length > 0 && (
         <button
+          className="action"
           onClick={() => download('doomscroll-diagnostics.csv', diagnosticCSV(rows, sensitive))}
         >
           Export diagnostics ({rows.length})
         </button>
       )}
       <button
+        className="action"
         onClick={() => {
           setRows([]);
           setNotice('');

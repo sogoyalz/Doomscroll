@@ -7,7 +7,7 @@ In the owner's first live test (rules build `de228e3c8312`) a 1-minute reminder 
 | Limit set in Settings, normal scrolling | Appeared, 62–67 s | Appeared, 63–74 s |
 | Quick swipes | Appeared | Appeared |
 | Instagram already open when the limit was set | Appeared | Appeared |
-| Diagnostic panel on | Appeared | Run stopped by a page navigation; no result |
+| Diagnostic panel on | Appeared | Appeared, 63 s (run on `9c0ceb45526c`, the build with the changes below) |
 | Limit chosen in the setup box and saved | 1 minute was not offered; the smallest was 5 | Appeared |
 | Limit chosen in the setup box, **Save not pressed** | **No reminder** | **No reminder**; the box says "Not saved yet" |
 | Visit to a profile, or switching tabs | Not run | Appeared |

@@ -54,6 +54,7 @@ import { StartTracking } from './StartTracking.js';
 import { CoveragePanel } from './CoveragePanel.js';
 import type { CoverageReport } from '@shared/analysis.js';
 import { Sessions } from './Sessions.js';
+import { whyNoLabel } from './why.js';
 import type { TuningReport } from '@shared/tuning.js';
 import type {
   DailyAggregate,
@@ -107,6 +108,8 @@ export function Options() {
   const [interventions, setInterventions] = useState<InterventionLogEntry[]>([]);
   const [authors, setAuthors] = useState<AuthorBreakdown | null>(null);
   const [coverage, setCoverage] = useState<CoverageReport | null>(null);
+  const [reportsBusy, setReportsBusy] = useState(false);
+  const [reportsError, setReportsError] = useState<string | null>(null);
   const [daily, setDaily] = useState<DailyAggregate[]>([]);
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   // Granted separately from install, so it has to be read rather than assumed.
@@ -171,6 +174,8 @@ export function Options() {
     setTuning(null);
     setCoverage(null);
     setAuthors(null);
+    setReportsBusy(false);
+    setReportsError(null);
     setPanelsFailed(0);
     const panel = <T,>(p: Promise<T>, apply: (value: T) => void) =>
       p.then(apply).catch((err: unknown) => {
@@ -273,6 +278,24 @@ export function Options() {
     setSetupOpen(false);
   }
 
+  /** Reads the whole history, so it runs only when asked. */
+  async function loadReports(): Promise<void> {
+    const request = ++historyReportRequest.current;
+    setReportsBusy(true);
+    try {
+      const reports = await send('GET_HISTORY_REPORTS', { tuningLimit: 24, authorLimit: 10 });
+      if (request !== historyReportRequest.current) return;
+      setTuning(reports.tuning);
+      setAuthors(reports.authors);
+      setCoverage(reports.coverage);
+      setReportsError(null);
+    } catch (err) {
+      if (request === historyReportRequest.current) setReportsError(String(err));
+    } finally {
+      if (request === historyReportRequest.current) setReportsBusy(false);
+    }
+  }
+
   async function startTracking(): Promise<void> {
     justStarted.current = true;
     await patch({ trackingEnabled: true });
@@ -373,65 +396,8 @@ export function Options() {
           <span className="switch" />
           <span className="toggle-text">Record the reels I watch</span>
         </label>
-
-        <label className="toggle">
-          <input
-            type="checkbox"
-            checked={settings.debugHud}
-            onChange={(e) => void patch({ debugHud: e.target.checked })}
-          />
-          <span className="switch" />
-          <span className="toggle-text">
-            Show the diagnostic panel on Instagram
-            <span className="fine">
-              A small overlay listing what was read from each reel as you scroll. For checking
-              the extension still works after an Instagram update — see the live session
-              protocol in the docs.
-            </span>
-          </span>
-        </label>
       </section>
 
-      {settings.trackingEnabled && settings.collectionMode === 'standard' && <Inspector download={download} />}
-      {__DOOMSCROLL_MODEL__ && (
-        <section className="section">
-          <h2 className="section-label">Classification engine</h2>
-          <label>
-            Engine{' '}
-            <select
-              value={settings.classificationMode}
-              onChange={(e) =>
-                void patch({
-                  classificationMode: e.target.value as UserSettings['classificationMode'],
-                })
-              }
-            >
-              <option value="local-rules">Local keyword rules</option>
-              <option value="local-ml">Experimental zero-shot language model</option>
-            </select>
-          </label>
-          <p className="section-note">
-            DeBERTa reads text on this device and falls back to rules if unavailable.
-            Results are experimental and English-focused.
-          </p>
-          <label className="toggle">
-            <input type="checkbox" checked={settings.mediaAnalysis}
-              disabled={settings.collectionMode !== 'standard'}
-              onChange={e => void patch(e.target.checked
-                ? { classificationMode: 'local-ml', mediaAnalysis: true }
-                : { mediaAnalysis: false })} />
-            <span className="switch" />
-            <span className="toggle-text">Use local OCR and speech recognition</span>
-          </label>
-          <p className="section-note">
-            Enables the semantic model in standard mode. On the focused Reels page, read one frame
-            and up to five seconds of player audio per view. No microphone. Samples and transcripts
-            stay in memory. Labels and recognition status are saved locally. Only English speech is used, and it can be
-            misread; other languages are noted and ignored. Short or protected
-            clips may have no usable sample.
-          </p>
-        </section>
-      )}
       <section className="section">
         <h2 className="section-label">Repetition reminder</h2>
         <label className="toggle">
@@ -452,7 +418,7 @@ export function Options() {
       </section>
       <section className="section">
         <h2 className="section-label">Reels time and count reminders</h2>
-        <label>
+        <label className="choice">
           Remind me after{' '}
           <select value={settings.timeReminderMinutes} onChange={(event) => {
             const minutes = Number(event.target.value);
@@ -466,7 +432,7 @@ export function Options() {
               <option key={minutes} value={minutes}>{minutes} minute{minutes === 1 ? '' : 's'}</option>)}
           </select>
         </label>
-        <label>
+        <label className="choice">
           Remind me once I reach{' '}
           <select value={settings.reelReminderCount} onChange={(event) => {
             const count = Number(event.target.value);
@@ -524,10 +490,9 @@ export function Options() {
         latest={log[0] ?? null}
         canNotify={canNotify}
       />
-      <ExtractionHealthPanel health={health} pipeline={pipeline} />
 
       <section className="section">
-        <h2 className="section-label">Interventions</h2>
+        <h2 className="section-label">Personalized reminders</h2>
         <p className="section-note">
           Personalized reminders compare your recent mix with your history. These can include full-screen prompts.
         </p>
@@ -574,146 +539,6 @@ export function Options() {
         </p>
       </section>
 
-      {interventions.length > 0 && (
-        <section className="section">
-          <h2 className="section-label">Intervention history</h2>
-          <p className="section-note">
-            The latest {LOG_LIMIT} attempts are included. Desktop delivery means Chrome accepted
-            the notification. In-page delivery means the prompt rendered. Failed deliveries are
-            excluded; older records without delivery information are included. “No early end
-            recorded” means this extension did not receive a request to end the break early; it
-            does not prove you stopped scrolling or measure activity on another device. These
-            numbers do not establish effectiveness.
-          </p>
-          {failedDeliveries > 0 && (
-            <p className="section-note">
-              {failedDeliveries} delivery attempts failed. These are excluded from the counts
-              below.
-            </p>
-          )}
-          {interventionSummary.length > 0 && (
-            <table className="log">
-              <thead>
-                <tr>
-                  <th>Level</th>
-                  <th className="num">Delivered or legacy</th>
-                  <th className="num">Took a break</th>
-                  <th className="num">Dismissed</th>
-                  <th className="num">No recorded response</th>
-                  <th className="num">No early end recorded</th>
-                </tr>
-              </thead>
-              <tbody>
-                {interventionSummary.map((row) => (
-                  <tr key={row.level}>
-                    <td>{LEVEL_LABELS[row.level]}</td>
-                    <td className="num">{row.shown}</td>
-                    <td className="num">{row.accepted}</td>
-                    <td className="num">{row.bypassed}</td>
-                    <td className="num">{row.pending}</td>
-                    <td className="num">
-                      {/* A dash, not 0 of 0: no breaks taken is an absence of
-                        evidence about breaks, not evidence they fail. */}
-                      {row.breaks > 0
-                        ? `${row.breaks - row.brokenEarly} of ${row.breaks}`
-                        : '—'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </section>
-      )}
-
-      <section className="section">
-        <h2 className="section-label">What counts as a pattern</h2>
-        <p className="section-note">
-          A category is flagged only when it both dominates your recent reels and runs well
-          above your own usual rate for it. Both have to be true.
-        </p>
-
-        <div className="field">
-          <div>
-            <label className="field-name" htmlFor="window-size">
-              Recent window
-            </label>
-            <div className="field-hint">How many of your latest reels are examined.</div>
-          </div>
-          <input
-            id="window-size"
-            type="number"
-            min={SETTING_BOUNDS.patternWindowSize.min}
-            max={SETTING_BOUNDS.patternWindowSize.max}
-            value={settings.patternWindowSize}
-            onChange={(e) => void patch({ patternWindowSize: Number(e.target.value) })}
-          />
-        </div>
-
-        <div className="field">
-          <div>
-            <label className="field-name" htmlFor="dominance">
-              Dominance
-            </label>
-            <div className="field-hint">
-              Share of that window one category must hold. Raise it if the log rarely says
-              &ldquo;no single category dominated&rdquo;.
-            </div>
-          </div>
-          <input
-            id="dominance"
-            type="number"
-            min={SETTING_BOUNDS.patternDominantThreshold.min}
-            max={SETTING_BOUNDS.patternDominantThreshold.max}
-            step={SETTING_BOUNDS.patternDominantThreshold.step}
-            value={settings.patternDominantThreshold}
-            onChange={(e) => void patch({ patternDominantThreshold: Number(e.target.value) })}
-          />
-        </div>
-
-        <div className="field">
-          <div>
-            <label className="field-name" htmlFor="above-normal">
-              Above normal
-            </label>
-            <div className="field-hint">
-              How many times your own trailing rate it must exceed. Lower it if the log is full
-              of &ldquo;normal for you&rdquo;.
-            </div>
-          </div>
-          <input
-            id="above-normal"
-            type="number"
-            min={SETTING_BOUNDS.patternBaselineMultiplier.min}
-            max={SETTING_BOUNDS.patternBaselineMultiplier.max}
-            step={SETTING_BOUNDS.patternBaselineMultiplier.step}
-            value={settings.patternBaselineMultiplier}
-            onChange={(e) => void patch({ patternBaselineMultiplier: Number(e.target.value) })}
-          />
-        </div>
-
-        <div className="field">
-          <div>
-            <label className="field-name" htmlFor="session-gap">
-              Session gap
-            </label>
-            <div className="field-hint">Minutes away before a new session starts.</div>
-          </div>
-          <input
-            id="session-gap"
-            type="number"
-            min={SETTING_BOUNDS.sessionGapMinutes.min}
-            max={SETTING_BOUNDS.sessionGapMinutes.max}
-            value={Math.round(settings.sessionGapThresholdMs / MINUTE_MS)}
-            onChange={(e) =>
-              void patch({
-                sessionGapThresholdMs: Number(e.target.value) * MINUTE_MS,
-              })
-            }
-          />
-        </div>
-      </section>
-
       <section className="section">
         <h2 className="section-label">Categories worth flagging</h2>
         <p className="section-note">
@@ -744,22 +569,34 @@ export function Options() {
         </div>
       </section>
 
-      {(!tuning || !authors) && <button className="action" onClick={async () => {
-        const request = ++historyReportRequest.current;
-        try {
-          const reports = await send('GET_HISTORY_REPORTS', { tuningLimit: 24, authorLimit: 10 });
-          if (request !== historyReportRequest.current) return;
-          setTuning(reports.tuning);
-          setAuthors(reports.authors);
-          setCoverage(reports.coverage);
-        } catch (err) {
-          if (request === historyReportRequest.current) setActionError(String(err));
-        }
-      }}>Load vocabulary and creator reports</button>}
-      <CoveragePanel coverage={coverage} />
-      <TuningPanel tuning={tuning} />
 
-      <DetectionLogPanel log={log} />
+
+      <section className="section" aria-labelledby="labels-heading">
+        <h2 className="section-label" id="labels-heading">Labels and creators</h2>
+        <p className="section-note">
+          Reads your saved history on this device to show why some Reels have no label and which
+          creators you watch most.
+        </p>
+        <button className="action" type="button" aria-disabled={reportsBusy}
+          onClick={() => { if (!reportsBusy) void loadReports(); }}>
+          {reportsBusy ? 'Reading history…' : coverage ? 'Check again' : 'Why no label?'}
+        </button>
+        <div role="status">
+          {coverage && (
+            <>
+              <h3 className="why-title">Why no label?</h3>
+              <ul className="why">
+                {whyNoLabel(coverage).map((line) => <li key={line}>{line}</li>)}
+              </ul>
+              <p className="section-note">
+                Doomscroll leaves a Reel unlabelled rather than guess. Open a session below to
+                correct a label yourself. Full counts are under Advanced.
+              </p>
+            </>
+          )}
+        </div>
+        {reportsError && <p className="action-error" role="alert">Couldn’t read your history. {reportsError}</p>}
+      </section>
 
       {daily.length >= 3 && (
         <section className="section">
@@ -925,6 +762,215 @@ export function Options() {
           CSV files are outside the extension&apos;s control once downloaded.
         </p>
       </section>
+
+      <details className="advanced">
+        <summary>Advanced</summary>
+        <p className="section-note">
+          Tuning, technical details and checks. You do not need anything here for tracking or
+          reminders to work.
+        </p>
+        <section className="section">
+          <h2 className="section-label">Diagnostic panel</h2>
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={settings.debugHud}
+              onChange={(e) => void patch({ debugHud: e.target.checked })}
+            />
+            <span className="switch" />
+            <span className="toggle-text">
+              Show the diagnostic panel on Instagram
+              <span className="fine">
+                A small overlay listing what was read from each reel as you scroll. For checking
+                the extension still works after an Instagram update — see the live session
+                protocol in the docs.
+              </span>
+            </span>
+          </label>
+        </section>
+        {settings.trackingEnabled && settings.collectionMode === 'standard' && <Inspector download={download} />}
+        {__DOOMSCROLL_MODEL__ && (
+          <section className="section">
+            <h2 className="section-label">Classification engine</h2>
+            <label>
+              Engine{' '}
+              <select
+                value={settings.classificationMode}
+                onChange={(e) =>
+                  void patch({
+                    classificationMode: e.target.value as UserSettings['classificationMode'],
+                  })
+                }
+              >
+                <option value="local-rules">Local keyword rules</option>
+                <option value="local-ml">Experimental zero-shot language model</option>
+              </select>
+            </label>
+            <p className="section-note">
+              DeBERTa reads text on this device and falls back to rules if unavailable.
+              Results are experimental and English-focused.
+            </p>
+            <label className="toggle">
+              <input type="checkbox" checked={settings.mediaAnalysis}
+                disabled={settings.collectionMode !== 'standard'}
+                onChange={e => void patch(e.target.checked
+                  ? { classificationMode: 'local-ml', mediaAnalysis: true }
+                  : { mediaAnalysis: false })} />
+              <span className="switch" />
+              <span className="toggle-text">Use local OCR and speech recognition</span>
+            </label>
+            <p className="section-note">
+              Enables the semantic model in standard mode. On the focused Reels page, read one frame
+              and up to five seconds of player audio per view. No microphone. Samples and transcripts
+              stay in memory. Labels and recognition status are saved locally. Only English speech is used, and it can be
+              misread; other languages are noted and ignored. Short or protected
+              clips may have no usable sample.
+            </p>
+          </section>
+        )}
+        <ExtractionHealthPanel health={health} pipeline={pipeline} />
+        <section className="section">
+          <h2 className="section-label">What counts as a pattern</h2>
+          <p className="section-note">
+            A category is flagged only when it both dominates your recent reels and runs well
+            above your own usual rate for it. Both have to be true.
+          </p>
+
+          <div className="field">
+            <div>
+              <label className="field-name" htmlFor="window-size">
+                Recent window
+              </label>
+              <div className="field-hint">How many of your latest reels are examined.</div>
+            </div>
+            <input
+              id="window-size"
+              type="number"
+              min={SETTING_BOUNDS.patternWindowSize.min}
+              max={SETTING_BOUNDS.patternWindowSize.max}
+              value={settings.patternWindowSize}
+              onChange={(e) => void patch({ patternWindowSize: Number(e.target.value) })}
+            />
+          </div>
+
+          <div className="field">
+            <div>
+              <label className="field-name" htmlFor="dominance">
+                Dominance
+              </label>
+              <div className="field-hint">
+                Share of that window one category must hold. Raise it if the log rarely says
+                &ldquo;no single category dominated&rdquo;.
+              </div>
+            </div>
+            <input
+              id="dominance"
+              type="number"
+              min={SETTING_BOUNDS.patternDominantThreshold.min}
+              max={SETTING_BOUNDS.patternDominantThreshold.max}
+              step={SETTING_BOUNDS.patternDominantThreshold.step}
+              value={settings.patternDominantThreshold}
+              onChange={(e) => void patch({ patternDominantThreshold: Number(e.target.value) })}
+            />
+          </div>
+
+          <div className="field">
+            <div>
+              <label className="field-name" htmlFor="above-normal">
+                Above normal
+              </label>
+              <div className="field-hint">
+                How many times your own trailing rate it must exceed. Lower it if the log is full
+                of &ldquo;normal for you&rdquo;.
+              </div>
+            </div>
+            <input
+              id="above-normal"
+              type="number"
+              min={SETTING_BOUNDS.patternBaselineMultiplier.min}
+              max={SETTING_BOUNDS.patternBaselineMultiplier.max}
+              step={SETTING_BOUNDS.patternBaselineMultiplier.step}
+              value={settings.patternBaselineMultiplier}
+              onChange={(e) => void patch({ patternBaselineMultiplier: Number(e.target.value) })}
+            />
+          </div>
+
+          <div className="field">
+            <div>
+              <label className="field-name" htmlFor="session-gap">
+                Session gap
+              </label>
+              <div className="field-hint">Minutes away before a new session starts.</div>
+            </div>
+            <input
+              id="session-gap"
+              type="number"
+              min={SETTING_BOUNDS.sessionGapMinutes.min}
+              max={SETTING_BOUNDS.sessionGapMinutes.max}
+              value={Math.round(settings.sessionGapThresholdMs / MINUTE_MS)}
+              onChange={(e) =>
+                void patch({
+                  sessionGapThresholdMs: Number(e.target.value) * MINUTE_MS,
+                })
+              }
+            />
+          </div>
+        </section>
+        {interventions.length > 0 && (
+          <section className="section">
+            <h2 className="section-label">Intervention history</h2>
+            <p className="section-note">
+              The latest {LOG_LIMIT} attempts are included. Desktop delivery means Chrome accepted
+              the notification. In-page delivery means the prompt rendered. Failed deliveries are
+              excluded; older records without delivery information are included. “No early end
+              recorded” means this extension did not receive a request to end the break early; it
+              does not prove you stopped scrolling or measure activity on another device. These
+              numbers do not establish effectiveness.
+            </p>
+            {failedDeliveries > 0 && (
+              <p className="section-note">
+                {failedDeliveries} delivery attempts failed. These are excluded from the counts
+                below.
+              </p>
+            )}
+            {interventionSummary.length > 0 && (
+              <table className="log">
+                <thead>
+                  <tr>
+                    <th>Level</th>
+                    <th className="num">Delivered or legacy</th>
+                    <th className="num">Took a break</th>
+                    <th className="num">Dismissed</th>
+                    <th className="num">No recorded response</th>
+                    <th className="num">No early end recorded</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {interventionSummary.map((row) => (
+                    <tr key={row.level}>
+                      <td>{LEVEL_LABELS[row.level]}</td>
+                      <td className="num">{row.shown}</td>
+                      <td className="num">{row.accepted}</td>
+                      <td className="num">{row.bypassed}</td>
+                      <td className="num">{row.pending}</td>
+                      <td className="num">
+                        {/* A dash, not 0 of 0: no breaks taken is an absence of
+                          evidence about breaks, not evidence they fail. */}
+                        {row.breaks > 0
+                          ? `${row.breaks - row.brokenEarly} of ${row.breaks}`
+                          : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        )}
+        <CoveragePanel coverage={coverage} />
+        <TuningPanel tuning={tuning} />
+        <DetectionLogPanel log={log} />
+      </details>
     </main>
   );
 }

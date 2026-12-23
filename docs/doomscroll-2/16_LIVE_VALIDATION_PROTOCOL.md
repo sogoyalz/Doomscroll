@@ -13,6 +13,8 @@ Focus settings. Never copy other people's captions, handles or Reel links into t
 2. New Chrome profile. Unzip the package; chrome://extensions → Developer mode → Load unpacked.
 3. Confirm no permission is requested at install beyond storage, alarms and instagram.com.
 
+In Settings, the lines this protocol calls "Reminder status" are under **Reminder status → Full status**.
+
 ## 1. Clean install and settings
 4. Settings opens once. Expected: "Tracking has started", reminders off until chosen, and a
    **Choose your reminders** card.

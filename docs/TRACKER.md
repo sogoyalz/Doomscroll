@@ -23,7 +23,7 @@ The one list of roadmap work. Update it at each merge. Last updated 23 December 
 | B15 Media schedule | `feature/media-scheduler` | Joined, experimental build | [schedule](media-schedule.md) | Ordinary laptop |
 | B16 On-screen text | – | **Blocked** | – | Permitted reference frames and labels |
 | B17 Speech and images | – | **Blocked** | – | Permission for reference audio and frames, and proof that text is not enough |
-| B18 Insights page | `feature/content-insights` | Prototype joined, not in the extension | [prototype](content-insights.md) | B14; screen reader check |
+| B18 Insights page | `feature/content-insights` | Prototype joined, not in the extension. Step 5 done: Advanced section and plain answers in Settings | [prototype](content-insights.md) | B14; screen reader check |
 | B19 Limits | `feature/repetition-and-goals` | Reel limit joined | [Reel limit](reel-limit.md) | Topic goals need B14 |
 | B20 Release | `release/recognition-next` | Prepared, **not released** | [release candidate](release-candidate.md) | Live test and owner decisions |
 
