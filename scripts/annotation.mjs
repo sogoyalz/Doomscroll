@@ -137,6 +137,15 @@ if (command === 'prepare') {
     write(file, after);
     removed++;
   }
+  // Prediction files (scripts/evaluate.mjs) name samples too, one per line.
+  for (const name of readdirSync(dir).filter((n) => n.endsWith('.jsonl'))) {
+    const file = join(dir, name);
+    const lines = readFileSync(file, 'utf8').split('\n');
+    const kept = lines.filter((line) => !line.trim() || !list(ids).includes(JSON.parse(line).id));
+    if (kept.length === lines.length) continue;
+    writeFileSync(file, kept.join('\n'), { mode: 0o600 });
+    removed++;
+  }
   if (existsSync(join(dir, 'gold.json')) && existsSync(join(dir, 'manifest.json'))) {
     const { gold, splits } = read(join(dir, 'gold.json'));
     const old = read(join(dir, 'manifest.json'));
