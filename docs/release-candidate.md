@@ -15,9 +15,9 @@ Not in it: any AI model, on-screen text reading, speech, or the new insights pag
 
 | | |
 |---|---|
-| Source ID | `1.9.2/rules/capture-2/7fb165b5c146` |
-| ZIP | `doomscroll-1.9.2.zip`, 151,265 bytes |
-| SHA-256 | `f9a0cc9d65ff6d9f6e60e415f90629e1f488ab349a937745e68fca4d330bb3c9` |
+| Source ID | `1.9.2/rules/capture-2/23735cd6f974` |
+| ZIP | `doomscroll-1.9.2.zip`, 151,413 bytes |
+| SHA-256 | `fdcd2f24900d5b77714845c46d300e0a700903a21f1302a3140f621ef70e069a` |
 | Classifier | word list 23 |
 | Permissions | `storage`, `alarms`; `notifications` only if chosen; `https://www.instagram.com/*`. Unchanged from 1.9.2 |
 | Network requests | None. The package check refuses source that makes one |
@@ -30,7 +30,7 @@ All on one Apple M5 Mac with made-up pages.
 
 | Check | Result |
 |---|---|
-| Unit tests | 1,714 of 1,714. Two slow simulation tests in `detector-calibration.test.js` can fail on a busy computer; they pass in quiet runs |
+| Unit tests | 1,744 of 1,744. Two slow simulation tests in `detector-calibration.test.js` can fail on a busy computer; they pass in quiet runs |
 | Browser tests on the packaged ZIP | 33 passed, 2 skipped (they need the experimental model), including the accessibility scan |
 | The same on Chrome 116.0.5845.96, the oldest supported | 31 passed, 2 skipped; the 2 accessibility scans were not run there |
 | Types, lint, private-data scan | Pass |

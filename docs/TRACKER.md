@@ -1,6 +1,6 @@
 # Tracker
 
-The one list of roadmap work. Update it at each merge. Last updated 23 December 2026.
+The one list of roadmap work. Where to continue: [handoff](HANDOFF.md). Update it at each merge. Last updated 23 December 2026.
 
 "Joined" means merged into `integration/next-build`. **Nothing is merged into `main`.** Passing tests ran on made-up pages, not on real Instagram.
 
