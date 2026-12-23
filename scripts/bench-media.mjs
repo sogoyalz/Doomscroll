@@ -1,7 +1,7 @@
 // Times the experimental build's OCR, speech and text model in Chrome.
 //
 //   DOOMSCROLL_MODEL=1 npm run package
-//   node scripts/bench-media.mjs speech.pcm [--json out.json]
+//   node scripts/bench-media.mjs speech.pcm [--json out.json] [--only speech] [--repeat 5]
 //
 // speech.pcm: 2.1 to 5.1 seconds of raw 16 kHz mono signed 16-bit little-endian
 // audio that you are allowed to use, for example generated speech. Requests use
@@ -19,6 +19,8 @@ const dist = resolve('dist');
 const [pcmPath] = process.argv.slice(2);
 const outPath = process.argv.includes('--json') ? process.argv[process.argv.indexOf('--json') + 1] : null;
 if (!pcmPath || pcmPath.startsWith('--')) throw Error('Expected a raw 16 kHz 16-bit mono PCM file');
+const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
+const repeat = process.argv.includes('--repeat') ? Number(process.argv[process.argv.indexOf('--repeat') + 1]) : 2;
 const sound = await readFile(pcmPath);
 if (sound.length % 2 || sound.length < 64_002 || sound.length > 165_000)
   throw Error(`Expected 2.1 to 5.1 seconds of 16-bit PCM, got ${sound.length} bytes`);
@@ -62,7 +64,7 @@ try {
     }),
   );
   const stats = () => {
-    const rows = execFileSync('ps', ['-axo', 'rss=,time=,command='], {
+    const rows = execFileSync('ps', ['-axo', 'pid=,rss=,time=,command='], {
       encoding: 'utf8',
       maxBuffer: 16000000,
     })
@@ -71,12 +73,20 @@ try {
     let rss = 0,
       cpu = 0;
     for (const line of rows) {
-      const [mem, t] = line.trim().split(/\s+/);
+      const [, mem, t] = line.trim().split(/\s+/);
       rss += Number(mem);
       cpu += t.split(':').reduce((a, b) => 60 * a + Number(b), 0);
     }
-    return { processes: rows.length, rssMiB: Math.round(rss / 1024), cpu };
+    return { processes: rows.length, rssMiB: Math.round(rss / 1024), ...footprint(rows), cpu };
   };
+  // Resident memory misses what macOS has compressed, so also ask it for the
+  // footprint. `peak` is the highest each process has reached so far, added up.
+  function footprint(rows) {
+    if (process.platform !== 'darwin') return {};
+    const text = execFileSync('footprint', ['--noCategories', '-f', 'bytes', ...rows.map((l) => l.trim().split(/\s+/)[0])], { encoding: 'utf8' });
+    const sum = (name) => Math.round([...text.matchAll(new RegExp(`${name}: (\\d+)`, 'g'))].reduce((n, m) => n + Number(m[1]), 0) / 1048576);
+    return { footprintMiB: sum('phys_footprint'), peakMiB: sum('phys_footprint_peak') };
+  }
   report.chrome = browser.browser()?.version() ?? (await page.evaluate(() => navigator.userAgent.match(/Chrome\/([\d.]+)/)?.[1]));
   const request = (message) =>
     worker.evaluate((m) => chrome.runtime.sendMessage({ target: 'doomscroll-model', ...m }), message);
@@ -105,8 +115,9 @@ try {
     speech: { media: { pcm, audio: 'sampled' } },
     nli: text,
   };
-  for (const [name, data] of Object.entries(stages)) {
-    for (let i = 0; i < 2; i++) {
+  if (only && !stages[only]) throw Error('--only must be one of: ' + Object.keys(stages).join(', '));
+  for (const [name, data] of Object.entries(stages).filter(([name]) => !only || name === only)) {
+    for (let i = 0; i < repeat; i++) {
       const before = stats();
       const start = performance.now();
       const sent = envelope(data);
@@ -140,6 +151,8 @@ try {
         ms,
         cpuSeconds: +(after.cpu - before.cpu).toFixed(2),
         rssMiB: after.rssMiB,
+        footprintMiB: after.footprintMiB,
+        peakMiB: after.peakMiB,
         maxTickMs: Math.round(ping),
         status: reply.data.report ?? reply.data.category,
         characters: (reply.data.ocr ?? '').length + (reply.data.speech ?? '').length,
@@ -150,7 +163,7 @@ try {
   }
   // Deliberately generate a burst through the extension router. No raw media
   // passes the settings-page caller boundary. Use distinct synthetic topics.
-  const result = await page.evaluate(async () => {
+  const burst = () => page.evaluate(async () => {
     const send = async (type, payload) => {
       const response = await chrome.runtime.sendMessage({ type, payload });
       if (!response?.ok) throw Error(response?.error ?? 'queue failed');
@@ -201,8 +214,10 @@ try {
     }
     return rows;
   });
-  report.burst = result;
-  console.log(JSON.stringify(result));
+  if (!only) {
+    report.burst = await burst();
+    console.log(JSON.stringify(report.burst));
+  }
   if (outPath) await writeFile(outPath, JSON.stringify(report, null, 2) + '\n');
 } finally {
   await browser.close();
