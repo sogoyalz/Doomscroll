@@ -4,7 +4,7 @@ Word list version 24. Made-up captions only; not accuracy on real Reels.
 
 ## Problem
 
-Fourteen of the 22 topics had no word in Devanagari and most had none in Hinglish, so a Hindi caption was rarely named. "Low coverage of Hindi" had been recorded as a limit, not looked into.
+Fifteen of the 22 topics had no word in Devanagari and most had none in Hinglish, so a Hindi caption was rarely named. "Low coverage of Hindi" had been recorded as a limit, not looked into.
 
 ## Change
 
