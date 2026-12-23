@@ -119,7 +119,7 @@ function send(message, sender = trustedSender) {
 }
 
 beforeEach(async () => {
-  store = {};
+  store = { 'doomscroll:settings': { trackingEnabled: true } };
   settingsReadError = undefined;
   dirtyWriteError = undefined;
   detect.runDetection.mockReset();
@@ -149,7 +149,7 @@ describe('retention policy lifecycle', () => {
   it('leaves raw history alone on a failed policy read and retries with the saved policy', async () => {
     const startedAt = Date.now() - 40 * 86_400_000;
     const view = payload({ id: 'retained', startedAt, endedAt: startedAt + 5000 });
-    store['doomscroll:settings'] = { retentionDays: 90 };
+    store['doomscroll:settings'] = { trackingEnabled: true, retentionDays: 90 };
     await send({ type: 'REEL_VIEW_LOGGED', payload: view });
     await send({ type: 'GET_SESSIONS', payload: { limit: 1 } });
     expect(await getAllReelEvents()).toHaveLength(1);
@@ -175,10 +175,51 @@ describe('retention policy lifecycle', () => {
     ['update', '1.2.0', undefined, 30],
     ['update', undefined, undefined, 30],
   ])('initializes the retention policy for %s from %s with preference %s', async (reason, previousVersion, saved, expected) => {
+    delete store['doomscroll:settings'];
     if (saved !== undefined) store['doomscroll:settings'] = { retentionDays: saved };
     installListener({ reason, previousVersion });
     await send({ type: 'GET_SESSIONS', payload: { limit: 1 } });
     expect(store['doomscroll:settings']?.retentionDays).toBe(expected);
+  });
+
+  it.each([
+    ['a new install records nothing until asked', 'install', undefined, undefined, false],
+    ['an update keeps tracking for someone who never changed a setting', 'update', '1.9.2', undefined, true],
+    ['an update keeps tracking when only the retention was ever written', 'update', '1.9.2', { retentionDays: 30 }, true],
+    ['an update leaves a pause alone', 'update', '1.9.2', { retentionDays: 30, trackingEnabled: false }, false],
+    ['an update without a known version still keeps tracking', 'update', undefined, undefined, true],
+  ])('%s', async (_, reason, previousVersion, saved, tracking) => {
+    delete store['doomscroll:settings'];
+    if (saved) store['doomscroll:settings'] = saved;
+    installListener({ reason, previousVersion });
+    await send({ type: 'GET_SESSIONS', payload: { limit: 1 } });
+    await send({ type: 'REEL_VIEW_LOGGED', payload: payload({ id: 'first' }) });
+    expect(await getAllReelEvents()).toHaveLength(tracking ? 1 : 0);
+    // Stored, not assumed, so the next update can still tell.
+    expect(store['doomscroll:settings'].trackingEnabled).toBe(tracking);
+  });
+  it('keeps a view that was waiting while an update had not written its settings yet', async () => {
+    delete store['doomscroll:settings'];
+    const event = payload({ id: 'waiting' });
+    const key = 'doomscroll:pendingView:waiting';
+    store[key] = { event, queuedAt: Date.now() };
+    expect((await send({ type: 'REEL_VIEW_LOGGED', payload: event })).ok).toBe(false);
+    expect(store[key]).toBeDefined();
+    installListener({ reason: 'update', previousVersion: '1.9.2' });
+    await send({ type: 'GET_SESSIONS', payload: { limit: 1 } });
+    expect((await send({ type: 'REEL_VIEW_LOGGED', payload: event })).ok).toBe(true);
+    expect(await getAllReelEvents()).toHaveLength(1);
+    expect(store[key]).toBeUndefined();
+  });
+  it('does not start by itself when an install that never started is updated', async () => {
+    delete store['doomscroll:settings'];
+    installListener({ reason: 'install' });
+    await send({ type: 'GET_SESSIONS', payload: { limit: 1 } });
+    installListener({ reason: 'update', previousVersion: '2.0.0' });
+    await send({ type: 'REEL_VIEW_LOGGED', payload: payload({ id: 'unasked' }) });
+    await send({ type: 'GET_SESSIONS', payload: { limit: 1 } });
+    expect(store['doomscroll:settings'].trackingEnabled).toBe(false);
+    expect(await getAllReelEvents()).toHaveLength(0);
   });
 
   it('does not prune history from a profile whose migration has not saved a policy', async () => {

@@ -138,13 +138,27 @@ function isLegacyRetentionVersion(version: string | undefined): boolean {
     (minor === 0 || (minor === 1 && (patch < 2 || (patch === 2 && build === 0)))));
 }
 
-export function initializeRetention(previousVersion?: string): Promise<void> {
+/** True between an update and initializeSettings: nobody has said on or off yet. */
+export async function trackingUndecided(): Promise<boolean> {
+  return (await readStoredSettings())?.trackingEnabled === undefined;
+}
+
+/**
+ * Writes down, once, the choices whose default changed between versions.
+ *
+ * Tracking used to be on without being stored. Someone who updates was already
+ * being tracked and keeps it. A new install stores "off", so that a later
+ * update can tell "never started" from "started before this was asked".
+ */
+export function initializeSettings(updated: boolean, previousVersion?: string): Promise<void> {
   return serializeUpdate(async () => {
     const stored = await readStoredSettings();
-    const legacy = retentionMigration(stored);
-    if (!legacy) return;
-    const retentionDays = isLegacyRetentionVersion(previousVersion) ? 90 : DEFAULT_SETTINGS.retentionDays;
-    await chrome.storage.local.set({ [SETTINGS_KEY]: { ...stored, retentionDays } });
+    const next = { ...stored };
+    if (retentionMigration(stored))
+      next.retentionDays = isLegacyRetentionVersion(previousVersion) ? 90 : DEFAULT_SETTINGS.retentionDays;
+    if (stored?.trackingEnabled === undefined) next.trackingEnabled = updated;
+    if (next.retentionDays === stored?.retentionDays && next.trackingEnabled === stored?.trackingEnabled) return;
+    await chrome.storage.local.set({ [SETTINGS_KEY]: next });
   });
 }
 const MODES: UserSettings['classificationMode'][] = ['local-rules', 'local-ml'];

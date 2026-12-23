@@ -39,7 +39,7 @@ try {
     if (!reply?.ok) throw new Error(reply?.error ?? 'No reply');
     return { data: reply.data, ms: performance.now() - started };
   }, [type, payload]);
-  await ask('UPDATE_SETTINGS', { classificationMode: 'local-ml', mediaAnalysis: true });
+  await ask('UPDATE_SETTINGS', { trackingEnabled: true, classificationMode: 'local-ml', mediaAnalysis: true });
   const { build } = (await ask('CHECK_BUILD', { build: 'x' })).data;
 
   // Messages count as live only when they come from the content script itself.

@@ -34,10 +34,10 @@ export function Alerts({
   return (
     <>
       {brandNew && (
-        <div className="alert info welcome">
+        <div className="alert info welcome" id="welcome" tabIndex={-1}>
           <h2>You&rsquo;re set up. Tracking has started.</h2>
           <p>
-            Go and use Instagram the way you normally would — this watches the Reels you
+            Refresh Instagram if it is already open. Then use Instagram the way you normally would — this watches the Reels you
             actually stop on and works out what they have in common. Everything stays on this
             machine.
           </p>

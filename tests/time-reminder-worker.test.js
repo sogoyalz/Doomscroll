@@ -6,7 +6,7 @@ import { NOTIFICATION_HEALTH_KEY } from '../src/shared/notification-health.ts';
 
 let store;
 beforeEach(() => {
-  store = { [SETTINGS_KEY]: { timeReminderMinutes: 1 } };
+  store = { [SETTINGS_KEY]: { trackingEnabled: true, timeReminderMinutes: 1 } };
   globalThis.chrome = {
     storage: { local: {
       get: async keys => Object.fromEntries([keys].flat().map(key => [key, store[key]])),
@@ -81,7 +81,7 @@ describe('delivery channel and lifecycle', () => {
   });
 
   it('reports a desktop notification as accepted, never as seen, and does not also show it on the page', async () => {
-    store[SETTINGS_KEY] = { timeReminderMinutes: 1, reminderChannel: 'desktop' };
+    store[SETTINGS_KEY] = { trackingEnabled: true, timeReminderMinutes: 1, reminderChannel: 'desktop' };
     chrome.notifications = notifications('granted');
     chrome.runtime = { getURL: (p) => p };
     const end = due();
@@ -93,7 +93,7 @@ describe('delivery channel and lifecycle', () => {
   });
 
   it('shows it on the page once when Chrome blocks desktop notifications, and says why', async () => {
-    store[SETTINGS_KEY] = { timeReminderMinutes: 1, reminderChannel: 'desktop' };
+    store[SETTINGS_KEY] = { trackingEnabled: true, timeReminderMinutes: 1, reminderChannel: 'desktop' };
     chrome.notifications = notifications('denied');
     const end = due();
     await tickBudget(1, end - 1000, end, end);
@@ -133,7 +133,7 @@ describe('delivery channel and lifecycle', () => {
 
 it('holds a due time reminder while reminders are paused, then delivers it after', async () => {
   const end = Date.now();
-  store[SETTINGS_KEY] = { timeReminderMinutes: 1, remindersPausedUntil: end + 60_000 };
+  store[SETTINGS_KEY] = { trackingEnabled: true, timeReminderMinutes: 1, remindersPausedUntil: end + 60_000 };
   store[TIME_REMINDER_KEY] = { limitMinutes: 1, spentMs: 59000, targetMs: 60000,
     lastEnd: end - 1000, delivered: false, reminderId: null };
   await tickBudget(1, end - 1000, end, end);
@@ -141,7 +141,7 @@ it('holds a due time reminder while reminders are paused, then delivers it after
   expect(store[TIME_REMINDER_KEY]).toMatchObject({ spentMs: 60000, delivered: false });
   expect(chrome.tabs.sendMessage).not.toHaveBeenCalled();
 
-  store[SETTINGS_KEY] = { timeReminderMinutes: 1, remindersPausedUntil: end - 1 };
+  store[SETTINGS_KEY] = { trackingEnabled: true, timeReminderMinutes: 1, remindersPausedUntil: end - 1 };
   const later = Date.now();
   await tickBudget(1, later - 1000, later, later);
   expect(chrome.tabs.sendMessage).toHaveBeenCalledWith(1, expect.objectContaining({ type: 'SHOW_TIME_REMINDER' }));

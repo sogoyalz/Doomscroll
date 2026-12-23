@@ -73,6 +73,7 @@ describe('delivery alarm lifecycle', () => {
   });
 
   it('creates the alarm when a view is queued, delivers it once, then clears the alarm', async () => {
+    await chrome.storage.local.set({ 'doomscroll:settings': { trackingEnabled: true } });
     const now = Date.now();
     await keepPendingView({
       id: 'pending-1', reelShortcode: 'ABCDEFGHIJK', sessionId: 'doomscroll:unassigned',

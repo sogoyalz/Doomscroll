@@ -19,6 +19,7 @@ const artifact = archiveName(version, model);
 
 const test = base.extend({
   notificationsGranted: [false, { option: true }],
+  trackingStarted: [true, { option: true }],
 });
 
 let context, worker, options, extensionId, profile;
@@ -116,10 +117,15 @@ async function launchProfile() {
     }
     await options.waitForURL(optionsUrl, { waitUntil: 'domcontentloaded' });
   }
-  await expect(options.getByLabel('Record the reels I watch')).toBeChecked();
+  await expect(options.getByLabel('Record the reels I watch')).toBeVisible();
+}
+/** A new profile records nothing until someone presses the button. */
+async function startTracking() {
+  await options.getByRole('button', { name: 'Start tracking' }).click();
+  await expect.poll(async () => (await send('GET_SETTINGS')).trackingEnabled).toBe(true);
 }
 
-test.beforeEach(async ({ notificationsGranted }) => {
+test.beforeEach(async ({ notificationsGranted, trackingStarted }) => {
   profile = await mkdtemp(join(tmpdir(), 'doomscroll-browser-'));
   const extracted = join(profile, 'packaged-extension');
   // Test exactly what users receive, rather than only the build directory.
@@ -144,6 +150,7 @@ test.beforeEach(async ({ notificationsGranted }) => {
     await writeFile(manifestPath, packagedManifest);
   }
   await launchProfile();
+  if (trackingStarted) await startTracking();
 });
 test.afterEach(async () => {
   await context?.close();
@@ -896,8 +903,49 @@ test('first-day repetition uses the real page, no baseline, and one gentle slot'
   await expect(popup.getByText(/Classified 6 of 6/)).toBeVisible();
 });
 
+test.describe('a new install', () => {
+  test.use({ trackingStarted: false });
+  test('records nothing until Start tracking is pressed, then the open tab begins without a reload', async () => {
+    expect((await send('GET_SETTINGS')).trackingEnabled).toBe(false);
+    await expect(options.getByRole('heading', { name: 'Tracking is off' })).toBeVisible();
+    const page = await context.newPage();
+    await page.goto('https://www.instagram.com/reels/synthetic/');
+    for (const i of [1, 2, 3]) { await page.waitForTimeout(700); await advance(page, i); }
+    await page.waitForTimeout(1500);
+    expect(await events()).toHaveLength(0);
+    // The extension's marks on the page appear only while it is tracking.
+    await expect(page.locator('[data-reel-code]')).toHaveCount(0);
+    const popup = await context.newPage();
+    await popup.goto('chrome-extension://' + extensionId + '/src/popup/index.html');
+    await expect(popup.getByText('Nothing is recorded until you start.')).toBeVisible();
+    await popup.close();
+
+    await options.bringToFront();
+    await options.getByRole('button', { name: 'Start tracking' }).focus();
+    await options.keyboard.press('Enter');
+    await expect(options.getByText('Tracking has started')).toBeVisible();
+    await page.bringToFront();
+    await expect(page.locator('[data-reel-code]').first()).toBeAttached();
+    await page.waitForTimeout(1500);
+    await advance(page, 4);
+    await expect.poll(async () => (await events()).length).toBe(1);
+  });
+});
+
 // Optional independent accessibility audit. Never bundle the test library.
 if (process.env.DOOMSCROLL_AXE) {
+  test.describe('before tracking', () => {
+    test.use({ trackingStarted: false });
+    test('accessibility audit of the first page and popup', async () => {
+      const popup = await context.newPage();
+      await popup.goto('chrome-extension://' + extensionId + '/src/popup/index.html');
+      await expect(popup.getByText('Nothing is recorded until you start.')).toBeVisible();
+      for (const page of [options, popup]) {
+        await page.evaluate(readFileSync(process.env.DOOMSCROLL_AXE, 'utf8'));
+        expect(await page.evaluate(async () => (await window.axe.run()).violations.map((v) => [v.id, v.nodes.map((n) => n.target)]))).toEqual([]);
+      }
+    });
+  });
   test('accessibility audit of setup, settings and popup', async () => {
     const audit = async page => {
       await page.evaluate(readFileSync(process.env.DOOMSCROLL_AXE, 'utf8'));

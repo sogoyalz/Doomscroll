@@ -10,6 +10,7 @@ import { DEFAULT_SETTINGS } from '../src/shared/defaults.ts';
 
 const settings = {
   ...DEFAULT_SETTINGS,
+  trackingEnabled: true,
   repetitionEnabled: true,
   interventionEnabled: true,
   timeReminderMinutes: 1,

@@ -48,7 +48,7 @@ import { classifyReel } from './classify.js';
 import { runDetection } from './detect.js';
 import { beginBreak, endBreak, endReminder, maybeIntervene, recordOutcome, settleInterventions } from './intervene.js';
 import { reclassifyIfLexiconChanged, RECLASSIFY_PROGRESS_KEY } from './reclassify.js';
-import { getSettings, initializeRetention, readPruneSettings, readSettings, SETTINGS_KEY, updateSettings } from '@shared/settings.js';
+import { getSettings, initializeSettings, readPruneSettings, readSettings, SETTINGS_KEY, trackingUndecided, updateSettings } from '@shared/settings.js';
 import { noteStorageFailure, noteStorageWorking, STORAGE_RECOVERY_KEY } from '@shared/storage-health.js';
 import { recordExtraction } from '@shared/health.js';
 import { detectionLogToCSV, interventionLogToCSV, reelEventsToCSV } from '@shared/csv.js';
@@ -89,13 +89,13 @@ import { CONTACT_KEY } from './coordination.js';
 
 const serializeHistory = createSerialQueue();
 const serializeDeliveryAlarm = createSerialQueue();
-let retentionInitialization: { previousVersion?: string } | null = null;
+let settingsInitialization: { updated: boolean; previousVersion?: string } | null = null;
 
-async function ensureRetentionInitialized(): Promise<void> {
-  const pending = retentionInitialization;
+async function ensureSettingsInitialized(): Promise<void> {
+  const pending = settingsInitialization;
   if (!pending) return;
-  await initializeRetention(pending.previousVersion);
-  if (retentionInitialization === pending) retentionInitialization = null;
+  await initializeSettings(pending.updated, pending.previousVersion);
+  if (settingsInitialization === pending) settingsInitialization = null;
 }
 const serializeCapture = createSerialQueue();
 const serializeTimer = createSerialQueue();
@@ -295,6 +295,8 @@ const handlers: HandlerMap = {
    */
   async REEL_VIEW_LOGGED(payload, sender, _receivedAt, media, dropped, stage) {
     if (!isNewReelEvent(payload)) throw new Error('Invalid reel event');
+    // A view recorded just before an update waits for its settings; it is not a refusal.
+    if (await trackingUndecided()) throw new Error('Settings are not ready');
     const settings = await readSettings();
     const canSave = async () => {
       const data = await chrome.storage.local.get(DISCARD_VIEWS_BEFORE_KEY);
@@ -521,7 +523,7 @@ const handlers: HandlerMap = {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
       throw new Error('Invalid settings patch');
     }
-    await ensureRetentionInitialized();
+    await ensureSettingsInitialized();
     const before = await readSettings();
     const after = await updateSettings(payload);
     if (!after.trackingEnabled || after.collectionMode !== 'standard' ||
@@ -946,12 +948,9 @@ chrome.runtime.onInstalled.addListener((details) => {
 
   // Say something once, on a fresh install only — not on every update.
   //
-  // This extension does nothing visible for its first week: it needs a
-  // baseline before it can call anything unusual, and it deliberately never
-  // interrupts until told to. Installed silently, that is indistinguishable
-  // from broken, and the natural response to a tool that appears to do nothing
-  // is to remove it. The options page opens with a panel explaining what
-  // happens next, which disappears on its own once there is history.
+  // Nothing is recorded until the person starts tracking, so the options page
+  // opens with what would be saved and the button to begin. Installed
+  // silently, that would be indistinguishable from broken.
   // Retention became configurable in 1.2 with a 30-day default. A profile that
   // already had history was promised 90 days; keep that until the user changes it.
   if (details.reason === 'install') {
@@ -963,10 +962,11 @@ chrome.runtime.onInstalled.addListener((details) => {
   }
 
   if (details.reason === 'install' || details.reason === 'update') {
-    retentionInitialization = { previousVersion: details.reason === 'update' ? details.previousVersion : undefined };
+    const updated = details.reason === 'update';
+    settingsInitialization = { updated, previousVersion: updated ? details.previousVersion : undefined };
   }
   void serializeHistory(async () => {
-    await ensureRetentionInitialized();
+    await ensureSettingsInitialized();
     const { sessionGapThresholdMs, classificationMode } = await getSettings();
     // Rolls up history recorded before aggregation existed.
     await backfillMissingAggregates(sessionGapThresholdMs);
@@ -1000,7 +1000,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
     // Flush first: pruning destroys the events an aggregate is derived from,
     // so a day rolled up after its events are gone would read as empty.
     void serializeHistory(async () => {
-      await ensureRetentionInitialized();
+      await ensureSettingsInitialized();
       const { sessionGapThresholdMs, retentionDays } = await readPruneSettings();
       await flushDirtyDays(sessionGapThresholdMs);
       await pruneOldData(Date.now(), retentionDays);

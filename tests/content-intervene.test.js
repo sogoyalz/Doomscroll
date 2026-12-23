@@ -35,7 +35,7 @@ globalThis.IntersectionObserver = class {
   disconnect() {}
 };
 
-let store = {};
+let store = { 'doomscroll:settings': { trackingEnabled: true } };
 const changeListeners = [];
 const messageListeners = [];
 let listener;
@@ -101,7 +101,7 @@ const settle = () => new Promise((r) => setTimeout(r, 0));
 beforeEach(() => {
   vi.spyOn(document, 'hasFocus').mockReturnValue(true);
   dwell.currentTarget.mockReturnValue(document.body);
-  store = {};
+  store = { 'doomscroll:settings': { trackingEnabled: true } };
   nav.goTo.mockReset();
   dwell.pause.mockReset();
   dwell.resume.mockReset();
@@ -286,7 +286,7 @@ describe('test reminder from the dashboard', () => {
     expect(document.getElementById('reel-notice')).not.toBeNull();
     await vi.waitFor(() => expect(store[NOTIFICATION_HEALTH_KEY]?.deliveries.test).toMatchObject({ kind: 'test', state: 'rendered', ref: 't1' }));
     expect(sendMessage).not.toHaveBeenCalled();
-    expect(Object.keys(store)).toEqual([NOTIFICATION_HEALTH_KEY]);
+    expect(Object.keys(store)).toEqual(['doomscroll:settings', NOTIFICATION_HEALTH_KEY]);
   });
 
   it('ignores a stale request and the request being removed', async () => {

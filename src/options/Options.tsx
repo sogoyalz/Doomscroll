@@ -50,6 +50,7 @@ import {
   ReminderSetup,
   type ReminderSetupRecord,
 } from './ReminderSetup.js';
+import { StartTracking } from './StartTracking.js';
 import { CoveragePanel } from './CoveragePanel.js';
 import type { CoverageReport } from '@shared/analysis.js';
 import { Sessions } from './Sessions.js';
@@ -120,6 +121,7 @@ export function Options() {
   // same in state. Anything that reads meaning into emptiness has to know
   // which it is.
   const [panelsFailed, setPanelsFailed] = useState(0);
+  const [panelsSettled, setPanelsSettled] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Distinct from `error`, which means the page could not load at all. This
@@ -186,11 +188,21 @@ export function Options() {
       panel(send('GET_STATS', { range: '30d' }), setDaily),
       panel(send('GET_SESSIONS', { limit: 15 }), setSessions),
     ]);
+    setPanelsSettled(true);
   }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // The pressed button is gone; continue where the page says what happens next.
+  const justStarted = useRef(false);
+  const tracking = settings?.trackingEnabled;
+  useEffect(() => {
+    if (!tracking || !justStarted.current) return;
+    justStarted.current = false;
+    document.getElementById('welcome')?.focus();
+  }, [tracking]);
 
   /**
    * Writes a settings change and adopts whatever was actually stored.
@@ -261,6 +273,11 @@ export function Options() {
     setSetupOpen(false);
   }
 
+  async function startTracking(): Promise<void> {
+    justStarted.current = true;
+    await patch({ trackingEnabled: true });
+  }
+
   async function enableInterventions(on: boolean): Promise<void> {
     if (on && settings?.reminderChannel === 'desktop') {
       await requestNotifications().catch(() => setCanNotify(false));
@@ -298,7 +315,7 @@ export function Options() {
   // flag to go stale.
   const interventionSummary = summarizeInterventions(interventions);
   const failedDeliveries = interventions.filter((entry) => entry.deliveredAt === null).length;
-  const brandNew = panelsFailed === 0 && log.length === 0 && !daily.some((day) => day.totalReels > 0);
+  const brandNew = panelsSettled && panelsFailed === 0 && log.length === 0 && !daily.some((day) => day.totalReels > 0);
   const readiness = baselineStatus(evidenceDays(daily));
   const baselineReady = readiness.ready;
   const drifting = health ? isDrifting(health) : false;
@@ -319,8 +336,11 @@ export function Options() {
         </p>
       </header>
 
+      {brandNew && !settings.trackingEnabled && (
+        <StartTracking retentionDays={settings.retentionDays} onStart={() => void startTracking()} />
+      )}
       <Alerts
-        brandNew={brandNew}
+        brandNew={brandNew && settings.trackingEnabled}
         writeFailure={writeFailure}
         health={health}
         drifting={drifting}
@@ -329,7 +349,7 @@ export function Options() {
         textless={textless}
       />
 
-      {(setupOpen || (setupRecord !== undefined && needsReminderSetup(settings, setupRecord))) && (
+      {(setupOpen || (settings.trackingEnabled && setupRecord !== undefined && needsReminderSetup(settings, setupRecord))) && (
         <ReminderSetup
           settings={settings}
           patch={patch}

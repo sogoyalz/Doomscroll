@@ -118,7 +118,7 @@ async function baseline() {
     });
 }
 beforeEach(async () => {
-  store = { [SETTINGS_KEY]: { ...DEFAULT_SETTINGS, interventionEnabled: true } };
+  store = { [SETTINGS_KEY]: { ...DEFAULT_SETTINGS, trackingEnabled: true, interventionEnabled: true } };
   notifications.length = 0;
   tabMessages.length = 0;
   vi.spyOn(Date, 'now').mockReturnValue(NOW);

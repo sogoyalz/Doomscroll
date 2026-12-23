@@ -158,7 +158,7 @@ try {
     };
     const rows = [];
     for (const classificationMode of ['local-rules', 'local-ml']) {
-      await send('UPDATE_SETTINGS', { classificationMode });
+      await send('UPDATE_SETTINGS', { trackingEnabled: true, classificationMode });
       const now = Date.now();
       const times = await Promise.all(
         ['cooking recipe', 'gym workout', 'football sports', 'movie trailer'].map(

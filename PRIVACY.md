@@ -8,6 +8,10 @@ It is not affiliated with, endorsed by, or made by Instagram, Meta, or Google.
 
 ## The short version
 
+On a new install nothing is recorded until you
+press **Start tracking** in Settings, beside a list of what will be saved. If you
+updated from an earlier version, tracking stays as it was.
+
 Everything stays on your computer. There is no server, no account, and no
 analytics. Reel text and reviews are never sent to a server. The standard build
 contains no machine-learning model. A separate experimental developer build can

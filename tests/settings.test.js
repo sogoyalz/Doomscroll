@@ -48,9 +48,10 @@ describe('getSettings', () => {
     expect((await getSettings()).interventionEnabled).toBe(false);
   });
 
-  it('ships with tracking on, but able to be turned off', async () => {
-    // The extension does nothing useful with tracking off, so it defaults on
-    // — but "uninstall" must not be the only way to stop it.
+  it('ships with tracking off until the person starts it, and can be turned off again', async () => {
+    expect((await getSettings()).trackingEnabled).toBe(false);
+
+    await updateSettings({ trackingEnabled: true });
     expect((await getSettings()).trackingEnabled).toBe(true);
 
     await updateSettings({ trackingEnabled: false });

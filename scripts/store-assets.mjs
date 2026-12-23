@@ -21,7 +21,8 @@ try {
   const id = new URL(worker.url()).host;
   const page = await context.newPage();
   await page.goto(`chrome-extension://${id}/src/options/index.html`);
-  await page.getByLabel('Record the reels I watch').waitFor();
+  await page.getByRole('button', { name: 'Start tracking' }).click();
+  await page.getByText('Tracking has started').waitFor();
   await page.evaluate(async () => {
     const now = Date.now();
     const examples = [

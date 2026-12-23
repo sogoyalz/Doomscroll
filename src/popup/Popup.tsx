@@ -279,6 +279,8 @@ export function Popup() {
   if (!days) return <div className="state">Loading</div>;
 
   const totals = summarize(days);
+  // Off with nothing ever recorded: a new install, not a pause.
+  const neverStarted = !tracking && !history.some((day) => day.totalReels > 0);
   // Match the detector's horizon, activity-day guard, and charged sample guard.
   const readiness = baselineStatus(evidenceDays(history));
   const readyDays = readiness.days;
@@ -320,7 +322,7 @@ export function Popup() {
       </header>
       <main>
 
-      {!tracking && (
+      {!tracking && !neverStarted && (
         <div className="paused">
           <span className="paused-dot" />
           Tracking is paused. Nothing is being recorded.
@@ -387,8 +389,10 @@ export function Popup() {
       )}
       {totals.reels === 0 ? (
         <div className="state">
-          <strong>Nothing tracked yet</strong>
-          {tracking
+          <strong>{neverStarted ? 'Tracking is off' : 'Nothing tracked yet'}</strong>
+          {neverStarted
+            ? 'Nothing is recorded until you start. See what is saved, then start it in Settings.'
+            : tracking
             ? 'Open instagram.com and watch a few reels — this picks up the ones you actually stop on. Nothing to configure.'
             : 'Tracking is paused, so nothing is being recorded. Resume it below when you want it back.'}
         </div>
@@ -534,9 +538,10 @@ export function Popup() {
         </button>
         <button
           className={`link${tracking ? '' : ' is-paused'}`}
-          onClick={() => void toggleTracking()}
+          // Starting for the first time happens beside the list of what is saved.
+          onClick={() => (neverStarted ? chrome.runtime.openOptionsPage() : void toggleTracking())}
         >
-          {tracking ? 'Pause tracking' : 'Resume tracking'}
+          {tracking ? 'Pause tracking' : neverStarted ? 'Start tracking' : 'Resume tracking'}
         </button>
       </footer>
     </>
