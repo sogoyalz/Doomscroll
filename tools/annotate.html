@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Nothing is loaded or sent. Answers stay in this page until you download them. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" />
+    <title>Doomscroll: blind annotation</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body { font: 16px/1.5 system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 24px 16px 80px; }
+      .card { border: 1px solid GrayText; border-radius: 8px; padding: 16px; margin: 16px 0; }
+      .caption { font-size: 1.15rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+      fieldset { border: 0; border-top: 1px solid GrayText; margin: 12px 0 0; padding: 8px 0 0; }
+      legend { font-weight: 600; padding-right: 8px; }
+      label { display: inline-block; margin: 2px 14px 2px 0; }
+      button { font: inherit; padding: 8px 16px; }
+      nav { display: flex; gap: 12px; margin-top: 20px; }
+      .error { font-weight: 600; }
+      .muted { opacity: 0.75; }
+    </style>
+  </head>
+  <body>
+    <h1>Blind annotation</h1>
+    <main id="app"></main>
+    <p id="status" role="status" aria-live="polite" class="error"></p>
+    <script>
+      const app = document.getElementById('app');
+      const status = document.getElementById('status');
+      const NO_TOPIC = 'no-clear-subject';
+      const SHOWN = new Set(['id', 'caption', 'hashtags', 'audio', 'captionState', 'shortcode']);
+      const state = { tasks: null, annotator: '', answers: new Map(), index: 0, dirty: false };
+
+      const el = (tag, props = {}, ...children) => {
+        const node = Object.assign(document.createElement(tag), props);
+        node.append(...children);
+        return node;
+      };
+
+      /** Accepts a blind task file only: any field beyond the shown ones is refused. */
+      function checkTasks(file) {
+        if (file?.schema !== 1 || !file.labels || !Array.isArray(file.samples) || !file.samples.length)
+          throw new Error('This is not a task file. Choose the tasks.json you were given.');
+        if (file.samples.some((s) => Object.keys(s).some((k) => !SHOWN.has(k))))
+          throw new Error('This file carries fields an annotator must not see. Ask for a new one.');
+        return file;
+      }
+
+      function start(tasks, annotator, previous) {
+        if (!/^[a-z0-9-]{2,20}$/.test(annotator)) throw new Error('Use a short code such as "reader-1", not your name.');
+        state.tasks = checkTasks(tasks);
+        state.annotator = annotator;
+        state.answers = new Map();
+        if (previous) {
+          if (previous.annotator !== annotator) throw new Error('Those saved labels belong to a different code.');
+          if (previous.guidelineVersion !== tasks.guidelineVersion) throw new Error('Those saved labels use different guidelines.');
+          for (const a of previous.annotations) state.answers.set(a.id, a);
+        }
+        const next = tasks.samples.findIndex((s) => !state.answers.has(s.id));
+        state.index = next < 0 ? 0 : next;
+        render();
+      }
+
+      function renderStart() {
+        const tasks = el('input', { type: 'file', accept: '.json', id: 'tasks' });
+        const previous = el('input', { type: 'file', accept: '.json', id: 'previous' });
+        const annotator = el('input', { id: 'annotator', autocomplete: 'off', placeholder: 'reader-1' });
+        const go = el('button', { textContent: 'Start' });
+        go.onclick = async () => {
+          try {
+            status.textContent = '';
+            if (!tasks.files[0]) throw new Error('Choose a task file first.');
+            const saved = previous.files[0] ? JSON.parse(await previous.files[0].text()) : null;
+            start(JSON.parse(await tasks.files[0].text()), annotator.value.trim(), saved);
+          } catch (error) {
+            status.textContent = error.message;
+          }
+        };
+        const row = (text, input) => el('p', {}, el('label', { textContent: text + ' ', htmlFor: input.id }), input);
+        app.replaceChildren(
+          el('p', { textContent: 'Read the guidelines first. No automatic label is shown here. Nothing leaves this page until you download it.' }),
+          row('Task file', tasks), row('Your code', annotator), row('Continue from saved labels (optional)', previous), go,
+        );
+      }
+
+      function choices(name, legend, values, type, chosen) {
+        const set = el('fieldset', {}, el('legend', { textContent: legend }));
+        for (const value of values) {
+          const input = el('input', { type, name, value, checked: chosen.includes(value) });
+          set.append(el('label', {}, input, ' ' + value.replaceAll('-', ' ')));
+        }
+        return set;
+      }
+
+      const picked = (name) => [...app.querySelectorAll(`input[name="${name}"]:checked`)].map((i) => i.value);
+
+      function collect(sample) {
+        const one = (name, what) => {
+          const [value] = picked(name);
+          if (!value) throw new Error(`Choose ${what}.`);
+          return value;
+        };
+        const topic = one('topic', 'a main topic, or "no clear subject"');
+        const secondary = picked('secondary').filter((t) => t !== topic);
+        if (topic === NO_TOPIC && secondary.length) throw new Error('With no clear subject there are no other topics.');
+        return {
+          id: sample.id, topic, secondary,
+          tone: one('tone', 'a tone'), format: one('format', 'a format'), language: one('language', 'a language'),
+          neededSignal: picked('neededSignal'), confidence: one('confidence', 'how sure you are'),
+          ambiguous: picked('ambiguous').length > 0,
+        };
+      }
+
+      function render() {
+        const { tasks, index } = state;
+        const sample = tasks.samples[index];
+        const { labels } = tasks;
+        const saved = state.answers.get(sample.id);
+        const card = el('section', { className: 'card' },
+          el('p', { className: 'caption', textContent: sample.caption || '(no caption)' }),
+          el('p', { className: 'muted', textContent: sample.hashtags.map((t) => '#' + t).join(' ') }),
+          el('p', { className: 'muted', textContent: sample.audio ? 'Audio title: ' + sample.audio : '' }),
+          el('p', { className: 'muted', textContent: sample.captionState === 'truncated' ? 'This caption was cut off.' : '' }),
+        );
+        if (tasks.basis === 'reel' && /^[\w-]{5,20}$/.test(sample.shortcode ?? ''))
+          card.append(el('a', { href: `https://www.instagram.com/reel/${sample.shortcode}/`, target: '_blank', rel: 'noreferrer noopener', textContent: 'Open the Reel, and judge that' }));
+
+        const save = el('button', { textContent: index < tasks.samples.length - 1 ? 'Save and next' : 'Save' });
+        save.onclick = () => {
+          try {
+            state.answers.set(sample.id, collect(sample));
+            state.dirty = true;
+            status.textContent = '';
+            if (index < tasks.samples.length - 1) state.index++;
+            render();
+            app.querySelector('h2').focus();
+          } catch (error) {
+            status.textContent = error.message;
+          }
+        };
+        const back = el('button', { textContent: 'Back', disabled: index === 0 });
+        back.onclick = () => { state.index--; status.textContent = ''; render(); };
+        const done = el('button', { textContent: `Download ${state.answers.size} labels` });
+        done.onclick = download;
+
+        app.replaceChildren(
+          el('h2', { tabIndex: -1, textContent: `Sample ${index + 1} of ${tasks.samples.length}` }), card,
+          choices('topic', 'Main topic', [NO_TOPIC, ...labels.topic], 'radio', saved ? [saved.topic] : []),
+          choices('secondary', 'Other topics, if any', labels.topic, 'checkbox', saved?.secondary ?? []),
+          choices('tone', 'Tone of the content', labels.tone, 'radio', saved ? [saved.tone] : []),
+          choices('format', 'Format', labels.format, 'radio', saved ? [saved.format] : []),
+          choices('language', 'Language', labels.language, 'radio', saved ? [saved.language] : []),
+          choices('neededSignal', 'What you needed to tell the topic', labels.neededSignal, 'checkbox', saved?.neededSignal ?? []),
+          choices('confidence', 'How sure are you?', labels.confidence, 'radio', saved ? [saved.confidence] : []),
+          choices('ambiguous', 'Could a careful reader disagree?', ['ambiguous'], 'checkbox', saved?.ambiguous ? ['ambiguous'] : []),
+          el('nav', {}, back, save, done),
+        );
+      }
+
+      function result() {
+        return {
+          schema: 1, annotator: state.annotator, guidelineVersion: state.tasks.guidelineVersion,
+          annotatedOn: new Date().toISOString().slice(0, 10), annotations: [...state.answers.values()],
+        };
+      }
+
+      function download() {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(result(), null, 2)], { type: 'application/json' }));
+        el('a', { href: url, download: `labels-${state.annotator}.json` }).click();
+        URL.revokeObjectURL(url);
+        state.dirty = false;
+      }
+
+      addEventListener('beforeunload', (event) => { if (state.dirty) event.preventDefault(); });
+      renderStart();
+    </script>
+  </body>
+</html>

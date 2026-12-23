@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add a blind annotation workflow for research (not part of the extension): separate topic, tone, format and language labels, agreement, and leak-checked splits. See [workflow](docs/research/ANNOTATION_WORKFLOW.md).
+
 ## 1.9.2 — local candidate
 
 - Verify collector and worker versions, warn on stale tabs and validate model replies.
