@@ -56,7 +56,15 @@ Not run: Instagram itself, a real screen reader, an ordinary laptop, GitHub's ch
 
 Freezing the label list (B09), any accuracy figure (B10), training (B11), choosing a language model (B12), fitting confidence (B13), replacing the engine in the normal build (B14).
 
-When `labels-reader-1.json` is in `~/doomscroll-data/pilot-1/`, follow the [labelling workflow](research/ANNOTATION_WORKFLOW.md) from **validate**, then the [evaluation steps](research/EVALUATION_HARNESS.md). The tools are ready; no new code is needed.
+When `labels-reader-1.json` is in `~/doomscroll-data/pilot-1/`:
+
+```sh
+D=~/doomscroll-data/pilot-1
+node scripts/annotation.mjs validate $D/tasks.json $D/labels-reader-1.json
+node scripts/annotation.mjs build $D --labels $D/labels-reader-1.json --seed 2027
+```
+
+Then follow [evaluation](research/EVALUATION_HARNESS.md). Fifty Reels from one reader test the label list and the tools; they are too few for an accuracy figure.
 
 ## Blocked by the owner or a live test
 
