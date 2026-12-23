@@ -306,3 +306,26 @@ describe('diagnoseReel: what a reel\'s result comes down to', () => {
     expect(diagnoseReel(event({ captionText: 'Crying all night, my heart is broken' })).kind).toBe('classified');
   });
 });
+
+describe('short captions with sparse topic clues', () => {
+  it('uses household stories, animal tags and skincare context', () => {
+    expect(analyze(reel('Every household can relate to this moment')).topic).toBe('family');
+    expect(analyze(reel('Weekend at the ranch', ['horses', 'cowboy'])).topic).toBe('pets');
+    expect(analyze(reel('Makeup for a pimple')).topic).toBe('beauty');
+  });
+
+  it('avoids weak or figurative clues and soundtrack-only guesses', () => {
+    expect(analyze(reel('A dark horse in the race')).topic).not.toBe('pets');
+    expect(analyze(reel('Household cleaning supplies')).topic).not.toBe('family');
+    expect(analyze(reel('Anyone else here? 🙏')).status).toBe('no-recognized-topic');
+    expect(analyze(reel('💎', [], 'Example Artist · Pyar')).status).not.toBe('classified');
+  });
+});
+
+it('uses explicit income, airline crew and song clues without guessing from generic text', () => {
+  expect(analyze(reel('How creators earn money')).topic).toBe('finance');
+  expect(analyze(reel('My week', ['cabincrewlife'])).topic).toBe('travel');
+  expect(analyze(reel('😁', ['hindisong'])).topic).toBe('music');
+  expect(analyze(reel('About that time')).status).toBe('no-recognized-topic');
+  expect(analyze(reel('My crew')).topic).not.toBe('travel');
+});

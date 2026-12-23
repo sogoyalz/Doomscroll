@@ -42,7 +42,7 @@ export function chargedShareByDay(days: DailyAggregate[]): DayShare[] {
       let charged = 0;
       let classified = 0;
       for (const [category, n] of Object.entries(day.categoryBreakdown)) {
-        if (category === UNCLASSIFIED) continue;
+        if (category === UNCLASSIFIED || category === 'neutral') continue;
         classified += n;
         if (isCharged(category)) charged += n;
       }
@@ -410,7 +410,7 @@ export function authorBreakdown(events: ReelEvent[], limit = 10): AuthorBreakdow
     const row = byAuthor.get(author) ?? { reels: 0, watchMs: 0, charged: 0, classified: 0 };
     row.reels++;
     row.watchMs += event.watchDurationMs;
-    if (event.category) {
+    if (event.category && event.category !== 'neutral') {
       row.classified++;
       if (isCharged(event.category)) row.charged++;
     }

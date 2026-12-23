@@ -71,6 +71,7 @@ beforeAll(async () => {
     runtime: {
       id: 'ext',
       async sendMessage(message) {
+        if (message.type === 'CHECK_BUILD') return { ok: true, data: { compatible: true, build: message.payload.build } };
         sent.push(message);
         return { ok: true, data: message.type === 'REEL_VIEW_LOGGED' ? { queued: true } : { ok: true } };
       },

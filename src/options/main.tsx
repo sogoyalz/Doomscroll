@@ -1,3 +1,4 @@
+import { BuildGuard } from '@shared/BuildGuard.js';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Options } from './Options.js';
@@ -7,6 +8,8 @@ if (!root) throw new Error('Missing #root element');
 
 createRoot(root).render(
   <StrictMode>
-    <Options />
+    <BuildGuard>
+      <Options />
+    </BuildGuard>
   </StrictMode>,
 );

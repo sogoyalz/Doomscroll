@@ -358,3 +358,16 @@ describe('logged context, never acted on', () => {
     expect(entry.baselineShareLong).toBeCloseTo(entry.baselineShare, 2);
   });
 });
+
+it('vetoes unreliable evidence for personalized alerts',async()=>{
+  const {reliableReminderEvidence}=await import('../src/background/detect.ts');
+  const {LEXICON_VERSION}=await import('../src/shared/lexicon.ts');
+  const row={category:'sad',categoryConfidence:0.9,analysis:{classifierVersion:LEXICON_VERSION,
+    status:'classified',inputs:{caption:'complete'},sources:['caption']}};
+  expect(reliableReminderEvidence(row)).toBe(true);
+  for(const change of [{categoryConfidence:0.3},{captionCompleteness:'truncated'},
+    {classificationDetails:{tone:'joyful'}},{classificationDetails:{status:'fallback'}},
+    {analysis:{...row.analysis,sources:['screen']}},{analysis:{...row.analysis,classifierVersion:0}}]){
+    expect(reliableReminderEvidence({...row,...change})).toBe(false);
+  }
+});

@@ -7,6 +7,7 @@
 
 import { captionCompleteness, cleanCaption, type CaptionCompleteness } from '@shared/caption.js';
 import {
+  CAPTION_REQUEST, CAPTION_RESPONSE,
   AUTHOR_LINK_SELECTOR,
   isPublishedShortcode,
   SHORTCODE_ATTR,
@@ -22,6 +23,7 @@ export interface ExtractedReel {
   /** Video basename retained even when a shortcode supplies the identity. */
   videoBasename: string | null;
   captionText: string | null;
+  captionRecovered?: boolean;
   /** Whether a "… more" truncation marker was visible when read. */
   captionCompleteness: CaptionCompleteness;
   hashtags: string[];
@@ -101,11 +103,45 @@ function captionElement(container: HTMLElement): HTMLElement | null {
   return container.querySelector<HTMLElement>(CAPTION_SELECTOR);
 }
 
-export function extractCaption(container: HTMLElement): string | null {
+function compact(text: string) {
+  return text.normalize('NFC').replace(/[\u200b\u200e\u200f]/gu, '').replace(/\s+/gu, ' ').trim();
+}
+
+function extendsCaption(prefix: string | null, next: string | null): next is string {
+  if (!prefix || !next || next.length > 30000 || captionCompleteness(next) !== 'complete') return false;
+  const start = compact(prefix);
+  const full = compact(next);
+  return !!start && full.length > start.length && full.startsWith(start);
+}
+
+function readCaption(container: HTMLElement) {
   const el = captionElement(container);
-  if (!el) return null;
-  // Collapsed captions end in Instagram's "… more" control, not the creator's text.
-  return cleanCaption(readText(el));
+  const raw = el ? readText(el) : null;
+  const text = cleanCaption(raw);
+  const completeness = captionCompleteness(raw);
+  if (!el || completeness !== 'truncated') return { text, completeness, recovered: false };
+  const candidates = [el.getAttribute('aria-label'), el.getAttribute('title'),
+    el.closest('[role="button"],button')?.getAttribute('aria-label') ?? null];
+  // The same caption may be present twice (collapsed and expanded).
+  for (const copy of container.querySelectorAll<HTMLElement>(CAPTION_SELECTOR)) {
+    if (copy !== el) candidates.push(readText(copy));
+  }
+  const receive = (event: Event) => {
+    const full = (event as CustomEvent<unknown>).detail;
+    if (typeof full === 'string') candidates.push(full);
+  };
+  if (extractShortcode(container)) {
+    container.addEventListener(CAPTION_RESPONSE, receive);
+    try { container.dispatchEvent(new Event(CAPTION_REQUEST, { bubbles: true })); }
+    finally { container.removeEventListener(CAPTION_RESPONSE, receive); }
+  }
+  const full = candidates.find(candidate => extendsCaption(text, candidate));
+  return full ? { text: full.trim(), completeness: 'complete' as const, recovered: true }
+    : { text, completeness, recovered: false };
+}
+
+export function extractCaption(container: HTMLElement): string | null {
+  return readCaption(container).text;
 }
 
 /**
@@ -136,7 +172,7 @@ function decodeTag(tag: string): string {
  * text, since the href is already canonical and lowercase. Falls back to
  * scanning the caption text when no hashtag links are present.
  */
-export function extractHashtags(container: HTMLElement): string[] {
+export function extractHashtags(container: HTMLElement, recovered?: string): string[] {
   const caption = captionElement(container);
   const scope: ParentNode = caption ?? container;
   const tags: string[] = [];
@@ -147,9 +183,9 @@ export function extractHashtags(container: HTMLElement): string[] {
     if (tag) tags.push(decodeTag(tag).toLowerCase());
   }
 
-  if (!tags.length && caption) {
+  if ((!tags.length || recovered) && caption) {
     // \p{M} keeps combining marks, so a non-Latin hashtag survives intact.
-    for (const match of readText(caption).matchAll(/#([\p{L}\p{N}\p{M}_]+)/gu)) {
+    for (const match of (recovered ?? readText(caption)).matchAll(/#([\p{L}\p{N}\p{M}_]+)/gu)) {
       const tag = match[1];
       if (tag) tags.push(tag.toLowerCase());
     }
@@ -345,17 +381,16 @@ export function extractReel(container: HTMLElement): ExtractedReel {
   const audio = extractAudio(container);
   const videoBasename = extractVideoBasename(container);
   const screen = extractScreenText(container);
+  const caption = readCaption(container);
 
   return {
     shortcode,
     identity: shortcode ?? `${authorHandle ?? 'unknown'}|${videoBasename ?? ''}`,
     videoBasename,
-    captionText: extractCaption(container),
-    captionCompleteness: (() => {
-      const el = captionElement(container);
-      return captionCompleteness(el ? readText(el) : null);
-    })(),
-    hashtags: extractHashtags(container),
+    captionText: caption.text,
+    captionCompleteness: caption.completeness,
+    ...(caption.recovered && { captionRecovered: true }),
+    hashtags: extractHashtags(container, caption.recovered ? caption.text ?? undefined : undefined),
     audioName: audio.name,
     authorHandle,
     shortcodeSource: shortcode ? 'fiber' : 'fallback',
@@ -418,6 +453,7 @@ function hasUnreadAudioRow(snapshot: ExtractedReel, container: HTMLElement): boo
 }
 
 export function snapshotSettled(snapshot: ExtractedReel, container: HTMLElement): boolean {
+  if (snapshot.captionCompleteness === 'truncated') return false;
   if (!snapshot.shortcode || !snapshot.captionText || !snapshot.videoBasename) return false;
   // Original-audio reels never grow a row, so they can settle. A row that
   // appears after the caption must still be read — dropping it is how a live
@@ -433,6 +469,7 @@ export function snapshotSettled(snapshot: ExtractedReel, container: HTMLElement)
 /** True when a snapshot is missing text or video identity a later read might supply. */
 export function isIncomplete(reel: ExtractedReel): boolean {
   return (
+    reel.captionCompleteness === 'truncated' ||
     reel.captionText === null ||
     reel.audioName === null ||
     reel.hashtags.length === 0 ||
@@ -494,6 +531,9 @@ export function fillMissingFields(
   fresh: ExtractedReel,
 ): ExtractedReel {
   const shortcode = snapshot.shortcode ?? fresh.shortcode;
+  const upgraded = snapshot.captionCompleteness === 'truncated' &&
+    fresh.captionCompleteness === 'complete' && extendsCaption(snapshot.captionText, fresh.captionText);
+  const caption = upgraded || !snapshot.captionText ? fresh : snapshot;
 
   // Identity precedence: a real shortcode, then the snapshot's own derived
   // identity — unless the snapshot never identified anything, in which case
@@ -504,10 +544,11 @@ export function fillMissingFields(
     shortcode,
     identity,
     videoBasename: snapshot.videoBasename ?? fresh.videoBasename ?? null,
-    captionText: snapshot.captionText ?? fresh.captionText,
-    // Follows whichever read supplied the caption text.
-    captionCompleteness: snapshot.captionText ? snapshot.captionCompleteness : fresh.captionCompleteness,
-    hashtags: snapshot.hashtags.length ? snapshot.hashtags : fresh.hashtags,
+    captionText: caption.captionText,
+    captionCompleteness: caption.captionCompleteness,
+    ...((upgraded || caption.captionRecovered) && { captionRecovered: true }),
+    hashtags: upgraded ? [...new Set([...snapshot.hashtags, ...fresh.hashtags])] :
+      snapshot.hashtags.length ? snapshot.hashtags : fresh.hashtags,
     audioName: snapshot.audioName ?? fresh.audioName,
     authorHandle: snapshot.authorHandle ?? fresh.authorHandle,
     shortcodeSource: shortcode ? 'fiber' : 'fallback',
@@ -549,6 +590,7 @@ export function isSameReel(a: ExtractedReel, b: ExtractedReel): boolean {
   // when both sides carry text and it differs, these are different reels that
   // merely cannot be named — track them as such.
   if (isUnidentified(a) && isUnidentified(b)) {
+    if (a.captionCompleteness === 'truncated' && extendsCaption(a.captionText, b.captionText)) return true;
     const textA = readableText(a);
     const textB = readableText(b);
     return !textA || !textB || textA === textB;

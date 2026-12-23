@@ -339,7 +339,7 @@ function scoreText(
   const forms = matchForms(normalized);
   const tokens = forms.tokens;
   for (const word of lexicon.words) {
-    if (tokens.has(word)) {
+    if (tokens.has(word) && !(source === 'screen' && into.matched.has(word))) {
       const points = WEIGHT_WORD * weightFactor;
       into.score += points;
       if (authored) into.lexical += points;
@@ -356,7 +356,7 @@ function scoreText(
     const hit =
       forms.padded.some((padded) => padded.includes(` ${phrase} `)) ||
       (ROMANISED_HINDI.has(phrase) && forms.folded.includes(foldPhrase(phrase)));
-    if (hit) {
+    if (hit && !(source === 'screen' && into.matched.has(phrase))) {
       const points = WEIGHT_PHRASE * weightFactor;
       into.score += points;
       if (authored) into.lexical += points;
@@ -414,8 +414,10 @@ function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): 
   }
   // Words in the video itself, read the same way as the caption.
   if (input.screenText) {
-    const screen = isCharged(category) ? maskNegated(normalize(input.screenText)) : input.screenText;
-    scoreText(lexicon, screen, 1, true, result, false, 'screen');
+    for (const line of input.screenText.split('\n')) {
+      const screen = isCharged(category) ? maskNegated(normalize(line)) : line;
+      scoreText(lexicon, screen, 1, true, result, false, 'screen');
+    }
   }
   // Audio matches count toward the score but not toward `authored`: the user
   // did not choose the song, and its title routinely mismatches the content.
@@ -465,10 +467,12 @@ function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): 
 function cleanInput(input: ClassifierInput): ClassifierInput {
   const authored = captionSignals(input.captionText, input.hashtags);
   // Screen descriptions and subtitle cues can repeat the caption verbatim.
-  const screen = captionSignals(input.screenText ?? null, []);
-  const echo = matchText(screen.captionText ?? '') === matchText(authored.captionText ?? '');
-  const screenText = [echo ? null : screen.captionText, ...screen.hashtags.filter(tag => !authored.hashtags.includes(tag))]
-    .filter(Boolean).join(' ') || null;
+  const screenText = input.screenText?.split('\n').map(line => {
+    const screen = captionSignals(line, []);
+    const echo = matchText(screen.captionText ?? '') === matchText(authored.captionText ?? '');
+    return [echo ? null : screen.captionText, ...screen.hashtags.filter(tag => !authored.hashtags.includes(tag))]
+      .filter(Boolean).join(' ');
+  }).filter(Boolean).join('\n') || null;
   return { ...input, ...authored, screenText };
 }
 

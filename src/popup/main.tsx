@@ -1,3 +1,4 @@
+import { BuildGuard } from '@shared/BuildGuard.js';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Popup } from './Popup.js';
@@ -7,6 +8,8 @@ if (!root) throw new Error('Missing #root element');
 
 createRoot(root).render(
   <StrictMode>
-    <Popup />
+    <BuildGuard>
+      <Popup />
+    </BuildGuard>
   </StrictMode>,
 );

@@ -13,6 +13,10 @@ const manifest = variantManifest(baseManifest, model);
 
 
 export default defineConfig({
+  worker: { format: 'es', rollupOptions: { output: {
+    assetFileNames: asset => asset.names.includes('ort-wasm-simd-threaded.asyncify.wasm')
+      ? 'runtime/ort-wasm-simd-threaded.asyncify.wasm' : 'assets/[name]-[hash][extname]',
+  } } },
   plugins: [react(), crx({ manifest })],
   // public/ holds only model weights, the ONNX runtime and the model licence.
   publicDir: model ? 'public' : false,

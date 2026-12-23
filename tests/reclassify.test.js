@@ -449,3 +449,42 @@ it('discounts an early model row once, however many re-labels follow (re-review 
   expect(stored.categoryConfidence).toBeCloseTo(0.95 * 0.75);
   expect(stored.classificationDetails.toneConfidence).toBeCloseTo(0.95);
 });
+
+it('reproduces a 9:1 version split and preserves the prior snapshot across maintenance', async () => {
+  const { analyze } = await import('../src/shared/analysis.ts');
+  const { reelEventsToCSV } = await import('../src/shared/csv.ts');
+  const { parseCSV } = await import('../scripts/lib/sheet.mjs');
+  const rows = Array.from({length:10}, (_,i) => {
+    const e = makeEvent({captionText:'chess'});
+    return {...e, category:'neutral',categoryConfidence:0,subtags:[],
+      ...(i<9 && {mediaReport:{ocr:'empty',speech:'silent'}}),
+      analysis:{...analyze(e),classifierVersion:20,topic:null,status:'no-recognized-topic'}};
+  });
+  await putReelEvents(rows);
+  const columns = () => getAllReelEvents().then(events => {
+    const [h,...data]=parseCSV(reelEventsToCSV(events));
+    return data.map(r=>Object.fromEntries(h.map((key,i)=>[key,r[i]])));
+  });
+  const before=await columns();
+  expect(before.filter(r=>r.analysisClassifierVersion==='20')).toHaveLength(9);
+  expect(before.find(r=>r.analysisOrigin==='computed-on-read')).toMatchObject({
+    cacheClassifier:'20',captureClassifier:'',analysisClassifierVersion:'21'});
+  await reclassifyAll();
+  await reclassifyAll();
+  const after=await columns();
+  expect(after.filter(r=>r.analysisOrigin==='media-snapshot')).toHaveLength(9);
+  expect(after.find(r=>r.analysisOrigin==='reclassified')).toMatchObject({
+    priorClassifier:'20',priorCategory:'neutral',captureClassifier:'',cacheClassifier:'21'});
+});
+
+it('preserves a capture audit from a different model revision through maintenance', async()=>{
+  const audit={classifier:20,worker:'1.9.0/model/capture-1',revision:'prior-revision',topic:'food',tone:null,category:'food',score:.94};
+  const original={...makeEvent({captionText:'cricket match'}),category:'food',categoryConfidence:.94,subtags:[],
+    audit,classificationDetails:{engine:'older-model',status:'classified',topic:'food',tone:null}};
+  await putReelEvents([original]);
+  await reclassifyAll();
+  const [saved]=await getAllReelEvents();
+  expect(saved.audit).toEqual(audit);
+  expect(saved.classificationDetails).toEqual(original.classificationDetails);
+  expect(saved.priorAnalysis.category).toBe('food');
+});

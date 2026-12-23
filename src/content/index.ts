@@ -17,6 +17,7 @@ import {
   TRACKING_ATTR,
   isTrackingSurface,
 } from './dom.js';
+import { samplePlayer } from './media.js';
 import { createDwellTracker, type CompletedView } from './dwell-timer.js';
 import { clearHudRows, confirmHudDelivery, mountHud, pushHudRow, resetHud, unmountHud } from './hud.js';
 import { hideOverlay, isOverlayShowing, syncBreakReminder, showBreakReminder, showOverlay } from './overlay.js';
@@ -51,6 +52,23 @@ import { keepPendingView, textlessCopy } from '@shared/pending-views.js';
 import { noteStorageFailure } from '@shared/storage-health.js';
 import { deliverReelView } from '@shared/deliver-view.js';
 import { syncLayoutWarning } from './layout-warning.js';
+import { BUILD, REFRESH } from '@shared/runtime.js';
+
+let staleBuild = false;
+function warnStale() {
+  if (staleBuild) return;
+  staleBuild = true;
+  document.documentElement.setAttribute(TRACKING_ATTR, 'off');
+  trackingEnabled = false;
+  discardSample();
+  stopObserving();
+  const notice = document.createElement('div');
+  notice.setAttribute('role', 'alert');
+  notice.style.cssText = 'position:fixed;top:8px;left:12px;z-index:2147483647;background:#331c10;color:white;padding:12px;border-radius:8px;font:14px system-ui';
+  notice.textContent = REFRESH;
+  document.documentElement.append(notice);
+}
+
 import { readSettings, SETTINGS_KEY } from '@shared/settings.js';
 import { SAMPLE_MS, TIME_REMINDER_KEY, readTimeBudget } from '@shared/time-reminder.js';
 import { send } from '@shared/client.js';
@@ -100,6 +118,26 @@ let trackingEnabled = false;
  * which costs only the category of a view whose live delivery also fails.
  */
 let minimalCollection = true;
+let mediaEnabled = false;
+let sample: { target: HTMLElement; finish: ReturnType<typeof samplePlayer> } | undefined;
+
+function discardSample() {
+  sample?.finish(true);
+  sample = undefined;
+}
+
+function syncSample() {
+  const target = tracker.currentTarget();
+  if (!mediaEnabled || !isReelsSurface(location.pathname) || sample?.target !== target) discardSample();
+  if (!mediaEnabled || !target || sample || !isReelsSurface(location.pathname) || !focusedExposure()) return;
+  const video = target.querySelector('video');
+  if (!video || video.readyState < 2) return;
+  const code = target.getAttribute('data-reel-code');
+  sample = { target, finish: samplePlayer(video, () =>
+    mediaEnabled && focusedExposure() && isReelsSurface(location.pathname) &&
+    tracker.currentTarget() === target && target.contains(video) &&
+    (!code || target.getAttribute('data-reel-code') === code)) };
+}
 let limitMinutes = 0;
 let timeDialogId: string | null = null;
 
@@ -224,6 +262,7 @@ function syncActiveReel(now: number = Date.now(), refresh = false): void {
 
   const previous = tracker.currentTarget();
   tracker.setActive(active, now);
+  if (__DOOMSCROLL_MODEL__) syncSample();
 
   // A view shorter than the dwell minimum is dropped without completing, so
   // handleCompletedView never runs and its snapshot is never cleared. If
@@ -314,6 +353,8 @@ function ensureObservationTargets(now: number): void {
 }
 
 function handleCompletedView(view: CompletedView<HTMLElement>): void {
+  const media = sample?.target === view.target ? sample.finish(!mediaEnabled || !isReelsSurface(location.pathname)) : undefined;
+  if (sample?.target === view.target) sample = undefined;
   const snapshot = snapshots.get(view.target);
   if (!snapshot) return;
   snapshots.delete(view.target);
@@ -325,14 +366,17 @@ function handleCompletedView(view: CompletedView<HTMLElement>): void {
   // outgoing reel's watch time.
   const fresh = view.target.isConnected ? extractReel(view.target) : null;
   const later = fresh && isSameReel(snapshot, fresh) ? fresh : null;
-  void reportView(mergeExtractions(snapshot, later), view);
+  void reportView(mergeExtractions(snapshot, later), view, media);
 }
 
 async function reportView(
   reel: ExtractedReel,
   view: CompletedView<HTMLElement>,
+  media?: import('@shared/media.js').MediaSample,
 ): Promise<void> {
+  if (staleBuild || !chrome.runtime?.id) return warnStale();
   const event: NewReelEvent = clampNewReelEvent({
+    contentBuild: BUILD,
     id: crypto.randomUUID(),
     reelShortcode: reel.identity,
     sessionId: UNASSIGNED_SESSION_ID,
@@ -342,6 +386,7 @@ async function reportView(
     watchDurationMs: view.watchDurationMs,
     captionText: reel.captionText,
     captionCompleteness: reel.captionCompleteness,
+    ...(reel.captionRecovered && { captionRecovered: true as const }),
     hashtags: reel.hashtags,
     audioName: reel.audioName,
     screenText: reel.screenText,
@@ -360,7 +405,7 @@ async function reportView(
     const delivered = await deliverReelView(
       event,
       minimalCollection ? (e) => keepPendingView(textlessCopy(e)) : keepPendingView,
-      () => send('REEL_VIEW_LOGGED', event),
+      () => send('REEL_VIEW_LOGGED', event, media),
     );
     if (!delivered.stored) await noteStorageFailure(new Error('pending view was not stored'));
     confirmHudDelivery(delivered.result.queued, hudGeneration);
@@ -404,6 +449,7 @@ function startObserving(): void {
  * the caller flushes first, because that view really did finish.
  */
 function stopObserving(): void {
+  discardSample();
   syncLayoutWarning(false);
   activeSince = null;
   if (!observing) return;
@@ -439,6 +485,10 @@ let retrySettings: ReturnType<typeof setTimeout> | undefined;
 async function applyTrackingSetting(): Promise<void> {
   const request = ++settingsRequest;
   clearTimeout(retrySettings);
+  if (staleBuild) return;
+  const check = await send('CHECK_BUILD', { build: BUILD }).catch(() => null);
+  if (request !== settingsRequest || unloaded) return;
+  if (!check?.compatible || check.build !== BUILD) return warnStale();
   const settings = await readSettings().catch(() => null);
   if (request !== settingsRequest || unloaded) return;
   if (!settings) {
@@ -458,6 +508,9 @@ async function applyTrackingSetting(): Promise<void> {
   limitMinutes = settings.timeReminderMinutes;
   minimalCollection = settings.collectionMode === 'minimal';
   trackingEnabled = settings.trackingEnabled;
+  mediaEnabled = __DOOMSCROLL_MODEL__ && trackingEnabled && !minimalCollection &&
+    settings.classificationMode === 'local-ml' && settings.mediaAnalysis;
+  if (!mediaEnabled) discardSample();
   const { debugHud } = settings;
   hudMetadataAllowed = debugHud && trackingEnabled && !minimalCollection;
   if (debugHud) {
@@ -496,6 +549,12 @@ async function applyTrackingSetting(): Promise<void> {
  */
 function syncDwellClock(now: number = Date.now()): void {
   syncTimeBudget(now);
+  if (__DOOMSCROLL_MODEL__ && sample && !focusedExposure(now)) {
+    // Freeze the already focused portion before pagehide flushes the view.
+    // Do not resume sampling the same Reel after a focus change.
+    const frozen = sample.finish(!mediaEnabled || !isReelsSurface(location.pathname));
+    sample.finish = discard => discard ? undefined : frozen;
+  }
   if (focusedExposure(now)) tracker.resume(now);
   // Idle: viewing stopped counting when the threshold passed, not when the
   // heartbeat noticed. Other pause reasons take effect now.
@@ -618,6 +677,7 @@ function checkBreak(now: number): void {
 function start(): void {
   let missingPlayerSince: number | null = null;
   const onHeartbeat = () => {
+    if (staleBuild || !chrome.runtime?.id) return warnStale();
     if (trackingEnabled && isTrackingSurface(location.pathname)) startObserving();
     else stopObserving();
     if (!observing || document.hidden || !document.hasFocus()) {
@@ -680,6 +740,17 @@ function start(): void {
     if (settingsChange) {
       const next = settingsChange.newValue as Partial<UserSettings> | undefined;
       hudMetadataAllowed = false;
+      // Do not wait for the worker handshake to stop an active sample or reminder.
+      if (next?.trackingEnabled === false) {
+        trackingEnabled = false;
+        document.documentElement.setAttribute(TRACKING_ATTR, 'off');
+        stopObserving();
+      }
+      if (next?.collectionMode === 'minimal' || next?.mediaAnalysis === false) {
+        mediaEnabled = false;
+        discardSample();
+        if (next.collectionMode === 'minimal') minimalCollection = true;
+      }
       if (!next?.debugHud || next.trackingEnabled === false || next.collectionMode === 'minimal') {
         clearHudRows();
       }
@@ -742,6 +813,7 @@ function start(): void {
       resetHud();
       const target = tracker.currentTarget();
       if (target) snapshots.delete(target);
+      discardSample();
       tracker.discard();
       scheduleSync();
     }

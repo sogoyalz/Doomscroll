@@ -27,6 +27,7 @@ import type { AuthorBreakdown, SessionSummary } from './insights.js';
 export type ExportKind = 'reels' | 'detection' | 'interventions';
 
 export type ExtensionMessage =
+  | { type: 'CHECK_BUILD'; payload: { build: string } }
   | { type: 'TIME_TICK'; payload: { start: number; end: number } }
   | { type: 'TIME_RESPONSE'; payload: { id: string; action: 'snooze' | 'break' | 'dismiss' } }
   // A reminder the page closed without an answer: its card timed out, or the
@@ -43,7 +44,7 @@ export type ExtensionMessage =
     }
   | { type: 'REVIEW_REEL'; payload: { id: string; topic: string | null; tone: string | null; topicAbstention?: string; toneAbstention?: string } }
   | { type: 'GET_SESSION_ID'; payload: { startedAt: number; endedAt: number } }
-  | { type: 'REEL_VIEW_LOGGED'; payload: NewReelEvent }
+  | { type: 'REEL_VIEW_LOGGED'; payload: NewReelEvent; media?: import('./media.js').MediaSample }
   | {
       type: 'EXTRACTION_OBSERVED';
       payload: {
@@ -104,6 +105,7 @@ export type MessageResult<T> = { ok: true; data: T } | { ok: false; error: strin
 
 // Response shape per route, so senders get a typed result back.
 export interface MessageResponses {
+  CHECK_BUILD: { build: string; compatible: boolean; classifier: number; taxonomy: number; revision: string };
   TIME_TICK: boolean;
   TIME_RESPONSE: boolean;
   REVIEW_REEL: ReelEvent;

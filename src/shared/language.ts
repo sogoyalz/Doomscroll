@@ -49,6 +49,7 @@ const HINGLISH_MARKERS = new Set([
   'apna', 'apni', 'kuch', 'sab', 'abhi', 'jab', 'wala', 'wali', 'hum', 'humko', 'mujhe',
   'tujhe', 'kaise', 'kaisa', 'accha', 'acha', 'bahut', 'bohot', 'thoda', 'kar', 'karo',
   'raha', 'rahi', 'gaya', 'gayi', 'hoga', 'tha', 'thi', 'woh', 'yeh', 'ye', 'wo',
+  'ek', 'galti', 'galati', 'maaf', 'samay', 'liye', 'shayad', 'mujhse', 'tumse',
   'aise', 'waise', 'paas', 'kab', 'kahan', 'yahan', 'wahan', 'kyunki', 'lekin', 'magar',
 ]);
 

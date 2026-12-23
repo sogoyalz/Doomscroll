@@ -72,6 +72,7 @@ export const REASON_LABELS: Record<NotDetectedReason, string> = {
   'insufficient-window-sample': 'Too few readable reels',
   'insufficient-baseline-sample': 'Baseline too thin',
   'insufficient-charged-sample': 'Too few emotional reels to judge',
+  'unreliable-evidence': 'Recent labels are weak, incomplete or conflicting',
   'not-significant': 'Could be chance for your usual mix',
   'not-dominant': 'No single category dominated',
   'within-baseline': 'Normal for you',

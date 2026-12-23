@@ -35,7 +35,7 @@ import { CHARGED_CATEGORIES, TOPIC_CATEGORIES, type Category } from './taxonomy.
  * romanised-Hindi spelling variants and compound hashtags, and three
  * heartbreak idioms are added.
  */
-export const LEXICON_VERSION = 17;
+export const LEXICON_VERSION = 21;
 
 export type ClassifiableCategory = Exclude<Category, 'neutral'>;
 
@@ -489,7 +489,7 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
       'lmao',
       'rofl',
       'haha',
-      'skit',
+      'skit', 'chutkula', 'chutkule', 'चुटकुला', 'मजाक', 'मज़ाक', 'कॉमेडी',
       'standup',
       'satire',
       'parody',
@@ -502,6 +502,9 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
     ],
     phrases: ['try not to laugh', 'caught on camera', 'wait for it'],
     hashtags: [
+      'animatedcomedy',
+      'cartooncomedy',
+      'comedyanimation',
       'comedy',
       'meme',
       'memes',
@@ -520,7 +523,7 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
   music: {
     words: [
       'song',
-      'songs',
+      'songs', 'gaana', 'gaane', 'गाना', 'गाने', 'संगीत', 'गायक', 'musicvideo',
       'lyrics',
       'track',
       'music',
@@ -542,6 +545,7 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
     ],
     phrases: ['new song', 'full song', 'official audio', 'live performance'],
     hashtags: [
+      'hindisong', 'hindisongs', 'punjabisong', 'punjabisongs', 'bollywoodsong', 'bollywoodsongs',
       'music',
       'song',
       'singer',
@@ -605,6 +609,10 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
       'snack',
       'dish',
       'meal',
+      'खाना',
+      'नाश्ता',
+      'रसोई',
+      'रेसिपी',
       'khana',
       'nashta',
       'chai',
@@ -639,6 +647,9 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
 
   fitness: {
     words: [
+      'जिम',
+      'व्यायाम',
+      'वर्कआउट',
       'gym',
       'workout',
       'fitness',
@@ -693,7 +704,7 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
       'ronaldo',
       'nba',
       'basketball',
-      'kabaddi',
+      'kabaddi', 'chess', 'शतरंज', 'shatranj', 'क्रिकेट', 'फुटबॉल',
       'hockey',
       'sports',
     ],
@@ -716,6 +727,8 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
 
   tech: {
     words: [
+      'hackathon',
+      'hackathons',
       'tech',
       'coding',
       'programming',
@@ -745,6 +758,8 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
       'software engineering',
     ],
     hashtags: [
+      'hackathon',
+      'hackathons',
       'tech',
       'coding',
       'programming',
@@ -830,10 +845,11 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
       'manali',
       'flight',
       'roadtrip',
+      'cabincrew', 'cabincrewlife', 'flightattendant', 'flightattendantlife', 'airlinelife',
       'passport',
     ],
     phrases: [
-      'travel diaries',
+      'travel diaries', 'cabin crew', 'flight attendant',
       'places to visit',
       'hidden gem',
       'road trip',
@@ -853,6 +869,7 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
       'trekking',
       'travelgram',
       'roadtrip',
+      'cabincrew', 'cabincrewlife', 'flightattendant', 'flightattendantlife', 'airlinelife',
     ],
     emoji: ['✈️', '🏔️', '🏖️', '🗺️', '🎒', '🏕️'],
   },
@@ -926,6 +943,8 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
       'dogsofinstagram',
       'catsofinstagram',
       'petreels',
+      // Explicit animal tags only. Plain prose includes idioms like "dark horse".
+      'horse', 'horses', 'horsesofinstagram', 'ponies', 'ponylife', 'equestrianlife',
       'doggo',
       'kitten',
     ],
@@ -1000,7 +1019,8 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
       'sitcom',
       'theatres',
       'theaters',
-      'superhero',
+      'superhero', 'avengers', 'comicverse', 'thorodinson', 'cinematic',
+      'फिल्म', 'फ़िल्म', 'सिनेमा', 'फिल्में', 'filmein', 'सुपरहीरो', 'मूवी',
       'screenplay',
       'deadpool',
       'showrunner',
@@ -1019,7 +1039,8 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
       'in theatres',
       'in theaters',
       'dc universe',
-      'marvel universe',
+      'marvel universe', 'doctor doom', 'dr doom', 'emperor doom', 'avengers doomsday',
+      'movie review', 'film review', 'film ka scene', 'फिल्म का सीन',
       'this scene',
       'season finale',
       'web series',
@@ -1028,6 +1049,12 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
       'new series',
     ],
     hashtags: [
+      'comicverse', 'thorodinson', 'superheroedit', 'moviereview', 'movieedit',
+      'filmedit',
+      'marveledit',
+      'avengersdoomsday',
+      'marvelstudios',
+      'dccomics',
       'houseofthedragon',
       'hotd',
       'gameofthrones',
@@ -1160,7 +1187,8 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
       'mutual fund', 'mutual funds', 'stock market', 'share market', 'personal finance',
       'credit card', 'credit score', 'passive income', 'financial freedom', 'save money',
       'saving money', 'interest rate', 'interest rates', 'index fund', 'income tax',
-      'side hustle',
+      'side hustle', 'make money', 'making money', 'earn money', 'earning money',
+      'extra income', 'side income', 'paise kaise kamaye',
     ],
     hashtags: [
       'finance', 'personalfinance', 'investing', 'stockmarket', 'sharemarket', 'stocks',
@@ -1209,11 +1237,11 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
     words: [
       'dating', 'situationship', 'situationships', 'texting', 'flirting', 'flirt',
       'attachment', 'boundaries', 'compatibility', 'matchmaking', 'tinder', 'bumble',
-      'hinge', 'rishta', 'shaadi',
+      'hinge', 'rishta', 'shaadi', 'flirted', 'rishte', 'रिश्ता', 'रिश्ते', 'शादी',
     ],
     phrases: [
       'red flag', 'red flags', 'green flag', 'green flags', 'dating advice', 'first date',
-      'relationship advice', 'relationship tips', 'love language', 'love languages',
+      'airport flirting', 'flirted with me', 'flirted w me', 'flirting with me', 'relationship advice', 'relationship tips', 'love language', 'love languages',
       'attachment style', 'dating app', 'dating apps', 'in a relationship',
     ],
     hashtags: [
@@ -1227,7 +1255,7 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
       'makeup', 'skincare', 'serum', 'sunscreen', 'moisturizer', 'moisturiser',
       'foundation', 'concealer', 'lipstick', 'mascara', 'eyeliner', 'haircare',
       'hairstyle', 'hairstyles', 'nails', 'manicure', 'grwm', 'acne', 'beauty',
-      'cosmetics', 'perfume', 'fragrance',
+      'cosmetics', 'perfume', 'fragrance', 'pimple', 'pimples', 'blemishes',
     ],
     phrases: [
       'skin care', 'skincare routine', 'makeup tutorial', 'get ready with me', 'hair care',
@@ -1248,6 +1276,9 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
     phrases: [
       'mom life', 'dad life', 'parenting tips', 'my kids', 'my son', 'my daughter',
       'family time', 'desi parents', 'indian parents', 'joint family',
+      // Household-life stories. Bare "household" also appears in budgets and cleaning tips.
+      'household can relate', 'households can relate', 'growing up in a desi household',
+      'growing up in an indian household', 'in my family', 'in our family',
     ],
     hashtags: [
       'parenting', 'momlife', 'dadlife', 'family', 'baby', 'toddler', 'motherhood',

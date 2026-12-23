@@ -1,3 +1,4 @@
+import { BUILD } from '../src/shared/runtime.ts';
 // Security regression suite (sprint 2): sender identity, malformed messages,
 // privacy boundaries. Drives the real background router the way Chrome does.
 //
@@ -74,6 +75,7 @@ function send(message, sender) {
 }
 
 const view = (over = {}) => ({
+  contentBuild: BUILD,
   id: `v${Math.random()}`,
   reelShortcode: 'ABCDEFGHIJK',
   sessionId: 'doomscroll:unassigned',

@@ -20,7 +20,9 @@ export function validateReview(
     throw new Error('Invalid review reason');
   }
   const reasons = payload as { topicAbstention?: unknown; toneAbstention?: unknown };
-  const predicted = input.classificationDetails ?? classifyDimensions(input);
+  // Preserve the viewed decision when present, even if the raw model disagreed.
+  const observed = (input as Partial<ReelEvent>).audit;
+  const predicted = observed ?? input.classificationDetails ?? classifyDimensions(input);
   return {
     method: input.review ? 'correction' : 'hidden-prediction',
     topicAbstention: topic === null ? abstention(reasons.topicAbstention) : undefined,
@@ -29,7 +31,7 @@ export function validateReview(
     tone: tone as string | null,
     predictedTopic: predicted.topic,
     predictedTone: predicted.tone,
-    version: LEXICON_VERSION,
+    version: observed?.classifier ?? LEXICON_VERSION,
     engine: input.classificationDetails?.engine ?? 'local-rules',
     reviewedAt: Date.now(),
   };

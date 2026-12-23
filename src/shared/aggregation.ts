@@ -11,11 +11,8 @@ import { localDateKey } from './time.js';
 /**
  * Bucket for events that have no category yet.
  *
- * Deliberately NOT 'neutral'. Neutral means the classifier looked and found
- * nothing charged; unclassified means nothing has looked yet, or there was no
- * text to look at. Collapsing the two would let a day of unreadable reels
- * masquerade as a genuinely calm one — and would poison the trailing baseline
- * that pattern detection compares against.
+ * Legacy 'neutral' denotes readable but unnamed content. Unclassified covers
+ * absent or incomplete input. Neither is evidence of neutral sentiment.
  */
 export const UNCLASSIFIED = 'unclassified';
 

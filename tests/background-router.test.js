@@ -1,3 +1,4 @@
+import { BUILD } from '../src/shared/runtime.ts';
 // The message router, driven the way Chrome drives it.
 //
 // Untested until an ordering bug lived here undetected: the reel was stored,
@@ -93,6 +94,7 @@ const aggregator = await import('../src/background/aggregator.ts');
 const NOW = new Date(2026, 7, 20, 15, 0, 0).getTime();
 
 const payload = (over = {}) => ({
+  contentBuild: BUILD,
   id: `e${Math.random()}`,
   reelShortcode: 'abc',
   sessionId: 'session-1',
@@ -885,4 +887,46 @@ it('never sends minimal, paused, replayed or expired views to the text window', 
   } finally {
     observe.mockRestore();
   }
+});
+
+const feedSender = { id:'test', url:'https://www.instagram.com/reels/', tab:{id:7},frameId:0 };
+it('rejects an obsolete or unversioned live tab and identifies the current worker',async()=>{
+  const check=await send({type:'CHECK_BUILD',payload:{build:BUILD}},feedSender);
+  expect(check.data).toMatchObject({compatible:true,build:BUILD,classifier:21,taxonomy:2});
+  for(const contentBuild of [undefined,'1.9.1/model/capture-1']){
+    const reply=await send({type:'REEL_VIEW_LOGGED',payload:payload({contentBuild})},feedSender);
+    expect(reply.error).toContain('Refresh');
+  }
+  expect(await getAllReelEvents()).toHaveLength(0);
+});
+
+it('waits for delayed media and cannot restore a cleared observation',async()=>{
+  const model = await import('../src/background/model.ts');
+  let finish;
+  const pending=vi.spyOn(model,'recognizeMedia').mockImplementation(()=>new Promise(resolve=>{finish=resolve}));
+  try {
+    await send({type:'UPDATE_SETTINGS',payload:{classificationMode:'local-ml',mediaAnalysis:true}});
+    const delivery=send({type:'REEL_VIEW_LOGGED',payload:payload({startedAt:Date.now()-6000,endedAt:Date.now()}),
+      media:{audio:'silent'}},feedSender);
+    await vi.waitFor(()=>expect(finish).toBeDefined());
+    expect(await getAllReelEvents()).toHaveLength(0);
+    await send({type:'CLEAR_DATA',payload:{}});
+    finish({ocr:'sensitive',speech:'',report:{ocr:'read',speech:'silent'}});
+    expect((await delivery).data.queued).toBe(false);
+    expect(await getAllReelEvents()).toHaveLength(0);
+  } finally {pending.mockRestore()}
+});
+
+it('records media timeout as partial, leaves missing OCR unattempted and excludes raw data',async()=>{
+  const model=await import('../src/background/model.ts');
+  const pending=vi.spyOn(model,'recognizeMedia').mockRejectedValue(new Error('Model timeout'));
+  try{
+    await send({type:'UPDATE_SETTINGS',payload:{classificationMode:'local-ml',mediaAnalysis:true}});
+    const delivery=await send({type:'REEL_VIEW_LOGGED',payload:payload(),media:{audio:'sampled',pcm:'A'.repeat(86000)}},feedSender);
+    expect(delivery.ok).toBe(true);
+    const [e]=await getAllReelEvents();
+    expect(e.mediaReport).toMatchObject({ocr:'unavailable',speech:'timeout'});
+    expect(e.audit).toMatchObject({worker:BUILD,delivery:'live',state:'partial'});
+    expect(JSON.stringify(e)).not.toContain('A'.repeat(100));
+  } finally {pending.mockRestore()}
 });

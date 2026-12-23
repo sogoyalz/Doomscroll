@@ -1,3 +1,4 @@
+import { balanceText } from './fusion.js';
 import { captionSignals } from './caption.js';
 import { TRUNCATED_CONFIDENCE, type ClassifierInput } from './classifier.js';
 import type { ClassificationResult } from './types.js';
@@ -19,6 +20,14 @@ export const TOPIC_LABELS: Record<string, string> = {
   art: 'painting and drawing',
   entertainment: 'movies and television',
   learning: 'education and career advice',
+  finance: 'personal finance and investing',
+  news: 'current events and politics',
+  science: 'scientific research',
+  relationships: 'dating advice',
+  beauty: 'cosmetics and skincare',
+  family: 'family and parenting',
+  home: 'home improvement',
+  vehicles: 'cars and vehicles',
 };
 export const TONE_LABELS: Record<string, string> = {
   joyful: 'happiness and celebration',
@@ -33,11 +42,8 @@ export const TONE_LABELS: Record<string, string> = {
 export function modelText(input: ClassifierInput): string {
   // Never infer the subject from background music. Limit inference work per reel.
   const { captionText, hashtags } = captionSignals(input.captionText, input.hashtags);
-  return [captionText ?? '', input.screenText ?? '', ...hashtags.map((tag) => tag.replace(/_/g, ' '))]
-    .join(' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 600);
+  return balanceText([captionText ?? '', ...((input.screenText ?? '').split('\n').slice(0, 4)),
+    hashtags.map(tag => tag.replace(/_/g, ' ')).join(' ')]);
 }
 
 export interface ModelScores {

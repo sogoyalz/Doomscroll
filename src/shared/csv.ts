@@ -8,7 +8,7 @@
 // Prefixing a single quote makes spreadsheets treat it as literal text.
 
 import { effectiveCategory } from './review.js';
-import { describeEvent } from './analysis.js';
+import { describeEvent, isCurrent } from './analysis.js';
 import { isSustained } from './measurement.js';
 import type { DetectionLogEntry, InterventionLogEntry, ReelEvent } from './types.js';
 
@@ -38,6 +38,39 @@ const MAX_TIMESTAMP = 8.64e15;
  */
 function isoOrEmpty(ms: number): string {
   return Number.isFinite(ms) && Math.abs(ms) <= MAX_TIMESTAMP ? new Date(ms).toISOString() : '';
+}
+
+// The first group describes the immutable decision. Analysis columns describe
+// the displayed interpretation, which can change after a maintenance pass.
+function provenance(e: ReelEvent) {
+  const a = e.audit;
+  const r = e.mediaReport;
+  const prior = e.priorAnalysis;
+  const attempted = (value?: string) => value ? ['read','empty','timeout','failed'].includes(value) : '';
+  return {
+    captureExtension: e.contentBuild?.split('/')[0], contentBuild: e.contentBuild,
+    workerBuild: a?.worker, delivery: a?.delivery, analysisState: a?.state ?? 'legacy',
+    analyzedAt: a ? isoOrEmpty(a.at) : '', captureClassifier: a?.classifier, captureTaxonomy: a?.taxonomy,
+    captureCategory: a?.category, captureTopic: a?.topic, captureTone: a?.tone,
+    captureScore: a?.score, captureStatus: a?.status, decisionReason: a?.reason,
+    captionAvailable: a?.caption, captureCompleteness: a?.completeness, hashtagsAvailable: a?.tags,
+    mediaState: a?.media, ocrAttempted: r ? attempted(r.ocr) : a ? false : '',
+    ocrStatus: r?.ocr ?? a?.media, speechAttempted: r ? attempted(r.speech) : a ? false : '',
+    speechStatus: r?.speech ?? a?.media,
+    detectedLanguage: r?.detectedLanguage, decoderLanguage: r?.language,
+    speechTask: r?.speechTask, speechRevision: a?.speechRevision,
+    retainedChannels: r?.sources?.join(' '), semanticStatus: a?.semantic ?? r?.semantic,
+    modelRevision: a?.revision, semanticInputLength: a?.candidates?.inputLength,
+    topCandidates: a?.candidates ? JSON.stringify(a.candidates) : '',
+    cacheClassifier: e.analysis?.classifierVersion, cacheTaxonomy: e.analysis?.taxonomyVersion,
+    analysisOrigin: e.minimized ? 'minimal-snapshot' : e.mediaReport && e.analysis ? 'media-snapshot'
+      : !isCurrent(e.analysis) ? 'computed-on-read' : e.reclassifiedAt ? 'reclassified'
+      : a ? 'capture-cache' : 'legacy-cache',
+    priorClassifier: prior?.classifier, priorTaxonomy: prior?.taxonomy,
+    priorCategory: prior?.category, priorScore: prior?.score, priorTopic: prior?.topic, priorTone: prior?.tone,
+    reclassifiedAt: e.reclassifiedAt ? isoOrEmpty(e.reclassifiedAt) : '',
+    reviewed: !!e.review,
+  };
 }
 
 const REEL_EVENT_HEADER = [
@@ -88,6 +121,7 @@ const REEL_EVENT_HEADER = [
   'screenText',
   // 1.5: the person's own label where they gave one, else the stored one.
   'effectiveCategory',
+  ...Object.keys(provenance({} as ReelEvent)),
 ];
 
 /**
@@ -138,6 +172,7 @@ export function reelEventRow(e: ReelEvent): string {
     ...analysisColumns(e),
     e.screenText ?? '',
     effectiveCategory(e) ?? '',
+    ...Object.values(provenance(e)),
   ].map(escapeCSV).join(',');
 }
 

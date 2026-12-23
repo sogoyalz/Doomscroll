@@ -1,3 +1,4 @@
+import { MODEL_VERSION } from '@shared/model-labels.js';
 import { effectiveCategory, isPersonLabel } from '@shared/review.js';
 import { ReelReview } from './ReelReview.js';
 // One scrolling session at a time, with the reels in the order they came.
@@ -231,6 +232,37 @@ export function Sessions({ sessions }: Props) {
                   </p>
                 ) : (
                   <>
+                    {reels.some(r => r.mediaReport || r.audit) && <p className="session-understood">
+                      Local analysis · Semantic model {reels.filter(r => (r.audit ? r.audit.semantic === 'ran' : r.mediaReport?.semantic === 'ran' || r.classificationDetails?.engine === MODEL_VERSION)).length}
+                      {' · '}OCR read {reels.filter(r => r.mediaReport?.ocr === 'read').length}
+                      {' · '}Speech read {reels.filter(r => r.mediaReport?.speech === 'read').length}
+                      {' · '}Sample reports {reels.filter(r => r.mediaReport).length}
+                    </p>}
+                    {reels.some(r => r.mediaReport || r.audit) && (
+                      <details>
+                        <summary>Recognition by Reel</summary>
+                        <p>Hindi mode {reels.filter(r => r.mediaReport?.language === 'hi').length}
+                          {' · '}Captions recovered {reels.filter(r => r.captionRecovered).length}
+                          {' · '}Still truncated {reels.filter(r => r.captionCompleteness === 'truncated').length}
+                        </p>
+                        <ol>
+                          {reels.map((r, i) => (
+                            <li key={r.id}>
+                              Reel {i + 1} · {(r.audit ? r.audit.semantic === 'ran' : r.mediaReport?.semantic === 'ran' || r.classificationDetails?.engine === MODEL_VERSION) ? 'DeBERTa' : 'Rules'}
+                              {' · '}OCR {r.mediaReport?.ocr ?? 'unavailable'}
+                              {' · '}Speech {r.mediaReport?.speech ?? 'unavailable'}
+                              {r.mediaReport?.language && ` (${r.mediaReport.language})`}
+                              {r.mediaReport?.sources?.length ? ` · Added ${r.mediaReport.sources.join('+')}` : ''}
+                              {r.captionRecovered ? ' · Recovered' : r.captionCompleteness === 'truncated' ? ' · Partial' : ''}
+                              {' · '}{STATUS_LABELS[describeEvent(r).status]}
+                              {r.audit && <span> · {r.audit.worker} · classifier {r.audit.classifier} · {r.audit.state}
+                                {' · '}Topic {r.audit.topic ?? 'unknown'} · Tone {r.audit.tone ?? 'none established'}
+                                {' · '}{r.audit.reason}</span>}
+                            </li>
+                          ))}
+                        </ol>
+                      </details>
+                    )}
                     <p>
                       Review topics and emotional tone separately below. These are text
                       suggestions, not measured accuracy. Reviews stay on this device and are

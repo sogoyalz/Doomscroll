@@ -30,10 +30,42 @@ export interface CaptureCalendar {
   watchMsByDay: Record<string, number>;
 }
 
+export interface CaptureAudit {
+  worker: string;
+  at: number;
+  delivery: 'live' | 'recovery' | 'extension';
+  state: 'final' | 'partial';
+  caption: boolean;
+  tags: boolean;
+  completeness: string;
+  media: string;
+  semantic: string;
+  revision?: string;
+  speechRevision?: string;
+  candidates?: CandidateSummary;
+  reason: string;
+  classifier: number;
+  taxonomy: number;
+  category: string | null;
+  topic: string | null;
+  tone: string | null;
+  score: number | null;
+  status: string;
+}
+export interface CandidateSummary {
+  topic: [string, number][];
+  tone: [string, number][];
+  inputLength: number;
+}
 export interface ReelEvent {
+  contentBuild?: string;
+  audit?: CaptureAudit;
+  priorAnalysis?: { classifier?: number; taxonomy?: number; category: string | null; score: number | null; topic?: string | null; tone?: string | null };
+  reclassifiedAt?: number;
   calendar?: CaptureCalendar;
   /** Indexed local days containing the start or an eligible interval. */
   captureDays?: string[];
+  mediaReport?: import('./media.js').MediaReport;
   classificationDetails?: ClassificationDetails;
   /**
    * Why the reel has its label (see analysis.ts). Saved with each view and
@@ -79,6 +111,7 @@ export interface ReelEvent {
    */
   minimized?: true;
   /** "… more" marker seen at capture (see caption.ts). Absent on older views = unknown. */
+  captionRecovered?: true;
   captionCompleteness?: 'complete' | 'truncated' | 'missing';
   /** Measurement rules this view was recorded under (see measurement.ts). Absent = 1. */
   measurementVersion?: number;
@@ -156,6 +189,7 @@ export interface UserSettings {
    * pseudonym of the reel — no captions, hashtags, audio or creators.
    */
   collectionMode: 'standard' | 'minimal';
+  mediaAnalysis: boolean;
   classificationMode: 'local-rules' | 'local-ml';
   patternWindowSize: number; // e.g. 15
   patternDominantThreshold: number; // e.g. 0.6
@@ -171,6 +205,7 @@ export interface UserSettings {
 }
 
 export interface ClassificationResult {
+  candidates?: CandidateSummary;
   details?: ClassificationDetails;
   analysis?: ReelAnalysis;
   category: string;

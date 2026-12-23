@@ -33,6 +33,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   // one switch away in Settings → Privacy and data.
   collectionMode: 'standard',
 
+  mediaAnalysis: false,
   classificationMode: 'local-rules',
 
   // Pattern detection looks at the last N reels and asks whether one category

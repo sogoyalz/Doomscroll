@@ -205,6 +205,8 @@ function mergeSettings(base: UserSettings, patch: unknown): UserSettings {
     retentionDays: RETENTION_CHOICES.includes(merged.retentionDays)
       ? merged.retentionDays
       : DEFAULT_SETTINGS.retentionDays,
+    mediaAnalysis: __DOOMSCROLL_MODEL__ && merged.collectionMode === 'standard' &&
+      merged.classificationMode === 'local-ml' && merged.mediaAnalysis === true,
     classificationMode: normalizeClassificationMode(merged.classificationMode),
     patternWindowSize: Math.round(
       clamp(

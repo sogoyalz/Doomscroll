@@ -835,3 +835,20 @@ describe('caption completeness (DS-CLS-003)', () => {
     expect(captionCompleteness(null)).toBe('missing');
   });
 });
+
+describe('complete caption recovery', () => {
+  it('requires a longer matching prefix and collects late tags', () => {
+    const c = buildContainer({caption: 'Making a quick dinner… more'});
+    const el = c.querySelector('[dir=auto]');
+    el.title = 'Unrelated caption from a different video';
+    const first = extractReel(c);
+    expect(first.captionCompleteness).toBe('truncated');
+    expect(snapshotSettled(first, c)).toBe(false);
+    el.title = 'Making a quick dinner for two #recipe';
+    expect(extractReel(c)).toMatchObject({captionText: el.title, captionRecovered: true,
+      captionCompleteness: 'complete', hashtags: ['recipe']});
+    el.textContent = el.title;
+    el.removeAttribute('title');
+    expect(mergeExtractions(first, extractReel(c))).toMatchObject({captionRecovered: true, captionText: el.textContent});
+  });
+});

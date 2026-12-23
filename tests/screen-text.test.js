@@ -125,7 +125,7 @@ describe('screen text downstream', () => {
   it('is exported in an appended CSV column', () => {
     const csv = reelEventsToCSV([{ ...view, category: 'anxious', categoryConfidence: 0.5, subtags: [] }]);
     const [header, row] = csv.split('\n');
-    expect(header.split(',').at(-2)).toBe('screenText');
-    expect(row.endsWith('"so stressed before exams","anxious"')).toBe(true);
+    const start = header.split(',').indexOf('screenText');
+    expect(row.split(',').slice(start, start+2)).toEqual(['"so stressed before exams"', '"anxious"']);
   });
 });

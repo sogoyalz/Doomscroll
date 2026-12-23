@@ -148,3 +148,16 @@ it('passes the model content tags once and drops discovery tags and account ment
     '',
   );
 });
+
+it('preserves independent English OCR alongside a Hindi transcript', async () => {
+  chrome.runtime.sendMessage.mockImplementation(async message => ({ ...message, ok:true, data:null }));
+  await classifyWithModel({ ...input, screenText: 'आज हम क्रिकेट खेलेंगे\nCooking a tasty meal' });
+  expect(chrome.runtime.sendMessage.mock.calls[0][0].input.screenText).toBe('Cooking a tasty meal');
+});
+
+it('rejects misrouted, stale and wrong-revision inference results',async()=>{
+  for (const change of [{requestId:'other'},{build:'old'},{revision:'wrong'}]) {
+    chrome.runtime.sendMessage.mockImplementation(async message => ({...message,ok:true,...change,data:{category:'pets'}}));
+    await expect(classifyWithModel(input)).rejects.toThrow('Mismatched inference response');
+  }
+});

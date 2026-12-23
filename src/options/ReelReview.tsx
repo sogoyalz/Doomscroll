@@ -36,6 +36,7 @@ export function ReelReview({ reel, onSaved }: { reel: ReelEvent; onSaved?: (upda
         {reel.authorHandle ? `@${reel.authorHandle}: ` : ''}
         {(reel.captionText || 'No caption').slice(0, 100)}
       </summary>
+      {reel.mediaReport && <p>OCR {reel.mediaReport.ocr} · Speech {reel.mediaReport.speech}</p>}
       <p>{reel.captionText}</p>
       <p>
         Hashtags: {reel.hashtags.join(' ') || 'None'} · Audio: {reel.audioName || 'Unknown'}

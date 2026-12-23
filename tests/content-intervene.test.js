@@ -50,7 +50,7 @@ globalThis.chrome = {
         listener = fn;
       },
     },
-    sendMessage: (...args) => sendMessage(...args),
+    sendMessage: (...args) => args[0].type === 'CHECK_BUILD' ? Promise.resolve({ok:true,data:{compatible:true,build:args[0].payload.build}}) : sendMessage(...args),
     getURL: (p) => p,
   },
   storage: {

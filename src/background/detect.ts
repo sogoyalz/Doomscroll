@@ -1,3 +1,4 @@
+import { LEXICON_VERSION } from '@shared/lexicon.js';
 // Runs pattern detection after each reel and records the outcome.
 //
 // LOG ONLY. Nothing here notifies, overlays, or blocks — it writes what it
@@ -91,7 +92,7 @@ async function resolveStreak(
   for (const event of recent) {
     if (event.category !== null && event.category !== category) return windowStreak;
   }
-  return getSessionStreak(sessionId, category);
+  return getSessionStreak(sessionId, category, reliableReminderEvidence);
 }
 
 /**
@@ -169,6 +170,12 @@ export async function runDetection(
     },
     now,
   );
+  if (detection.detected && recent.some(row => row.category === detection.category &&
+      !reliableReminderEvidence(row))) {
+    detection.detected = false;
+    detection.trigger = null;
+    detection.reason = 'unreliable-evidence';
+  }
   detection.streak = await resolveStreak(
     sessionId,
     detection.category,
@@ -243,4 +250,16 @@ export async function runDetection(
   });
 
   return detection;
+}
+
+// Veto delivery instead of deleting uncertain observations from the denominator.
+export function reliableReminderEvidence(row: ReelEvent) {
+  const details = row.classificationDetails;
+  if (row.audit?.state === 'partial') return false;
+  return !!row.category && (row.categoryConfidence ?? 0) >= 0.6 &&
+    (!row.analysis || row.analysis.classifierVersion === LEXICON_VERSION) &&
+    row.captionCompleteness !== 'truncated' && row.analysis?.inputs.caption !== 'truncated' &&
+    (!row.analysis || (row.analysis.status === 'classified' &&
+      row.analysis.sources.some(s => s === 'caption' || s === 'hashtags'))) &&
+    (!details?.tone || details.tone === row.category) && details?.status !== 'fallback';
 }

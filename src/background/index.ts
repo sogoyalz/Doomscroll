@@ -36,6 +36,13 @@ import {
   scheduleAggregateFlush,
   stageDirtyDays,
 } from './aggregator.js';
+import { fuseText, hindiHint } from '@shared/fusion.js';
+import { validSample, type MediaSample } from '@shared/media.js';
+import { recognizeMedia } from './model.js';
+import { auditView } from './audit.js';
+import { compatible, BUILD, REFRESH, MODEL_REVISION } from '@shared/runtime.js';
+import { LEXICON_VERSION } from '@shared/lexicon.js';
+import { TAXONOMY_VERSION } from '@shared/taxonomy.js';
 import { classifyReel } from './classify.js';
 import { runDetection } from './detect.js';
 import { beginBreak, endBreak, endReminder, maybeIntervene, recordOutcome, settleInterventions } from './intervene.js';
@@ -59,6 +66,7 @@ import {
   clearPendingViews,
   UNASSIGNED_SESSION_ID,
   forgetPendingView,
+  clampNewReelEvent,
   isNewReelEvent,
   readPendingRecords,
   readPendingViews,
@@ -72,6 +80,7 @@ import { TIME_REMINDER_KEY } from '@shared/time-reminder.js';
 import { NOTIFICATION_HEALTH_KEY, PAGE_ENDINGS, TEST_NOTICE_KEY } from '@shared/notification-health.js';
 
 import { RepetitionWindow } from '@shared/repetition.js';
+import { diagnosticTarget, listenForDiagnostic, showDiagnostic, stopDiagnostic } from './diagnostic.js';
 import { CONTACT_KEY } from './coordination.js';
 
 const serializeHistory = createSerialQueue();
@@ -86,6 +95,8 @@ async function ensureRetentionInitialized(): Promise<void> {
 }
 const serializeCapture = createSerialQueue();
 const serializeTimer = createSerialQueue();
+listenForDiagnostic();
+let mediaInFlight = 0;
 const repetition = new RepetitionWindow();
 
 const PRUNE_ALARM = 'doomscroll:prune';
@@ -156,10 +167,16 @@ type HandlerMap = {
     payload: M['payload'],
     sender: chrome.runtime.MessageSender,
     receivedAt: number,
+    media?: MediaSample,
+    dropped?: boolean,
   ) => Promise<MessageResponses[M['type']]>;
 };
 
 const handlers: HandlerMap = {
+  async CHECK_BUILD({ build }) {
+    return { build: BUILD, compatible: compatible(build), classifier: LEXICON_VERSION,
+      taxonomy: TAXONOMY_VERSION, revision: __DOOMSCROLL_MODEL__ ? MODEL_REVISION : '' };
+  },
   async TIME_TICK({ start, end }, sender, receivedAt) {
     if (sender.tab?.id === undefined || !sender.url?.startsWith('https://www.instagram.com/')) return false;
     await tickBudget(sender.tab.id, start, end, receivedAt, sender.documentId);
@@ -188,7 +205,7 @@ const handlers: HandlerMap = {
     }
     return { id: await currentSessionId(endedAt, undefined, startedAt) };
   },
-  async REEL_VIEW_LOGGED(payload, sender) {
+  async REEL_VIEW_LOGGED(payload, sender, _receivedAt, media, dropped) {
     if (!isNewReelEvent(payload)) throw new Error('Invalid reel event');
     const settings = await readSettings();
     const canSave = async () => {
@@ -201,7 +218,52 @@ const handlers: HandlerMap = {
       return { queued: false };
     }
     const previous = await getReelEvent(payload.id);
-    const classification = previous ? null : await classifyReel(payload, settings.classificationMode);
+    // Never persist arbitrary message fields or diagnostic data.
+    payload = clampNewReelEvent(payload);
+    const inspector = settings.collectionMode === 'standard' && !payload.minimized && sender.tab && !previous
+      ? diagnosticTarget(payload.startedAt) : undefined;
+    let ocr = '', speech = '';
+    const recovered = !sender.url;
+    const delivery = recovered ? 'recovery' : sender.url?.startsWith('https://www.instagram.com/') ? 'live' : 'extension';
+    const incompatibleRecovery = recovered && !!payload.contentBuild && !compatible(payload.contentBuild);
+    const expired = Date.now() - _receivedAt > 60000;
+    let mediaState = !settings.mediaAnalysis || payload.minimized ? 'off'
+      : recovered ? 'lost-on-recovery' : expired ? 'queue-timeout' : dropped ? 'queue-full' : !media ? 'no-sample' : 'invalid';
+    let input = payload;
+    if (__DOOMSCROLL_MODEL__ && !previous && !payload.minimized && settings.collectionMode === 'standard' && settings.mediaAnalysis && !expired && validSample(media)) {
+      mediaState = 'sampled';
+      const hint = hindiHint([payload.captionText, payload.screenText, ...payload.hashtags].join(' '));
+      const extra = await recognizeMedia(media, hint).catch((err) => {
+        const failure = err instanceof Error && err.message === 'Model timeout' ? 'timeout' as const : 'failed' as const;
+        return { report: { ocr: media.frame ? failure : 'unavailable' as const,
+          speech: media.audio === 'sampled' ? failure : media.audio }, ocr: '', speech: '' };
+      });
+      if (inspector) { ocr = extra.ocr; speech = extra.speech; }
+      const { screenText, sources } = fuseText(payload, extra.ocr, extra.speech);
+      payload = { ...payload, mediaReport: { ...extra.report, sources } };
+      input = { ...payload, screenText };
+    }
+    let reason = 'Local keyword rules';
+    let candidate: ClassificationResult | null | undefined;
+    let normalized = '';
+    const report: import('@shared/media.js').MediaReport = payload.mediaReport ?? { ocr: 'unavailable', speech: 'unavailable' };
+    const classification = previous || incompatibleRecovery ? null : await classifyReel(input, expired ? 'local-rules' : settings.classificationMode, report,
+      (why, model) => { reason = why; candidate = model; },
+      inspector ? value => { normalized = value; } : undefined);
+    if (incompatibleRecovery) {
+      reason = 'Incompatible pending build. Saved timing only.';
+      input = payload = { ...payload, captionText: null, screenText: null, audioName: null, authorHandle: null,
+        hashtags: [], reelShortcode: 'unknown|', captionCompleteness: 'missing', minimized: true };
+      mediaState = 'stale-build';
+    }
+    if (expired && settings.classificationMode === 'local-ml') {
+      report.semantic = 'timeout';
+      reason = 'Queue deadline passed. Used rules.';
+    }
+    // Keep derived labels and channel status only. Recognized words stay in memory.
+    if (classification && payload.mediaReport) classification.subtags = [];
+    if (!expired && report.semantic === 'timeout') reason = 'Semantic deadline passed. Used local rules.';
+    if (report.semantic === 'fallback') reason = 'Semantic input unsupported or inference failed. Used local rules.';
 
     // Pause and deletion can complete while inference is running. Check again
     // under the writer lock before assigning a session or committing history.
@@ -227,16 +289,26 @@ const handlers: HandlerMap = {
         // Classified above on the full text; in minimal mode only the
         // derived fields are persisted (see minimize.ts).
         const toStore = !previous && settings.collectionMode === 'minimal' ? await minimizeEvent(payload) : payload;
-        const minimal = !previous && settings.collectionMode === 'minimal';
+        const minimal = !previous && (settings.collectionMode === 'minimal' || !!payload.minimized);
+        const analysis = previous ? undefined : analysisToStore(input, classification, minimal);
+        if (analysis) {
+          toStore.audit = auditView(input, analysis, classification?.category ?? null,
+            candidate, delivery, mediaState, report.semantic, reason);
+          reason = toStore.audit.reason;
+        }
         const stored = await recordReelViewOnce(
           toStore,
           minimal && classification ? { ...classification, subtags: [] } : classification,
           // Analysed once, here, so dashboards read it instead of re-scoring
           // every stored reel. In minimal mode the text is gone after this
           // write, so this is the only moment its reasons exist at all.
-          previous ? undefined : analysisToStore(payload, classification, minimal),
+          analysis,
         );
         inserted = stored.inserted;
+        if (inserted && !minimal && inspector && analysis) {
+          showDiagnostic(inspector, payload, input, analysis, classification,
+            settings.mediaAnalysis ? ocr : '', settings.mediaAnalysis ? speech : '', Date.now()-_receivedAt, reason, candidate, normalized);
+        }
       } catch (err) {
         await undoDirty().catch(() => undefined);
         await noteStorageFailure(err);
@@ -254,7 +326,7 @@ const handlers: HandlerMap = {
       const isFreshTabDelivery = () =>
         sender.tab?.id !== undefined &&
         sender.url?.startsWith('https://www.instagram.com/') === true &&
-        payload.endedAt <= Date.now() && Date.now() - payload.endedAt < 60_000;
+        payload.endedAt <= Date.now() && Date.now() - payload.endedAt < 10_000;
       if (!inserted && !isFreshTabDelivery()) return { queued: true };
 
       // Everything below is analysis of what was just written. It must not be
@@ -269,7 +341,8 @@ const handlers: HandlerMap = {
 
         // Interrupting is a separate decision with its own thresholds and
         // cooldowns, and it no-ops unless the user has switched it on.
-        if (isFreshTabDelivery()) {
+        if (isFreshTabDelivery() && payload.audit?.state !== 'partial' && !expired &&
+            (!payload.contentBuild || compatible(payload.contentBuild))) {
           await serializeTimer(async () => {
             if (!isFreshTabDelivery()) return;
             const immediate = inserted && settings.repetitionEnabled &&
@@ -347,6 +420,8 @@ const handlers: HandlerMap = {
     await ensureRetentionInitialized();
     const before = await readSettings();
     const after = await updateSettings(payload);
+    if (!after.trackingEnabled || after.collectionMode !== 'standard' ||
+      before.mediaAnalysis !== after.mediaAnalysis || before.classificationMode !== after.classificationMode) stopDiagnostic();
     if (!after.trackingEnabled || !after.repetitionEnabled || after.collectionMode === 'minimal' ||
         after.remindersPausedUntil !== before.remindersPausedUntil) repetition.clear();
     if (!after.trackingEnabled || after.timeReminderMinutes !== before.timeReminderMinutes) {
@@ -475,6 +550,7 @@ const handlers: HandlerMap = {
   },
 
   async CLEAR_DATA() {
+    stopDiagnostic();
     repetition.clear();
     await chrome.storage.local.set({ [DISCARD_VIEWS_BEFORE_KEY]: Date.now() });
     await clearPendingViews();
@@ -503,7 +579,7 @@ const handlers: HandlerMap = {
 
 chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendResponse) => {
   const handler = handlers[message?.type as keyof HandlerMap] as
-    | ((payload: unknown, sender: chrome.runtime.MessageSender, receivedAt: number) => Promise<unknown>)
+    | ((payload: unknown, sender: chrome.runtime.MessageSender, receivedAt: number, media?: MediaSample, dropped?: boolean) => Promise<unknown>)
     | undefined;
 
   // Returning false releases the channel, so unknown senders get a prompt
@@ -515,6 +591,7 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
     typeof sender.url === 'string' &&
     sender.url.startsWith(chrome.runtime.getURL(''));
   const contentCommands = new Set([
+    'CHECK_BUILD',
     'GET_SETTINGS',
     'GET_SESSION_ID',
     'TIME_TICK',
@@ -546,21 +623,31 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
     return false;
   }
 
+  if (instagramContent && message.type === 'REEL_VIEW_LOGGED' && !compatible(message.payload?.contentBuild)) {
+    sendResponse({ ok: false, error: REFRESH });
+    return false;
+  }
   // Settings reads cannot mutate history and should remain responsive during
   // exports/rebuilds. GET_STATS does write aggregates, so stays serialized.
   const receivedAt = Date.now();
-  const run = () => handler(message.payload, sender, receivedAt);
+  // Bound large frame/PCM closures. Excess views still enter ordinary text tracking.
+  const media = message.type === 'REEL_VIEW_LOGGED' && instagramContent && mediaInFlight < 3 ? message.media : undefined;
+  if (media) mediaInFlight++;
+  const command = message.type;
+  const payload = message.payload;
+  const dropped = message.type === 'REEL_VIEW_LOGGED' && instagramContent && !!message.media && !media;
+  const run = () => handler(payload, sender, receivedAt, media, dropped);
   let request;
-  if (message.type === 'REEL_VIEW_LOGGED') request = serializeCapture(run);
+  if (message.type === 'REEL_VIEW_LOGGED') request = serializeCapture(run).finally(() => { if (media) mediaInFlight--; });
   else if (message.type === 'TIME_TICK') request = serializeTimer(run);
   else if (message.type === 'TIME_RESPONSE') request = serializeHistory(() => serializeTimer(run));
-  else if (['GET_SETTINGS', 'GET_AUTHOR_STATS', 'GET_TUNING_REPORT', 'GET_HISTORY_REPORTS', 'EXPORT_DATA'].includes(message.type))
+  else if (['CHECK_BUILD', 'GET_SETTINGS', 'GET_AUTHOR_STATS', 'GET_TUNING_REPORT', 'GET_HISTORY_REPORTS', 'EXPORT_DATA'].includes(message.type))
     request = Promise.resolve().then(run);
   else request = serializeHistory(run);
   request
     .then((result) => sendResponse({ ok: true, data: result }))
     .catch((err: unknown) => {
-      console.error(`Doomscroll: ${message.type} failed`, err);
+      console.error(`Doomscroll: ${command} failed`, err);
       sendResponse({ ok: false, error: String(err) });
     });
 
@@ -586,9 +673,10 @@ const TEXTLESS_RECOVERY_GRACE_MS = 60_000;
 
 async function retryPendingViews(): Promise<void> {
   const records = await readPendingRecords();
+  const awaitingMedia = records.length > 0 && (await readSettings()).mediaAnalysis;
   const now = Date.now();
   for (const { event, queuedAt } of records) {
-    if (event.minimized && now - queuedAt < TEXTLESS_RECOVERY_GRACE_MS) continue;
+    if ((event.minimized || awaitingMedia) && now - queuedAt < TEXTLESS_RECOVERY_GRACE_MS) continue;
     // Recovered views update history and detection, but never interrupt a tab
     // that may now be showing unrelated content.
     try {

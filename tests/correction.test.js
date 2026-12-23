@@ -61,8 +61,7 @@ describe('corrections in summaries and exports', () => {
 
   it('exports the effective label beside the stored one', () => {
     const [header, row] = reelEventsToCSV([events[0]]).split('\n');
-    expect(header.split(',').at(-1)).toBe('effectiveCategory');
-    expect(row.endsWith(',"food"')).toBe(true);
+    expect(row.split(',')[header.split(',').indexOf('effectiveCategory')]).toBe('"food"');
     expect(row).toContain(',"neutral",');
   });
 });

@@ -33,6 +33,7 @@ import {
 } from '@shared/health.js';
 import { LEVEL_LABELS, summarizeInterventions } from '@shared/intervene.js';
 import { stackByDay, type AuthorBreakdown, type SessionSummary } from '@shared/insights.js';
+import { Inspector } from './Inspector.js';
 import { Alerts } from './Alerts.js';
 import { DayStacks } from './DayStacks.js';
 import { DetectionLogPanel } from './DetectionLogPanel.js';
@@ -302,6 +303,7 @@ export function Options() {
 
   return (
     <main className="page">
+      <p className="section-note">After an extension update, refresh open Instagram tabs before tracking more Reels.</p>
       <header className="masthead">
         <h1>Doomscroll</h1>
         <p>
@@ -365,6 +367,7 @@ export function Options() {
         </label>
       </section>
 
+      {settings.trackingEnabled && settings.collectionMode === 'standard' && <Inspector download={download} />}
       {__DOOMSCROLL_MODEL__ && (
         <section className="section">
           <h2 className="section-label">Classification engine</h2>
@@ -383,10 +386,23 @@ export function Options() {
             </select>
           </label>
           <p className="section-note">
-            Experimental build only. A general-purpose zero-shot language model (DeBERTa NLI,
-            trained on SNLI/MultiNLI — not on Instagram Reels) reads captions and hashtags on this
-            device. It does not see video or hear speech, is English-focused, and has no measured
-            accuracy on real reels. Changes apply to new views. Failures fall back to rules.
+            DeBERTa reads text on this device and falls back to rules if unavailable.
+            Results are experimental and English-focused.
+          </p>
+          <label className="toggle">
+            <input type="checkbox" checked={settings.mediaAnalysis}
+              disabled={settings.collectionMode !== 'standard'}
+              onChange={e => void patch(e.target.checked
+                ? { classificationMode: 'local-ml', mediaAnalysis: true }
+                : { mediaAnalysis: false })} />
+            <span className="switch" />
+            <span className="toggle-text">Use local OCR and speech recognition</span>
+          </label>
+          <p className="section-note">
+            Enables the semantic model in standard mode. On the focused Reels page, read one frame
+            and up to five seconds of player audio per view. No microphone. Samples and transcripts
+            stay in memory. Labels and recognition status are saved locally. English, Hindi and mixed speech can be misread. Short or protected
+            clips may have no usable sample.
           </p>
         </section>
       )}

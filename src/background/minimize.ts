@@ -47,6 +47,8 @@ export async function pseudonymFor(identity: string): Promise<string> {
 export async function minimizeEvent(event: NewReelEvent): Promise<NewReelEvent> {
   return {
     ...event,
+    mediaReport: undefined,
+    captionRecovered: undefined,
     // Only a real reel identity is pseudonymized. A placeholder such as
     // `unknown|` or `unknown|clip.mp4` is not one; hashing it would turn every
     // unidentified reel into the same "unique" reel, and the video file name

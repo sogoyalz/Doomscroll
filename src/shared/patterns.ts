@@ -117,6 +117,7 @@ export const NOT_DETECTED_REASONS = [
   'within-baseline',
   'category-not-watched',
   'not-significant',
+  'unreliable-evidence',
 ] as const;
 
 export type NotDetectedReason = (typeof NOT_DETECTED_REASONS)[number];

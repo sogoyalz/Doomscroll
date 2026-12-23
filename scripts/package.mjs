@@ -63,6 +63,13 @@ function inspect(directory, prefix = '') {
         ) ||
         /^runtime\/ort-wasm-simd-threaded(?:\.jsep|\.asyncify)?\.(?:mjs|wasm)$/.test(path) ||
         path === 'MODEL-LICENSE.txt' ||
+        path === 'WHISPER-LICENSE.txt' ||
+        /^runtime\/(?:ocr-worker\.js|ocr-core\.wasm\.js|(?:eng|hin)\.traineddata\.gz|TESSERACT-LICENSE\.txt)$/.test(
+          path,
+        ) ||
+        /^models\/whisper-base\/(?:config\.json|generation_config\.json|preprocessor_config\.json|tokenizer_config\.json|tokenizer\.json|onnx\/(?:encoder_model|decoder_model_merged)_quantized\.onnx)$/.test(
+          path,
+        ) ||
         path === 'service-worker-loader.js' ||
         /^assets\/[^/]+\.(?:js|css|wasm|mjs)$/.test(path) ||
         /^assets\/icons\/icon(?:16|48|128)\.png$/.test(path) ||
@@ -77,35 +84,55 @@ inspect(dist);
 // model file; the default build must carry none of it — no weights, no WASM
 // runtime, no offscreen page.
 const model = isModelManifest(manifest);
-if (model !== modelEnabled()) problems.push('Built manifest does not match the requested variant');
+if (model !== modelEnabled())
+  problems.push('Built manifest does not match the requested variant');
 function filesUnder(directory, prefix = '') {
   if (!existsSync(directory)) return [];
   return readdirSync(directory).flatMap((name) => {
     const path = join(directory, name);
-    return lstatSync(path).isDirectory() ? filesUnder(path, `${prefix}${name}/`) : [`${prefix}${name}`];
+    return lstatSync(path).isDirectory()
+      ? filesUnder(path, `${prefix}${name}/`)
+      : [`${prefix}${name}`];
   });
 }
 if (model) {
   const wasmHashes = new Set();
   for (const directory of ['assets', 'runtime']) {
-    for (const file of filesUnder(join(dist, directory)).filter((name) => name.endsWith('.wasm'))) {
-      const hash = createHash('sha256').update(readFileSync(join(dist, directory, file))).digest('hex');
+    for (const file of filesUnder(join(dist, directory)).filter((name) =>
+      name.endsWith('.wasm'),
+    )) {
+      const hash = createHash('sha256')
+        .update(readFileSync(join(dist, directory, file)))
+        .digest('hex');
       if (wasmHashes.has(hash)) problems.push(`duplicate WASM runtime: ${file}`);
       wasmHashes.add(hash);
     }
   }
   // Refuse a missing or tampered model even when packaging an existing dist.
-  const modelAssets = JSON.parse(readFileSync(join(root, 'scripts/model-assets.json'), 'utf8'));
-  for (const [file, expected] of Object.entries(modelAssets.files)) {
-    const path = join(dist, 'models/nli-deberta-v3-xsmall', file);
-    if (
-      !existsSync(path) ||
-      createHash('sha256').update(readFileSync(path)).digest('hex') !== expected
-    ) {
-      problems.push(`missing or altered model asset: ${file}`);
+  for (const [modelName, fileName] of [
+    ['nli-deberta-v3-xsmall', 'model-assets'],
+    ['whisper-base', 'whisper-assets'],
+  ]) {
+    const modelAssets = JSON.parse(
+      readFileSync(join(root, 'scripts', fileName + '.json'), 'utf8'),
+    );
+    for (const [file, expected] of Object.entries(modelAssets.files)) {
+      const path = join(dist, 'models', modelName, file);
+      if (
+        !existsSync(path) ||
+        createHash('sha256').update(readFileSync(path)).digest('hex') !== expected
+      ) {
+        problems.push(`missing or altered model asset: ${file}`);
+      }
     }
   }
   for (const file of [
+    'WHISPER-LICENSE.txt',
+    'runtime/ocr-worker.js',
+    'runtime/ocr-core.wasm.js',
+    'runtime/eng.traineddata.gz',
+    'runtime/hin.traineddata.gz',
+    'runtime/TESSERACT-LICENSE.txt',
     'src/model/index.html',
     'runtime/ort-wasm-simd-threaded.asyncify.mjs',
     'runtime/ort-wasm-simd-threaded.asyncify.wasm',
@@ -115,7 +142,11 @@ if (model) {
   }
 } else {
   for (const file of filesUnder(dist)) {
-    if (/\.(?:wasm|onnx)$/.test(file) || /^(?:models|runtime)\//.test(file) || file === 'src/model/index.html') {
+    if (
+      /\.(?:wasm|onnx)$/.test(file) ||
+      /^(?:models|runtime)\//.test(file) ||
+      file === 'src/model/index.html'
+    ) {
       problems.push(`rules-only build contains experimental model file: ${file}`);
     }
   }
@@ -209,7 +240,10 @@ try {
   rmSync(staging, { recursive: true, force: true });
 }
 
-if (lstatSync(zipPath).size > 75 * 1024 * 1024) fail('Archive exceeds the 75 MiB release budget');
+// Only the experimental local bundle includes both language models and OCR.
+const budgetMiB = model ? 150 : 75;
+if (lstatSync(zipPath).size > budgetMiB * 1024 * 1024)
+  fail(`Archive exceeds the ${budgetMiB} MiB release budget`);
 console.log(`\n  ✓ ${zipName}`);
 const checksum = createHash('sha256').update(readFileSync(zipPath)).digest('hex');
 writeFileSync(zipPath + '.sha256', `${checksum}  ${zipName}\n`);

@@ -12,6 +12,8 @@ export const AUTHOR_LINK_SELECTOR = 'a[aria-label$=" reels"]';
 
 // The MAIN-world bridge republishes the React fiber shortcode here, because
 // an isolated-world script cannot read page-set expando properties.
+export const CAPTION_REQUEST = 'doomscroll:caption-request';
+export const CAPTION_RESPONSE = 'doomscroll:caption-response';
 export const SHORTCODE_ATTR = 'data-reel-code';
 
 // Which path produced the shortcode. The bridge is the most fragile thing in

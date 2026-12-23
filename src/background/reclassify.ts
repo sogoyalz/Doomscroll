@@ -40,7 +40,7 @@ export const RECLASSIFY_CHUNK = 200;
  */
 async function relabel(event: ReelEvent): Promise<ReelEvent | null> {
   // Minimal-mode views kept no text; re-scoring would erase their category.
-  if (event.minimized) return null;
+  if (event.minimized || event.mediaReport) return null;
   if (event.classificationDetails) {
     const stored = event.classificationDetails;
     // Rules-fallback rows keep their label: they were already the rules'.
@@ -114,8 +114,14 @@ async function relabel(event: ReelEvent): Promise<ReelEvent | null> {
  */
 function withCurrentAnalysis(event: ReelEvent, relabeled: ReelEvent | null): ReelEvent | null {
   const base = relabeled ?? event;
-  if (base.minimized || isCurrent(base.analysis)) return relabeled;
-  return { ...base, analysis: analyze(base) };
+  if (base.minimized || base.mediaReport || (!relabeled && isCurrent(base.analysis))) return null;
+  // Preserve the earliest known snapshot. Legacy rows have no verifiable capture build.
+  return { ...base, analysis: analyze(base), reclassifiedAt: Date.now(),
+    priorAnalysis: event.priorAnalysis ?? {
+      category: event.category, score: event.categoryConfidence,
+      classifier: event.analysis?.classifierVersion, taxonomy: event.analysis?.taxonomyVersion,
+      topic: event.analysis?.topic, tone: event.analysis?.tone,
+    } };
 }
 
 /**

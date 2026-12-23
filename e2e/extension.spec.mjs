@@ -1,3 +1,4 @@
+import {parseCSV, toObjects} from '../scripts/lib/sheet.mjs';
 import { test as base, expect, chromium } from '@playwright/test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -581,7 +582,10 @@ test('browser restart recovers pending views exactly once and restores missing a
   await advance(page, 1);
   await expect.poll(async () => (await events()).length).toBe(1);
   await page.close();
-  const original = (await events())[0];
+  // Pending writes contain only the capture fields, never worker decisions.
+  const saved = (await events())[0];
+  const original = Object.fromEntries(Object.entries(saved).filter(([k]) =>
+    !['analysis','audit','classificationDetails','category','categoryConfidence','subtags','mediaReport','captureDays'].includes(k)));
   await options.evaluate(async (event) => {
     const recovered = { ...event, id: 'synthetic-restart-recovery' };
     await chrome.storage.local.set({
@@ -872,3 +876,140 @@ if (process.env.DOOMSCROLL_AXE) {
     await audit(popup);
   });
 }
+
+test('local media reads a synthetic player and keeps raw samples out of history', async () => {
+  test.skip(!model, 'model build only');
+  test.setTimeout(90000);
+  const pcm = process.env.DOOMSCROLL_TEST_PCM;
+  await options.locator('label.toggle').filter({ hasText: 'Use local OCR and speech recognition' }).click();
+  await expect.poll(async () => (await send('GET_SETTINGS')).mediaAnalysis).toBe(true);
+  await options.getByLabel(/Include private captions/).check();
+  await options.getByRole('button',{name:'Inspect new Reels for 5 minutes'}).click();
+  await expect(options.getByText(/Waiting for a new completed/)).toBeVisible();
+  const page = await feed();
+  await page.evaluate(async (sound) => {
+    const player = document.querySelector('video');
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 720;
+    const ctx = canvas.getContext('2d');
+    const draw = () => {
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, 640, 720);
+      ctx.fillStyle = 'black';
+      ctx.font = 'bold 46px Arial';
+      ctx.fillText('Cooking a tasty meal', 48, 350);
+    };
+    draw();
+    setInterval(draw, 100);
+    const stream = canvas.captureStream(10);
+    if (sound) {
+      const audio = new AudioContext({ sampleRate: 16000 });
+      const source = audio.createBufferSource();
+      const dest = audio.createMediaStreamDestination();
+      const data = new Int16Array(Uint8Array.from(atob(sound), c => c.charCodeAt(0)).buffer);
+      source.buffer = audio.createBuffer(1, data.length, 16000);
+      source.buffer.getChannelData(0).set(Float32Array.from(data, n => n / 32768));
+      // Keep the known reference intact instead of repeating the opening mid-sample.
+      source.loop = false;
+      source.connect(dest);
+      stream.addTrack(dest.stream.getAudioTracks()[0]);
+      source.start(audio.currentTime + 0.85);
+      await audio.resume();
+    }
+    player.muted = true;
+    player.srcObject = stream;
+    await player.play();
+  }, pcm ? readFileSync(pcm).toString('base64') : null);
+  await page.waitForTimeout(6000);
+  await advance(page, 1);
+  await expect.poll(async () => (await events()).length, { timeout: 60000 }).toBe(1);
+  const [event] = await events();
+  if (process.env.DOOMSCROLL_TEST_LANGUAGE) expect(event.mediaReport.language).toBe(process.env.DOOMSCROLL_TEST_LANGUAGE);
+  expect(event.mediaReport).toMatchObject({ ocr: 'read', ...(pcm ? { speech: 'read' } : {}) });
+  await expect(options.getByText(/Cooking a tasty meal/i).first()).toBeAttached();
+  const ready = options.waitForEvent('download');
+  await options.getByRole('button', { name: 'Export diagnostics (1)' }).click();
+  const csv = readFileSync(await (await ready).path(), 'utf8');
+  expect(csv).toContain('Speech status');
+  expect(csv).toContain('Normalized semantic input');
+  expect(csv).toContain('Top candidates');
+  expect(event.audit.candidates.topic).toHaveLength(3);
+  expect(event.audit.candidates.inputLength).toBeGreaterThan(0);
+  expect(event.audit.revision).toBe(JSON.parse(readFileSync('scripts/model-assets.json')).revision);
+  const ordinary = (await send('EXPORT_DATA',{which:'reels'})).csv;
+  expect(ordinary).toContain('speechStatus');
+  expect(ordinary).not.toMatch(/Cooking a tasty meal|Normalized semantic input|data:image/i);
+  expect(csv).toContain('SYNTHETIC00');
+  expect(csv).toMatch(/Cooking a tasty meal/i);
+  expect(csv).not.toMatch(/data:image/);
+  const [trace] = toObjects(parseCSV(csv));
+  expect(trace.observationId).toBe(event.id);
+  expect(trace.workerBuild).toBe(event.contentBuild);
+  if (pcm) {
+    expect(trace.Speech.length).toBeGreaterThan(0);
+    expect(ordinary).not.toContain(trace.Speech);
+    console.log('Synthetic speech check', JSON.stringify([trace['Detected language'],trace['Decoder mode'],trace['Speech task'],trace.Speech,trace['Processing ms']]));
+  }
+  expect(event.classificationDetails?.engine).toBe('deberta-nli-q8-v1');
+  await options.getByRole('button',{name:'Stop and clear inspector'}).click();
+  await expect(options.getByText(/Cooking a tasty meal/i)).toHaveCount(0);
+  expect(JSON.stringify(event)).not.toMatch(/cooking a tasty meal|data:image|delicious meal/i);
+  await send('UPDATE_SETTINGS', { collectionMode: 'minimal' });
+  expect((await send('GET_SETTINGS')).mediaAnalysis).toBe(false);
+});
+
+test('temporary inspector receives only new views and clears on minimal collection',async()=>{
+  const start=options.getByRole('button',{name:'Inspect new Reels for 5 minutes'});
+  await expect(start).toBeVisible();
+  await start.click();
+  await expect(options.getByText(/Waiting for a new completed/)).toBeVisible();
+  const page=await feed();
+  await page.waitForTimeout(1400); // exceed focused dwell threshold
+  await advance(page,1);
+  await expect(options.locator('dl').filter({hasText:'Page rule points'})).toContainText('crying again tonight');
+  await options.bringToFront();
+  await options.locator('label.toggle').filter({hasText:'Minimal collection'}).click();
+  await expect.poll(async()=>(await send('GET_SETTINGS')).collectionMode).toBe('minimal');
+  await expect(options.getByText('Page rule points')).toHaveCount(0);
+  await expect(start).toHaveCount(0);
+  await options.reload();
+  await expect(start).toHaveCount(0);
+  expect((await send('EXPORT_DATA',{which:'reels'})).csv).not.toMatch(/Page rule points|Selection rule/);
+});
+
+test('automatic diagnostics saves ten new views once and clears the inspector', async () => {
+  await options.getByLabel('Download diagnostic CSV after 10 views and stop').check();
+  await options.getByRole('button', { name: 'Inspect new Reels for 5 minutes' }).click();
+  await expect(options.getByText(/Waiting for a new completed/)).toBeVisible();
+  const page = await feed();
+  const ready = options.waitForEvent('download');
+  for (const index of [1,2,3,4,5,6,5,4,3,2]) {
+    await page.waitForTimeout(1450);
+    await advance(page, index);
+  }
+  const saved = await ready;
+  expect(saved.suggestedFilename()).toBe('doomscroll-diagnostics.csv');
+  const rows = readFileSync(await saved.path(), 'utf8').trim().split('\n');
+  expect(rows).toHaveLength(11);
+  expect(rows[0]).toContain('observationId');
+  expect(rows.join(' ')).not.toMatch(/crying again|SYNTHETIC00|reelShortcode|Normalized semantic input/);
+  await expect(options.getByText('Page rule points')).toHaveCount(0);
+  await expect(options.getByRole('button', {name: 'Inspect new Reels for 5 minutes'})).toBeVisible();
+});
+
+test('worker handshake matches packaged manifest and reload invalidates existing Instagram contexts', async () => {
+  const expected = version + (model ? '/model' : '/rules') + '/capture-2';
+  expect(await send('CHECK_BUILD', {build:'stale'})).toMatchObject({compatible:false});
+  const runtime = await send('CHECK_BUILD',{build:expected});
+  expect(runtime).toMatchObject({compatible:true,build:expected,classifier:21,taxonomy:2});
+  expect(runtime.revision).toBe(model ? JSON.parse(readFileSync('scripts/model-assets.json')).revision : '');
+  const page=await feed();
+  await page.waitForTimeout(1500);
+  await advance(page,1);
+  await expect.poll(async()=> (await events()).length).toBe(1);
+  const [event]=await events();
+  expect(event).toMatchObject({contentBuild:expected,audit:{worker:expected,classifier:21,taxonomy:2,delivery:'live'}});
+  await worker.evaluate(()=>setTimeout(()=>chrome.runtime.reload(),50));
+  await expect(page.getByText(/Refresh this Instagram tab/)).toBeVisible({timeout:12000});
+});

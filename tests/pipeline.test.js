@@ -1,3 +1,4 @@
+import { BUILD } from '../src/shared/runtime.ts';
 import 'fake-indexeddb/auto';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../src/shared/defaults.ts';
@@ -97,6 +98,7 @@ function send(
   },
 ) {
   if (type === 'REEL_VIEW_LOGGED' && sender.tab) {
+    payload = { ...payload, contentBuild: BUILD };
     vi.mocked(Date.now).mockReturnValue(Math.max(Date.now(), payload.endedAt));
     sender = { ...sender, url: 'https://www.instagram.com/reels/synthetic/' };
   }

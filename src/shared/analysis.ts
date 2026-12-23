@@ -290,30 +290,42 @@ export function describeEvent(event: ReelEvent): ReelAnalysis {
       taxonomyVersion: TAXONOMY_VERSION,
     };
   }
+  if (event.mediaReport && event.analysis) return event.analysis;
   const analysis = isCurrent(event.analysis) ? event.analysis : analyze(event);
   const details = event.classificationDetails;
+  if (event.mediaReport && event.category === 'neutral' && event.categoryConfidence === 0) {
+    return { ...analysis, topic: null, tone: null, secondaryTopics: [], toneStatus: 'unknown',
+      engine: details?.engine === MODEL_VERSION ? MODEL_VERSION : 'local-rules',
+      status: 'low-confidence', score: 0 };
+  }
+  if (event.mediaReport && event.category && TOPICS.has(event.category) &&
+      analysis.topic !== event.category && details?.engine !== MODEL_VERSION) {
+    return { ...analysis, status: 'classified', topic: event.category,
+      secondaryTopics: analysis.secondaryTopics.filter(t => t !== event.category),
+      score: event.categoryConfidence };
+  }
   if (details?.engine !== MODEL_VERSION) return analysis;
   // Experimental model rows: the stored label came from the model, so the
   // explanation reports the model's dimensions rather than the rules'.
+  if (!event.category || event.category === 'neutral') {
+    return { ...analysis, engine: MODEL_VERSION, topic: null, tone: null, secondaryTopics: [],
+      toneStatus: 'unknown', score: event.categoryConfidence,
+      status: !event.category ? (analysis.status === 'missing-metadata' ? 'missing-metadata' : 'incomplete-caption')
+        : details.status === 'uncertain' || analysis.status === 'classified' ? 'low-confidence' : analysis.status };
+  }
   const charged = isCharged(event.category);
+  const namedTopic = event.category && TOPICS.has(event.category) ? event.category : null;
+  const tone = charged ? event.category : details.tone ?? analysis.tone;
   return {
     ...analysis,
     engine: MODEL_VERSION,
-    status:
-      event.category === null
-        ? analysis.status === 'missing-metadata'
-          ? 'missing-metadata'
-          : 'incomplete-caption'
-        : details.status === 'uncertain' && event.category === 'neutral'
-          ? 'low-confidence'
-          : event.category === 'neutral'
-            ? analysis.status === 'classified'
-              ? 'low-confidence'
-              : analysis.status
-            : 'classified',
-    topic: details.topic ?? (event.category && TOPICS.has(event.category) ? event.category : null),
-    tone: charged ? event.category : details.tone,
-    toneStatus: charged || details.tone ? 'detected' : analysis.toneStatus,
+    status: 'classified',
+    topic: namedTopic ?? (charged && analysis.topic && analysis.sources.some(
+      source => source === 'caption' || source === 'hashtags'
+    ) ? analysis.topic : details.topic ?? analysis.topic),
+    secondaryTopics: analysis.secondaryTopics.filter(topic => topic !== namedTopic),
+    tone,
+    toneStatus: tone ? 'detected' : analysis.toneStatus,
     score: event.categoryConfidence,
   };
 }

@@ -16,6 +16,7 @@
 
 import {
   BRIDGE_STATUS_ATTR,
+  CAPTION_REQUEST, CAPTION_RESPONSE,
   findReelContainers,
   isPublishedShortcode,
   SHORTCODE_ATTR,
@@ -54,7 +55,7 @@ interface FiberNode {
   return: FiberNode | null;
   memoizedProps?: {
     mediaId?: unknown;
-    media?: { code?: unknown };
+    media?: { code?: unknown; caption?: { text?: unknown } | string };
   };
 }
 
@@ -219,7 +220,31 @@ function syncObserver(): void {
   observer.observe(document.body, { childList: true, subtree: true });
 }
 
+// Resolve only an already-rendered Reel with matching identity. Keep the
+// caption off DOM attributes, and never request data from Instagram.
+function answerCaption(event: Event): void {
+  const target = event.target;
+  if (document.hidden || trackingPaused() || !(target instanceof HTMLElement)) return;
+  const code = target.getAttribute(SHORTCODE_ATTR);
+  if (!isPublishedShortcode(code) || !published.has(target)) return;
+  for (const leaf of [target.querySelector('div[dir="auto"]'), target.querySelector('video'), target]) {
+    if (!(leaf instanceof HTMLElement)) continue;
+    let node = fiberOf(leaf);
+    for (let i = 0; i < FIBER_WALK_LIMIT && node; i++, node = node.return) {
+      const media = node.memoizedProps?.media;
+      if (!media?.code) continue;
+      if (media.code !== code) break;
+      const caption = typeof media.caption === 'string' ? media.caption : media.caption?.text;
+      if (typeof caption === 'string' && caption.length <= 30000) {
+        target.dispatchEvent(new CustomEvent(CAPTION_RESPONSE, { detail: caption }));
+        return;
+      }
+    }
+  }
+}
+
 function start(): void {
+  document.addEventListener(CAPTION_REQUEST, answerCaption);
   syncObserver();
   tagContainers();
   // Respond immediately when the isolated world publishes the saved setting.
