@@ -36,7 +36,7 @@ for (const word of new Set(words)) {
 
 // Dictionary entries that are themselves romanised Hindi spellings of the
 // term: reading them as the term is the point of folding.
-const ACCEPTED_VARIANTS = new Set(['ansu', 'mohabat']);
+const ACCEPTED_VARIANTS = new Set(['ansu', 'mohabat', 'nach']);
 const unhandled = collisions.filter(
   ({ word }) => !FOLD_EXCLUDED.has(word) && !ACCEPTED_VARIANTS.has(word),
 );
