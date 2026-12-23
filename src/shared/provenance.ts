@@ -30,6 +30,7 @@ const MEDIA_STATE: Record<string, SourceOutcome> = {
   'not-needed': 'not-attempted',
   'backed-off': 'not-attempted',
   cancelled: 'not-attempted',
+  pending: 'not-attempted',
   'queue-timeout': 'timed-out',
   'lost-on-recovery': 'not-attempted',
   'stale-build': 'superseded',

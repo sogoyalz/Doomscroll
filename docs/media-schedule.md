@@ -1,5 +1,7 @@
 # Media schedule (experimental build)
 
+See [save first](save-first.md) for how a view is stored before any of this runs.
+
 Reading a frame and five seconds of sound takes seconds, and views are processed one after another. Before, the first three waiting views were always read, useful or not. Text is unaffected: it always runs, and every view is saved.
 
 An image and sound job now runs only if none of these applies. The reason is saved with the view.
@@ -29,7 +31,7 @@ Switching off tracking, media or the experimental model, choosing minimal mode, 
 
 ## Limits
 
-- **An overloaded feed still waits seconds for its labels.** The text model still runs on every view. Saving the view first and adding results later belongs to the recognition branch (B14).
+- **An overloaded feed still waits seconds for its final labels.** The text model still runs on every view. The view itself is saved at once.
 - A view that turns out not to need its image or sound still holds one of the three places until its turn.
 - The thresholds are engineering choices. No labelled data shows yet that image or sound helps at all.
 - Not measured: an ordinary 8 GB laptop, battery, page smoothness on Instagram.

@@ -60,7 +60,7 @@ import { createSerialQueue } from '@shared/serial.js';
 import { MEASUREMENT_VERSION } from '@shared/measurement.js';
 import { minimizeEvent, PSEUDONYM_KEY } from './minimize.js';
 import { analyze, coverageReport, describeEvent, minimalAnalysis } from '@shared/analysis.js';
-import type { ClassificationResult, NewReelEvent } from '@shared/types.js';
+import type { CaptureAudit, ClassificationResult, NewReelEvent, ReelEvent, UserSettings } from '@shared/types.js';
 import type { ReelAnalysis } from '@shared/analysis.js';
 import { currentSessionId, SESSION_KEY } from './session.js';
 import {
@@ -180,8 +180,79 @@ type HandlerMap = {
     receivedAt: number,
     media?: MediaSample,
     dropped?: boolean,
+    stage?: 'first' | 'refine',
   ) => Promise<MessageResponses[M['type']]>;
 };
+
+/** A view that ended seconds ago in an Instagram tab, so a reminder there still makes sense. */
+function freshInTab(view: NewReelEvent, sender: chrome.runtime.MessageSender): boolean {
+  return sender.tab?.id !== undefined &&
+    sender.url?.startsWith('https://www.instagram.com/') === true &&
+    view.endedAt <= Date.now() && Date.now() - view.endedAt < 10_000;
+}
+
+/**
+ * Pattern checks for a view that is already saved. Must not be able to fail
+ * the write: the reel is recorded either way, and that is what the message
+ * promises. A thrown error would otherwise be swallowed by the content
+ * script's catch and lose the view entirely.
+ */
+async function detectAndRemind(
+  view: NewReelEvent, settings: UserSettings, sender: chrome.runtime.MessageSender, inserted: boolean, expired: boolean,
+): Promise<void> {
+  try {
+    // Detection always runs and always logs, whether or not anything is
+    // allowed to act on it — that separation is what made the log-only
+    // period possible and is worth keeping.
+    const detection = await runDetection(view.sessionId, settings, Date.now(), inserted);
+
+    // Interrupting is a separate decision with its own thresholds and
+    // cooldowns, and it no-ops unless the user has switched it on.
+    if (freshInTab(view, sender) && view.audit?.state !== 'partial' && !expired &&
+        (!view.contentBuild || compatible(view.contentBuild))) {
+      await serializeTimer(async () => {
+        if (!freshInTab(view, sender)) return;
+        const immediate = inserted && settings.repetitionEnabled &&
+          settings.remindersPausedUntil <= Date.now() && settings.collectionMode === 'standard' &&
+          !!sender.documentId && Date.now() - view.endedAt < 10_000 &&
+          repetition.observe(view, sender.documentId, settings.sessionGapThresholdMs).eligible;
+        await maybeIntervene(detection, settings, view.sessionId, sender.tab?.id,
+          Date.now(), sender.documentId, immediate);
+      });
+    }
+  } catch (err) {
+    console.error('Doomscroll: detection failed for a recorded reel', err);
+  }
+}
+
+/**
+ * Replaces the first labels of a saved view with the full analysis. Only label
+ * fields change: a correction, the session and the timing stay as they are.
+ * Call under the history queue. Null when the view is gone.
+ */
+async function refineSaved(
+  payload: NewReelEvent, input: NewReelEvent, classification: ClassificationResult | null,
+  audit: (analysis: ReelAnalysis) => CaptureAudit,
+): Promise<ReelEvent | null> {
+  const saved = await getReelEvent(payload.id);
+  if (!saved || saved.minimized) return null;
+  const analysis = analysisToStore(input, classification, false);
+  const refined: ReelEvent = {
+    ...saved,
+    ...(payload.mediaReport && { mediaReport: payload.mediaReport }),
+    classificationDetails: classification?.details,
+    analysis,
+    audit: audit(analysis),
+    category: classification?.category ?? null,
+    categoryConfidence: classification?.confidence ?? null,
+    subtags: classification?.subtags ?? [],
+  };
+  // Marked first: a worker stopped in between leaves an extra rebuild, not stale totals.
+  await stageDirtyDays(saved.captureDays ?? [localDateKey(saved.startedAt)]);
+  await putReelEvents([refined]);
+  await scheduleAggregateFlush();
+  return refined;
+}
 
 const handlers: HandlerMap = {
   async CHECK_BUILD({ build }) {
@@ -216,7 +287,13 @@ const handlers: HandlerMap = {
     }
     return { id: await currentSessionId(endedAt, undefined, startedAt) };
   },
-  async REEL_VIEW_LOGGED(payload, sender, _receivedAt, media, dropped) {
+  /**
+   * `stage` splits the experimental build's work in two (see the dispatcher):
+   * `first` saves the view with the rules, `refine` updates that saved view
+   * once image, sound and the model have been read. Without it, both happen
+   * before the view is saved.
+   */
+  async REEL_VIEW_LOGGED(payload, sender, _receivedAt, media, dropped, stage) {
     if (!isNewReelEvent(payload)) throw new Error('Invalid reel event');
     const settings = await readSettings();
     const canSave = async () => {
@@ -228,10 +305,13 @@ const handlers: HandlerMap = {
       await forgetPendingView(payload.id);
       return { queued: false };
     }
-    const previous = await getReelEvent(payload.id);
+    const saved = await getReelEvent(payload.id);
+    // Deleted, or minimal mode chosen, while it waited: there is nothing to improve.
+    if (stage === 'refine' && (!saved || saved.minimized || settings.collectionMode !== 'standard')) return { queued: false };
+    const previous = stage === 'refine' ? undefined : saved;
     // Never persist arbitrary message fields or diagnostic data.
     payload = clampNewReelEvent(payload);
-    const inspector = settings.collectionMode === 'standard' && !payload.minimized && sender.tab && !previous
+    const inspector = settings.collectionMode === 'standard' && !payload.minimized && sender.tab && !previous && stage !== 'first'
       ? diagnosticTarget(payload.startedAt) : undefined;
     let ocr = '', speech = '';
     const recovered = !sender.url;
@@ -242,9 +322,10 @@ const handlers: HandlerMap = {
     const expired = queueMs > 60000;
     let mediaState = !settings.mediaAnalysis || payload.minimized ? 'off'
       : recovered ? 'lost-on-recovery' : expired ? 'queue-timeout' : dropped ? 'queue-full' : !media ? 'no-sample' : 'invalid';
+    if (stage === 'first') mediaState = 'pending';
     let input = payload;
     let cancelled = false;
-    if (__DOOMSCROLL_MODEL__ && !previous && !payload.minimized && settings.collectionMode === 'standard' && settings.mediaAnalysis && !expired && validSample(media)) {
+    if (__DOOMSCROLL_MODEL__ && stage !== 'first' && !previous && !payload.minimized && settings.collectionMode === 'standard' && settings.mediaAnalysis && !expired && validSample(media)) {
       const text = payload;
       mediaState = mediaSchedule.skip({
         watchMs: payload.watchDurationMs, waitedMs: queueMs, now: workStarted, analysis: () => analyze(text),
@@ -268,7 +349,7 @@ const handlers: HandlerMap = {
     let candidate: ClassificationResult | null | undefined;
     let normalized = '';
     const report: import('@shared/media.js').MediaReport = payload.mediaReport ?? { ocr: 'unavailable', speech: 'unavailable' };
-    const classification = previous || incompatibleRecovery ? null : await classifyReel(input, expired || cancelled ? 'local-rules' : settings.classificationMode, report,
+    const classification = previous || incompatibleRecovery ? null : await classifyReel(input, expired || cancelled || stage === 'first' ? 'local-rules' : settings.classificationMode, report,
       (why, model) => { reason = why; candidate = model; },
       inspector ? value => { normalized = value; } : undefined);
     if (incompatibleRecovery) {
@@ -277,6 +358,7 @@ const handlers: HandlerMap = {
         hashtags: [], reelShortcode: 'unknown|', captionCompleteness: 'missing', minimized: true };
       mediaState = 'stale-build';
     }
+    if (stage === 'first') reason = 'Saved with rules. The model has not read it yet.';
     if (expired && settings.classificationMode === 'local-ml') {
       report.semantic = 'timeout';
       reason = 'Queue deadline passed. Used rules.';
@@ -293,6 +375,21 @@ const handlers: HandlerMap = {
       if (!settings.trackingEnabled || !(await canSave())) {
         await forgetPendingView(payload.id);
         return { queued: false };
+      }
+      if (stage === 'refine') {
+        const refined = await refineSaved(payload, input, classification, (analysis) =>
+          auditView(input, analysis, classification?.category ?? null, candidate, delivery, mediaState, report.semantic, reason,
+            { queueMs, processMs: Math.max(0, Date.now() - workStarted) }));
+        if (!refined) return { queued: false };
+        payload = refined;
+        await recordPipeline({ queueMs, processMs: refined.audit?.processMs ?? 0, now: Date.now(),
+          failure: refined.audit ? failureOf(refined.audit, payload.mediaReport) : null });
+        if (inspector && refined.analysis) {
+          showDiagnostic(inspector, payload, input, refined.analysis, classification,
+            settings.mediaAnalysis ? ocr : '', settings.mediaAnalysis ? speech : '', Date.now() - _receivedAt, refined.audit?.reason ?? reason, candidate, normalized);
+        }
+        await detectAndRemind(payload, settings, sender, true, expired);
+        return { queued: true };
       }
       if (previous) payload = previous;
       else payload = { ...payload, measurementVersion: MEASUREMENT_VERSION };
@@ -328,7 +425,7 @@ const handlers: HandlerMap = {
         );
         inserted = stored.inserted;
         const audit = toStore.audit;
-        if (inserted && audit) {
+        if (inserted && audit && stage !== 'first') {
           await recordPipeline({ queueMs, processMs: audit.processMs ?? 0, now: Date.now(),
             failure: failureOf(audit, payload.mediaReport) });
         }
@@ -350,10 +447,7 @@ const handlers: HandlerMap = {
       // A recovery alarm can win the race with live delivery. A recent live
       // duplicate still gets a chance to interrupt; persisted cooldowns prevent
       // repeated prompts. Historical recovery never interrupts unrelated tabs.
-      const isFreshTabDelivery = () =>
-        sender.tab?.id !== undefined &&
-        sender.url?.startsWith('https://www.instagram.com/') === true &&
-        payload.endedAt <= Date.now() && Date.now() - payload.endedAt < 10_000;
+      const isFreshTabDelivery = () => freshInTab(payload, sender);
       // The person's own Reel limit: only the number of saved views matters, so
       // it runs before, and apart from, anything that depends on labels.
       const limitTab = sender.tab?.id;
@@ -361,36 +455,10 @@ const handlers: HandlerMap = {
         await serializeTimer(() => checkReelCount(payload, limitTab, sender.documentId)).catch((err) =>
           console.error('Doomscroll: Reel limit check failed', err));
       }
+      // Reminders about content wait for the final labels.
+      if (stage === 'first') return { queued: true, refine: inserted };
       if (!inserted && !isFreshTabDelivery()) return { queued: true };
-
-      // Everything below is analysis of what was just written. It must not be
-      // able to fail the write: the reel is recorded either way, and that is
-      // what this message promises. A thrown error here would otherwise be
-      // swallowed by the content script's catch and lose the view entirely.
-      try {
-        // Detection always runs and always logs, whether or not anything is
-        // allowed to act on it — that separation is what made the log-only
-        // period possible and is worth keeping.
-        const detection = await runDetection(payload.sessionId, settings, Date.now(), inserted);
-
-        // Interrupting is a separate decision with its own thresholds and
-        // cooldowns, and it no-ops unless the user has switched it on.
-        if (isFreshTabDelivery() && payload.audit?.state !== 'partial' && !expired &&
-            (!payload.contentBuild || compatible(payload.contentBuild))) {
-          await serializeTimer(async () => {
-            if (!isFreshTabDelivery()) return;
-            const immediate = inserted && settings.repetitionEnabled &&
-              settings.remindersPausedUntil <= Date.now() && settings.collectionMode === 'standard' &&
-              !!sender.documentId && Date.now() - payload.endedAt < 10_000 &&
-              repetition.observe(payload, sender.documentId, settings.sessionGapThresholdMs).eligible;
-            await maybeIntervene(detection, settings, payload.sessionId, sender.tab?.id,
-              Date.now(), sender.documentId, immediate);
-          });
-        }
-      } catch (err) {
-        console.error('Doomscroll: detection failed for a recorded reel', err);
-      }
-
+      await detectAndRemind(payload, settings, sender, inserted, expired);
       return { queued: true };
     });
   },
@@ -630,7 +698,7 @@ const handlers: HandlerMap = {
 
 chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendResponse) => {
   const handler = handlers[message?.type as keyof HandlerMap] as
-    | ((payload: unknown, sender: chrome.runtime.MessageSender, receivedAt: number, media?: MediaSample, dropped?: boolean) => Promise<unknown>)
+    | ((payload: unknown, sender: chrome.runtime.MessageSender, receivedAt: number, media?: MediaSample, dropped?: boolean, stage?: 'first' | 'refine') => Promise<unknown>)
     | undefined;
 
   // Returning false releases the channel, so unknown senders get a prompt
@@ -687,14 +755,38 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
   const command = message.type;
   const payload = message.payload;
   const dropped = message.type === 'REEL_VIEW_LOGGED' && instagramContent && !!message.media && !media;
-  const run = () => handler(payload, sender, receivedAt, media, dropped);
+  const run = (stage?: 'first' | 'refine') => handler(payload, sender, receivedAt, media, dropped, stage);
+  /**
+   * The model, image and sound take seconds and run one view at a time. With
+   * them on, a view is saved with the rules at once and improved afterwards,
+   * so a slow analysis delays labels, never the record of the view.
+   */
+  const saveView = async () => {
+    const release = () => { if (media) mediaInFlight--; };
+    let improving = false;
+    try {
+      const settings = __DOOMSCROLL_MODEL__ && instagramContent ? await readSettings() : null;
+      if (settings?.classificationMode !== 'local-ml' || settings.collectionMode !== 'standard' || (message.payload as Partial<NewReelEvent> | undefined)?.minimized)
+        return await serializeCapture(() => run());
+      const { queued, refine } = await run('first') as MessageResponses['REEL_VIEW_LOGGED'];
+      if (refine) {
+        improving = true;
+        void serializeCapture(() => run('refine')).catch((err: unknown) => {
+          console.error('Doomscroll: a saved view keeps its first labels', err);
+        }).finally(release);
+      }
+      return { queued };
+    } finally {
+      if (!improving) release();
+    }
+  };
   let request;
-  if (message.type === 'REEL_VIEW_LOGGED') request = serializeCapture(run).finally(() => { if (media) mediaInFlight--; });
-  else if (message.type === 'TIME_TICK') request = serializeTimer(run);
-  else if (message.type === 'TIME_RESPONSE') request = serializeHistory(() => serializeTimer(run));
+  if (message.type === 'REEL_VIEW_LOGGED') request = saveView();
+  else if (message.type === 'TIME_TICK') request = serializeTimer(() => run());
+  else if (message.type === 'TIME_RESPONSE') request = serializeHistory(() => serializeTimer(() => run()));
   else if (['CHECK_BUILD', 'GET_SETTINGS', 'GET_AUTHOR_STATS', 'GET_TUNING_REPORT', 'GET_HISTORY_REPORTS', 'EXPORT_DATA'].includes(message.type))
-    request = Promise.resolve().then(run);
-  else request = serializeHistory(run);
+    request = Promise.resolve().then(() => run());
+  else request = serializeHistory(() => run());
   request
     .then((result) => sendResponse({ ok: true, data: result }))
     .catch((err: unknown) => {

@@ -11,7 +11,7 @@ A reminder after a chosen number of Reels in one session: 10, 25, 50, 100 or 200
 
 ## Limits
 
-- In the experimental build a view is saved after it is analysed, so on a slow computer the reminder can come some Reels late. It is not shown for a view that ended over a minute ago.
+- It is not shown for a view that ended over a minute ago.
 - Tested in Chrome with a made-up feed, not on Instagram.
 
 ## Repetition and content goals

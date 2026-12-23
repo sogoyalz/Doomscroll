@@ -4,8 +4,8 @@
 //   node scripts/bench-rapid-views.mjs speech.pcm [--views 30] [--every 700] [--dist DIR]
 //
 // Views go through the real content-script channel, with a generated frame and
-// the given audio (see bench-media.mjs). Shows how long views wait, what was
-// skipped and why, and that every view is saved. Memory is the resident size
+// the given audio (see bench-media.mjs). Shows how long it takes to save a view, how long
+// its analysis waits, what was skipped and why, and that every view is saved. Memory is the resident size
 // of all browser processes, so compare two builds on one machine; do not read
 // it as the extension's own use.
 import { chromium } from '@playwright/test';
@@ -53,7 +53,7 @@ try {
   while (!world()) await page.waitForTimeout(50);
   const contextId = world().id;
   const run = (expression) => session.send('Runtime.evaluate', { contextId, expression, awaitPromise: true, returnByValue: true });
-  await run(`globalThis.bench = { pcm: ${JSON.stringify(pcm)}, done: 0, errors: [] };
+  await run(`globalThis.bench = { pcm: ${JSON.stringify(pcm)}, done: 0, errors: [], saved: [] };
     (() => { const c = document.createElement('canvas'); c.width = 540; c.height = 960; const x = c.getContext('2d');
       x.fillStyle = 'white'; x.fillRect(0, 0, 540, 960); x.fillStyle = 'black'; x.font = 'bold 40px Arial';
       x.fillText('Cooking a tasty meal', 40, 340); bench.frame = c.toDataURL('image/jpeg'); })();`);
@@ -74,7 +74,7 @@ try {
       startedAt: now - ${watchMs}, endedAt: now, watchDurationMs: ${watchMs}, captionText: ${JSON.stringify(text)},
       hashtags: ${i % 3 === 0 ? "['food', 'recipe']" : '[]'}, audioName: null, authorHandle: null, captionCompleteness: 'complete',
     }, media: { frame: bench.frame, pcm: bench.pcm, audio: 'sampled' } })
-      .then((r) => { bench.done++; if (!r?.ok) bench.errors.push(r?.error ?? 'no reply'); }, (e) => { bench.done++; bench.errors.push(String(e)); }); })()`);
+      .then((r) => { bench.done++; bench.saved.push(Date.now() - now); if (!r?.ok) bench.errors.push(r?.error ?? 'no reply'); }, (e) => { bench.done++; bench.errors.push(String(e)); }); })()`);
     if (i % 5 === 0) await watch();
     await page.waitForTimeout(every);
   }
@@ -83,21 +83,30 @@ try {
     await watch();
     await page.waitForTimeout(500);
   }
-  const allSavedMs = Date.now() - started;
-  const rows = await worker.evaluate(() => new Promise((done) => {
+  const read = () => worker.evaluate(() => new Promise((done) => {
     const open = indexedDB.open('doomscroll');
     open.onsuccess = () => {
       const all = open.result.transaction('reelEvents').objectStore('reelEvents').getAll();
-      all.onsuccess = () => done(all.result.map(({ id, audit, category }) => ({ id, media: audit?.media, queueMs: audit?.queueMs, category })));
+      all.onsuccess = () => done(all.result.map(({ id, audit, category }) => ({ id, media: audit?.media, queueMs: audit?.queueMs, category, at: audit?.at })));
     };
   }));
+  // A build that saves first marks views it has not finished as pending.
+  let rows = await read();
+  while (rows.some((r) => r.media === 'pending') && Date.now() - started < 240_000) {
+    await watch();
+    await page.waitForTimeout(500);
+    rows = await read();
+  }
+  const finalLabelsMs = Date.now() - started;
+  const saved = (await run('bench.saved')).result.value.sort((a, b) => a - b);
   const queue = rows.map((r) => r.queueMs).sort((a, b) => a - b);
   const media = {};
   for (const r of rows) media[r.media] = (media[r.media] ?? 0) + 1;
   console.log(JSON.stringify({
     build, browser: browser.browser()?.version() ?? 'chromium', cpu: cpus()[0]?.model, views, everyMs: every,
-    saved: rows.length, ...(await state()), allSavedSeconds: Math.round(allSavedMs / 100) / 10,
-    waitMs: { median: queue[queue.length >> 1], slowest: queue.at(-1) }, media,
+    saved: rows.length, ...(await state()), savedAfterMs: { median: saved[saved.length >> 1], slowest: saved.at(-1) },
+    finalLabelsSeconds: Math.round(finalLabelsMs / 100) / 10,
+    waitForAnalysisMs: { median: queue[queue.length >> 1], slowest: queue.at(-1) }, media,
     slowestReplyMs: Math.round(slowestReply), peakMemoryMb: Math.round(peak),
   }, null, 1));
 } finally {

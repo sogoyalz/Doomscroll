@@ -915,7 +915,15 @@ it('rejects an obsolete or unversioned live tab and identifies the current worke
   expect(await getAllReelEvents()).toHaveLength(0);
 });
 
-it('waits for delayed media and cannot restore a cleared observation',async()=>{
+/** The experimental build saves a view first and improves its labels afterwards. */
+const improved = (id) => vi.waitFor(async () => {
+  const event = (await getAllReelEvents()).find((e) => !id || e.id === id);
+  expect(event?.audit.media).not.toBe('pending');
+  expect(event).toBeDefined();
+  return event;
+});
+
+it('saves before delayed media, and cannot restore a cleared observation',async()=>{
   const model = await import('../src/background/model.ts');
   let finish;
   const pending=vi.spyOn(model,'recognizeMedia').mockImplementation(()=>new Promise(resolve=>{finish=resolve}));
@@ -924,11 +932,15 @@ it('waits for delayed media and cannot restore a cleared observation',async()=>{
     const delivery=send({type:'REEL_VIEW_LOGGED',payload:payload({startedAt:Date.now()-6000,endedAt:Date.now()}),
       media:{audio:'silent'}},feedSender);
     await vi.waitFor(()=>expect(finish).toBeDefined());
-    expect(await getAllReelEvents()).toHaveLength(0);
+    expect((await delivery).data).toEqual({queued:true});
+    expect(await getAllReelEvents()).toMatchObject([{audit:{media:'pending',state:'partial'}}]);
+    expect((await getAllReelEvents())[0].analysis).toBeDefined();
     await send({type:'CLEAR_DATA',payload:{}});
     finish({ocr:'sensitive',speech:'',report:{ocr:'read',speech:'silent'}});
-    expect((await delivery).data.queued).toBe(false);
-    expect(await getAllReelEvents()).toHaveLength(0);
+    // A later view is analysed after this one, so its result means this one is done.
+    await send({type:'REEL_VIEW_LOGGED',payload:payload({id:'later',startedAt:Date.now()+1,endedAt:Date.now()+2,watchDurationMs:1})},feedSender);
+    await improved('later');
+    expect((await getAllReelEvents()).map(e=>e.id)).toEqual(['later']);
   } finally {pending.mockRestore()}
 });
 
@@ -939,7 +951,7 @@ it('records media timeout as partial, leaves missing OCR unattempted and exclude
     await send({type:'UPDATE_SETTINGS',payload:{classificationMode:'local-ml',mediaAnalysis:true}});
     const delivery=await send({type:'REEL_VIEW_LOGGED',payload:payload(),media:{audio:'sampled',pcm:'A'.repeat(86000)}},feedSender);
     expect(delivery.ok).toBe(true);
-    const [e]=await getAllReelEvents();
+    const e=await improved();
     expect(e.mediaReport).toMatchObject({ocr:'unavailable',speech:'timeout'});
     expect(e.audit).toMatchObject({worker:BUILD,delivery:'live',state:'partial'});
     expect(JSON.stringify(e)).not.toContain('A'.repeat(100));
@@ -1007,7 +1019,8 @@ describe('image and sound scheduling', () => {
   const sound = { audio: 'sampled', pcm: 'A'.repeat(86000) };
   const heard = { ocr: '', speech: '', report: { ocr: 'unavailable', speech: 'empty' } };
   let model, recognize;
-  const view = (id, change = {}) => send({ type: 'REEL_VIEW_LOGGED', payload: payload({ id, reelShortcode: id, captionText: 'okay so this one', hashtags: [], startedAt: Date.now() - 8000, endedAt: Date.now(), watchDurationMs: 6000, ...change }), media: sound }, feedSender);
+  const log = (id, change = {}) => send({ type: 'REEL_VIEW_LOGGED', payload: payload({ id, reelShortcode: id, captionText: 'okay so this one', hashtags: [], startedAt: Date.now() - 8000, endedAt: Date.now(), watchDurationMs: 6000, ...change }), media: sound }, feedSender);
+  const view = async (id, change) => { await log(id, change); await improved(id); };
   const stored = async (id) => (await getAllReelEvents()).find((e) => e.id === id);
   const media = async (id) => (await stored(id)).audit.media;
   beforeEach(async () => {
@@ -1048,6 +1061,92 @@ describe('image and sound scheduling', () => {
     expect(await stored('z')).toMatchObject({ audit: { media: 'cancelled', state: 'partial' } });
     expect(semantic).not.toHaveBeenCalled();
     semantic.mockRestore();
+  });
+
+  it('saves and counts every view at once while the model is stuck on the first', async () => {
+    let finish;
+    recognize.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    await send({ type: 'UPDATE_SETTINGS', payload: { reelReminderCount: 3 } });
+    store['doomscroll:reelCount'].since = 0;
+    detect.runDetection.mockClear();
+    for (const id of ['q1', 'q2', 'q3']) await log(id);
+    expect((await getAllReelEvents()).map((e) => e.audit.media)).toEqual(['pending', 'pending', 'pending']);
+    expect(store['doomscroll:reelCount'].seen).toBe(3);
+    // Content reminders wait for the final labels.
+    expect(detect.runDetection).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(finish).toBeDefined());
+    recognize.mockResolvedValue(heard);
+    finish(heard);
+    for (const id of ['q1', 'q2', 'q3']) await improved(id);
+    await vi.waitFor(() => expect(detect.runDetection).toHaveBeenCalledTimes(3));
+    expect(await getAllReelEvents()).toHaveLength(3);
+    await send({ type: 'UPDATE_SETTINGS', payload: { reelReminderCount: 0 } });
+  });
+
+  it('keeps a correction made while the view waited, and its session', async () => {
+    let finish;
+    recognize.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    await log('fixme');
+    await send({ type: 'REVIEW_REEL', payload: { id: 'fixme', topic: 'travel', tone: null } });
+    const before = await stored('fixme');
+    await vi.waitFor(() => expect(finish).toBeDefined());
+    finish(heard);
+    const after = await improved('fixme');
+    expect(after.review).toEqual(before.review);
+    expect(after).toMatchObject({ sessionId: before.sessionId, watchDurationMs: before.watchDurationMs, startedAt: before.startedAt, captionText: before.captionText });
+  });
+
+  it('holds image and sound for three views at most while the model is stuck', async () => {
+    const finish = [];
+    recognize.mockImplementation(() => new Promise((resolve) => finish.push(resolve)));
+    const names = ['m1', 'm2', 'm3', 'm4', 'm5'];
+    for (const id of names) await log(id);
+    await vi.waitFor(() => expect(finish).toHaveLength(1));
+    recognize.mockResolvedValue(heard);
+    finish[0](heard);
+    for (const id of names) await improved(id);
+    expect(await Promise.all(names.map(media))).toEqual(['sampled', 'sampled', 'sampled', 'queue-full', 'queue-full']);
+    // All three places are free again.
+    await view('m6');
+    expect(await media('m6')).toBe('sampled');
+  });
+
+  it('does not write labels back into a view that was reduced to its label meanwhile', async () => {
+    let finish;
+    recognize.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    await log('reduced');
+    await vi.waitFor(() => expect(finish).toBeDefined());
+    const { putReelEvents } = await import('../src/background/db.ts');
+    const reduced = { ...(await stored('reduced')), minimized: true, captionText: null };
+    await putReelEvents([reduced]);
+    recognize.mockResolvedValue(heard);
+    finish(heard);
+    await view('next');
+    expect(await stored('reduced')).toEqual(reduced);
+  });
+
+  it('analyses a view delivered twice only once', async () => {
+    const twice = payload({ id: 'twice', captionText: 'okay so this one', hashtags: [], startedAt: Date.now() - 8000, endedAt: Date.now(), watchDurationMs: 6000 });
+    const message = { type: 'REEL_VIEW_LOGGED', payload: twice, media: sound };
+    await Promise.all([send(message, feedSender), send(message, feedSender)]);
+    await improved('twice');
+    await view('after');
+    expect(recognize).toHaveBeenCalledTimes(2);
+    expect(await getAllReelEvents()).toHaveLength(2);
+  });
+
+  it('leaves the first labels alone when minimal mode was chosen meanwhile', async () => {
+    let finish;
+    recognize.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    await log('kept');
+    await vi.waitFor(() => expect(finish).toBeDefined());
+    await log('kept-2');
+    await send({ type: 'UPDATE_SETTINGS', payload: { collectionMode: 'minimal' } });
+    finish(heard);
+    await send({ type: 'UPDATE_SETTINGS', payload: { classificationMode: 'local-rules' } });
+    await send({ type: 'REEL_VIEW_LOGGED', payload: payload({ id: 'last' }) }, feedSender);
+    expect(await media('kept-2')).toBe('pending');
+    await send({ type: 'UPDATE_SETTINGS', payload: { collectionMode: 'standard' } });
   });
 
   it('stops running work when it is switched off or history is deleted', async () => {

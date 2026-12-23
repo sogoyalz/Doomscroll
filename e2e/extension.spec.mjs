@@ -959,7 +959,9 @@ test('local media reads a synthetic player and keeps raw samples out of history'
   }, pcm ? readFileSync(pcm).toString('base64') : null);
   await page.waitForTimeout(6000);
   await advance(page, 1);
-  await expect.poll(async () => (await events()).length, { timeout: 60000 }).toBe(1);
+  // Saved at once with the rules; image, sound and the model follow.
+  await expect.poll(async () => (await events()).length).toBe(1);
+  await expect.poll(async () => (await events())[0].audit.media, { timeout: 60000 }).not.toBe('pending');
   const [event] = await events();
   if (process.env.DOOMSCROLL_TEST_LANGUAGE) expect(event.mediaReport.language).toBe(process.env.DOOMSCROLL_TEST_LANGUAGE);
   expect(event.mediaReport).toMatchObject({ ocr: 'read', ...(pcm ? { speech: 'read' } : {}) });

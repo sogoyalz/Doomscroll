@@ -112,7 +112,8 @@ export interface MessageResponses {
   TIME_RESPONSE: boolean;
   REVIEW_REEL: ReelEvent;
   GET_SESSION_ID: { id: string };
-  REEL_VIEW_LOGGED: { queued: boolean };
+  /** `refine` is internal to the worker: a newly saved view still waits for the model. */
+  REEL_VIEW_LOGGED: { queued: boolean; refine?: boolean };
   EXTRACTION_OBSERVED: { ok: true };
   /**
    * Whether the content script actually put something on screen, and if not,
