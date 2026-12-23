@@ -27,6 +27,7 @@ Real people, openly published, used only for measuring. They stay on the compute
 | --- | --- | ---: | ---: |
 | Indian English conversation | EdAcc | validation, up to 120 | test, up to 150 |
 | Other English conversation | EdAcc | validation, 80 | test, 100 |
+| Indian English, single sentences | Common Voice, many speakers | train, 80 | test, 100 |
 | Hindi | FLEURS | dev, 60 | test, 100 |
 | Punjabi and Tamil | FLEURS | dev, 20 each | test, 30 each |
 | Music without speech, or sung | Free Music Archive, CC BY | 40 | 60 |
@@ -34,13 +35,15 @@ Real people, openly published, used only for measuring. They stay on the compute
 
 English clips need at least four words and no overlap, foreign-word or unclear tags. Clips are taken in an order shuffled with seed 20261223. The two sets share no speaker in EdAcc and no recording anywhere.
 
+EdAcc has only a few Indian speakers, so single sentences from Common Voice were added before anything was measured. Moonshine was trained on Common Voice, so that group flatters it and cannot be the reason to choose it.
+
 ### Rules
 
 `once` may replace `today` if language and words are identical on every clip of both sets.
 
 A smaller or shortened option may replace it only if all of these hold on the second set:
 
-1. Word error rate is at most 3 points worse than `today`, separately for Indian English, other English, and English with music. A refused English clip counts as every word lost.
+1. Word error rate is at most 3 points worse than `today`, separately for each English group: Indian conversation, Indian sentences, other conversation, and English with music. A refused English clip counts as every word lost.
 2. No more Hindi, Punjabi and Tamil clips turn into English words than with `today`.
 3. No more music clips turn into words than with `today`.
 4. In the real extension, a warm sample takes at most half the time.
