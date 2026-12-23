@@ -267,8 +267,9 @@ export function Sessions({ sessions }: Props) {
                       Review topics and emotional tone separately below. These are text
                       suggestions, not measured accuracy. Reviews stay on this device and are
                       included in Export reels. A label you give replaces the automatic one in
-                      this view and in exports, marked &ldquo;your label&rdquo;. It does not train a
-                      model, change daily totals or your baseline, or change past reminders.
+                      this view and in exports, marked &ldquo;your label&rdquo;, and when deciding
+                      future personalized reminders. It does not train a model, change daily
+                      totals, or change past reminders.
                     </p>
                     {/* Minimal-mode reels kept no text or link, so there is nothing to review. */}
                     {reels

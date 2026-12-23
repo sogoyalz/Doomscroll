@@ -87,8 +87,9 @@ Capture-health counters and the last observation time help identify missing capt
 Human topic/tone reviews, model identifiers, and uncertainty/fallback status are
 stored with each reel and included in exports. Reviews are deleted with history
 and are not automatically used for training. A label you give is shown in place of
-the automatic one in session details and exports. It does not change daily totals,
-your baseline or past reminders.
+the automatic one in session details and exports, and in deciding future
+personalized reminders, both in recent Reels and in your usual mix. It does not
+change daily totals or past reminders.
 
 **Repetition reminders.** With standard collection and this option enabled, the worker
 compares up to six recent views in memory. It uses Reel identifiers, document and
