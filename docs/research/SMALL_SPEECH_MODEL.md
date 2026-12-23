@@ -52,19 +52,22 @@ A smaller or shortened option may replace it only if all of these hold on the se
 
 If nothing passes, the current model stays. These recordings are not Reels, so no result here is an accuracy figure for Reels.
 
-## Choice on the first set, written before the second set was used
+## Choice on the first set, written before the second set was looked at
 
-Words wrong, and clips in other languages or music that gave words. Clip counts are lower than planned where a source had fewer that fit: 74 Indian conversation clips here.
+**A correction.** A first version of this choice was wrong. The comparison let the model answer "no speech" when asked for the language, and counted that as a refusal. The extension never does: its library blocks that answer. So every shorter or smaller option had been measured with a stricter rule than today's code, and the choice was called "today's language rule" when it was not. Running today's real code on the same clips showed it: the language matched on 305 of 434 clips. Where both accepted a clip, the words were the same every time. The table below uses the extension's rule, and the choice was made again. The second set had been run but not looked at.
+
+Words wrong, and clips in other languages or music that gave words. Some sources had fewer clips that fit than planned, so there are 74 Indian conversation clips here.
 
 | Option | Indian talk | Indian sentences | Other talk | With music | Hindi | Punjabi | Tamil | Music |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Whisper Base, 30 seconds | 45.7% | 18.1% | 38.6% | 51.3% | 0/60 | 0/20 | 0/20 | 0/40 |
-| 15 seconds | 43.4% | 20.6% | 38.7% | 49.8% | 0/60 | 0/20 | 0/20 | 0/40 |
-| 12 seconds | 43.8% | 21.9% | 37.7% | 51.3% | 0/60 | 2/20 | 0/20 | 1/40 |
-| 10 seconds | 44.5% | 28.0% | 42.0% | 49.3% | 0/60 | 0/20 | 0/20 | 3/40 |
-| 8 seconds | 48.3% | 33.5% | 44.3% | 54.9% | 0/60 | 1/20 | 0/20 | 2/40 |
-| Whisper Tiny, 30 seconds | 74.9% | 51.3% | 64.5% | 77.3% | 1/60 | 0/20 | 0/20 | 0/40 |
-| Moonshine alone | 44.6% | 19.7% | 43.2% | 51.5% | 48/60 | 18/20 | 20/20 | 6/40 |
-| Tiny finds the language, Moonshine writes, best limits | 46.5% | 20.6% | 44.7% | 61.0% | 1/60 | 1/20 | 0/20 | 3/40 |
+| `today` | 42.4% | 18.1% | 37.8% | 46.7% | 1/60 | 4/20 | 1/20 | 8/40 |
+| 15 seconds | 40.4% | 20.6% | 38.4% | 45.4% | 3/60 | 3/20 | 0/20 | 12/40 |
+| **15 seconds, refuse likely silence** | 43.2% | 20.6% | 38.7% | 48.2% | 2/60 | 2/20 | 0/20 | 3/40 |
+| 12 seconds | 40.9% | 21.9% | 37.3% | 47.1% | 3/60 | 4/20 | 1/20 | 8/40 |
+| 12 seconds, refuse likely silence | 43.2% | 21.9% | 37.7% | 49.6% | 2/60 | 2/20 | 0/20 | 5/40 |
 
-**Chosen: Whisper Base with a 15-second window, encoded once, with today's language rule.** The smaller models lost too much, and shorter windows lost Indian English or let music through. Looser language limits recovered more English but let some Punjabi and Hindi through, so they are not used.
+"Refuse likely silence" means the model's own score for "no speech" is above 0.5.
+
+Measured only with the stricter rule, which lowers the right side and raises the left: 10 seconds 44.5%, 28.0%, 42.0%, 49.3%; 8 seconds 48.3%, 33.5%, 44.3%, 54.9%; Whisper Tiny 74.9%, 51.3%, 64.5%, 77.3%. Moonshine alone got 44.6%, 19.7%, 43.2%, 51.5%, but turned 86 of 100 other-language clips into English words. With Whisper Tiny finding the language, its best limits gave 61.0% with music.
+
+**Chosen: Whisper Base with a 15-second window, encoded once, today's language rule, and refusing likely silence.** The smaller models lost too many words or could not refuse other languages. Twelve seconds let more music through.

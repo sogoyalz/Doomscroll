@@ -43,6 +43,8 @@ it('counts a refused English clip as every word lost, and any words from another
   const hushed = { ...answer, language: 'unknown', languages: { en: 0.9, hi: 0.1 } };
   expect(kept(hushed, clean)).toBe('');
   expect(kept(hushed, clean, { share: 0.5 })).toBe('a good meal');
+  expect(kept(hushed, clean, { top: 1 })).toBe('a good meal');
+  expect(kept({ ...hushed, languages: { en: 0.4, hi: 0.6 } }, clean, { top: 1 })).toBe('');
   expect(kept(hushed, clean, { share: 0.5, quiet: 0.1 })).toBe('');
   expect(kept({ ...hushed, languages: { hi: 1 } }, clean, { share: 0.5 })).toBe('');
   const clips = [

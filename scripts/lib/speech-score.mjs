@@ -59,13 +59,20 @@ export function spread(rows, seed = 20261223) {
 }
 
 /**
- * What the extension would keep: nothing when the clip is refused. Without
- * `share`, English must be the likeliest answer of all. With it, English needs
- * that share of the scores of all languages, and silence is judged by `quiet`.
+ * What the extension would keep: nothing when the clip is refused.
+ *
+ * `top`: English must be the likeliest language, leaving out "no speech". This is
+ * what the extension does, because the library never lets the model answer "no speech".
+ * `share`: English needs that share of the scores of all languages instead.
+ * `quiet`: refuse when "no speech" scores higher than this. `sure`: refuse unsure words.
+ * With neither `top` nor `share`, "no speech" counts as another language.
  */
-export function kept(answer, clean, { english, share, quiet = 1, sure = -Infinity } = {}) {
-  if (share !== undefined) {
-    if (!((answer.languages?.en ?? 0) >= share)) return '';
+export function kept(answer, clean, { english, share, top, quiet = 1, sure = -Infinity } = {}) {
+  const heard = answer.languages ?? {};
+  if (top) {
+    if (!heard.en || Object.values(heard).some((p) => p > heard.en)) return '';
+  } else if (share !== undefined) {
+    if (!((heard.en ?? 0) >= share)) return '';
   } else if (english === undefined ? answer.language && answer.language !== 'en' : answer.english < english) return '';
   if (answer.quiet > quiet || answer.sure < sure) return '';
   return clean(answer.text ?? '');
