@@ -111,15 +111,17 @@ async function launchProfile() {
   await context.route('https://media.example.invalid/**', (route) => route.abort());
   options = await context.newPage();
   const optionsUrl = `chrome-extension://${extensionId}/src/options/index.html`;
-  try {
-    await options.goto(optionsUrl);
-  } catch (error) {
-    // Chrome can restore/open the options page concurrently after relaunch.
-    // Accept only a same-destination navigation, then verify the actual UI.
-    // Chrome 116 reports the same collision as an aborted load.
-    const collision = [`interrupted by another navigation to "${optionsUrl}"`, `net::ERR_ABORTED at ${optionsUrl}`];
-    if (!collision.some((text) => String(error).includes(text))) throw error;
-    await options.waitForURL(optionsUrl, { waitUntil: 'domcontentloaded' });
+  // Chrome opens this same page itself after an install, and can use this blank
+  // tab for it, which stops our load. Only that collision is tried again.
+  const collision = [`interrupted by another navigation to "${optionsUrl}"`, `net::ERR_ABORTED at ${optionsUrl}`];
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await options.goto(optionsUrl);
+      break;
+    } catch (error) {
+      if (attempt === 3 || !collision.some((text) => String(error).includes(text))) throw error;
+      await options.waitForTimeout(300);
+    }
   }
   await expect(options.getByLabel('Record the reels I watch')).toBeVisible();
 }
