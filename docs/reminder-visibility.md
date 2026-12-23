@@ -18,6 +18,8 @@ In the owner's first live test (rules build `de228e3c8312`) a 1-minute reminder 
 
 Both lose a correctly saved limit. Each was reproduced in Chromium for 95 seconds with a 1-minute limit, then fixed.
 
+On 23 December 2026 the 1-minute reminder [appeared on the real page](release-candidate.md#first-check-on-real-instagram-without-an-account) after 64 seconds, for a visitor without an account.
+
 | Situation | Before (`b13f122d8c2a`) | After |
 |---|---|---|
 | An automatic reminder appeared just before | No reminder; it was held back ten minutes | Appeared after 67 s |

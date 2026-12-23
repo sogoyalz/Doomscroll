@@ -2,7 +2,7 @@
 
 The one list of roadmap work and open problems. Where to continue: [handoff](HANDOFF.md). Honest summary: [current status](CURRENT_DEVELOPMENT_STATUS.md). Update this file at each merge. Last updated 23 December 2026.
 
-**Nothing is merged into `main` and nothing is released.** Tests ran on made-up pages, not on real Instagram. "In the extension" means the rules build that would be released; "experimental" means a separate build or a research tool.
+**Nothing is merged into `main` and nothing is released.** Tests ran on made-up pages, apart from one [short check](release-candidate.md#first-check-on-real-instagram-without-an-account) on real Instagram as a visitor. "In the extension" means the rules build that would be released; "experimental" means a separate build or a research tool.
 
 ## Cards
 
@@ -35,9 +35,9 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 
 | # | Priority | Problem | Next step |
 |---|---|---|---|
-| 1 | P0 | The owner's missed 1-minute reminder is not explained for certain. Two real faults were fixed, but neither fits that session | Repeat on Instagram and export settings and reminder status at once |
+| 1 | P0 | The owner's missed 1-minute reminder is not explained for certain. Several real faults were fixed, but none is known to fit that session. On the real page as a visitor it appeared after 64 s | Repeat while signed in, and export settings and reminder status at once if it is missing |
 | 2 | P0 | The public privacy page (24 November) does not match this build | Owner publishes the new text with the release |
-| 3 | P0 | No live test of this build on Instagram | 30-Reel test in the release candidate |
+| 3 | P0 | Tried on real Instagram only as a visitor: 30 of 30 views counted, but of three Reels | 30 different Reels, signed in |
 | 4 | P1 | Accuracy on real Reels has never been measured | Pilot labels |
 | 5 | P1 | Personalized reminders miss the 3.5% limit when false sad labels come in runs and history was read less reliably than today: up to 4.8% | Better labels; the detector alone cannot tell |
 | 6 | P1 | About half of the owner's 61 test Reels got no topic. Most had text without a known word | Labels, then a language model |

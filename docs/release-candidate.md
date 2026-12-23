@@ -45,7 +45,7 @@ All on one Apple M5 Mac with made-up pages.
 ## Blockers
 
 1. **Live test.** Follow the steps below on this exact build.
-2. **The 1-minute reminder** did not appear in the owner's own test on an earlier build. Two faults that could lose a reminder are now fixed, but neither matches that session, so it is [not explained for certain](reminder-visibility.md). Not confirmed on Instagram.
+2. **The 1-minute reminder** did not appear in the owner's own test on an earlier build. Two faults that could lose a reminder are now fixed, but neither matches that session, so it is [not explained for certain](reminder-visibility.md). The reminder did appear on the real page [for a visitor](#first-check-on-real-instagram-without-an-account); it still has to be seen while signed in.
 3. **Hosted privacy policy is out of date.** The public page is the version of 24 November 2026. It has to match before release; it follows `main`.
 4. **Owner decisions** below.
 
@@ -63,6 +63,20 @@ Use a separate Chrome profile so old records cannot mix in. Follow the [full pro
 - [ ] Export and delete work.
 
 Thirty Reels check that it works. They do not measure accuracy.
+
+### First check on real Instagram, without an account
+
+23 December 2026, build `3a4d5be1f091`, at the owner's request. A script opened instagram.com/reels as a visitor in a separate browser and moved with the arrow keys at a normal pace. Nobody was signed in, nothing was bypassed, and only counts were kept. Instagram stops visitors after a few Reels, so the run went back and forth between three.
+
+| Check | Result |
+|---|---|
+| Views by the address bar / saved / in the popup | 30 / 30 / 30, none missing, none extra, all with the real Reel ID |
+| 1-minute reminder | **Appeared after 64 s**, once. Snooze worked |
+| Caption complete, creator found | 30 of 30, 30 of 30 |
+| Sound name | None: the visitor page does not show it. The owner's signed-in session had it on 24 of 61 |
+| Watched time | 120 s of a 125 s run |
+
+**This is not the full live test.** Only three different Reels were seen, the signed-in page can be laid out differently, and a script does not scroll like a person. Still open: 30 different Reels while signed in, the Reel limit, pause, export and delete on Instagram.
 
 ### Rehearsal on a made-up page
 

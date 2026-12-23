@@ -4,7 +4,7 @@
 
 ## In one paragraph
 
-The rules version counts Reels and time, labels captions with word lists, and gives four optional reminders. It is well tested on made-up pages and **not proven on Instagram**: the only live session was one of 61 Reels on an older build, and its 1-minute reminder did not appear. Whether the labels are right on real Reels has never been measured. The parts that would make recognition clearly better exist as tools and test builds, waiting for people to label Reels.
+The rules version counts Reels and time, labels captions with word lists, and gives four optional reminders. It is well tested on made-up pages and **not proven on Instagram**: the only signed-in session was one of 61 Reels on an older build, and its 1-minute reminder did not appear. On the current build a short visit without an account counted 30 of 30 views of three Reels, and the reminder appeared after 64 seconds. Whether the labels are right on real Reels has never been measured. The parts that would make recognition clearly better exist as tools and test builds, waiting for people to label Reels.
 
 ## How finished each card is
 
@@ -48,7 +48,7 @@ Test builds only: a language model on the caption, words read from one frame, an
 | Topic named on the owner's 61 Reels | 28 of 61. Coverage, not accuracy | none |
 | Topic right on real Reels | **never measured** | 75% when answered |
 | Watched tone right on real Reels | **never measured** | 90% |
-| Views captured live | **never measured** on this build | 98% |
+| Views captured live | 30 of 30, as a visitor, three different Reels. Too narrow to decide | 98% |
 | Text model, per caption (test build) | 0.55 to 1.4 s | 0.15 s: **missed** |
 | Small E5, per caption (separate test build) | 0.055 s, 0.5 GB of memory | 0.15 s: passed. Whether it is right is unknown |
 | Word lists, per caption | 2 ms, the first one 16 ms | none |
