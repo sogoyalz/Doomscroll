@@ -53,6 +53,8 @@ export type ExtensionMessage =
         hasAudio: boolean;
         fromFiber: boolean;
         audioChannel: string | null;
+        caption?: 'complete' | 'truncated' | 'missing' | 'error';
+        readError?: boolean;
         bridgeStatus: 'ok' | 'no-fiber' | 'no-code' | 'absent';
         startedAt?: number;
         now: number;

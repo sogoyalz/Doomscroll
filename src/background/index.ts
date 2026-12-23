@@ -153,6 +153,7 @@ function listLimit(value: unknown, max = 1000, fallback = Math.min(200, max)): n
 }
 
 /** The audio selectors the extractor reports; anything else is not a channel name. */
+const CAPTION_OUTCOMES = new Set(['complete', 'truncated', 'missing', 'error']);
 const AUDIO_CHANNELS = new Set(['href-reels-audio', 'href-audio', 'href-music', 'icon']);
 
 /**
@@ -372,6 +373,8 @@ const handlers: HandlerMap = {
       // an arbitrary string would put page text into storage and let the
       // object grow without bound.
       (payload.audioChannel != null && !AUDIO_CHANNELS.has(payload.audioChannel)) ||
+      (payload.caption !== undefined && !CAPTION_OUTCOMES.has(payload.caption)) ||
+      (payload.readError !== undefined && typeof payload.readError !== 'boolean') ||
       (bridge !== 'ok' &&
         bridge !== 'no-fiber' &&
         bridge !== 'no-code' &&

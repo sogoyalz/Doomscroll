@@ -12,6 +12,8 @@ import { formatPercent } from '@shared/format.js';
 export function ExtractionHealthPanel({ health }: { health: ExtractionHealth | null }) {
   if (!health || health.samples === 0) return null;
   const textless = textlessShare(health);
+  const { complete, truncated, missing, error } = health.textStates;
+  const captioned = complete + truncated + missing + error;
 
   return (
     <section className="section">
@@ -35,6 +37,22 @@ export function ExtractionHealthPanel({ health }: { health: ExtractionHealth | n
             <td>Some readable text</td>
             <td>{formatPercent(1 - textless)}</td>
           </tr>
+          {captioned > 0 && (
+            <tr>
+              <td>Captions</td>
+              <td>
+                {formatPercent(complete / captioned)} full, {formatPercent(truncated / captioned)} cut
+                off, {formatPercent(missing / captioned)} none, {formatPercent(error / captioned)}{' '}
+                unreadable
+              </td>
+            </tr>
+          )}
+          {health.readErrors > 0 && (
+            <tr>
+              <td>Reels with a read error</td>
+              <td>{formatPercent(health.readErrors / health.samples)}</td>
+            </tr>
+          )}
           <tr>
             <td>Audio name resolved</td>
             <td>{formatPercent(1 - health.missingAudio / health.samples)}</td>
