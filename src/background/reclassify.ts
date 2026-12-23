@@ -16,7 +16,8 @@ import {
 import { flushDirtyDays, markDayDirty } from './aggregator.js';
 import { classifyReel } from './classify.js';
 import { classify } from '@shared/classifier.js';
-import { combineForInput, MODEL_VERSION } from '@shared/model-labels.js';
+import { isModelEngine } from '@shared/engines.js';
+import { combineForInput } from '@shared/model-labels.js';
 import { aggregateDay, groupByLocalDay } from '@shared/aggregation.js';
 import { LEXICON_VERSION } from '@shared/lexicon.js';
 import { analyze, isCurrent } from '@shared/analysis.js';
@@ -46,7 +47,7 @@ async function relabel(event: ReelEvent): Promise<ReelEvent | null> {
   if (event.classificationDetails) {
     const stored = event.classificationDetails;
     // Rules-fallback rows keep their label: they were already the rules'.
-    if (stored.engine !== MODEL_VERSION) return null;
+    if (!isModelEngine(stored.engine)) return null;
     // Rows saved by the earliest model builds carry no separate model
     // confidences, so combineWithRules derives them from categoryConfidence.
     // Once that has been discounted for a truncated caption, deriving again

@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { buildId } from '../scripts/lib/build-id.mjs';
-import { archiveName, isModelManifest, modelEnabled } from '../scripts/lib/build-variant.mjs';
+import { archiveName, engineOf, isModelManifest, modelEnabled, textModel } from '../scripts/lib/build-variant.mjs';
 
 const { version } = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
@@ -15,7 +15,9 @@ const { version } = JSON.parse(
 const model = modelEnabled();
 // Seeded history must carry the packaged classifier's version, or it is rightly ignored.
 const classifier = Number(/LEXICON_VERSION = (\d+)/.exec(readFileSync(new URL('../src/shared/lexicon.ts', import.meta.url), 'utf8'))[1]);
-const artifact = archiveName(version, model);
+const artifact = archiveName(version, model, engineOf());
+/** The text engine in a model build. The usual one is nli. */
+const textEngine = engineOf();
 
 const test = base.extend({
   notificationsGranted: [false, { option: true }],
@@ -765,6 +767,7 @@ test('human topic and tone reviews persist through reload and appear in export',
 test('bundled experimental model classifies new views without a network service', async () => {
   // Only the DOOMSCROLL_MODEL=1 build ships the model; the store build has none.
   test.skip(!packagedManifest().permissions.includes('offscreen'), 'rules-only build');
+  test.skip(textEngine !== 'nli', 'the other engine has its own test');
   test.setTimeout(180000);
   await openPart('Advanced');
   const engine = options.getByRole('combobox', { name: /Engine/ });
@@ -818,6 +821,32 @@ test('bundled experimental model classifies new views without a network service'
   await options.reload();
   await openPart('Advanced');
   await expect(engine).toHaveValue('local-ml');
+});
+
+test('the E5 test build reads Hindi and Hinglish on the device and never names a tone', async () => {
+  test.skip(textEngine !== 'e5', 'only in a build made with DOOMSCROLL_ENGINE=e5');
+  test.setTimeout(180000);
+  await openPart('Advanced');
+  await options.getByRole('combobox', { name: /Engine/ }).selectOption('local-ml');
+  await expect.poll(async () => (await send('GET_SETTINGS')).classificationMode).toBe('local-ml');
+  await expect(options.getByText(/E5 Small reads text on this device/)).toBeVisible();
+  const requests = [];
+  context.on('request', (request) => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
+  const now = Date.now();
+  // Made-up captions. This checks that the engine is reached, not that it is right.
+  for (const [i, captionText] of ['आज घर पर पनीर की सब्जी बनाई', 'ghar pe paneer butter masala banaya'].entries())
+    await send('REEL_VIEW_LOGGED', {
+      id: `e5-${i}`, reelShortcode: `E5SMOKE${i}`, sessionId: 'e5-session', startedAt: now + i * 3000, endedAt: now + i * 3000 + 2000,
+      watchDurationMs: 2000, captionText, hashtags: [], audioName: 'Romantic love song', authorHandle: 'synthetic_creator',
+    });
+  const saved = await events();
+  expect(saved).toHaveLength(2);
+  for (const event of saved) {
+    expect(event.audit).toMatchObject({ semantic: 'ran', revision: textModel('e5').revision });
+    expect(event.audit.candidates.topic).toHaveLength(3);
+    expect(event.classificationDetails).toMatchObject({ engine: 'e5-small-q8-describe-v1', tone: null });
+  }
+  expect(requests).toEqual([]);
 });
 
 test('welcome survives empty daily summaries and retires after the first view', async () => {
@@ -1080,7 +1109,7 @@ test('local media reads a synthetic player and keeps raw samples out of history'
   expect(csv).toContain('Top candidates');
   expect(event.audit.candidates.topic).toHaveLength(3);
   expect(event.audit.candidates.inputLength).toBeGreaterThan(0);
-  expect(event.audit.revision).toBe(JSON.parse(readFileSync('scripts/model-assets.json')).revision);
+  expect(event.audit.revision).toBe(textModel(textEngine).revision);
   const ordinary = (await send('EXPORT_DATA',{which:'reels'})).csv;
   expect(ordinary).toContain('speechStatus');
   expect(ordinary).not.toMatch(/Cooking a tasty meal|Normalized semantic input|data:image/i);
@@ -1095,7 +1124,7 @@ test('local media reads a synthetic player and keeps raw samples out of history'
     expect(ordinary).not.toContain(trace.Speech);
     console.log('Synthetic speech check', JSON.stringify([trace['Detected language'],trace['Decoder mode'],trace['Speech task'],trace.Speech,trace['Processing ms']]));
   }
-  expect(event.classificationDetails?.engine).toBe('deberta-nli-q8-v1');
+  expect(event.classificationDetails?.engine).toBe(textEngine === 'e5' ? 'e5-small-q8-describe-v1' : 'deberta-nli-q8-v1');
   await options.getByRole('button',{name:'Stop and clear inspector'}).click();
   await expect(options.getByText(/Cooking a tasty meal/i)).toHaveCount(0);
   expect(JSON.stringify(event)).not.toMatch(/cooking a tasty meal|data:image|delicious meal/i);
@@ -1151,7 +1180,7 @@ test('worker handshake matches packaged manifest and reload invalidates existing
   expect(await send('CHECK_BUILD', {build:'stale'})).toMatchObject({compatible:false});
   const runtime = await send('CHECK_BUILD',{build:expected});
   expect(runtime).toMatchObject({compatible:true,build:expected,classifier,taxonomy:2});
-  expect(runtime.revision).toBe(model ? JSON.parse(readFileSync('scripts/model-assets.json')).revision : '');
+  expect(runtime.revision).toBe(model ? textModel(textEngine).revision : '');
   const page=await feed();
   await page.waitForTimeout(1500);
   await advance(page,1);

@@ -1,7 +1,15 @@
-import { BUILD, MODEL_REVISION, SPEECH_REVISION } from '@shared/runtime.js';
+import { BUILD, ENGINE, MODEL_REVISION, SPEECH_REVISION } from '@shared/runtime.js';
 import type { CaptureAudit, ClassificationResult, NewReelEvent } from '@shared/types.js';
 import type { ReelAnalysis } from '@shared/analysis.js';
 import type { MediaReport } from '@shared/media.js';
+
+/** Why the best candidate did not become the saved label. */
+function withheld(name: string, ranked: [string, number][], limit: { least: number; lead: number }) {
+  const [first, second] = [ranked[0]![1], ranked[1]?.[1] ?? 0];
+  if (first < limit.least) return `${name} below ${limit.least.toFixed(2)}.`;
+  if (first - second < limit.lead) return `${name} margin below ${limit.lead.toFixed(2)}.`;
+  return `${name} withheld by fusion.`;
+}
 
 export function auditView(
   input: NewReelEvent,
@@ -17,20 +25,12 @@ export function auditView(
   const top = model?.candidates?.topic;
   const rejection =
     !analysis.topic && top?.length
-      ? top[0]![1] < 0.6
-        ? 'Topic below 0.60.'
-        : top[0]![1] - (top[1]?.[1] ?? 0) < 0.15
-          ? 'Topic margin below 0.15.'
-          : 'Topic withheld by fusion.'
+      ? withheld('Topic', top, ENGINE.topic)
       : '';
   const tone = model?.candidates?.tone;
   const toneReason =
-    !analysis.tone && tone?.length
-      ? tone[0]![1] < 0.8
-        ? 'Tone below 0.80.'
-        : tone[0]![1] - (tone[1]?.[1] ?? 0) < 0.15
-          ? 'Tone margin below 0.15.'
-          : 'Tone withheld by fusion.'
+    !analysis.tone && tone?.length && ENGINE.tone
+      ? withheld('Tone', tone, ENGINE.tone)
       : '';
   const partial =
     ['timeout', 'fallback'].includes(semantic ?? '') ||

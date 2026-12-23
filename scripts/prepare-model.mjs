@@ -3,7 +3,7 @@
 // Only the experimental build (DOOMSCROLL_MODEL=1) needs them. The default,
 // rules-only build must succeed offline, so this exits without touching the
 // network unless the flag is set.
-import { modelEnabled, MODEL_FLAG } from './lib/build-variant.mjs';
+import { engineOf, modelEnabled, MODEL_FLAG, textModel, TEXT_MODELS } from './lib/build-variant.mjs';
 if (!modelEnabled()) {
   console.log(
     `Rules-only build: skipping model preparation (set ${MODEL_FLAG}=1 for the experimental model build).`,
@@ -11,6 +11,7 @@ if (!modelEnabled()) {
   process.exit(0);
 }
 import { readFile, writeFile, mkdir, copyFile, rm, rename } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
@@ -22,13 +23,20 @@ await mkdir('.dev/model-cache', { recursive: true });
 await rename('public/models/whisper-tiny.en', '.dev/model-cache/whisper-tiny.en').catch(error => {
   if (error.code !== 'ENOENT') throw error;
 });
-for (const [model, manifest] of [
-  ['nli-deberta-v3-xsmall', 'model-assets'],
-  ['whisper-base', 'whisper-assets'],
-]) {
-  const metadata = JSON.parse(
-    await readFile(new URL(`./${manifest}.json`, import.meta.url), 'utf8'),
-  );
+// public/ is copied whole, so only the engine this build uses may be in it. The
+// other one waits in the cache, and is not downloaded again when it is wanted.
+const engine = engineOf();
+for (const [key, { folder }] of Object.entries(TEXT_MODELS)) {
+  const [from, to] = key === engine ? ['.dev/model-cache', 'public/models'] : ['public/models', '.dev/model-cache'];
+  if (!existsSync(join(from, folder))) continue;
+  if (existsSync(join(to, folder))) await rm(join(from, folder), { recursive: true });
+  else {
+    await mkdir(to, { recursive: true });
+    await rename(join(from, folder), join(to, folder));
+  }
+}
+const whisper = JSON.parse(await readFile(new URL('./whisper-assets.json', import.meta.url), 'utf8'));
+for (const { folder: model, ...metadata } of [textModel(engine), { folder: 'whisper-base', ...whisper }]) {
   const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
   for (const [file, expected] of Object.entries(metadata.files)) {
     const target = join('public/models', model, file);

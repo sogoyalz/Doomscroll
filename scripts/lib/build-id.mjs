@@ -8,15 +8,18 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { engineOf } from './build-variant.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const FILES = ['manifest.json', 'package-lock.json', 'vite.config.ts', 'scripts/model-assets.json', 'scripts/whisper-assets.json'];
 
-export function sourceId(root = ROOT) {
+export function sourceId(root = ROOT, engine = engineOf()) {
   const paths = readdirSync(join(root, 'src'), { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && !entry.name.startsWith('.'))
     .map((entry) => relative(root, join(entry.parentPath, entry.name)).split(sep).join('/'));
   const hash = createHash('sha256');
+  // Two engines from the same source are two builds. The default adds nothing.
+  if (engine !== 'nli') hash.update(`engine\0${engine}\0`);
   for (const path of [...FILES, ...paths].sort()) {
     const content = readFileSync(join(root, path));
     hash.update(`${path}\0${content.length}\0`).update(content);

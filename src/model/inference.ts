@@ -1,15 +1,11 @@
-import { BUILD, MODEL_REVISION, SPEECH_REVISION } from '@shared/runtime.js';
+import { BUILD, ENGINE, MODEL_REVISION, SPEECH_REVISION } from '@shared/runtime.js';
 import { recognize } from './recognize.js';
 import { validSample } from '@shared/media.js';
-import { env, pipeline, type ZeroShotClassificationPipeline } from '@huggingface/transformers';
-import {
-  MODEL_ID,
-  TOPIC_LABELS,
-  TONE_LABELS,
-  modelResult,
-  modelText,
-  type ModelScores,
-} from '@shared/model-labels.js';
+import { env } from '@huggingface/transformers';
+import { modelResult, modelText, type ModelScores } from '@shared/model-labels.js';
+import { e5 } from './engines/e5.js';
+import { nli } from './engines/nli.js';
+import type { TextEngine } from './engines/engine.js';
 
 import type { ClassifierInput } from '@shared/classifier.js';
 
@@ -21,16 +17,9 @@ const wasm = env.backends.onnx.wasm!;
 wasm.numThreads = 1;
 wasm.proxy = false;
 wasm.wasmPaths = new URL('/runtime/', location.href).href;
-let ready: Promise<ZeroShotClassificationPipeline> | undefined;
-function load() {
-  return (ready ??= pipeline('zero-shot-classification', MODEL_ID, {
-    dtype: 'q8',
-    device: 'wasm',
-  }).catch((error) => {
-    ready = undefined;
-    throw error;
-  }));
-}
+// Only this engine's model files are in the build, so only this one can run.
+const engine: TextEngine = __DOOMSCROLL_ENGINE__ === 'e5' ? e5 : nli;
+
 self.onmessage = async ({ data: message }) => {
   const infer = async () => {
     if (message.media && validSample(message.media))
@@ -44,19 +33,11 @@ self.onmessage = async ({ data: message }) => {
       throw new Error('Invalid model input');
     const text = modelText(input);
     if (!text) return null;
-    const classifier = await load();
-    const topic = (await classifier(text, Object.values(TOPIC_LABELS), {
-      hypothesis_template: 'This text is about {}.',
-      multi_label: false,
-    })) as ModelScores;
-    const tone = (await classifier(text, Object.values(TONE_LABELS), {
-      hypothesis_template: 'This text is about {}.',
-      multi_label: false,
-    })) as ModelScores;
+    const { topic, tone } = await engine.score(text);
     const top = (scores: ModelScores): [string, number][] =>
       scores.labels.slice(0, 3).map((label, i) => [label, scores.scores[i]!]);
-    return { ...modelResult(topic, tone), candidates: {
-      topic: top(topic), tone: top(tone), inputLength: text.length,
+    return { ...modelResult(topic, tone, ENGINE), candidates: {
+      topic: top(topic), tone: tone ? top(tone) : [], inputLength: text.length,
     } };
   };
   try {
