@@ -104,6 +104,7 @@ npm run build
 1. Open `chrome://extensions` in Chrome.
 2. Turn on **Developer mode**.
 3. Choose **Load unpacked** and select the generated **`dist/`** directory.
+   Settings opens. Press **Start tracking**; nothing is recorded before that.
 4. Pin Doomscroll from Chrome's Extensions menu for quick access.
 5. Open Instagram Reels at `https://www.instagram.com/reels/` and browse normally.
 6. Open the popup to inspect recorded views; use **Settings** for the detailed dashboard.

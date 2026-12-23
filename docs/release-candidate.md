@@ -4,6 +4,7 @@ Prepared 23 December 2026. **Not released, not approved, not submitted.** The ve
 
 ## What is in it
 
+- A new install records nothing until **Start tracking** is pressed, beside a list of what will be saved. People who update keep tracking as it was.
 - Counting Reels and viewing time, the dashboard, exports and deletion.
 - Text rules for topic and tone, with honest unknowns.
 - Four optional reminders, all off until chosen: time limit, Reel limit, repeated wording, unusual pattern.
@@ -14,9 +15,9 @@ Not in it: any AI model, on-screen text reading, speech, or the new insights pag
 
 | | |
 |---|---|
-| Source ID | `1.9.2/rules/capture-2/104fc062fed7` |
-| ZIP | `doomscroll-1.9.2.zip`, 149,074 bytes |
-| SHA-256 | `b0508ccdf5f58cf86a27e8827c5d5fafba9cfe659dd24035f1ac4cdb4a9e9b36` |
+| Source ID | `1.9.2/rules/capture-2/dbd7f2f49221` |
+| ZIP | `doomscroll-1.9.2.zip`, 149,656 bytes |
+| SHA-256 | `a3e376d2d029f54c63f1a428c18fed37eb54d54ddfaf86f037c7d5d62eff85eb` |
 | Classifier | word list 23 |
 | Permissions | `storage`, `alarms`; `notifications` only if chosen; `https://www.instagram.com/*`. Unchanged from 1.9.2 |
 | Network requests | None. The package check refuses source that makes one |
@@ -29,14 +30,14 @@ All on one Apple M5 Mac with made-up pages.
 
 | Check | Result |
 |---|---|
-| Unit tests | 1,691 of 1,691. In an earlier run beside the browser tests, two slow simulation tests in `detector-calibration.test.js` failed; they are seeded and passed in both quiet reruns, so load is the likely cause |
-| Browser tests on the packaged ZIP | 28 passed, 2 skipped (they need the experimental model) |
+| Unit tests | 1,704 of 1,704. Two slow simulation tests in `detector-calibration.test.js` can fail on a busy computer; they pass in quiet runs |
+| Browser tests on the packaged ZIP | 31 passed, 2 skipped (they need the experimental model), including the accessibility scan |
 | Types, lint, private-data scan | Pass |
 | Two independent builds are identical | Pass |
 | Spreadsheet formulas in exports, hostile page text, forged messages, minimal mode on disk, old database versions | Covered by the unit tests above |
-| Automatic accessibility scan (axe) | Part of the browser tests |
-| 50,000 saved views | Full history reports 0.49 s, sessions 0.02 s |
-| GitHub checks | Passed on `fd79684`, which has the same extension source |
+| Automatic accessibility scan (axe) | No problems in the first page, reminder setup, Settings and popup. It runs only with `DOOMSCROLL_AXE` set, so GitHub does not run it |
+| 50,000 saved views (measured on the build before Start tracking) | Full history reports 0.49 s, sessions 0.02 s |
+| GitHub checks | Not yet run on this build; it is not pushed |
 
 **Not done:** a review by someone other than the author, a real screen reader, an ordinary 8 GB laptop, Chrome 116 (last run 24 November 2026, older build), other operating systems.
 
@@ -51,6 +52,7 @@ All on one Apple M5 Mac with made-up pages.
 
 Use a separate Chrome profile so old records cannot mix in. Follow the [full protocol](live-session-protocol.md) for details. Write down only counts.
 
+- [ ] Settings says tracking is off. Scroll two Reels: nothing is counted. Press **Start tracking**.
 - [ ] Settings shows the source ID above.
 - [ ] Scroll 30 Reels, counting by hand. Include quick swipes, one long watch, one repeat, a tab switch and a visit to a profile. Compare with the popup.
 - [ ] Time reminder at 1 minute appears; snooze and dismiss work.
@@ -63,16 +65,16 @@ Thirty Reels check that it works. They do not measure accuracy.
 
 ## Decisions only the owner can make
 
-1. **When tracking starts.** Today it starts at install, and Settings opens at the same time. Chrome's [disclosure rule](https://developer.chrome.com/docs/webstore/program-policies/disclosure-requirements) asks for prominent disclosure and the user's affirmative consent before data is handled. Recommended: start only after a clear "Start tracking" choice. Not changed here, because it changes how the product behaves.
-2. **The public version.** The store version is older than all the fixes here. Keep it, pause it, or update it. Unlisting does not remove it from computers that have it.
-3. **Instagram's terms.** They restrict automated collection without permission. Whether reading your own page locally counts needs a qualified person. The official page could not be read by a script on 23 December 2026, so this was not rechecked.
-4. **Version number and release date.**
+1. **The public version.** The store version is older than all the fixes here. Keep it, pause it, or update it. Unlisting does not remove it from computers that have it.
+2. **Instagram's terms.** They restrict automated collection without permission. Whether reading your own page locally counts needs a qualified person. The official page could not be read by a script on 23 December 2026, so this was not rechecked.
+3. **Version number and release date.**
 
 ## Store rules read on 23 December 2026
 
 | Rule | This build |
 |---|---|
 | [Limited use](https://developer.chrome.com/docs/webstore/program-policies/limited-use): browsing data only for a feature described prominently in the listing and the interface; state compliance on a public page | Described in both. The statement is now in `PRIVACY.md`, not yet public |
+| [Prominent disclosure and consent first](https://developer.chrome.com/docs/webstore/program-policies/disclosure-requirements) | The first page lists what is saved and nothing starts before the button |
 | [Local data must be disclosed too](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq) | In the [listing](store-listing.md) |
 | [Narrowest permissions](https://developer.chrome.com/docs/webstore/program-policies/permissions) | No new permission |
 | [All code inside the package](https://developer.chrome.com/docs/webstore/program-policies/mv3-requirements) | Yes |

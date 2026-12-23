@@ -27,7 +27,7 @@ The one list of roadmap work. Update it at each merge. Last updated 23 December 
 | B19 Limits | `feature/repetition-and-goals` | Reel limit joined | [Reel limit](reel-limit.md) | Topic goals need B14 |
 | B20 Release | `release/recognition-next` | Prepared, **not released** | [release candidate](release-candidate.md) | Live test and owner decisions |
 
-Also joined: `fix/live-test-findings` ([label fixes](live-test-label-fixes.md)), `feature/save-first`, `feature/separate-corrections`, `fix/spa-return-test`.
+Also joined: `fix/live-test-findings` ([label fixes](live-test-label-fixes.md)), `feature/save-first`, `feature/separate-corrections`, `fix/spa-return-test`, `feature/start-tracking`.
 
 ## What unblocks the most
 

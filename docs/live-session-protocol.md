@@ -30,7 +30,7 @@ is what `tests/fixtures/reelFeed.js` is for. Step 6 below feeds it.
    ```
 
 2. In the extension's Settings, turn on **Show the diagnostic panel on
-   Instagram**. Leave tracking on.
+   Instagram**. On a new profile press **Start tracking** first.
 3. Open Settings → note the current **Extraction health** numbers, or clear
    data first if you want a clean read.
 4. Open instagram.com/reels/ and confirm the panel appears top-right.

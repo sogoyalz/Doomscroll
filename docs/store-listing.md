@@ -58,7 +58,7 @@ are rejected.
 
 **Detailed description:**
 
-> Doomscroll records which Instagram Reels you watch and how long each one stays on screen. It groups them into 29 text-based categories (7 emotional tones and 22 topics) and shows the mix.
+> After you press Start tracking, Doomscroll records which Instagram Reels you watch and how long each one stays on screen. It groups them into 29 text-based categories (7 emotional tones and 22 topics) and shows the mix.
 >
 > Local rules use available captions, hashtags, audio titles and page-provided text. Standard mode stores this text, Reel identifiers, creator handles and activity locally. Minimal mode omits those text fields for new views and replaces identifiers with pseudonyms. The extension does not analyse video frames or record audio. Labels can be missing or incorrect, including in Hindi and Hinglish.
 >
@@ -112,7 +112,7 @@ are rejected.
 
 **Reviewer test instructions** (paste into the Test instructions tab)
 
-> In desktop Chrome, use an Instagram account with access to Reels. Open the Doomscroll popup and note today's reel count. Visit Instagram Reels, leave each reel visible for at least one second, and advance three times. Reopen the popup and compare the count and watch time. Open Settings to see the local history. Pause tracking in the popup and repeat to confirm the count stays fixed. A fresh installation starts with break reminders off and shows a "Choose your reminders" card in Settings; choosing "Not now" leaves them off. The dashboard works from the first recorded view.
+> In desktop Chrome, use an Instagram account with access to Reels. After installing, Settings opens: press **Start tracking**, then open or refresh Instagram. Open the Doomscroll popup and note today's reel count. Visit Instagram Reels, leave each reel visible for at least one second, and advance three times. Reopen the popup and compare the count and watch time. Open Settings to see the local history. Pause tracking in the popup and repeat to confirm the count stays fixed. A fresh installation records nothing until **Start tracking** is pressed. It then has break reminders off and shows a "Choose your reminders" card in Settings; choosing "Not now" leaves them off. The dashboard works from the first recorded view.
 
 ## What not to do
 
@@ -148,7 +148,7 @@ store form.
 - [x] `npm run package` checks that the zip's permissions match the source, that source code does not send network requests, and that Direct and Accounts stay excluded.
 - [ ] Verify the rules ZIP digest and confirm the candidate release gates before uploading it.
 - [ ] Publish the current `PRIVACY.md`. On 23 December 2026 the hosted page was still the version of 24 November 2026, which is older than this candidate.
-- [ ] Decide whether tracking may start before the user agrees. See [open decisions](release-candidate.md#decisions-only-the-owner-can-make).
+- [x] Nothing is recorded on a new install before **Start tracking** is pressed.
 
 Review usually takes a few days. A reviewer who asks about Instagram access
 should be pointed at the single purpose, the lack of any network request, and
