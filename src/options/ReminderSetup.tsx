@@ -7,6 +7,7 @@
 // person chooses it here or in Settings, and "Not now" leaves everything off.
 
 import { useState } from 'react';
+import { COUNT_CHOICES } from '@shared/count-reminder.js';
 import { showDesktopNotification } from '@shared/desktop-notification.js';
 import type { UserSettings } from '@shared/types.js';
 import { PAGE_TEST_FEEDBACK, requestPageTest, type PageTestResult } from './NotificationHealthPanel.js';
@@ -29,7 +30,7 @@ export function readReminderSetup(value: unknown): ReminderSetupRecord | null {
 
 /** Shown until a choice is recorded, and never to someone who already turned a reminder on. */
 export function needsReminderSetup(settings: UserSettings, record: ReminderSetupRecord | null): boolean {
-  return record === null && !settings.interventionEnabled && !settings.repetitionEnabled && settings.timeReminderMinutes === 0;
+  return record === null && !settings.interventionEnabled && !settings.repetitionEnabled && settings.timeReminderMinutes === 0 && settings.reelReminderCount === 0;
 }
 
 /** How soon a personalized reminder may appear, as similar reels in the recent window. */
@@ -54,10 +55,11 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone }:
   // saved settings. A copy taken when the card opened would undo a change made
   // meanwhile in the sections below.
   const [changed, setChanged] = useState<
-    Partial<Pick<UserSettings, 'timeReminderMinutes' | 'repetitionEnabled' | 'interventionEnabled' | 'reminderChannel'>>
+    Partial<Pick<UserSettings, 'timeReminderMinutes' | 'reelReminderCount' | 'repetitionEnabled' | 'interventionEnabled' | 'reminderChannel'>>
   >({});
   const {
     timeReminderMinutes: minutes,
+    reelReminderCount: count,
     repetitionEnabled: repeat,
     interventionEnabled: pattern,
     reminderChannel: channel,
@@ -97,10 +99,11 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone }:
   async function save(): Promise<void> {
     setSaving(true);
     try {
-      if (channel === 'desktop' && (minutes > 0 || pattern || repeat)) await requestNotifications().catch(() => false);
+      if (channel === 'desktop' && (minutes > 0 || count > 0 || pattern || repeat)) await requestNotifications().catch(() => false);
       const levels = SENSITIVITY[sensitivity];
       await patch({
         timeReminderMinutes: minutes,
+        reelReminderCount: count,
         repetitionEnabled: repeat,
         interventionEnabled: pattern,
         reminderChannel: channel,
@@ -121,7 +124,7 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone }:
     }
   }
 
-  const nothingChosen = minutes === 0 && !pattern && !repeat;
+  const nothingChosen = minutes === 0 && count === 0 && !pattern && !repeat;
   const saveLabel = nothingChosen ? 'Keep reminders off' : 'Save my reminders';
   const unsaved =
     (pattern && ladderTouched) ||
@@ -134,7 +137,7 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone }:
       </h2>
       <p className="section-note">
         Doomscroll records what you watch from now on, but it will not remind you of anything
-        until you choose a reminder here. All three are off until you turn them on.
+        until you choose a reminder here. All of them are off until you turn them on.
       </p>
 
       <fieldset>
@@ -152,6 +155,20 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone }:
                 {m} minute{m === 1 ? '' : 's'}
               </option>
             ))}
+          </select>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Reel limit</legend>
+        <p className="fine">
+          A reminder after a set number of Reels in one session, whatever they are about.
+        </p>
+        <label>
+          Remind me in a session once I reach{' '}
+          <select value={count} onChange={(e) => change({ reelReminderCount: Number(e.target.value) })}>
+            <option value={0}>No Reel limit</option>
+            {COUNT_CHOICES.map((n) => <option key={n} value={n}>{n} Reels</option>)}
           </select>
         </label>
       </fieldset>

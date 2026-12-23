@@ -14,7 +14,10 @@
 // to interrupt an automatic behaviour, not to win an argument.
 
 import { breakRemainingMs, type BreakState } from '@shared/break.js';
+import { SNOOZE_REELS } from '@shared/count-reminder.js';
 import type { InterventionLevel } from '@shared/types.js';
+
+import type { LimitReached } from './reminder-message.js';
 
 const HOST_ID = 'reel-interrupt';
 
@@ -34,7 +37,7 @@ interface OverlayOptions {
   category: string | null;
   streak: number;
   onDismiss: (action: DismissAction) => void;
-  timeLimit?: { minutes: number; onSnooze: () => void };
+  timeLimit?: LimitReached & { onSnooze: () => void };
 }
 
 let previousFocus: Element | null = null;
@@ -203,7 +206,9 @@ export function showOverlay(options: OverlayOptions): void {
   const body = document.createElement('p');
   // textContent throughout: the category is derived from scraped text.
   body.textContent = options.timeLimit
-    ? `You reached ${options.timeLimit.minutes} minute${options.timeLimit.minutes === 1 ? '' : 's'} of active Reel time.`
+    ? 'reels' in options.timeLimit
+      ? `You reached ${options.timeLimit.reels} Reels.`
+      : `You reached ${options.timeLimit.minutes} minute${options.timeLimit.minutes === 1 ? '' : 's'} of active Reel time.`
     : describe(options.category, options.streak);
 
   const actions = document.createElement('div');
@@ -224,7 +229,7 @@ export function showOverlay(options: OverlayOptions): void {
   if (options.timeLimit) {
     const snooze = document.createElement('button');
     snooze.className = 'secondary';
-    snooze.textContent = 'Snooze 5 minutes';
+    snooze.textContent = 'reels' in options.timeLimit ? `Snooze ${SNOOZE_REELS} Reels` : 'Snooze 5 minutes';
     const { onSnooze } = options.timeLimit;
     snooze.addEventListener('click', () => { hideOverlay(); onSnooze(); });
     actions.append(snooze);

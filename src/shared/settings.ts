@@ -198,6 +198,7 @@ function mergeSettings(base: UserSettings, patch: unknown): UserSettings {
     repetitionEnabled: bool(merged.repetitionEnabled, false),
     interventionEnabled: bool(merged.interventionEnabled, DEFAULT_SETTINGS.interventionEnabled),
     timeReminderMinutes: Math.round(clamp(merged.timeReminderMinutes, { min: 0, max: 180 }, 0)),
+    reelReminderCount: Math.round(clamp(merged.reelReminderCount, { min: 0, max: 500 }, 0)),
     debugHud: bool(merged.debugHud, DEFAULT_SETTINGS.debugHud),
     reminderChannel: merged.reminderChannel === 'desktop' ? 'desktop' : 'page',
     remindersPausedUntil: Math.round(clamp(merged.remindersPausedUntil, { min: 0, max: MAX_EPOCH_MS }, 0)),

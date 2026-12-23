@@ -13,6 +13,7 @@ import {
   readNotificationHealth,
   type DeliveryChannel,
   type DeliveryReason,
+  type DeliveryState,
 } from '@shared/notification-health.js';
 import { isBreakActive } from '@shared/break.js';
 import { remindersPaused } from '@shared/intervene.js';
@@ -21,6 +22,69 @@ import { getSettings } from '@shared/settings.js';
 import { beginBreak, readBreak } from './intervene.js';
 
 import { reserve } from './coordination.js';
+
+export type LimitKind = 'time' | 'count';
+
+/**
+ * Shows a reminder for a limit the person set themselves. False means nothing
+ * was shown and it is still due, so the caller tries again later.
+ */
+export async function deliverLimit(reminder: {
+  kind: LimitKind;
+  id: string;
+  now: number;
+  tabId: number;
+  documentId?: string;
+  channel: DeliveryChannel;
+  message: string;
+  show: { minutes: number } | { reels: number };
+}): Promise<boolean> {
+  const { kind, id, now, tabId, documentId } = reminder;
+  const releaseFailed = await reserve(kind, now, id);
+  if (!releaseFailed) {
+    await noteDecision({ kind, at: now, outcome: 'suppressed', reason: 'cooling-down' });
+    return false;
+  }
+  await noteDecision({ kind, at: Date.now(), outcome: 'eligible', reason: null });
+  await noteDelivery({ kind, at: Date.now(), channel: reminder.channel, state: 'requested', reason: null, ref: id });
+  // The page is the default and the only channel with snooze and break
+  // buttons. Desktop is used when chosen; when Chrome refuses it, the page
+  // is tried rather than letting the reminder silently vanish. Never both.
+  let channel: DeliveryChannel = 'page';
+  let desktopRefused: DeliveryReason | null = null;
+  if (reminder.channel === 'desktop') {
+    const result = await showDesktopNotification('Time for your Reels break?', reminder.message, id);
+    if (result === 'accepted') channel = 'desktop';
+    else desktopRefused = result === 'failed' ? 'api-failed' : result;
+  }
+  if (channel === 'page') {
+    const shown = await chrome.tabs
+      .sendMessage(tabId, { type: 'SHOW_TIME_REMINDER', id, ...reminder.show }, ...(documentId ? [{ documentId }] : []))
+      .catch(() => false);
+    if (shown !== true) {
+      await releaseFailed();
+      await noteDelivery({ kind, at: Date.now(), channel: 'page', state: 'failed', reason: 'tab-not-ready', ref: id });
+      return false;
+    }
+  }
+  await noteDelivery({
+    kind,
+    at: Date.now(),
+    channel,
+    state: channel === 'desktop' ? 'api-accepted' : 'rendered',
+    reason: desktopRefused,
+    ref: id,
+  });
+  return true;
+}
+
+/** Records how a delivered reminder ended, on the channel it was shown on. */
+export async function noteLimitEnding(
+  kind: LimitKind, id: string, state: DeliveryState, reason: DeliveryReason | null,
+): Promise<void> {
+  const last = (await readNotificationHealth()).deliveries[kind];
+  await noteDelivery({ kind, at: Date.now(), channel: last?.ref === id ? last.channel : 'page', state, reason, ref: id });
+}
 
 export async function tickBudget(tabId: number, start: number, end: number, now = Date.now(), documentId?: string): Promise<void> {
   if (
@@ -57,59 +121,12 @@ export async function tickBudget(tabId: number, start: number, end: number, now 
     .sendMessage(tabId, { type: 'TIME_REMINDER_READY' }, ...(documentId ? [{ documentId }] : []))
     .catch(() => false);
   if (ready !== true) return;
-  const releaseFailed = await reserve('time', now, state.reminderId);
-  if (!releaseFailed) {
-    await noteDecision({ kind: 'time', at: now, outcome: 'suppressed', reason: 'cooling-down' });
-    return;
-  }
-  await noteDecision({ kind: 'time', at: Date.now(), outcome: 'eligible', reason: null });
-  const id = state.reminderId;
   const minutes = Math.round(state.targetMs / 60000);
-  await noteDelivery({
-    kind: 'time',
-    at: Date.now(),
-    channel: settings.reminderChannel,
-    state: 'requested',
-    reason: null,
-    ref: id,
-  });
-  // The page is the default and the only channel with snooze and break
-  // buttons. Desktop is used when chosen; when Chrome refuses it, the page
-  // is tried rather than letting the reminder silently vanish. Never both.
-  let channel: DeliveryChannel = 'page';
-  let desktopRefused: DeliveryReason | null = null;
-  if (settings.reminderChannel === 'desktop') {
-    const result = await showDesktopNotification(
-      'Time for your Reels break?',
-      `You reached ${minutes} minute${minutes === 1 ? '' : 's'} of active Reel time. Open Doomscroll to snooze for five minutes.`,
-      id,
-    );
-    if (result === 'accepted') channel = 'desktop';
-    else desktopRefused = result === 'failed' ? 'api-failed' : result;
-  }
-  if (channel === 'page') {
-    const shown = await chrome.tabs
-      .sendMessage(tabId, {
-        type: 'SHOW_TIME_REMINDER',
-        id,
-        minutes,
-      }, ...(documentId ? [{ documentId }] : []))
-      .catch(() => false);
-    if (shown !== true) {
-      await releaseFailed();
-      // Still due: the next sample from a tab in front tries again.
-      await noteDelivery({ kind: 'time', at: Date.now(), channel: 'page', state: 'failed', reason: 'tab-not-ready', ref: id });
-      return;
-    }
-  }
-  await noteDelivery({
-    kind: 'time',
-    at: Date.now(),
-    channel,
-    state: channel === 'desktop' ? 'api-accepted' : 'rendered',
-    reason: desktopRefused,
-    ref: id,
-  });
+  if (!(await deliverLimit({
+    kind: 'time', id: state.reminderId, now, tabId, documentId, channel: settings.reminderChannel,
+    message: `You reached ${minutes} minute${minutes === 1 ? '' : 's'} of active Reel time. Open Doomscroll to snooze for five minutes.`,
+    show: { minutes },
+  }))) return;
   const delivered = { [TIME_REMINDER_KEY]: { ...state, delivered: true } };
   await chrome.storage.local.set(delivered).catch(() => chrome.storage.local.set(delivered));
 }
@@ -119,11 +136,6 @@ async function deliveredReminder(id: string): Promise<TimeBudget | null> {
   const data = await chrome.storage.local.get(TIME_REMINDER_KEY);
   const state = readTimeBudget(data[TIME_REMINDER_KEY]);
   return state && state.reminderId === id && state.delivered ? state : null;
-}
-
-async function currentChannel(id: string): Promise<DeliveryChannel> {
-  const last = (await readNotificationHealth()).deliveries.time;
-  return last?.ref === id ? last.channel : 'page';
 }
 
 export async function respondToTimer(id: string, action: 'snooze' | 'break' | 'dismiss'): Promise<boolean> {
@@ -137,14 +149,7 @@ export async function respondToTimer(id: string, action: 'snooze' | 'break' | 'd
     Date.now() - state.lastEnd > settings.sessionGapThresholdMs
   )
     return false;
-  await noteDelivery({
-    kind: 'time',
-    at: Date.now(),
-    channel: await currentChannel(id),
-    state: action === 'break' ? 'break-taken' : action === 'snooze' ? 'snoozed' : 'dismissed',
-    reason: null,
-    ref: id,
-  });
+  await noteLimitEnding('time', id, action === 'break' ? 'break-taken' : action === 'snooze' ? 'snoozed' : 'dismissed', null);
   if (action === 'break') {
     await beginBreak(id);
     await chrome.storage.local.remove(TIME_REMINDER_KEY);
@@ -173,6 +178,6 @@ export async function endTimeReminder(
   reason: DeliveryReason | null,
 ): Promise<boolean> {
   if (!(await deliveredReminder(id))) return false;
-  await noteDelivery({ kind: 'time', at: Date.now(), channel: await currentChannel(id), state, reason, ref: id });
+  await noteLimitEnding('time', id, state, reason);
   return true;
 }

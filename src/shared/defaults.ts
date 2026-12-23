@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   interventionEnabled: false,
   repetitionEnabled: false,
   timeReminderMinutes: 0,
+  reelReminderCount: 0,
 
   // On the page by default: it is the one channel whose rendering the
   // extension can confirm, and it needs no extra permission.

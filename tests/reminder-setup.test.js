@@ -24,6 +24,7 @@ describe('when the setup card appears', () => {
   it('never nags someone who already turned a reminder on in Settings', () => {
     expect(needsReminderSetup({ ...DEFAULT_SETTINGS, timeReminderMinutes: 15 }, null)).toBe(false);
     expect(needsReminderSetup({ ...DEFAULT_SETTINGS, interventionEnabled: true }, null)).toBe(false);
+    expect(needsReminderSetup({ ...DEFAULT_SETTINGS, reelReminderCount: 25 }, null)).toBe(false);
   });
 
   it('treats a damaged record as no record', () => {

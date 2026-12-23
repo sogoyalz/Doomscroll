@@ -217,6 +217,13 @@ export async function recordReelViewOnce(
   return { event: reelEvent, inserted: true };
 }
 
+/** Saved views of one session that began at or after `since`. */
+export async function countSessionViews(sessionId: string, since: number): Promise<number> {
+  const db = await getDB();
+  return db.countFromIndex('reelEvents', 'by-session-time',
+    IDBKeyRange.bound([sessionId, since], [sessionId, Number.MAX_SAFE_INTEGER]));
+}
+
 /** Reel events with `startedAt` in [from, to], oldest first. */
 export async function getReelEvents(from: number, to: number): Promise<ReelEvent[]> {
   const db = await getDB();

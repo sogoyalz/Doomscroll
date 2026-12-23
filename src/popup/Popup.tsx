@@ -6,6 +6,7 @@
 // be a statement about the user, and this data cannot carry it.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { COUNT_REMINDER_KEY, readReelCount, SNOOZE_REELS, type ReelCount } from '@shared/count-reminder.js';
 import { TIME_REMINDER_KEY, readTimeBudget, type TimeBudget } from '@shared/time-reminder.js';
 import { localDateKey, startOfLocalDayBefore } from '@shared/time.js';
 import { send } from '@shared/client.js';
@@ -167,6 +168,8 @@ export function Popup() {
   const [health, setHealth] = useState<ExtractionHealth | null>(null);
   const [limit, setLimit] = useState(0);
   const [budget, setBudget] = useState<TimeBudget>();
+  const [countLimit, setCountLimit] = useState(0);
+  const [count, setCount] = useState<ReelCount>();
   const [tracking, setTracking] = useState(true);
   const [remindersEnabled, setRemindersEnabled] = useState(false);
   const [repeat, setRepeat] = useState(false);
@@ -191,7 +194,11 @@ export function Popup() {
       setHealth(extraction);
       setTracking(settings.trackingEnabled);
       setLimit(settings.timeReminderMinutes);
-      const state = readTimeBudget((await chrome.storage.local.get(TIME_REMINDER_KEY))[TIME_REMINDER_KEY]);
+      setCountLimit(settings.reelReminderCount);
+      const saved = await chrome.storage.local.get([TIME_REMINDER_KEY, COUNT_REMINDER_KEY]);
+      const seen = readReelCount(saved[COUNT_REMINDER_KEY]);
+      setCount(seen && Date.now() - seen.lastEnd <= settings.sessionGapThresholdMs ? seen : undefined);
+      const state = readTimeBudget(saved[TIME_REMINDER_KEY]);
       setBudget(state && Date.now() - state.lastEnd <= settings.sessionGapThresholdMs ? state : undefined);
       setRemindersEnabled(settings.interventionEnabled);
       setRepeat(settings.repetitionEnabled && settings.collectionMode === 'standard');
@@ -247,6 +254,14 @@ export function Popup() {
       setActionError(until ? 'Couldn’t pause reminders.' : 'Couldn’t resume reminders.');
     }
   }, []);
+
+  const snooze = async (id: string) => {
+    try {
+      const snoozed = await send('TIME_RESPONSE', { id, action: 'snooze' });
+      if (!snoozed) setActionError('This session reminder has expired.');
+      await load();
+    } catch { setActionError('Could not snooze the reminder. Please try again.'); }
+  };
 
   useEffect(() => {
     void load();
@@ -327,17 +342,21 @@ export function Popup() {
           <p>{budget?.delivered ? 'Session reminder delivered' :
             `${Math.ceil(Math.max(0, (budget?.targetMs ?? limit * 60000) - (budget?.spentMs ?? 0)) / 60000)} active minutes remaining`}</p>
           {budget?.delivered && budget.reminderId && (
-            <button className="link" onClick={async () => {
-              try {
-                const snoozed = await send('TIME_RESPONSE', { id: budget.reminderId!, action: 'snooze' });
-                if (!snoozed) setActionError('This session reminder has expired.');
-                await load();
-              } catch { setActionError('Could not snooze the reminder. Please try again.'); }
-            }}>Snooze 5 minutes</button>
+            <button className="link" onClick={() => void snooze(budget.reminderId!)}>Snooze 5 minutes</button>
           )}
         </section>
       )}
-      {tracking && (limit > 0 || remindersEnabled || repeat) && (
+      {countLimit > 0 && tracking && (
+        <section className="strip">
+          <span className="strip-label">Reel limit</span>
+          <p>{count?.delivered ? 'Session reminder delivered' :
+            `${Math.max(0, (count?.target ?? countLimit) - (count?.seen ?? 0))} Reels remaining`}</p>
+          {count?.delivered && count.reminderId && (
+            <button className="link" onClick={() => void snooze(count.reminderId!)}>Snooze {SNOOZE_REELS} Reels</button>
+          )}
+        </section>
+      )}
+      {tracking && (limit > 0 || countLimit > 0 || remindersEnabled || repeat) && (
         <section className="strip" aria-labelledby="reminder-pause-label">
           <span className="strip-label" id="reminder-pause-label">Reminders</span>
           {/* Always mounted, so screen readers announce the change when it is filled. */}

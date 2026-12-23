@@ -822,6 +822,36 @@ test('first-session time limit opens an in-feed reminder and snoozes without a b
   expect(await send('GET_INTERVENTION_LOG')).toHaveLength(0);
 });
 
+test('a Reel limit reminds on the page after that many saved Reels, and snoozes', async () => {
+  await options.getByLabel('Remind me once I reach').selectOption('10');
+  await expect.poll(() => options.evaluate(async () =>
+    (await chrome.storage.local.get('doomscroll:reelCount'))['doomscroll:reelCount']?.target)).toBe(10);
+  const page = await feed();
+  await page.bringToFront();
+  const dialog = page.getByRole('dialog', { name: 'Time for your Reels break?' });
+  await page.waitForTimeout(1200);
+  await advance(page, 1);
+  await expect.poll(() => options.evaluate(async () =>
+    (await chrome.storage.local.get('doomscroll:reelCount'))['doomscroll:reelCount'].seen)).toBe(1);
+  await expect(dialog).toHaveCount(0);
+  // The smallest choice is ten. Lower this session's target so the next real view reaches it.
+  await options.evaluate(async () => {
+    const key = 'doomscroll:reelCount';
+    const { [key]: state } = await chrome.storage.local.get(key);
+    await chrome.storage.local.set({ [key]: { ...state, target: 2 } });
+  });
+  await page.waitForTimeout(1200);
+  await advance(page, 2);
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('You reached 2 Reels.');
+  await dialog.getByRole('button', { name: 'Snooze 10 Reels' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => options.evaluate(async () => {
+    const state = (await chrome.storage.local.get('doomscroll:reelCount'))['doomscroll:reelCount'];
+    return [state.delivered, state.target - state.seen];
+  })).toEqual([false, 10]);
+});
+
 test.describe('first-session desktop timer', () => {
   test.use({ notificationsGranted: true });
   test('Chrome accepts the timer without pattern reminders or viewing history', async () => {

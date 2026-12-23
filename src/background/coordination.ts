@@ -1,7 +1,7 @@
 // All attempts run under serializeTimer, including content reminders. Reserve
 // before dispatch so a worker restart cannot turn an ambiguous reply into a burst.
 export const CONTACT_KEY = 'doomscroll:lastReminder';
-type Kind = 'pattern' | 'time' | 'repetition';
+type Kind = 'pattern' | 'time' | 'count' | 'repetition';
 
 export async function reserve(kind: Kind, now: number, id: string) {
   const last = (await chrome.storage.local.get(CONTACT_KEY))[CONTACT_KEY] as {kind: Kind; at: number; id: string} | undefined;

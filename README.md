@@ -71,6 +71,7 @@ history, extraction health, and CSV exports.
 | Understand your feed    | Browse category breakdowns, daily trends, sessions, and creator statistics.                   |
 | Spot unusual repetition | Compare recent content with a recency-weighted baseline from your own previous fourteen days. |
 | Choose interruptions    | Enable notifications, full-screen prompts, or prompts with a short dismissal delay.           |
+| Reel count reminder      | Choose a number of Reels per session. It counts saved views only, whatever they are about, with a ten-Reel snooze. |
 | Reels time reminder      | Choose an active viewing limit from day one, shown on the Instagram page (or as a desktop notification if chosen) with a five-minute snooze. |
 | Pause reminders         | Hold all three reminder types for an hour or the rest of the day from the popup; tracking carries on. |
 | Correct a label         | Give a reel your own topic and tone; your label is shown in session details and exports.      |

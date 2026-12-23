@@ -959,3 +959,46 @@ it('refuses a view from another edit of the same version',async()=>{
   expect((await send({type:'REEL_VIEW_LOGGED',payload:payload({contentBuild:other})},feedSender)).ok).toBe(false);
   expect(await getAllReelEvents()).toHaveLength(0);
 });
+
+describe('the Reel limit', () => {
+  const KEY = 'doomscroll:reelCount';
+  const view = (id) => send({ type: 'REEL_VIEW_LOGGED', payload: payload({ id, reelShortcode: id, startedAt: Date.now() - 1, endedAt: Date.now(), watchDurationMs: 1 }) }, feedSender);
+  let shown;
+  beforeEach(async () => {
+    shown = [];
+    chrome.tabs = { sendMessage: async (_, m) => { if (m.type === 'SHOW_TIME_REMINDER') shown.push(m); return true; } };
+    await send({ type: 'UPDATE_SETTINGS', payload: { reelReminderCount: 2 } });
+    store[KEY].since = 0;
+  });
+
+  it('counts saved views once each, even when detection fails', async () => {
+    detect.runDetection.mockRejectedValue(new Error('broken'));
+    await view('limit-a'); await view('limit-a');
+    expect(store[KEY]).toMatchObject({ seen: 1, delivered: false });
+    await view('limit-b');
+    expect(shown).toEqual([{ type: 'SHOW_TIME_REMINDER', id: store[KEY].reminderId, reels: 2 }]);
+    expect((await send({ type: 'TIME_RESPONSE', payload: { id: shown[0].id, action: 'snooze' } }, feedSender)).data).toBe(true);
+    expect(store[KEY].target).toBe(12);
+  });
+
+  it('leaves out saved views that began before the limit was set', async () => {
+    await view('limit-old');
+    store[KEY] = { ...store[KEY], since: Date.now() + 5, seen: 0 };
+    await new Promise((done) => setTimeout(done, 10));
+    await view('limit-new');
+    expect(store[KEY]).toMatchObject({ seen: 1, delivered: false });
+  });
+
+  it('clears progress when the limit changes, tracking stops or history is deleted', async () => {
+    await view('limit-c');
+    await send({ type: 'UPDATE_SETTINGS', payload: { reelReminderCount: 50 } });
+    expect(store[KEY]).toMatchObject({ limit: 50, seen: 0, sessionId: null });
+    await send({ type: 'UPDATE_SETTINGS', payload: { debugHud: false } });
+    expect(store[KEY]).toBeDefined();
+    await send({ type: 'CLEAR_DATA', payload: {} });
+    expect(store[KEY]).toBeUndefined();
+    await send({ type: 'UPDATE_SETTINGS', payload: { reelReminderCount: 10 } });
+    await send({ type: 'UPDATE_SETTINGS', payload: { trackingEnabled: false } });
+    expect(store[KEY]).toBeUndefined();
+  });
+});

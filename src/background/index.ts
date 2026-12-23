@@ -76,7 +76,9 @@ import {
   PENDING_VIEW_PREFIX,
 } from '@shared/pending-views.js';
 
+import { checkReelCount, endCountReminder, resetReelCount, respondToCount } from './count-reminder.js';
 import { endTimeReminder, tickBudget, respondToTimer } from './time-reminder.js';
+import { COUNT_REMINDER_KEY } from '@shared/count-reminder.js';
 import { TIME_REMINDER_KEY } from '@shared/time-reminder.js';
 import { NOTIFICATION_HEALTH_KEY, PAGE_ENDINGS, TEST_NOTICE_KEY } from '@shared/notification-health.js';
 
@@ -96,6 +98,11 @@ async function ensureRetentionInitialized(): Promise<void> {
 }
 const serializeCapture = createSerialQueue();
 const serializeTimer = createSerialQueue();
+
+/** Time and count reminders share one dialog; the id says which limit it was. */
+async function endLimitReminder(...args: Parameters<typeof endTimeReminder>): Promise<boolean> {
+  return (await endTimeReminder(...args)) || endCountReminder(...args);
+}
 listenForDiagnostic();
 let mediaInFlight = 0;
 const repetition = new RepetitionWindow();
@@ -186,13 +193,13 @@ const handlers: HandlerMap = {
   },
   async TIME_RESPONSE({ id, action }) {
     if (action !== 'snooze' && action !== 'break' && action !== 'dismiss') throw new Error('Invalid action');
-    return respondToTimer(boundedId(id), action);
+    return (await respondToTimer(boundedId(id), action)) || respondToCount(id, action);
   },
   async REMINDER_ENDED({ kind, id, state, reason }) {
     if (state !== 'expired' && state !== 'cancelled') throw new Error('Invalid ending');
     if (!PAGE_ENDINGS[state].has(reason)) throw new Error('Invalid reason');
     if (kind === 'pattern') await endReminder(boundedId(id), state, reason);
-    else if (kind === 'time') await endTimeReminder(boundedId(id), state, reason);
+    else if (kind === 'time') await endLimitReminder(boundedId(id), state, reason);
     else throw new Error('Invalid reminder');
     return { ok: true };
   },
@@ -336,6 +343,13 @@ const handlers: HandlerMap = {
         sender.tab?.id !== undefined &&
         sender.url?.startsWith('https://www.instagram.com/') === true &&
         payload.endedAt <= Date.now() && Date.now() - payload.endedAt < 10_000;
+      // The person's own Reel limit: only the number of saved views matters, so
+      // it runs before, and apart from, anything that depends on labels.
+      const limitTab = sender.tab?.id;
+      if (settings.reelReminderCount && limitTab !== undefined && sender.url?.startsWith('https://www.instagram.com/')) {
+        await serializeTimer(() => checkReelCount(payload, limitTab, sender.documentId)).catch((err) =>
+          console.error('Doomscroll: Reel limit check failed', err));
+      }
       if (!inserted && !isFreshTabDelivery()) return { queued: true };
 
       // Everything below is analysis of what was just written. It must not be
@@ -437,6 +451,9 @@ const handlers: HandlerMap = {
         after.remindersPausedUntil !== before.remindersPausedUntil) repetition.clear();
     if (!after.trackingEnabled || after.timeReminderMinutes !== before.timeReminderMinutes) {
       await serializeTimer(() => chrome.storage.local.remove(TIME_REMINDER_KEY));
+    }
+    if (!after.trackingEnabled || after.reelReminderCount !== before.reelReminderCount) {
+      await serializeTimer(() => resetReelCount(after.trackingEnabled ? after.reelReminderCount : 0));
     }
     if (!after.trackingEnabled) {
       await chrome.storage.local.set({ [DISCARD_VIEWS_BEFORE_KEY]: Date.now() });
@@ -570,7 +587,7 @@ const handlers: HandlerMap = {
     repetition.clear();
     await chrome.storage.local.set({ [DISCARD_VIEWS_BEFORE_KEY]: Date.now() });
     await clearPendingViews();
-    await serializeTimer(() => chrome.storage.local.remove(TIME_REMINDER_KEY));
+    await serializeTimer(() => chrome.storage.local.remove([TIME_REMINDER_KEY, COUNT_REMINDER_KEY]));
     await chrome.storage.local.remove([
       CONTACT_KEY,
       SESSION_KEY,
@@ -793,7 +810,7 @@ function onDesktopClosed(id: string, byUser: boolean): void {
   const settle = id.startsWith('notify-')
     ? serializeHistory(() =>
         byUser ? recordOutcome(id, 'bypassed') : endReminder(id, 'expired', 'closed-by-system').then(() => undefined))
-    : serializeHistory(() => serializeTimer(() => endTimeReminder(id, state, reason)));
+    : serializeHistory(() => serializeTimer(() => endLimitReminder(id, state, reason)));
   void settle.catch(() => undefined);
 }
 
@@ -801,7 +818,7 @@ function onDesktopClicked(id: string): void {
   chrome.runtime.openOptionsPage(() => void chrome.runtime.lastError);
   const settle = id.startsWith('notify-')
     ? serializeHistory(() => recordOutcome(id, 'bypassed', Date.now(), 'opened-dashboard'))
-    : serializeHistory(() => serializeTimer(() => endTimeReminder(id, 'dismissed', 'opened-dashboard')));
+    : serializeHistory(() => serializeTimer(() => endLimitReminder(id, 'dismissed', 'opened-dashboard')));
   void settle.catch(() => undefined);
   chrome.notifications?.clear(id);
 }

@@ -17,6 +17,7 @@ import {
   type DeliveryRecord,
   type NotificationHealth,
 } from '@shared/notification-health.js';
+import { COUNT_REMINDER_KEY, readReelCount, type ReelCount } from '@shared/count-reminder.js';
 import { readTimeBudget, TIME_REMINDER_KEY, type TimeBudget } from '@shared/time-reminder.js';
 import type { DetectionLogEntry, InterventionLevel, UserSettings } from '@shared/types.js';
 import { remindersPaused } from '@shared/intervene.js';
@@ -72,7 +73,7 @@ export async function requestPageTest(): Promise<PageTestResult> {
   }
 }
 
-const KIND_LABELS = { time: 'Time reminder', pattern: 'Personalized reminder', repetition: 'Repetition reminder', test: 'Test' } as const;
+const KIND_LABELS = { time: 'Time reminder', count: 'Reel count reminder', pattern: 'Personalized reminder', repetition: 'Repetition reminder', test: 'Test' } as const;
 
 /** What to do next, for the endings a person can fix. */
 function adviceFor(delivery: DeliveryRecord | undefined): string | null {
@@ -106,13 +107,15 @@ function kindLine(decision: DecisionRecord | undefined, delivery: DeliveryRecord
 export function NotificationHealthPanel({ settings, baseline, latest, canNotify }: Props) {
   const [health, setHealth] = useState<NotificationHealth | null>(null);
   const [budget, setBudget] = useState<TimeBudget | undefined>(undefined);
+  const [count, setCount] = useState<ReelCount | undefined>(undefined);
   const [lastFired, setLastFired] = useState<Partial<Record<InterventionLevel, number>>>({});
   const [permission, setPermission] = useState<string>('unknown');
   const [pageTest, setPageTest] = useState<PageTestResult | null>(null);
 
   const refresh = useCallback(async () => {
     setHealth(await readNotificationHealth());
-    const stored = await chrome.storage.local.get([TIME_REMINDER_KEY, STATE_KEY]);
+    const stored = await chrome.storage.local.get([TIME_REMINDER_KEY, COUNT_REMINDER_KEY, STATE_KEY]);
+    setCount(readReelCount(stored[COUNT_REMINDER_KEY]));
     setBudget(readTimeBudget(stored[TIME_REMINDER_KEY]));
     const state = stored[STATE_KEY] as { lastFiredAt?: Partial<Record<InterventionLevel, number>> } | undefined;
     setLastFired(state?.lastFiredAt ?? {});
@@ -152,6 +155,14 @@ export function NotificationHealthPanel({ settings, baseline, latest, canNotify 
         ? `${formatDuration(budget.spentMs)} of ${formatDuration(budget.targetMs)} active Reel time in the current session${budget.delivered ? ' — reminder already delivered' : ''}.`
         : `Your time reminders are ready: one after ${settings.timeReminderMinutes} minute${settings.timeReminderMinutes === 1 ? '' : 's'} of active Reel time.`;
 
+  const countLine = !settings.trackingEnabled
+    ? 'Tracking is paused, so no reminders can be due.'
+    : settings.reelReminderCount === 0
+      ? 'Off.'
+      : count?.sessionId && count.limit === settings.reelReminderCount
+        ? `${count.seen} of ${count.target} Reels in the last session${count.delivered ? ' — reminder already delivered' : ''}.`
+        : `Ready: one after ${settings.reelReminderCount} Reels.`;
+
   const patternLine = !settings.interventionEnabled
     ? baseline.ready
       ? 'Off. They can be switched on below.'
@@ -168,7 +179,7 @@ export function NotificationHealthPanel({ settings, baseline, latest, canNotify 
 
   const decisions = health?.decisions ?? {};
   const deliveries = health?.deliveries ?? {};
-  const advice = adviceFor(deliveries.repetition) ?? adviceFor(deliveries.pattern) ?? adviceFor(deliveries.time);
+  const advice = adviceFor(deliveries.repetition) ?? adviceFor(deliveries.pattern) ?? adviceFor(deliveries.time) ?? adviceFor(deliveries.count);
 
   return (
     <section className="section" aria-labelledby="notification-health-heading">
@@ -196,6 +207,8 @@ export function NotificationHealthPanel({ settings, baseline, latest, canNotify 
         </dd>
         <dt>Time reminders</dt>
         <dd>{timeLine}</dd>
+        <dt>Reel count reminders</dt>
+        <dd>{countLine}</dd>
         <dt>Repetition reminders</dt>
         <dd>{!settings.repetitionEnabled ? 'Off' : settings.collectionMode === 'minimal' ? 'Unavailable in minimal mode' : 'On'}</dd>
         <dt>Personalized reminders</dt>
@@ -210,7 +223,7 @@ export function NotificationHealthPanel({ settings, baseline, latest, canNotify 
                 .join(' · ')
             : 'None active'}
         </dd>
-        {(['time', 'repetition', 'pattern', 'test'] as const).map((kind) => (
+        {(['time', 'count', 'repetition', 'pattern', 'test'] as const).map((kind) => (
           <div key={kind} className="facts-row">
             <dt>Last {KIND_LABELS[kind].toLowerCase()}</dt>
             <dd>{kindLine(decisions[kind], deliveries[kind])}</dd>

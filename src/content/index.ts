@@ -70,6 +70,7 @@ function warnStale() {
 }
 
 import { readSettings, SETTINGS_KEY } from '@shared/settings.js';
+import { COUNT_REMINDER_KEY, readReelCount } from '@shared/count-reminder.js';
 import { SAMPLE_MS, TIME_REMINDER_KEY, readTimeBudget } from '@shared/time-reminder.js';
 import { send } from '@shared/client.js';
 import { ACTIVITY_EVENTS, createIdleClock } from './idle.js';
@@ -146,7 +147,7 @@ let timeDialogId: string | null = null;
  * or ends. Whatever ends it without an answer reports how, so every reminder
  * reaches a terminal state instead of staying "showing" forever.
  */
-let activeReminder: { kind: 'pattern' | 'time'; id: string; repetition?: boolean } | null = null;
+let activeReminder: { kind: 'pattern' | 'time'; id: string; repetition?: boolean; reels?: boolean } | null = null;
 
 function endActiveReminder(state: 'expired' | 'cancelled', reason: DeliveryReason): void {
   const active = activeReminder;
@@ -730,8 +731,9 @@ function start(): void {
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
-    if (timeDialogId && changes[TIME_REMINDER_KEY] &&
-        readTimeBudget(changes[TIME_REMINDER_KEY].newValue)?.reminderId !== timeDialogId) {
+    const limitChange = activeReminder?.reels ? changes[COUNT_REMINDER_KEY] : changes[TIME_REMINDER_KEY];
+    const limitState = activeReminder?.reels ? readReelCount(limitChange?.newValue) : readTimeBudget(limitChange?.newValue);
+    if (timeDialogId && limitChange && limitState?.reminderId !== timeDialogId) {
       // Answered elsewhere (the popup's snooze): the worker recorded it.
       answeredReminder(timeDialogId);
       hideOverlay();
@@ -764,7 +766,7 @@ function start(): void {
       const off =
         activeReminder.kind === 'pattern'
           ? activeReminder.repetition ? !nextSettings.repetitionEnabled || nextSettings.collectionMode === 'minimal' : nextSettings.interventionEnabled === false
-          : nextSettings.timeReminderMinutes === 0;
+          : (activeReminder.reels ? nextSettings.reelReminderCount : nextSettings.timeReminderMinutes) === 0;
       if (off || (nextSettings.remindersPausedUntil ?? 0) > Date.now()) {
         if (activeReminder.kind === 'time') timeDialogId = null;
         hideOverlay();
@@ -849,11 +851,12 @@ function start(): void {
     }
     if (message?.type !== 'SHOW_TIME_REMINDER') return false;
     const reminder = readTimeReminder(message);
-    if (!reminder || !timerEligible()) {
+    const reels = !!reminder && 'reels' in reminder;
+    if (!reminder || !(reels ? focusedExposure() && tracker.currentTarget() !== null : timerEligible())) {
       respond(false);
       return false;
     }
-    const { id, minutes } = reminder;
+    const { id, ...limit } = reminder;
     supersedeTest();
     // The time dialog takes the screen; a gentle pattern card under it is withdrawn.
     if (activeReminder?.kind === 'pattern') {
@@ -861,10 +864,10 @@ function start(): void {
       endActiveReminder('cancelled', 'superseded');
     }
     timeDialogId = id;
-    activeReminder = { kind: 'time', id };
+    activeReminder = { kind: 'time', id, reels };
     showOverlay({
       level: 'overlay', streak: 0, category: null,
-      timeLimit: { minutes, onSnooze: () => {
+      timeLimit: { ...limit, onSnooze: () => {
         timeDialogId = null;
         answeredReminder(id);
         syncDwellClock();

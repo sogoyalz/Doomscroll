@@ -309,6 +309,52 @@ describe('time limit', () => {
   });
 });
 
+describe('the Reel limit dialog', () => {
+  const show = (id, reels = 25) => dispatch({ type: 'SHOW_TIME_REMINDER', id, reels });
+
+  it('works with the time reminder off, and reports a snooze', async () => {
+    await setSettings({ timeReminderMinutes: 0, reelReminderCount: 25 });
+    await tick(1100);
+    expect(dispatch({ type: 'SHOW_TIME_REMINDER', id: 'no-time', minutes: 5 })).toEqual([false]);
+    expect(show('c-1')).toEqual([true]);
+    expect(overlayRoot().textContent).toContain('You reached 25 Reels.');
+    clickButton('Snooze 10 Reels');
+    await tick(50);
+    expect(sentOfType('TIME_RESPONSE').at(-1).payload).toEqual({ id: 'c-1', action: 'snooze' });
+    expect(overlayRoot()).toBeNull();
+  });
+
+  it('is closed by its own progress changing elsewhere, not by the time reminder', async () => {
+    await tick(1100);
+    expect(show('c-2')).toEqual([true]);
+    await chrome.storage.local.set({ 'doomscroll:timeReminder': { reminderId: 'other' } });
+    await tick(50);
+    expect(overlayRoot()).not.toBeNull();
+    await chrome.storage.local.set({ 'doomscroll:reelCount': { reminderId: null } });
+    await tick(50);
+    expect(overlayRoot()).toBeNull();
+  });
+
+  it('is withdrawn when the limit is switched off', async () => {
+    await tick(1100);
+    expect(show('c-3')).toEqual([true]);
+    await setSettings({ reelReminderCount: 0 });
+    await tick(50);
+    expect(overlayRoot()).toBeNull();
+    expect(sentOfType('REMINDER_ENDED').at(-1).payload).toMatchObject({ kind: 'time', id: 'c-3', state: 'cancelled' });
+  });
+
+  it('is not shown on a page nobody is looking at', async () => {
+    await setSettings({ reelReminderCount: 25 });
+    focused = false;
+    window.dispatchEvent(new Event('blur'));
+    expect(show('c-4')).toEqual([false]);
+    focused = true;
+    window.dispatchEvent(new Event('focus'));
+    await setSettings({ reelReminderCount: 0 });
+  });
+});
+
 describe('breaks', () => {
   it('reminds over the feed after the grace period, banks no time, and reports an early end', async () => {
     const now = Date.now();

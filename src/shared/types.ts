@@ -169,6 +169,8 @@ export interface UserSettings {
   interventionEnabled: boolean;
   repetitionEnabled: boolean;
   timeReminderMinutes: number;
+  /** Remind after this many Reels in a session; 0 = off. Independent of what they are about. */
+  reelReminderCount: number;
   /**
    * Where reminders appear. 'page' renders on the Instagram tab, where
    * rendering can be confirmed; 'desktop' uses a system notification (needs

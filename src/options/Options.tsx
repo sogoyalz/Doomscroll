@@ -6,6 +6,7 @@
 // here, which is why each tuning field names the log value that tells you it
 // needs changing.
 
+import { COUNT_CHOICES } from '@shared/count-reminder.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDB } from '../background/db.js';
 import { reelEventRow, reelEventsToCSV } from '@shared/csv.js';
@@ -430,7 +431,7 @@ export function Options() {
         </p>
       </section>
       <section className="section">
-        <h2 className="section-label">Reels time reminder</h2>
+        <h2 className="section-label">Reels time and count reminders</h2>
         <label>
           Remind me after{' '}
           <select value={settings.timeReminderMinutes} onChange={(event) => {
@@ -445,10 +446,28 @@ export function Options() {
               <option key={minutes} value={minutes}>{minutes} minute{minutes === 1 ? '' : 's'}</option>)}
           </select>
         </label>
+        <label>
+          Remind me once I reach{' '}
+          <select value={settings.reelReminderCount} onChange={(event) => {
+            const count = Number(event.target.value);
+            if (count && settings.reminderChannel === 'desktop') {
+              void requestNotifications().catch(() => setCanNotify(false));
+            }
+            void patch({ reelReminderCount: count });
+          }}>
+            <option value={0}>No Reel limit</option>
+            {COUNT_CHOICES.map((count) => <option key={count} value={count}>{count} Reels</option>)}
+          </select>
+        </label>
+        <p className="section-note">
+          Counts every Reel view Doomscroll saves in the session, starting when you set the limit.
+          Going back to a Reel counts again. You can snooze for ten more. If both limits are set,
+          their reminders are at least ten minutes apart.
+        </p>
         <p className="section-note">
           Works from your first session and does not depend on what the Reels are about. Only time
-          on a visible Reel in the focused window counts. One reminder per session; you can snooze
-          for five more active minutes.
+          on a visible Reel in the focused window counts as time. One reminder of each kind per
+          session; you can snooze the time reminder for five more active minutes.
         </p>
         <label>
           Show reminders{' '}
