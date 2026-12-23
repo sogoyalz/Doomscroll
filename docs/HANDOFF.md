@@ -27,7 +27,7 @@ Written 23 December 2026. Start here, then see the [tracker](TRACKER.md) for all
 
 | Check | Result |
 |---|---|
-| Unit tests | 1,796 of 1,796 |
+| Unit tests | 1,803 of 1,803 |
 | Types, lint, private-data scan, dependency advisories | Pass, 0 advisories |
 | Browser, rules build, with accessibility scan | 35 passed, 3 skipped |
 | Browser, experimental build, with accessibility scan | 37 passed, 1 skipped |
