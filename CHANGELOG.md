@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Update build and test tools to clear six high-severity advisories. Packages are byte-identical. See [dependency audit](docs/dependency-audit.md).
+
 ## 1.9.2 — local candidate
 
 - Verify collector and worker versions, warn on stale tabs and validate model replies.
