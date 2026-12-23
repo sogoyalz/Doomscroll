@@ -1,7 +1,10 @@
 import type { MediaSample } from '@shared/media.js';
+import { isBetterFrame, textScore } from './frame-text.js';
 
 const RATE = 16000;
 const LIMIT = RATE * 5;
+/** Looks at the picture three times and keeps the one frame most likely to have words on it. */
+export const FRAME_TIMES_MS = [450, 1800, 3600];
 
 // Tap this player only. No microphone, tab capture, playback or volume changes.
 export function samplePlayer(video: HTMLVideoElement, eligible: () => boolean) {
@@ -14,22 +17,28 @@ export function samplePlayer(video: HTMLVideoElement, eligible: () => boolean) {
   let stream: MediaStream | undefined;
   let processor: ScriptProcessorNode | undefined;
   const valid = () => eligible() && video.isConnected && video.currentSrc === source;
-  const timer = setTimeout(() => {
+  let kept: number | null = null;
+  const timers = FRAME_TIMES_MS.map((ms) => setTimeout(takeFrame, ms));
+  function takeFrame() {
     if (!valid() || video.readyState < 2 || !video.videoWidth) return;
     try {
       const canvas = document.createElement('canvas');
       const scale = Math.min(1, 960 / video.videoHeight, 720 / video.videoWidth);
       canvas.width = Math.round(video.videoWidth * scale);
       canvas.height = Math.round(video.videoHeight * scale);
-      const ctx = canvas.getContext('2d');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
       if (!ctx) return;
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const score = textScore(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+      if (!isBetterFrame(score, kept)) return;
       const url = canvas.toDataURL('image/jpeg', 0.87);
-      if (url.length <= 400000) frame = url;
+      if (url.length > 400000) return;
+      frame = url;
+      kept = score;
     } catch {
       /* Protected or cross-origin video. Leave it unread. */
     }
-  }, 450);
+  }
   function stopAudio() {
     if (processor) {
       processor.onaudioprocess = null;
@@ -72,7 +81,7 @@ export function samplePlayer(video: HTMLVideoElement, eligible: () => boolean) {
     stopAudio();
   }
   return (discard = false): MediaSample | undefined => {
-    clearTimeout(timer);
+    timers.forEach(clearTimeout);
     clearTimeout(deadline);
     stopAudio();
     if (discard) return;

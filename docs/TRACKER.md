@@ -21,13 +21,13 @@ The one list of roadmap work. Update it at each merge. Last updated 23 December 
 | B13 Confidence | `research/calibration-fusion` | Tool joined | [decisions](research/DECISIONS.md) | Labels for any fit |
 | B14 New recognition engine | – | **Blocked** | – | A candidate that passes the gate. Saving first and analysing later is already done: [save first](save-first.md) |
 | B15 Media schedule | `feature/media-scheduler` | Joined, experimental build | [schedule](media-schedule.md) | Ordinary laptop |
-| B16 On-screen text | – | **Blocked** | – | Permitted reference frames and labels |
+| B16 On-screen text | `feature/ocr-frame-choice` | Better frame choice joined, experimental build; rest **blocked** | [which frame](media-schedule.md#which-frame-is-read) | Permitted reference frames and labels |
 | B17 Speech and images | – | **Blocked** | – | Permission for reference audio and frames, and proof that text is not enough |
 | B18 Insights page | `feature/content-insights` | Prototype joined, not in the extension. Step 5 done: Advanced section and plain answers in Settings | [prototype](content-insights.md) | B14; screen reader check |
 | B19 Limits | `feature/repetition-and-goals` | Reel limit joined | [Reel limit](reel-limit.md) | Topic goals need B14 |
 | B20 Release | `release/recognition-next` | Prepared, **not released** | [release candidate](release-candidate.md) | Live test and owner decisions |
 
-Also joined: `fix/live-test-findings` ([label fixes](live-test-label-fixes.md)), `feature/save-first`, `feature/separate-corrections`, `fix/spa-return-test`, `feature/start-tracking`.
+Also joined: `fix/full-review` (a check of every source file), `fix/live-test-findings` ([label fixes](live-test-label-fixes.md)), `feature/save-first`, `feature/separate-corrections`, `fix/spa-return-test`, `feature/start-tracking`.
 
 ## What unblocks the most
 

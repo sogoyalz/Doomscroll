@@ -15,6 +15,7 @@
 - Stop reading 📈, 📉 and 🖤 as evidence, need a person after "in love with", and recognize breakup captions that borrow romance words. Classifier version 23. The reminder setup box offers 1 minute and says when choices are not saved. See [live test fixes](docs/live-test-label-fixes.md).
 - Experimental build only: save a view at once with the rules and improve its labels afterwards, so slow analysis no longer delays counting. See [save first](docs/save-first.md).
 - Add an optional Reel limit per session, beside the time reminder. It counts saved views and does not depend on labels. Off by default. See [Reel limit](docs/reel-limit.md).
+- Experimental build only: look at the picture three times and read the one frame most likely to show words, instead of always the first. See [media schedule](docs/media-schedule.md#which-frame-is-read).
 - Experimental build only: read image and sound only when a view lasted long enough and its text says little, give up after a long wait, pause after repeated failures, and stop at once when switched off. See [media schedule](docs/media-schedule.md).
 - Add a blind annotation workflow for research (not part of the extension): separate topic, tone, format and language labels, agreement, and leak-checked splits. See [workflow](docs/research/ANNOTATION_WORKFLOW.md).
 
