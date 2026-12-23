@@ -69,8 +69,9 @@ export async function respondToCount(id: string, action: 'snooze' | 'break' | 'd
   const state = await deliveredCount(id);
   if (!state) return false;
   const settings = await getSettings();
-  if (!settings.trackingEnabled || settings.reelReminderCount !== state.limit ||
-    Date.now() - state.lastEnd > settings.sessionGapThresholdMs) return false;
+  if (!settings.trackingEnabled || settings.reelReminderCount !== state.limit) return false;
+  // Nothing is left to snooze once the session is over. A break or a dismissal is honoured however late it comes.
+  if (action === 'snooze' && Date.now() - state.lastEnd > settings.sessionGapThresholdMs) return false;
   await noteLimitEnding('count', id, action === 'break' ? 'break-taken' : action === 'snooze' ? 'snoozed' : 'dismissed', null);
   if (action === 'break') {
     await beginBreak(id);

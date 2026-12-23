@@ -54,6 +54,13 @@ describe('parseNotificationHealth', () => {
   });
 });
 
+it('keeps both records when two reminders report at the same moment', async () => {
+  await Promise.all([noteDelivery(record('requested')), noteDelivery(record('requested', { kind: 'time', ref: 'r2' }))]);
+  const saved = await readNotificationHealth();
+  expect(Object.keys(saved.deliveries).sort()).toEqual(['pattern', 'time']);
+  expect(saved.totals).toEqual({ requested: 2 });
+});
+
 describe('noteDecision', () => {
   it('skips an identical decision within a minute, per kind, and records it again after', async () => {
     await noteDecision({ kind: 'pattern', at: 1000, outcome: 'suppressed', reason: 'cooling-down' });

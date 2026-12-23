@@ -80,7 +80,7 @@ import { checkReelCount, endCountReminder, resetReelCount, respondToCount } from
 import { endTimeReminder, tickBudget, respondToTimer } from './time-reminder.js';
 import { COUNT_REMINDER_KEY } from '@shared/count-reminder.js';
 import { TIME_REMINDER_KEY } from '@shared/time-reminder.js';
-import { NOTIFICATION_HEALTH_KEY, PAGE_ENDINGS, TEST_NOTICE_KEY } from '@shared/notification-health.js';
+import { NOTIFICATION_HEALTH_KEY, PAGE_ENDINGS, TEST_NOTICE_ENDED_KEY, TEST_NOTICE_KEY } from '@shared/notification-health.js';
 
 import { createMediaSchedule, MAX_MEDIA_JOBS } from './media-schedule.js';
 import { RepetitionWindow } from '@shared/repetition.js';
@@ -125,7 +125,6 @@ const STATS_RANGE_DAYS: Record<'today' | '7d' | '30d', number> = {
 // arbitrary senders. Each handler that takes input checks it here; a handler
 // that cannot use its input throws, which the router reports as ok: false.
 
-/** A non-empty string of at most `max` characters. */
 /** The analysis saved with a new view, from the full text it arrived with. */
 function analysisToStore(
   payload: NewReelEvent,
@@ -142,6 +141,7 @@ function analysisToStore(
   return minimal ? minimalAnalysis(analysis) : analysis;
 }
 
+/** A non-empty string of at most `max` characters. */
 function boundedId(value: unknown, max = 128): string {
   if (typeof value !== 'string' || value.length === 0 || value.length > max) {
     throw new Error('Invalid id');
@@ -162,8 +162,8 @@ function listLimit(value: unknown, max = 1000, fallback = Math.min(200, max)): n
   return Math.min(value, max);
 }
 
-/** The audio selectors the extractor reports; anything else is not a channel name. */
 const CAPTION_OUTCOMES = new Set(['complete', 'truncated', 'missing', 'error']);
+/** The audio selectors the extractor reports; anything else is not a channel name. */
 const AUDIO_CHANNELS = new Set(['href-reels-audio', 'href-audio', 'href-music', 'icon']);
 
 /**
@@ -538,12 +538,19 @@ const handlers: HandlerMap = {
     if (!after.trackingEnabled || after.timeReminderMinutes !== before.timeReminderMinutes) {
       await serializeTimer(() => chrome.storage.local.remove(TIME_REMINDER_KEY));
     }
-    if (!after.trackingEnabled || after.reelReminderCount !== before.reelReminderCount) {
+    // Also when tracking starts again: views saved before the pause do not count.
+    if (after.trackingEnabled !== before.trackingEnabled || after.reelReminderCount !== before.reelReminderCount) {
       await serializeTimer(() => resetReelCount(after.trackingEnabled ? after.reelReminderCount : 0));
     }
     if (!after.trackingEnabled) {
       await chrome.storage.local.set({ [DISCARD_VIEWS_BEFORE_KEY]: Date.now() });
       await clearPendingViews();
+    }
+
+    // Shortening retention takes effect now, not at the next daily prune.
+    if (after.retentionDays < before.retentionDays) {
+      await flushDirtyDays(after.sessionGapThresholdMs);
+      await pruneOldData(Date.now(), after.retentionDays);
     }
 
     // The session gap is not only a query parameter: it is baked into every
@@ -555,12 +562,6 @@ const handlers: HandlerMap = {
     // Compared before-to-after rather than against the patch, because the
     // patch is clamped on the way in: re-sending an out-of-range value stores
     // the same number twice and must not rebuild twice.
-    // Shortening retention takes effect now, not at the next daily prune.
-    if (after.retentionDays < before.retentionDays) {
-      await flushDirtyDays(after.sessionGapThresholdMs);
-      await pruneOldData(Date.now(), after.retentionDays);
-    }
-
     if (after.sessionGapThresholdMs !== before.sessionGapThresholdMs) {
       // Keep this inside the history queue so a later delete or write cannot
       // race a rebuild based on an older snapshot.
@@ -665,6 +666,8 @@ const handlers: HandlerMap = {
           filename: 'doomscroll-interventions.csv',
           csv: interventionLogToCSV(await getInterventionLog(Infinity)),
         };
+      default:
+        throw new Error('Invalid export');
     }
   },
 
@@ -689,6 +692,7 @@ const handlers: HandlerMap = {
       NOTIFICATION_HEALTH_KEY,
       PIPELINE_HEALTH_KEY,
       TEST_NOTICE_KEY,
+      TEST_NOTICE_ENDED_KEY,
       // Minimal mode's pseudonym secret. Keeping it would let pseudonyms
       // created after the wipe be matched to exports made before it.
       PSEUDONYM_KEY,

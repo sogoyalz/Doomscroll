@@ -143,12 +143,10 @@ export async function respondToTimer(id: string, action: 'snooze' | 'break' | 'd
   const state = await deliveredReminder(id);
   if (!state) return false;
   const settings = await getSettings();
-  if (
-    !settings.trackingEnabled ||
-    settings.timeReminderMinutes !== state.limitMinutes ||
-    Date.now() - state.lastEnd > settings.sessionGapThresholdMs
-  )
-    return false;
+  if (!settings.trackingEnabled || settings.timeReminderMinutes !== state.limitMinutes) return false;
+  // Nothing is left to snooze once the session is over. A break or a dismissal
+  // is honoured however late it comes: the dialog can stay up for hours.
+  if (action === 'snooze' && Date.now() - state.lastEnd > settings.sessionGapThresholdMs) return false;
   await noteLimitEnding('time', id, action === 'break' ? 'break-taken' : action === 'snooze' ? 'snoozed' : 'dismissed', null);
   if (action === 'break') {
     await beginBreak(id);

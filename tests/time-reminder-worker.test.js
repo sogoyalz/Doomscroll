@@ -46,6 +46,20 @@ it('falls back to the page and applies a snooze only once', async () => {
   expect(await respondToTimer(reminderId, 'snooze')).toBe(false);
 });
 
+it('takes a late break from a dialog left open past the session, but not a late snooze', async () => {
+  const { BREAK_KEY } = await import('../src/shared/break.ts');
+  chrome.storage.local.remove = async keys => { for (const key of [keys].flat()) delete store[key]; };
+  await import('fake-indexeddb/auto');
+  store[TIME_REMINDER_KEY] = { limitMinutes: 1, spentMs: 60000, targetMs: 60000,
+    lastEnd: Date.now() - 3600_000, delivered: true, reminderId: 'left-open' };
+  expect(await respondToTimer('left-open', 'snooze')).toBe(false);
+  expect(store[BREAK_KEY]).toBeUndefined();
+  expect(await respondToTimer('left-open', 'break')).toBe(true);
+  expect(store[BREAK_KEY]).toBeDefined();
+  expect(store[TIME_REMINDER_KEY]).toBeUndefined();
+  expect(store[NOTIFICATION_HEALTH_KEY].deliveries.time).toMatchObject({ state: 'break-taken', ref: 'left-open' });
+});
+
 describe('delivery channel and lifecycle', () => {
   const due = () => {
     const end = Date.now();

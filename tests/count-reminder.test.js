@@ -155,6 +155,17 @@ describe('answers', () => {
     await watch(20);
     expect(shown()).toHaveLength(1);
   });
+  it('still takes a break or a dismissal from a dialog left open past the session', async () => {
+    const { BREAK_KEY } = await import('../src/shared/break.ts');
+    await watch(3);
+    const id = state().reminderId;
+    state().lastEnd -= 24 * 3600_000;
+    expect(await respondToCount(id, 'dismiss')).toBe(true);
+    expect(store[NOTIFICATION_HEALTH_KEY].deliveries.count).toMatchObject({ state: 'dismissed', ref: id });
+    expect(store[BREAK_KEY]).toBeUndefined();
+    expect(await respondToCount(id, 'break')).toBe(true);
+    expect(store[BREAK_KEY]).toBeDefined();
+  });
   it('refuses an answer after the limit changed or the session ended', async () => {
     await watch(3);
     const id = state().reminderId;
