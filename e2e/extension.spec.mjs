@@ -116,14 +116,10 @@ async function launchProfile() {
   } catch (error) {
     // Chrome can restore/open the options page concurrently after relaunch.
     // Accept only a same-destination navigation, then verify the actual UI.
-    if (String(error).includes(`net::ERR_ABORTED at ${optionsUrl}`)) {
-      // The same collision as reported by Chrome 116. Tried once more; a second failure is real.
-      await options.goto(optionsUrl);
-    } else if (String(error).includes(`interrupted by another navigation to "${optionsUrl}"`)) {
-      await options.waitForURL(optionsUrl, { waitUntil: 'domcontentloaded' });
-    } else {
-      throw error;
-    }
+    // Chrome 116 reports the same collision as an aborted load.
+    const collision = [`interrupted by another navigation to "${optionsUrl}"`, `net::ERR_ABORTED at ${optionsUrl}`];
+    if (!collision.some((text) => String(error).includes(text))) throw error;
+    await options.waitForURL(optionsUrl, { waitUntil: 'domcontentloaded' });
   }
   await expect(options.getByLabel('Record the reels I watch')).toBeVisible();
 }
