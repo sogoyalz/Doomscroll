@@ -28,6 +28,10 @@ One run each, Apple M5, headless Chrome 156.0.8078.4, generated speech and a dra
 
 Four views at once took up to 30 ms with rules and 2,621 ms with the text model. Summed process memory rose from about 1,105 MiB before the models to at most 2,355 MiB. The sum counts shared memory more than once.
 
+Since then English speech encodes the sound once instead of twice, about 44% less time with the same answers ([results](research/SMALL_SPEECH_MODEL.md)). The table above is from before that.
+
+To time speech alone, add `--only speech --repeat 3`. On macOS the script also reports the memory footprint and its peak, because resident memory misses what the system has compressed.
+
 These are timings from clean generated samples on one computer. They say nothing about accuracy, music, noise, or slower devices. Real Instagram audio was not tested.
 
 ## Assets

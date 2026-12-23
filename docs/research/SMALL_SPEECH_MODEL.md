@@ -1,5 +1,7 @@
 # A lighter speech model
 
+**Result:** no smaller model or shorter window was good enough, so the speech model stays. Encoding the sound once instead of twice makes English speech about 44% faster with identical answers. Memory is unchanged.
+
 For test builds only. The normal build has no speech reading.
 
 ## Plan and pass rules, written before any measurement
@@ -87,8 +89,35 @@ To avoid the same mistake again, the speech code is now one file (`src/model/spe
 | Hindi, Punjabi and Tamil turned into words, 160 | 7 | 4 | −3 | 0 |
 | Music turned into words, 60 | 17 | 6 | −11 | 0 |
 
-Rule 1 fails for English with music, so the shorter window is **not used**. Reels often have music behind speech, so this is not a group to overlook. Time and memory were not judged after that.
+Rule 1 fails for English with music, so the shorter window is **not used**. Reels often have music behind speech, so this is not a group to overlook. The code that was measured is commit `6fe7719`. Rules 4 and 5 were not judged after that.
 
 No smaller model or shorter window replaces today's.
 
-Worth a separate test later, with new recordings: today's model invented words for 17 of 60 music clips. Refusing likely silence cut that, but part of the lost English with music may come from the same check.
+Worth a separate test later, with new recordings: today's model gave words for 17 of 60 music clips. Some may be singing; that was not checked. Refusing likely silence cut that, but part of the lost English with music may come from the same check.
+
+## Encoding once: used
+
+`once` keeps the model, the 30-second window and the language rule, so its rule was that every answer must be the same as before. It is, on all 1,044 clips of both sets, and the sound was encoded exactly once for each.
+
+Its first version was wrong: the library ignored the finished encoding and did the work again, so the sound was encoded three times. The answers were the same, so only the timing in the real extension showed it (11.5 s instead of 8.4 s). `tests/speech.test.js` now counts this with the real library.
+
+The real extension, one generated 2.8-second English clip, three alternating rounds, Apple M5 on battery in low-power mode:
+
+| | Before | Now |
+| --- | ---: | ---: |
+| First sample | 8.5 to 8.7 s | 5.1 s |
+| Next sample | 7.7 to 7.8 s | 4.3 to 4.4 s |
+| Processor time, next sample | 7.9 s | 4.5 s |
+| Highest memory, whole browser | 2,349 to 2,374 MB | 2,392 to 2,429 MB |
+
+Hindi speech takes as long as before (3.8 s), because it always stopped after one encoding. Memory did not improve.
+
+## Doing it again
+
+```sh
+python3 scripts/collect-speech.py .dev/speech
+node scripts/compare-speech.mjs run .dev/speech/first extension
+node scripts/compare-speech.mjs same .dev/speech/first
+```
+
+Models go in `.dev/speech-models/NAME`. The shorter window needs an encoder changed by `scripts/lib/shorten-whisper.mjs`; no build uses it. `today` in the comparison is the code before this work.
