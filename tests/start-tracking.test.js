@@ -3,11 +3,17 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
+import { coverageReport } from '../src/shared/analysis.ts';
 import { DEFAULT_SETTINGS } from '../src/shared/defaults.ts';
 
 let settings, days, sent, failUpdate, root, host;
 const openOptionsPage = vi.fn();
+let reports = () => ({ tuning: { totalReels: 2, neutralReels: 0 }, authors: { authors: [], unattributed: 0 }, coverage: coverageReport([
+  { captionText: 'Easy pasta recipe for dinner', hashtags: ['cooking'], audioName: null, authorHandle: 'a' },
+  { captionText: '', hashtags: [], audioName: null, authorHandle: 'b' },
+]) });
 const reply = (type, payload) => {
+  if (type === 'GET_HISTORY_REPORTS') return reports();
   if (type === 'GET_SETTINGS') return settings;
   if (type === 'UPDATE_SETTINGS') { if (failUpdate) throw new Error('worker asleep'); settings = { ...settings, ...payload }; return settings; }
   if (type === 'GET_STATS') return days;
@@ -96,4 +102,19 @@ it('the listed data matches the privacy policy', () => {
   const policy = readFileSync('PRIVACY.md', 'utf8');
   for (const kind of ['Caption text, hashtags, audio track name', 'On-screen text', 'Focused watch duration', 'Creator handle']) expect(policy).toContain(kind);
   expect(policy).toMatch(/nothing is recorded until you\s+press \*\*Start tracking\*\*/i);
+});
+
+it('settings: a history report that fails says so, and asking again works', async () => {
+  settings = { ...settings, trackingEnabled: true };
+  await show(Options);
+  const real = reports;
+  reports = () => { throw new Error('worker asleep'); };
+  await press('Why no label?');
+  expect(host.querySelector('[role=alert]').textContent).toContain('worker asleep');
+  reports = real;
+  await press('Why no label?');
+  expect(host.querySelector('[role=alert]')).toBeNull();
+  expect(host.textContent).toContain('1 of 2 Reels got a label.');
+  expect(host.textContent).toContain('1 had no caption, hashtags or sound name to read.');
+  expect(button('Check again')).toBeDefined();
 });

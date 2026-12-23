@@ -223,7 +223,7 @@ test('a declined desktop notification test leaves automatic reminders and histor
 test('the page reminder test reaches an open Instagram page without tab access and records nothing', async () => {
   const button = options.getByRole('button', { name: 'Test reminder on the Instagram page' });
   await button.click();
-  await expect(options.getByText('No open Instagram page answered', { exact: false }).first()).toBeVisible();
+  await expect(options.getByRole('status').filter({ hasText: 'No open Instagram page answered' })).toBeVisible();
 
   const page = await feed();
   const before = (await events()).length;
@@ -814,6 +814,7 @@ test('bundled experimental model classifies new views without a network service'
   const exported = await send('EXPORT_DATA', { which: 'reels' });
   expect(exported.csv).toContain('deberta-nli-q8-v1');
   await options.reload();
+  await openPart('Advanced');
   await expect(engine).toHaveValue('local-ml');
 });
 
