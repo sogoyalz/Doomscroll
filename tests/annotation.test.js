@@ -157,14 +157,14 @@ describe('command line', () => {
 
 describe('annotation page', () => {
   const html = readFileSync('tools/annotate.html', 'utf8');
-  const open = () => new JSDOM(html, { runScripts: 'dangerously' }).window;
+  const open = (options = {}) => new JSDOM(html, { runScripts: 'dangerously', ...options }).window;
   const { tasks } = make();
   const click = (w, text) => [...w.document.querySelectorAll('button')].find((b) => b.textContent.startsWith(text)).click();
   const choose = (w, name, value) => { w.document.querySelector(`input[name="${name}"][value="${value}"]`).checked = true; };
 
   it('allows no network access', () => {
     expect(html).toContain("default-src 'none'");
-    expect(html).not.toMatch(/fetch\(|XMLHttpRequest|localStorage|<script src|<link/);
+    expect(html).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|<script src|<link/);
   });
   it('refuses a file that shows predictions, and a name instead of a code', () => {
     const w = open();
@@ -193,5 +193,64 @@ describe('annotation page', () => {
     const again = open();
     again.eval('start')(tasks, 'reader-1', saved);
     expect(again.document.querySelector('h2').textContent).toContain('Sample 2');
+  });
+
+  const fill = (w, topic = 'food') => {
+    for (const [name, value] of [['topic', topic], ['tone', 'none-evident'], ['format', 'vlog'], ['language', 'en'], ['confidence', 'high']]) choose(w, name, value);
+    click(w, 'Save');
+  };
+  /** Opens the page again with what the browser had kept. */
+  const reopen = (from) => {
+    const w = open({ url: 'https://annotate.test/' });
+    if (from) for (const [k, v] of Object.entries(from.localStorage)) w.localStorage.setItem(k, v);
+    return w;
+  };
+
+  it('keeps every answer when the tab is closed without a download', () => {
+    const w = reopen();
+    w.eval('start')(tasks, 'reader-1');
+    fill(w);
+    const again = reopen(w);
+    again.eval('start')(tasks, 'reader-1');
+    expect(again.document.querySelector('h2').textContent).toContain('Sample 2');
+    expect(again.document.getElementById('status').textContent).toContain('1 of');
+    expect(again.eval('result()').annotations[0]).toMatchObject({ id: tasks.samples[0].id, topic: 'food' });
+  });
+  it('keeps labels and sample codes only, never the text that was read', () => {
+    const w = reopen();
+    w.eval('start')(tasks, 'reader-1');
+    fill(w);
+    const stored = JSON.stringify({ ...w.localStorage });
+    expect(stored).toContain(tasks.samples[0].id);
+    for (const s of tasks.samples) for (const text of [s.caption, s.audio, ...s.hashtags.filter((t) => t !== 'food')]) if (text) expect(stored).not.toContain(text);
+  });
+  it('never shows one annotator, or one task file, the answers of another', () => {
+    const w = reopen();
+    w.eval('start')(tasks, 'reader-1');
+    fill(w);
+    for (const [file, code] of [[tasks, 'reader-2'], [{ ...tasks, samples: tasks.samples.slice(0, -1) }, 'reader-1']]) {
+      const other = reopen(w);
+      other.eval('start')(file, code);
+      expect(other.eval('result()').annotations).toEqual([]);
+      expect(other.document.querySelectorAll('input:checked')).toHaveLength(0);
+    }
+  });
+  it('can be erased, after a question', () => {
+    const w = reopen();
+    w.eval('start')(tasks, 'reader-1');
+    fill(w);
+    w.confirm = () => false;
+    click(w, 'Erase');
+    expect(w.localStorage).toHaveLength(1);
+    w.confirm = () => true;
+    click(w, 'Erase');
+    expect(w.localStorage).toHaveLength(0);
+    expect(w.eval('result()').annotations).toEqual([]);
+  });
+  it('says so when the browser refuses to keep answers', () => {
+    const w = open(); // a page without an address has no storage
+    w.eval('start')(tasks, 'reader-1');
+    fill(w);
+    expect(w.document.getElementById('status').textContent).toContain('Download them before you close');
   });
 });

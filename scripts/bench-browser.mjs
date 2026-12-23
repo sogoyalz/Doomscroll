@@ -15,6 +15,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { tmpdir, cpus, totalmem } from 'node:os';
 import { join, resolve } from 'node:path';
+import { buildId } from './lib/build-id.mjs';
+import { isModelManifest } from './lib/build-variant.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
@@ -30,6 +32,7 @@ const versions = {
 };
 const dist = resolve('dist');
 if (!existsSync(join(dist, 'manifest.json'))) throw new Error('Run npm run build first');
+const manifest = JSON.parse(readFileSync(join(dist, 'manifest.json'), 'utf8'));
 
 const profile = await mkdtemp(join(tmpdir(), 'doomscroll-bench-'));
 const context = await chromium.launchPersistentContext(profile, {
@@ -123,6 +126,8 @@ try {
     console.log(JSON.stringify(results.at(-1)));
   }
   const environment = {
+    // Correct only when dist/ was built from the current source.
+    build: buildId(manifest.version, isModelManifest(manifest)),
     browser: context.browser()?.version() ?? 'chromium (persistent context)',
     cpus: cpus()[0]?.model, cores: cpus().length, memoryGb: Math.round(totalmem() / 2 ** 30),
     node: process.version, platform: process.platform,
