@@ -59,7 +59,7 @@ const STYLE = `
     position: fixed;
     top: 12px;
     right: 12px;
-    z-index: 2147483647;
+    z-index: 2147483645; /* below every Doomscroll reminder and warning */
     width: 320px;
     max-height: 60vh;
     overflow: auto;

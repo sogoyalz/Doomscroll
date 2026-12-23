@@ -233,6 +233,26 @@ test('the page reminder test reaches an open Instagram page without tab access a
     (await chrome.storage.local.get('doomscroll:testNotice'))['doomscroll:testNotice'])).toBeUndefined();
 });
 
+test('a reminder card opens above the diagnostic panel', async () => {
+  await send('UPDATE_SETTINGS', { debugHud: true });
+  const page = await feed();
+  await expect(page.locator('#reel-diag')).toHaveCount(1);
+  await options.evaluate(() => chrome.storage.local.set({ 'doomscroll:testNotice': { id: 'layer', at: Date.now() } }));
+  const card = page.locator('#reel-notice');
+  await expect(card).toHaveCount(1);
+  // Hit testing skips the panel, which ignores the pointer, so make it count here.
+  const front = await page.evaluate(() => {
+    const panel = document.querySelector('#reel-diag').shadowRoot.querySelector('.panel');
+    panel.style.pointerEvents = 'auto';
+    const notice = document.querySelector('#reel-notice').shadowRoot.querySelector('.card').getBoundingClientRect();
+    const box = panel.getBoundingClientRect();
+    const x = (Math.max(box.left, notice.left) + Math.min(box.right, notice.right)) / 2;
+    const y = (Math.max(box.top, notice.top) + Math.min(box.bottom, notice.bottom)) / 2;
+    return { overlap: box.right > notice.left && box.bottom > notice.top, top: document.elementFromPoint(x, y)?.id };
+  });
+  expect(front).toEqual({ overlap: true, top: 'reel-notice' });
+});
+
 test('real content scripts record scrolling, extract audio, and respect SPA privacy exclusions', async () => {
   await send('UPDATE_SETTINGS', { debugHud: true });
   const page = await feed();

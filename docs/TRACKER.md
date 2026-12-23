@@ -8,7 +8,7 @@ The one list of roadmap work. Update it at each merge. Last updated 23 December 
 |---|---|---|---|---|
 | B01 Baseline | `baseline/v1.9.2-reviewed` | Joined | [baseline](v1.9.2.md) | – |
 | B02 Dependencies | `chore/ci-dependencies` | Joined | [audit](dependency-audit.md) | – |
-| B03 Reminders | `fix/reminder-reliability` | Joined, live check open | [results](reminder-reliability.md) | Owner's 1-minute reminder did not appear on Instagram; cause unknown |
+| B03 Reminders | `fix/reminder-reliability` | Joined, live check open | [results](reminder-reliability.md) | Owner's 1-minute reminder did not appear on Instagram; [likely an unsaved choice](reminder-visibility.md), to confirm live |
 | B04 Tone | `fix/tone-precision` | Joined | [results](tone-precision.md) | Real accuracy (labels) |
 | B05 Capture | `fix/capture-extraction` | Joined | [results](capture-resilience.md) | Wider live check |
 | B06 Records | `feature/analysis-provenance` | Joined | [description](analysis-provenance.md) | – |

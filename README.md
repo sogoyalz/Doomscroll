@@ -118,8 +118,8 @@ by the rebuild, even when the dashboard opens normally.
 
 ### What to expect on the first day
 
-Tracking starts enabled. Interventions and the on-page diagnostic panel start
-switched off. The popup reports saved views, focused time, sustained exposures, classification coverage and supported themes for the active session.
+Nothing is recorded until you press **Start tracking**. Reminders and the on-page
+diagnostic panel start switched off. The popup reports saved views, focused time, sustained exposures, classification coverage and supported themes for the active session.
 Choose any combination of three reminders in Settings.
 
 - A time limit works immediately, including in minimal collection mode.

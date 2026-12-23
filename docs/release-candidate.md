@@ -39,12 +39,12 @@ All on one Apple M5 Mac with made-up pages.
 | 50,000 saved views (measured on the build before Start tracking) | Full history reports 0.49 s, sessions 0.02 s |
 | GitHub checks | Not yet run on this build; it is not pushed |
 
-**Not done:** a review by someone other than the author, a real screen reader, an ordinary 8 GB laptop, Chrome 116 (last run 24 November 2026, older build), other operating systems.
+**Not done:** a review by someone other than the author, a real screen reader, an ordinary 8 GB laptop, other operating systems.
 
 ## Blockers
 
 1. **Live test.** Follow the steps below on this exact build.
-2. **The 1-minute reminder** did not appear in the owner's own test. Unknown cause.
+2. **The 1-minute reminder** did not appear in the owner's own test on an earlier build. It appears in every repeat on made-up pages; the likely cause is a choice that was not saved. [What was tried](reminder-visibility.md). Not confirmed on Instagram.
 3. **Hosted privacy policy is out of date.** The public page is the version of 24 November 2026. It has to match before release; it follows `main`.
 4. **Owner decisions** below.
 

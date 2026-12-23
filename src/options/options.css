@@ -826,7 +826,10 @@ select {
   margin: 6px 0;
 }
 .setup-unsaved {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--raised);
   font-weight: 600;
 }
 .setup-unsaved:empty {
