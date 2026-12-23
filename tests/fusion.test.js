@@ -1,8 +1,7 @@
 import { expect, it } from 'vitest';
-import { balanceText, cleanSpeech, fuseText, hindiHint } from '../src/shared/fusion.ts';
+import { balanceText, cleanSpeech, fuseText } from '../src/shared/fusion.ts';
 
-it('recognizes Hindi hints and suppresses stock speech', () => {
-  expect(hindiHint('आज हम घर पर खाना बनाएंगे')).toBe(true);
+it('suppresses stock speech', () => {
   expect(cleanSpeech('धन्यवाद।')).toBe('');
   expect(cleanSpeech('आज gym में workout करेंगे')).toContain('workout');
 });

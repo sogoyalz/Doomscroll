@@ -34,7 +34,7 @@ function load() {
 self.onmessage = async ({ data: message }) => {
   const infer = async () => {
     if (message.media && validSample(message.media))
-      return recognize(message.media, message.hindiHint === true);
+      return recognize(message.media);
     const input = message.input as ClassifierInput;
     if (
       !input ||

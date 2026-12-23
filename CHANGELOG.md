@@ -7,6 +7,7 @@
 - Find Reels without relying on English interface labels, keep a view when one field cannot be read, and count cut-off, missing and unreadable captions separately. See [capture resilience](docs/capture-resilience.md).
 - One uncertain label no longer cancels a pattern reminder. Uncertain labels are left out of both the recent window and the history, and your own corrections count. See [results and limits](docs/reminder-reliability.md).
 - Exports show each saved analysis with the version that made it and never re-read old records. Builds carry a source ID, and Settings shows processing delay and the last problem. See [analysis provenance](docs/analysis-provenance.md).
+- Experimental build only: stop using Hindi speech as evidence and say why; repair the media benchmark. See [media safety and benchmark](docs/media-benchmark.md).
 - Add a blind annotation workflow for research (not part of the extension): separate topic, tone, format and language labels, agreement, and leak-checked splits. See [workflow](docs/research/ANNOTATION_WORKFLOW.md).
 
 ## 1.9.2 — local candidate

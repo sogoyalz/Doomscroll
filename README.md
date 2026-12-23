@@ -499,10 +499,10 @@ It reads up to 600 characters shared among captions, hashtags and available on-s
 separately. Background music titles are excluded. Ambiguous predictions abstain.
 The selected category combines rules and model evidence. Weak or conflicting labels can suppress a personalized reminder.
 Model scores are not calibrated accuracy. For English and Hindi text and
-English, Hindi or Hinglish speech, enable **Use local OCR and speech recognition** in standard mode.
+English speech, enable **Use local OCR and speech recognition** in standard mode.
 This also selects the semantic model. The extension samples one frame and up to five
 seconds of the active player's audio per focused Reel on /reel/ or /reels/.
-Tesseract and multilingual Whisper Base run on-device. Hindi speech can appear in English and code-switching can lose words. Repeated subtitles are filtered and each distinct source gets space in the model input. Short views, protected media,
+Tesseract and multilingual Whisper Base run on-device. Hindi and other speech is detected but not used, because this model is not accurate enough in Hindi. Repeated subtitles are filtered and each distinct source gets space in the model input. Short views, protected media,
 music, multilingual speech and stylized text may yield missing or incorrect results.
 The session details show which channels provided text. Samples and recognized
 words are transient. Existing page-provided captions and subtitles follow

@@ -54,9 +54,8 @@ export async function classifyWithModel(
 
 export async function recognizeMedia(
   media: import('@shared/media.js').MediaSample,
-  hindiHint: boolean,
 ) {
-  return infer({ media, hindiHint }) as Promise<{
+  return infer({ media }) as Promise<{
     report: import('@shared/media.js').MediaReport;
     ocr: string;
     speech: string;

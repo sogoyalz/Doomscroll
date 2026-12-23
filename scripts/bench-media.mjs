@@ -1,10 +1,35 @@
-// Run after the experimental build. Use only locally generated PCM.
+// Times the experimental build's OCR, speech and text model in Chrome.
+//
+//   DOOMSCROLL_MODEL=1 npm run package
+//   node scripts/bench-media.mjs speech.pcm [--json out.json]
+//
+// speech.pcm: 2.1 to 5.1 seconds of raw 16 kHz mono signed 16-bit little-endian
+// audio that you are allowed to use, for example generated speech. Requests use
+// the production handshake, and mismatched ones must be refused. Recognised
+// words are printed only as a length: this measures time, not accuracy.
 import { chromium } from '@playwright/test';
-import { mkdtemp, rm, readFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdtemp, rm, readFile, writeFile } from 'node:fs/promises';
+import { cpus, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { buildId } from './lib/build-id.mjs';
+import { isModelManifest } from './lib/build-variant.mjs';
+const json = async (path) => JSON.parse(await readFile(path, 'utf8'));
 const dist = resolve('dist');
+const [pcmPath] = process.argv.slice(2);
+const outPath = process.argv.includes('--json') ? process.argv[process.argv.indexOf('--json') + 1] : null;
+if (!pcmPath || pcmPath.startsWith('--')) throw Error('Expected a raw 16 kHz 16-bit mono PCM file');
+const sound = await readFile(pcmPath);
+if (sound.length % 2 || sound.length < 64_002 || sound.length > 165_000)
+  throw Error(`Expected 2.1 to 5.1 seconds of 16-bit PCM, got ${sound.length} bytes`);
+const manifest = await json('dist/manifest.json');
+if (!isModelManifest(manifest)) throw Error('dist/ is the rules build, which has no media or model code');
+const build = buildId(manifest.version, true);
+const revisions = {
+  media: (await json('scripts/whisper-assets.json')).revision,
+  input: (await json('scripts/model-assets.json')).revision,
+};
+const report = { build, revisions, chrome: '', cpu: cpus()[0]?.model, audioSeconds: sound.length / 32000, rejected: {}, stages: [] };
 const profile = await mkdtemp(join(tmpdir(), 'doomscroll-media-'));
 const browser = await chromium.launchPersistentContext(profile, {
   channel: 'chromium',
@@ -28,7 +53,7 @@ try {
     c.fillText('Cooking a tasty meal', 40, 340);
     return canvas.toDataURL('image/jpeg');
   });
-  const pcm = (await readFile(process.argv[2])).toString('base64');
+  const pcm = sound.toString('base64');
   await worker.evaluate(() =>
     chrome.offscreen.createDocument({
       url: 'src/model/index.html',
@@ -52,20 +77,40 @@ try {
     }
     return { processes: rows.length, rssMiB: Math.round(rss / 1024), cpu };
   };
-  console.log('base', stats());
+  report.chrome = browser.browser()?.version() ?? (await page.evaluate(() => navigator.userAgent.match(/Chrome\/([\d.]+)/)?.[1]));
+  const request = (message) =>
+    worker.evaluate((m) => chrome.runtime.sendMessage({ target: 'doomscroll-model', ...m }), message);
+  const envelope = (data) => ({
+    build,
+    revision: revisions['media' in data ? 'media' : 'input'],
+    requestId: crypto.randomUUID(),
+    ...data,
+  });
+  const text = { input: { captionText: 'Cooking a tasty meal', hashtags: [], audioName: null } };
+  for (const [name, change] of Object.entries({
+    'wrong build': { build: build.replace(/.$/, (c) => (c === '0' ? '1' : '0')) },
+    'wrong revision': { revision: 'other' },
+    'no request ID': { requestId: undefined },
+    'invalid sample': { input: undefined, media: { audio: 'sampled', pcm: 'AA==' }, revision: revisions.media },
+  })) {
+    const reply = await request({ ...envelope(text), ...change });
+    if (reply?.ok !== false) throw Error(`A request with ${name} was not refused`);
+    report.rejected[name] = reply.error;
+  }
+  report.base = stats();
+  console.log('refused', report.rejected);
+  console.log('base', report.base);
   const stages = {
     ocr: { media: { frame, audio: 'unavailable' } },
     speech: { media: { pcm, audio: 'sampled' } },
-    nli: { input: { captionText: 'Cooking a tasty meal', hashtags: [], audioName: null } },
+    nli: text,
   };
   for (const [name, data] of Object.entries(stages)) {
     for (let i = 0; i < 2; i++) {
       const before = stats();
       const start = performance.now();
-      const result = worker.evaluate(
-        (d) => chrome.runtime.sendMessage({ target: 'doomscroll-model', ...d }),
-        data,
-      );
+      const sent = envelope(data);
+      const result = request(sent);
       const ping = await page.evaluate(
         () =>
           new Promise((done) => {
@@ -84,16 +129,23 @@ try {
           }),
       );
       const reply = await result;
-      if (!reply?.ok) throw Error(reply?.error ?? 'no response');
+      if (!reply?.ok) throw Error(`${name}: ${reply?.error ?? 'no response'}`);
+      if (reply.build !== build || reply.revision !== sent.revision || reply.requestId !== sent.requestId)
+        throw Error(`${name}: reply does not match its request`);
       const ms = Math.round(performance.now() - start),
         after = stats();
-      console.log(name, i, {
+      const row = {
+        stage: name,
+        run: i ? 'warm' : 'cold',
         ms,
         cpuSeconds: +(after.cpu - before.cpu).toFixed(2),
         rssMiB: after.rssMiB,
         maxTickMs: Math.round(ping),
         status: reply.data.report ?? reply.data.category,
-      });
+        characters: (reply.data.ocr ?? '').length + (reply.data.speech ?? '').length,
+      };
+      report.stages.push(row);
+      console.log(row);
     }
   }
   // Deliberately generate a burst through the extension router. No raw media
@@ -149,7 +201,9 @@ try {
     }
     return rows;
   });
+  report.burst = result;
   console.log(JSON.stringify(result));
+  if (outPath) await writeFile(outPath, JSON.stringify(report, null, 2) + '\n');
 } finally {
   await browser.close();
   await rm(profile, { recursive: true, force: true });
