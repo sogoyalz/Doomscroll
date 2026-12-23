@@ -81,6 +81,23 @@ One run of 30 counted Reels each: 0.7 to 15 seconds a Reel, three swipes too qui
 
 It found one fault: with both limits set, the time reminder was held back ten minutes. That is fixed in this build. The Reel on screen at the moment of pausing is not saved; that is intended. Switching tabs could not be checked this way, because the automated browser keeps every tab visible.
 
+### Harder situations
+
+The same day and method, made-up page. Times are from single runs.
+
+| Situation | Result |
+|---|---|
+| Computer asleep for 40 s with a Reel on screen (all browser processes frozen) | **Fault found:** the Reel was given 43 s. Now 3 s, the time it was watched |
+| Asleep for 130 s | **Fault found:** 90 s. Now 2.9 s. In unit tests a whole night gave 10 minutes; now 4 s |
+| Another tab in front for 20 s | Nothing counted while away |
+| Two Instagram tabs, switching every 3 s | Every Reel saved once, one session. The due time reminder waited until one tab stayed in front for about 5 s |
+| Background worker stopped 40 times in 72 s | 40 of 40 Reels saved, Reel reminder shown once |
+| Browser closed, and browser killed, after 12 Reels | 12 of 12 kept, no duplicates, same session, timer continued, reminder shown after reopening |
+| Page reloaded 14 times | 28 of 28 Reels saved. The timer loses up to a second at each load |
+| 250 Reels in 111 s in five reused containers | 250 of 250 saved, page memory 2.2 → 2.5 MB |
+
+If a page changes a container in the same moment as it is scrolled to, a view of a third of a second can be missed or given the previous Reel's name. The test page did this on purpose; it is not known that Instagram does.
+
 ## Decisions only the owner can make
 
 1. **The public version.** The store version is older than all the fixes here. Keep it, pause it, or update it. Unlisting does not remove it from computers that have it.
