@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Experimental builds only: a smaller runtime, and an optional smaller text model that answers like E5 Small with half the memory. See [results](docs/research/SMALL_TEXT_MODEL.md).
 - Watch time no longer includes time the computer was asleep with a Reel on screen. It could add up to ten minutes to that Reel. See [harder situations](docs/release-candidate.md#harder-situations).
 - With both limits set, the time reminder now comes at least one minute after the Reel reminder instead of ten. Found in a [30-Reel rehearsal](docs/release-candidate.md#rehearsal-on-a-made-up-page).
 - A time or Reel limit you set is no longer held back ten minutes by an automatic reminder, or lost when Chrome stops the background worker at the wrong moment. The popup names the limit in force. See [the 1-minute reminder](docs/reminder-visibility.md).

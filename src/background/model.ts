@@ -43,6 +43,11 @@ export async function classifyWithModel(
   }
   const text = modelText(input);
   if (!/\p{L}/u.test(text)) return null;
+  if (ENGINE.reads === 'english-hindi') {
+    const letters = text.match(/\p{L}/gu)!;
+    const known = letters.filter((letter) => /[\p{Script=Latin}\p{Script=Devanagari}]/u.test(letter)).length;
+    if (known / letters.length < 0.7) throw new Error('Unsupported model language');
+  }
   inspectInput?.(text);
   return infer({ input }) as Promise<ClassificationResult | null>;
 }

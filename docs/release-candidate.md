@@ -15,9 +15,9 @@ Not in it: any AI model, on-screen text reading, speech, or the new insights pag
 
 | | |
 |---|---|
-| Source ID | `1.9.2/rules/capture-2/e8399404daa2` |
-| ZIP | `doomscroll-1.9.2.zip`, 154,074 bytes |
-| SHA-256 | `4d78fe49e70b9f8fc2fa94dac351328ff31b58913d40ebb1390ef9bd89853f54` |
+| Source ID | `1.9.2/rules/capture-2/3a4d5be1f091` |
+| ZIP | `doomscroll-1.9.2.zip`, 154,182 bytes |
+| SHA-256 | `e98a21157f155ce0a552300da2993796ca955c69695534a92e4aad43171b2c9d` |
 | Classifier | word list 24 |
 | Permissions | `storage`, `alarms`; `notifications` only if chosen; `https://www.instagram.com/*`. Unchanged from 1.9.2 |
 | Network requests | None. The package check refuses source that makes one |
@@ -30,9 +30,9 @@ All on one Apple M5 Mac with made-up pages.
 
 | Check | Result |
 |---|---|
-| Unit tests | 1,788 of 1,788. Two slow simulation tests in `detector-calibration.test.js` can fail on a busy computer; they pass in quiet runs |
+| Unit tests | 1,796 of 1,796. Two slow simulation tests in `detector-calibration.test.js` can fail on a busy computer; they pass in quiet runs |
 | Browser tests on the packaged ZIP | 35 passed, 3 skipped (they need an experimental build), including the accessibility scan |
-| The same on Chrome 116.0.5845.96, the oldest supported | 33 passed, 3 skipped; the 2 accessibility scans were not run there |
+| The same on Chrome 116.0.5845.96, the oldest supported | 33 passed, 3 skipped, on the build just before the last change to the test builds; the 2 accessibility scans were not run there |
 | Types, lint, private-data scan | Pass |
 | Two independent builds are identical | Pass |
 | Spreadsheet formulas in exports, hostile page text, forged messages, minimal mode on disk, old database versions | Covered by the unit tests above |
@@ -66,7 +66,7 @@ Thirty Reels check that it works. They do not measure accuracy.
 
 ### Rehearsal on a made-up page
 
-23 December 2026, this build, real Chromium, a script instead of a person. **This is not the live test:** the page was drawn by us, so it says nothing about Instagram's real layout.
+23 December 2026, the build before the sleep fix, real Chromium, a script instead of a person. **This is not the live test:** the page was drawn by us, so it says nothing about Instagram's real layout.
 
 One run of 30 counted Reels each: 0.7 to 15 seconds a Reel, three swipes too quick to count, one Reel seen twice, a visit to a profile, then pause, export and delete.
 
@@ -79,7 +79,7 @@ One run of 30 counted Reels each: 0.7 to 15 seconds a Reel, three swipes too qui
 | Saved while paused | 0 | 0 | 0 |
 | Rows exported, then left after delete | 30, 0 | 30, 0 | 30, 0 |
 
-It found one fault: with both limits set, the time reminder was held back ten minutes. That is fixed in this build. The Reel on screen at the moment of pausing is not saved; that is intended. Switching tabs could not be checked this way, because the automated browser keeps every tab visible.
+It found one fault: with both limits set, the time reminder was held back ten minutes. That is fixed. The Reel on screen at the moment of pausing is not saved; that is intended. Switching tabs could not be checked this way, because the automated browser keeps every tab visible.
 
 ### Harder situations
 

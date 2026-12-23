@@ -22,12 +22,14 @@ export const ENGINE_FLAG = 'DOOMSCROLL_ENGINE';
 
 /**
  * The text engines a model build can carry, each with its pinned files. A build
- * carries one. `nli` is the default; `e5` has to be asked for, is larger than
- * the size limit of the other builds, and has no accuracy result.
+ * carries one. `nli` is the default. The others have to be asked for and have no
+ * accuracy result: `e5` is over the size limit of the other builds, `e5-mini` is
+ * the same model without the words of languages other than English and Hindi.
  */
 export const TEXT_MODELS = {
   nli: { folder: 'nli-deberta-v3-xsmall', assets: 'model-assets.json', budgetMiB: 150 },
   e5: { folder: 'multilingual-e5-small', assets: 'encoder-models.json', budgetMiB: 200 },
+  'e5-mini': { folder: 'multilingual-e5-small-en-hi', assets: 'small-encoder.json', budgetMiB: 150 },
 };
 
 export function engineOf(env = process.env) {

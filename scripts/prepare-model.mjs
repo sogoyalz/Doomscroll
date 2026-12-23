@@ -42,6 +42,8 @@ for (const { folder: model, ...metadata } of [textModel(engine), { folder: 'whis
     const target = join('public/models', model, file);
     let bytes = await readFile(target).catch(() => null);
     if (!bytes || hash(bytes) !== expected) {
+      if (!metadata.repository)
+        throw new Error(`${model}/${file} is missing or not the pinned version. It is not published: make it with ${metadata.madeWith} and put it in .dev/model-cache (docs/research/SMALL_TEXT_MODEL.md).`);
       const response = await fetch(
         `https://huggingface.co/${metadata.repository}/resolve/${metadata.revision}/${file}`,
       );
@@ -54,7 +56,7 @@ for (const { folder: model, ...metadata } of [textModel(engine), { folder: 'whis
   }
 }
 await mkdir('public/runtime', { recursive: true });
-for (const suffix of ['.asyncify']) {
+for (const suffix of ['']) {
   for (const extension of ['mjs', 'wasm']) {
     const name = `ort-wasm-simd-threaded${suffix}.${extension}`;
     await copyFile(
@@ -65,8 +67,8 @@ for (const suffix of ['.asyncify']) {
 }
 console.log('Pinned model checksums verified; local WASM runtime prepared.');
 
-// Remove obsolete generated runtimes after switching to the pinned asyncify backend.
-for (const suffix of ['', '.jsep']) {
+// Remove runtimes that earlier versions of this script left behind.
+for (const suffix of ['.asyncify', '.jsep']) {
   for (const extension of ['mjs', 'wasm']) {
     await rm(`public/runtime/ort-wasm-simd-threaded${suffix}.${extension}`, { force: true });
   }

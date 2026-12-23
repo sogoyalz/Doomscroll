@@ -92,6 +92,10 @@ export function answer(model, vector, accept) {
   return model.labels[best] === NO_TOPIC ? { reason: NO_TOPIC } : { label: model.labels[best], score: Math.min(1, shares[best]) };
 }
 
+/** Every candidate model: the published ones, and the smaller copy made by scripts/shrink-encoder.py. */
+export const pinnedEncoders = () => Object.assign({}, ...['encoder-models.json', 'small-encoder.json']
+  .map((file) => JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'))));
+
 /** Stops unless every model file is exactly the pinned one. */
 export function checkFiles(folder, files) {
   for (const [file, expected] of Object.entries(files)) {

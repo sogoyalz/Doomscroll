@@ -62,7 +62,7 @@ function inspect(directory, prefix = '') {
       !(
         path === 'manifest.json' ||
         textFiles.has(path) ||
-        /^runtime\/ort-wasm-simd-threaded(?:\.jsep|\.asyncify)?\.(?:mjs|wasm)$/.test(path) ||
+        /^runtime\/ort-wasm-simd-threaded\.(?:mjs|wasm)$/.test(path) ||
         path === 'MODEL-LICENSE.txt' ||
         path === 'WHISPER-LICENSE.txt' ||
         /^runtime\/(?:ocr-worker\.js|ocr-core\.wasm\.js|(?:eng|hin)\.traineddata\.gz|TESSERACT-LICENSE\.txt)$/.test(
@@ -130,8 +130,8 @@ if (model) {
     'runtime/hin.traineddata.gz',
     'runtime/TESSERACT-LICENSE.txt',
     'src/model/index.html',
-    'runtime/ort-wasm-simd-threaded.asyncify.mjs',
-    'runtime/ort-wasm-simd-threaded.asyncify.wasm',
+    'runtime/ort-wasm-simd-threaded.mjs',
+    'runtime/ort-wasm-simd-threaded.wasm',
     'MODEL-LICENSE.txt',
   ]) {
     if (!existsSync(join(dist, file))) problems.push(`missing model runtime: ${file}`);

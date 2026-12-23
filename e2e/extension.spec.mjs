@@ -18,6 +18,7 @@ const classifier = Number(/LEXICON_VERSION = (\d+)/.exec(readFileSync(new URL('.
 const artifact = archiveName(version, model, engineOf());
 /** The text engine in a model build. The usual one is nli. */
 const textEngine = engineOf();
+const engineIds = { nli: 'deberta-nli-q8-v1', e5: 'e5-small-q8-describe-v1', 'e5-mini': 'e5-mini-q8-describe-v1' };
 
 const test = base.extend({
   notificationsGranted: [false, { option: true }],
@@ -823,13 +824,13 @@ test('bundled experimental model classifies new views without a network service'
   await expect(engine).toHaveValue('local-ml');
 });
 
-test('the E5 test build reads Hindi and Hinglish on the device and never names a tone', async () => {
-  test.skip(textEngine !== 'e5', 'only in a build made with DOOMSCROLL_ENGINE=e5');
+test('an E5 test build reads Hindi and Hinglish on the device and never names a tone', async () => {
+  test.skip(!textEngine.startsWith('e5'), 'only in a build made with DOOMSCROLL_ENGINE=e5 or e5-mini');
   test.setTimeout(180000);
   await openPart('Advanced');
   await options.getByRole('combobox', { name: /Engine/ }).selectOption('local-ml');
   await expect.poll(async () => (await send('GET_SETTINGS')).classificationMode).toBe('local-ml');
-  await expect(options.getByText(/E5 Small reads text on this device/)).toBeVisible();
+  await expect(options.getByText(textEngine === 'e5' ? /E5 Small reads text on this device/ : /E5 Mini reads text on this device/)).toBeVisible();
   const requests = [];
   context.on('request', (request) => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
   const now = Date.now();
@@ -842,9 +843,9 @@ test('the E5 test build reads Hindi and Hinglish on the device and never names a
   const saved = await events();
   expect(saved).toHaveLength(2);
   for (const event of saved) {
-    expect(event.audit).toMatchObject({ semantic: 'ran', revision: textModel('e5').revision });
+    expect(event.audit).toMatchObject({ semantic: 'ran', revision: textModel(textEngine).revision });
     expect(event.audit.candidates.topic).toHaveLength(3);
-    expect(event.classificationDetails).toMatchObject({ engine: 'e5-small-q8-describe-v1', tone: null });
+    expect(event.classificationDetails).toMatchObject({ engine: engineIds[textEngine], tone: null });
   }
   expect(requests).toEqual([]);
 });
@@ -1140,7 +1141,7 @@ test('local media reads a synthetic player and keeps raw samples out of history'
     expect(ordinary).not.toContain(trace.Speech);
     console.log('Synthetic speech check', JSON.stringify([trace['Detected language'],trace['Decoder mode'],trace['Speech task'],trace.Speech,trace['Processing ms']]));
   }
-  expect(event.classificationDetails?.engine).toBe(textEngine === 'e5' ? 'e5-small-q8-describe-v1' : 'deberta-nli-q8-v1');
+  expect(event.classificationDetails?.engine).toBe(engineIds[textEngine]);
   await options.getByRole('button',{name:'Stop and clear inspector'}).click();
   await expect(options.getByText(/Cooking a tasty meal/i)).toHaveCount(0);
   expect(JSON.stringify(event)).not.toMatch(/cooking a tasty meal|data:image|delicious meal/i);

@@ -14,8 +14,8 @@ export interface EngineInfo {
   /** Folder under models/, and the exact published version of its files. */
   folder: string;
   revision: string;
-  /** `english`: other text is kept from it. `any`: it reads every script. */
-  reads: 'english' | 'any';
+  /** `english`: other text is kept from it. `english-hindi`: Latin letters and Devanagari. `any`: every script. */
+  reads: 'english' | 'english-hindi' | 'any';
   /**
    * The lowest score that names a label, and its lead over the next one.
    * Scores are the engine's own and are not probabilities. A null tone means
@@ -42,6 +42,16 @@ export const ENGINES = {
     folder: 'multilingual-e5-small',
     revision: '761b726dd34fb83930e26aab4e9ac3899aa1fa78',
     reads: 'any',
+    topic: { least: 0.6, lead: 0.15 },
+    tone: null,
+  },
+  // The same model with a smaller vocabulary (docs/research/SMALL_TEXT_MODEL.md).
+  'e5-mini': {
+    id: 'e5-mini-q8-describe-v1',
+    name: 'E5 Mini',
+    folder: 'multilingual-e5-small-en-hi',
+    revision: '761b726dd34fb83930e26aab4e9ac3899aa1fa78+en-hi-75000',
+    reads: 'english-hindi',
     topic: { least: 0.6, lead: 0.15 },
     tone: null,
   },

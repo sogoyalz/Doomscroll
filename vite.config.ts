@@ -16,8 +16,8 @@ const manifest = variantManifest(baseManifest, model);
 
 export default defineConfig({
   worker: { format: 'es', rollupOptions: { output: {
-    assetFileNames: asset => asset.names.includes('ort-wasm-simd-threaded.asyncify.wasm')
-      ? 'runtime/ort-wasm-simd-threaded.asyncify.wasm' : 'assets/[name]-[hash][extname]',
+    assetFileNames: asset => asset.names.includes('ort-wasm-simd-threaded.wasm')
+      ? 'runtime/ort-wasm-simd-threaded.wasm' : 'assets/[name]-[hash][extname]',
   } } },
   plugins: [react(), crx({ manifest })],
   // public/ holds only model weights, the ONNX runtime and the model licence.
@@ -41,14 +41,17 @@ export default defineConfig({
     rollupOptions: {
       input: model ? { model: 'src/model/index.html' } : {},
       output: {
-        assetFileNames: (asset) => asset.names.includes('ort-wasm-simd-threaded.asyncify.wasm')
-          ? 'runtime/ort-wasm-simd-threaded.asyncify.wasm'
+        assetFileNames: (asset) => asset.names.includes('ort-wasm-simd-threaded.wasm')
+          ? 'runtime/ort-wasm-simd-threaded.wasm'
           : 'assets/[name]-[hash][extname]',
       },
     },
   },
   resolve: {
     alias: {
+      // Everything runs on the processor. The default runtime also carries graphics card
+      // support, which is never used here and is 12 MB larger.
+      'onnxruntime-web/webgpu': 'onnxruntime-web/wasm',
       '@shared': fileURLToPath(new URL('./src/shared', import.meta.url)),
     },
   },

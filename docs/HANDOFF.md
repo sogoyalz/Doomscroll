@@ -4,9 +4,9 @@ Written 23 December 2026. Start here, then see the [tracker](TRACKER.md) for all
 
 ## State
 
-- Folder: `/Users/souravgoyal/Desktop/doomscroll-next`, branch `integration/next-build`, no uncommitted changes. The last code change is `fix/limits-spacing`.
+- Folder: `/Users/souravgoyal/Desktop/doomscroll-next`, branch `integration/next-build`, no uncommitted changes. The last code changes are `fix/tougher-practice` and `feature/small-text-model`, **not pushed yet**.
 - The branch is on GitHub with an open pull request to `main`; its checks are shown there. `main` is untouched. Merging and releasing each need the owner's approval.
-- `dist/` is the rules build `1.9.2/rules/capture-2/e8399404daa2`.
+- `dist/` is the rules build `1.9.2/rules/capture-2/3a4d5be1f091`.
 - One folder per card is listed by `git worktree list`. Do not touch the original `Doomscroll` folder: it has the owner's own unsaved files.
 
 ## Done in the last sprint
@@ -19,16 +19,18 @@ Written 23 December 2026. Start here, then see the [tracker](TRACKER.md) for all
 | `feature/hindi-topics` | Common Hindi and Hinglish topic words, word list 24 ([details](hindi-topics.md)) |
 | `feature/ocr-buttons` | Experimental build: reads words on solid boxes, ignores more noise ([details](media-schedule.md#how-the-frame-is-read)) |
 | `fix/limits-spacing` | With both limits set, the time reminder waits one minute after the Reel reminder, not ten. Found by a [rehearsal](release-candidate.md#rehearsal-on-a-made-up-page) |
+| `fix/tougher-practice` | Watch time no longer includes time the computer was asleep. Nine [harder situations](release-candidate.md#harder-situations) tried |
+| `feature/small-text-model` | Test builds only: a smaller E5 that answers the same with half the memory ([results](research/SMALL_TEXT_MODEL.md)), and a smaller runtime |
 
 ## Tests
 
 | Check | Result |
 |---|---|
-| Unit tests | 1,788 of 1,788 |
+| Unit tests | 1,796 of 1,796 |
 | Types, lint, private-data scan, dependency advisories | Pass, 0 advisories |
 | Browser, rules build, with accessibility scan | 35 passed, 3 skipped |
-| Browser, experimental build, with accessibility scan (before `fix/limits-spacing`) | 36 passed, 1 skipped |
-| Browser, E5 build, with accessibility scan (before `fix/limits-spacing`) | 36 passed, 1 skipped |
+| Browser, experimental build, with accessibility scan | 37 passed, 1 skipped |
+| Browser, E5 Mini build, with accessibility scan | 37 passed, 1 skipped |
 | Chrome 116, rules build | 33 passed, 3 skipped, 2 accessibility scans not run |
 | Two separate builds | Identical |
 
@@ -40,7 +42,7 @@ Not run here: Instagram itself, a real screen reader, an ordinary laptop.
 2. Read GitHub's checks on the pull request and fix what fails. Merging waits for the live test and the owner.
 3. If the live test shows a missed reminder, trace it from that export: `src/background/time-reminder.ts`, `src/background/coordination.ts`, `src/content/index.ts`.
 4. Speed on an ordinary laptop: `scripts/bench-browser.mjs`, `scripts/bench-media.mjs`, `scripts/bench-rapid-views.mjs`.
-5. A smaller text model for the experimental build. The interface is ready: `src/model/engines/`, [how](recognition-engines.md).
+5. Speech needs the most memory in the test builds, about 2 GB for the whole browser. Look for a smaller speech model, or read sound less often.
 
 More detector tuning is not on the list. About 20 variants were tried; the remaining false reminders come from wrong labels, which the detector cannot see.
 
