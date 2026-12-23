@@ -19,7 +19,10 @@ if (readFileSync(artifact + '.sha256', 'utf8').trim() !== digest + '  ' + artifa
 const build = buildId(version, true);
 const { LEXICON_VERSION } = await loadModule('src/shared/lexicon.ts');
 const { TAXONOMY_VERSION } = await loadModule('src/shared/taxonomy.ts');
-const seen = new Set(readRecords(history).map((r) => r.reelShortcode));
+// The export puts a quote before a code that starts with a dash, so that a
+// spreadsheet does not read it as a formula.
+const idOf = (r) => r.reelShortcode?.replace(/^'(?=-)/, '');
+const seen = new Set(readRecords(history).map(idOf));
 const refs = readRecords(independent);
 const rows = readRecords(exported)
   .filter((r) => Date.parse(r.startedAt) >= Date.parse(start))
@@ -34,11 +37,11 @@ let matches = 0,
   mismatch = 0;
 const used = new Set();
 for (const [i, ref] of refs.entries()) {
-  const id = ref.reelShortcode;
+  const id = idOf(ref);
   if (!id || !/^[\w-]{6,32}$/.test(id) || seen.has(id))
     throw Error('Repeated, historic or invalid ID at reference ' + (i + 1));
   seen.add(id);
-  const row = rows.find((r) => r.reelShortcode === id);
+  const row = rows.find((r) => idOf(r) === id);
   if (!row) {
     missing++;
     console.log(i + 1, 'missing');

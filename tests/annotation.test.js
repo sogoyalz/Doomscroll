@@ -247,6 +247,47 @@ describe('annotation page', () => {
     expect(w.localStorage).toHaveLength(0);
     expect(w.eval('result()').annotations).toEqual([]);
   });
+  it('keeps choices that are not saved yet when going back, and says they are not saved', () => {
+    const w = open({ url: 'https://annotate.test/' });
+    w.URL.createObjectURL = () => 'blob:x';
+    w.URL.revokeObjectURL = () => {};
+    const chosen = () => [...w.document.querySelectorAll('input:checked')].map((i) => `${i.name}=${i.value}`);
+    const said = () => w.document.getElementById('status').textContent;
+    w.eval('start')(tasks, 'reader-1');
+    fill(w);
+    choose(w, 'topic', 'music');
+    choose(w, 'neededSignal', 'caption');
+    click(w, 'Back');
+    expect(said()).toContain('not saved');
+    expect(chosen()).toContain('topic=food'); // sample 1 still shows its own saved answer
+    click(w, 'Save');
+    expect(w.document.querySelector('h2').textContent).toContain('Sample 2');
+    expect(chosen()).toEqual(['topic=music', 'neededSignal=caption']);
+    // Unfinished choices are never counted as an answer or written to the file.
+    expect(w.eval('result()').annotations.map((a) => a.id)).toEqual([tasks.samples[0].id]);
+    w.eval('download')();
+    expect(said()).toBe(''); // the current sample is on screen, so nothing is hidden
+  });
+  it('warns before the tab closes, and at download, while a hidden sample has unsaved choices', () => {
+    const w = open({ url: 'https://annotate.test/' });
+    w.URL.createObjectURL = () => 'blob:x';
+    w.URL.revokeObjectURL = () => {};
+    const leaving = () => { const e = new w.Event('beforeunload', { cancelable: true }); w.dispatchEvent(e); return e.defaultPrevented; };
+    w.eval('start')(tasks, 'reader-1');
+    fill(w);
+    click(w, 'Back');
+    expect(leaving()).toBe(false); // nothing was chosen on sample 2
+    click(w, 'Save');
+    choose(w, 'topic', 'music');
+    click(w, 'Back');
+    expect(leaving()).toBe(true);
+    click(w, 'Download');
+    expect(w.document.getElementById('status').textContent).toContain('Sample 2');
+    click(w, 'Save');
+    fill(w, 'music');
+    expect(leaving()).toBe(false);
+    expect(w.eval('result()').annotations.map((a) => a.topic)).toEqual(['food', 'music']);
+  });
   it('says so when the browser refuses to keep answers', () => {
     const w = open(); // a page without an address has no storage
     w.eval('start')(tasks, 'reader-1');
