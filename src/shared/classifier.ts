@@ -9,7 +9,7 @@
 // What this produces is a claim about the CONTENT the feed showed, never
 // about how the viewer feels. Copy built on top of it has to preserve that.
 
-import { LEXICON, ROMANISED_HINDI, TIE_BREAK_ORDER, type ClassifiableCategory } from './lexicon.js';
+import { AFTER_TONE, EVERYDAY_HINDI, LEXICON, ROMANISED_HINDI, TIE_BREAK_ORDER, type ClassifiableCategory } from './lexicon.js';
 import {
   collapseElongation,
   elongationVariants,
@@ -305,6 +305,8 @@ interface Score {
    * song, because a tie prefers a charged category.
    */
   lexical: number;
+  /** The part of `lexical` from terms read only after the emotional decision. */
+  late: number;
   matched: Set<string>;
   /** The matched words, phrases and tags the creator wrote. No emoji, no audio. */
   terms: Set<string>;
@@ -335,6 +337,7 @@ function scoreText(
    */
   scoreEmoji = true,
   source: EvidenceSource = 'caption',
+  late?: ReadonlySet<string>,
 ): void {
   const normalized = normalize(raw);
   if (!normalized) return;
@@ -351,6 +354,7 @@ function scoreText(
       const points = WEIGHT_WORD * weightFactor;
       into.score += points;
       if (authored) into.lexical += points;
+      if (authored && late?.has(word)) into.late += points;
       into.matched.add(word);
       if (authored) into.terms.add(word);
       mark();
@@ -369,6 +373,7 @@ function scoreText(
       const points = WEIGHT_PHRASE * weightFactor;
       into.score += points;
       if (authored) into.lexical += points;
+      if (authored && late?.has(phrase)) into.late += points;
       into.matched.add(phrase);
       if (authored) into.terms.add(phrase);
       mark();
@@ -410,16 +415,20 @@ function chargedText(category: ClassifiableCategory, text: string): string {
 }
 
 /**
- * Withdraws a watched tone that rests only on words used literally.
+ * Withdraws a watched tone that rests only on words used literally, and a
+ * topic that rests on one everyday word ("khana kha liya?" is not about food).
  *
  * Applied to what is decided, not to the reported scores, so an explanation
  * can still show the word that was seen and set aside.
  */
-function withdrawUnsupportedTone<T extends Score & { category: ClassifiableCategory }>(
+function withdrawUnsupported<T extends Score & { category: ClassifiableCategory }>(
   candidate: T,
   input: ClassifierInput,
 ): T {
-  const { category } = candidate;
+  const { category, matched, sources } = candidate;
+  if (matched.size === 1 && !sources.has('hashtags') && EVERYDAY_HINDI.has([...matched][0]!)) {
+    return { ...candidate, score: 0, lexical: 0, late: 0 };
+  }
   if (!isWatchedTone(category) || candidate.terms.size === 0) return candidate;
   const raw = [input.captionText, input.screenText, ...input.hashtags].filter(Boolean).join('\n');
   const supported = toneIsSupported(
@@ -434,9 +443,11 @@ function withdrawUnsupportedTone<T extends Score & { category: ClassifiableCateg
 
 function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): Score {
   const lexicon = LEXICON[category];
+  const late = AFTER_TONE.get(category);
   const result: Score = {
     score: 0,
     lexical: 0,
+    late: 0,
     matched: new Set(),
     terms: new Set(),
     authored: false,
@@ -447,7 +458,7 @@ function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): 
   // sad" must not count as sad. Emoji are matched on the raw caption either way.
   if (input.captionText) {
     const caption = isCharged(category) ? chargedText(category, input.captionText) : input.captionText;
-    scoreText(lexicon, caption, 1, true, result, false);
+    scoreText(lexicon, caption, 1, true, result, false, 'caption', late);
     // An ambiguous emoji cannot undo explicit Hindi negation.
     if (!isCharged(category) || !/(?:^|\s)(?:nahi|nahin|नहीं|नही|मत|mat (?:lo|karo|ho|ro))(?=$|[^\p{L}\p{M}])/u.test(normalize(input.captionText))) {
       scoreEmojiOnly(lexicon, input.captionText, result);
@@ -457,7 +468,7 @@ function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): 
   if (input.screenText) {
     for (const line of input.screenText.split('\n')) {
       const screen = isCharged(category) ? chargedText(category, line) : line;
-      scoreText(lexicon, screen, 1, true, result, false, 'screen');
+      scoreText(lexicon, screen, 1, true, result, false, 'screen', late);
     }
   }
   // Audio matches count toward the score but not toward `authored`: the user
@@ -472,6 +483,7 @@ function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): 
     if (tags.has(tag)) {
       result.score += WEIGHT_HASHTAG;
       result.lexical += WEIGHT_HASHTAG;
+      if (late?.has(`#${tag}`)) result.late += WEIGHT_HASHTAG;
       result.matched.add(`#${tag}`);
       result.terms.add(`#${tag}`);
       result.authored = true;
@@ -500,7 +512,7 @@ function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): 
   for (const tag of tags) {
     if (curated.has(tag)) continue;
     const parts = hashtagParts(tag);
-    scoreText(lexicon, parts ? parts.join(' ') : tag, 1, true, result, false, 'hashtags');
+    scoreText(lexicon, parts ? parts.join(' ') : tag, 1, true, result, false, 'hashtags', late);
   }
 
   return result;
@@ -603,12 +615,19 @@ export function classifyDetailed(raw: ClassifierInput): DetailedClassification {
     ...scoreCategory(category, input),
   }));
   const written = scores.some((candidate) => candidate.lexical > 0);
-  const decisive = scores.map((candidate) => withdrawUnsupportedTone(candidate, input));
+  const decisive = scores.map((candidate) => withdrawUnsupported(candidate, input));
   const isLegacy = (candidate: ScoredCategory) => LEGACY_CATEGORIES.has(candidate.category);
   // Whether the creator wrote something is settled before a literal word is
   // withdrawn: a song title must not step in to replace it.
   const wrote = (candidates: ScoredCategory[]) => candidates.some((candidate) => candidate.lexical > 0);
-  const legacy = decide(decisive.filter(isLegacy), raw, input, wrote(scores.filter(isLegacy)));
+  // Later topic terms are left out here, so they cannot outscore a feeling:
+  // "anxious about my college application" is decided as it always was.
+  const withoutLate = decisive.map((candidate) => ({
+    ...candidate,
+    score: candidate.score - candidate.late,
+    lexical: candidate.lexical - candidate.late,
+  }));
+  const legacy = decide(withoutLate.filter(isLegacy), raw, input, wrote(scores.filter(isLegacy)));
   let result = legacy;
   if (legacy && !isCharged(legacy.category)) {
     const full = decide(decisive, raw, input, written);
@@ -625,15 +644,15 @@ export function classifyDetailed(raw: ClassifierInput): DetailedClassification {
       result = full;
     }
   }
-  const named = (of: (c: ScoredCategory) => boolean, keep: (category: string) => boolean) => {
-    const decided = decide(decisive.filter(of), raw, input, wrote(scores.filter(of)));
+  const named = (of: (c: ScoredCategory) => boolean, keep: (category: string) => boolean, from = decisive) => {
+    const decided = decide(from.filter(of), raw, input, wrote(scores.filter(of)));
     return decided && keep(decided.category) ? decided : null;
   };
   const tone = named((c) => isCharged(c.category), isCharged);
-  const topic = named(
-    (c) => !isCharged(c.category),
-    (category) => category !== 'neutral',
-  );
+  const isTopic = (c: ScoredCategory) => !isCharged(c.category);
+  const isNamed = (category: string) => category !== 'neutral';
+  // A tie with a later term must not erase a topic the earlier terms settle.
+  const topic = named(isTopic, isNamed) ?? named(isTopic, isNamed, withoutLate);
   return { result, scores, written, input, hasSignal: true, tone, topic };
 }
 
@@ -724,7 +743,7 @@ function decide(
   }
 
   // Words with common literal uses never reach here on their own (see
-  // withdrawUnsupportedTone), so only a clear emotional term can be rescued.
+  // withdrawUnsupported), so only a clear emotional term can be rescued.
   // A below-floor result is rescued from neutral only when it is charged AND
   // the signal was authored (caption/hashtag, not audio alone). The rescue no
   // longer assumes the detector supplies precision (DS-RES-002); the guards
@@ -815,7 +834,7 @@ export function classifyDimensions(raw: ClassifierInput): {
     const ranked = categories
       .map((category) => ({
         category,
-        score: withdrawUnsupportedTone(
+        score: withdrawUnsupported(
           { category, ...scoreCategory(category, authored) },
           authored,
         ).lexical,
