@@ -1,5 +1,47 @@
 # Changelog
 
+## 1.9.2 — local candidate
+
+- Verify collector and worker versions, warn on stale tabs and validate model replies.
+- Separate original predictions from cache, maintenance and review labels. Record partial analysis and protect reminders against stale results.
+- Default diagnostic downloads to redacted summaries. See [verification and limits](docs/v1.9.2.md).
+
+## 1.9.1 — local candidate
+
+- Handle praise slang, movie and relationship context, and short Hindi cues. Separate topic evidence from decorative emoji.
+- Keep independent English text eligible for semantic classification alongside Hindi speech.
+- Add an opt-in diagnostic CSV with per-channel status, recognized words, language, timing and decision details. Automatic download stops after ten views.
+
+## 1.9.0 — local candidate
+
+- Added event and genre terms, Hindi food and fitness words, and safeguards for weak or contradictory media evidence.
+- Added a five-minute settings inspector. Diagnostic text stays in memory and is excluded from exports.
+- Moved experimental inference to a dedicated worker. Limited queued media and rejected speech under two seconds.
+- Added freshness and evidence checks for personalized interventions. See [validation](docs/v1.9.0.md).
+
+
+## 1.8.0 — experimental local build
+
+- Added multilingual Whisper Base with Hindi and English decoding for mixed speech and Devanagari OCR.
+- Recover matching full captions from the page and retry incomplete captions during playback.
+- Filter duplicate subtitles, reserve space for each text source and report recognition by Reel.
+
+
+## 1.7.0 — experimental local build
+
+- Added opt-in, focused Reel sampling for Tesseract and Whisper Tiny English.
+- Extended DeBERTa to all 22 topics. Session diagnostics report model use, OCR and speech separately.
+- Bundled all inference assets locally. The default build remains rules-only.
+
+## 1.6.2 — local candidate
+
+- Recognize earnings phrases, airline crew tags and explicit song tags in lexicon v19.
+
+## 1.6.1 — local candidate
+
+- Recognize household stories, equine hashtags and additional skincare terms in lexicon v18.
+- Show a reload prompt in the popup and settings when Chrome has an older unpacked version loaded.
+
 ## 1.6.0 — local candidate, 17 December 2026
 
 - Added optional first-session repetition reminders and coordinated delivery with timers and personalized prompts.

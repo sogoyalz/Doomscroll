@@ -22,7 +22,7 @@ Publishing to the Chrome Web Store follows [docs/store-listing.md](docs/store-li
 Copy that listing as written. Do not add claims the privacy policy does not
 already make.
 
-**[Version 1.6.0 candidate](PROJECT_STATUS.md) · Manifest V3 · Chrome 116+ · All rights reserved (source-available, not open source)**
+**[Version 1.9.2 local candidate](docs/v1.9.2.md) · Manifest V3 · Chrome 116+ · All rights reserved (source-available, not open source)**
 
 > **Evidence status.** No real-world classifier accuracy has been measured. The only reproducible figure is 43/48 (89.6%, 95% CI 78–95%) on author-written *synthetic* captions (rules build, lexicon v17, unchanged from v16), which is a regression check, not an accuracy estimate. This previously examined set is now a regression fixture. The pattern detector's false-alarm rate has been validated **in simulation only** ([detector validation](docs/implementation/06_DETECTOR_VALIDATION.md)). See [evaluation protocol](docs/research/EVALUATION.md).
 
@@ -107,8 +107,12 @@ npm run build
 5. Open Instagram Reels at `https://www.instagram.com/reels/` and browse normally.
 6. Open the popup to inspect recorded views; use **Settings** for the detailed dashboard.
 
-Load `dist/`, not the repository root. After changing source code, rebuild,
-reload the extension on `chrome://extensions`, and refresh open Instagram tabs.
+Load `dist/` from the repository. After rebuilding, open the Doomscroll popup.
+If Chrome is running a different version, select **Reload Doomscroll**.
+For a rebuild with the same version number, reload Doomscroll on
+`chrome://extensions`. In both cases refresh open Instagram tabs afterward.
+Until Chrome reloads the extension, it can keep requesting scripts removed
+by the rebuild, even when the dashboard opens normally.
 
 ### What to expect on the first day
 
@@ -147,7 +151,7 @@ The content script identifies the reel around the viewport midpoint and reads
 its caption, hashtags, audio attribution, and creator handle when available. When
 the page already exposes words shown in the video as text (the quoted part of
 Instagram's own image description, or subtitle lines the player has loaded), it
-reads those too. It never fetches subtitles, reads pixels or captures audio.
+reads those too. The default build never fetches subtitles, reads pixels or captures audio.
 A separate MAIN-world bridge reads the identity from React's player data,
 supporting both `media.code` and numeric `mediaId` layouts. If that fails, the
 extractor uses a creator/video-filename fallback.
@@ -187,8 +191,7 @@ terms; that score is not a calibrated probability.
 | Unclassified                                       | No usable text signal; stored separately from neutral                                                          |
 
 The production classifier uses **local rules**. Only the experimental build offers a trained local
-DeBERTa model (`local-ml`) for new views. There is no image understanding,
-speech transcription, comment-thread analysis, or remote inference.
+DeBERTa model (`local-ml`) for new views. The model build also offers optional local text recognition and player audio transcription on Reels pages.
 
 A category written in the caption or hashtags decides the reel. A song title,
 or hearts used as decoration, does not replace that category. A caption that
@@ -357,8 +360,8 @@ dependencies; use `npx playwright install --with-deps chromium`.
 | `npm run lint`           | Check source with ESLint                                               |
 | `npm test`               | Run unit and integration tests and print V8 coverage                   |
 | `npm run test:browser`   | Test the existing release ZIP in Chromium; run `npm run package` first |
-| `npm run package`        | Build the rules-only `doomscroll-1.6.0.zip` with a SHA-256 sidecar |
-| `DOOMSCROLL_MODEL=1 npm run package` | Build the experimental `doomscroll-1.6.0-model.zip` and sidecar |
+| `npm run package`        | Build the rules-only `doomscroll-1.9.2.zip` with a SHA-256 sidecar |
+| `DOOMSCROLL_MODEL=1 npm run package` | Build the experimental `doomscroll-1.9.2-model.zip` and sidecar |
 | `npm run package:verify` | Build independently twice and check that archive bytes match           |
 | `npm run security:check` | Scan committed Git history for secrets and private-data files          |
 | `npm audit`              | Check dependency advisories                                            |
@@ -492,24 +495,32 @@ pretrained natural-language inference for new reel views. The packaged model is
 `cross-encoder/nli-deberta-v3-xsmall`, trained on SNLI and MultiNLI (Apache-2.0).
 It was not trained on your viewing history or Instagram videos.
 
-It reads up to 600 characters of caption and hashtags and predicts topic and tone
+It reads up to 600 characters shared among captions, hashtags and available on-screen and speech text and predicts topic and tone
 separately. Background music titles are excluded. Ambiguous predictions abstain.
-The legacy alert category uses the tone when available, otherwise the topic.
-Model scores are not calibrated accuracy. This is an English-focused text model,
-not vision, speech understanding, or a demonstrated accuracy guarantee on your feed.
+The selected category combines rules and model evidence. Weak or conflicting labels can suppress a personalized reminder.
+Model scores are not calibrated accuracy. For English and Hindi text and
+English, Hindi or Hinglish speech, enable **Use local OCR and speech recognition** in standard mode.
+This also selects the semantic model. The extension samples one frame and up to five
+seconds of the active player's audio per focused Reel on /reel/ or /reels/.
+Tesseract and multilingual Whisper Base run on-device. Hindi speech can appear in English and code-switching can lose words. Repeated subtitles are filtered and each distinct source gets space in the model input. Short views, protected media,
+music, multilingual speech and stylized text may yield missing or incorrect results.
+The session details show which channels provided text. Samples and recognized
+words are transient. Existing page-provided captions and subtitles follow
+the normal retention setting. To return to the original setup, select Local keyword rules.
 
-Inference runs in a hidden extension document with bundled WASM. No reel text,
-model request, or correction leaves the device. Model errors or a 20-second
-inference timeout fall back to rules; session reviews identify that fallback.
+In standard collection, **Inspect new Reels for 5 minutes** shows the latest newly completed view and available evidence in Settings. It does not enable sampling. Export diagnostics saves up to 20 recent results locally. Identifiers, timestamps, raw text and normalized model input require the separate private export checkbox. Select automatic CSV download before starting to save the first ten results and stop. Clear or expiry discards unexported rows. Use **Stop and clear inspector** to clear it early. Keep the inspector closed during blind reviews.
+
+Inference runs in a dedicated worker hosted by a hidden extension document with bundled WASM. No reel text,
+model request, or correction leaves the device. Model errors or a 20-second text timeout fall back to rules. Media processing has a separate 35-second timeout.
 Old history is not re-run through the model; saved model predictions are only
 re-combined with updated word lists. Switching engines can affect
 category distributions used by existing baselines; review alerts before enabling
-interruptions. The model adds roughly 84 MB of weights plus a 27 MB ONNX/WASM runtime (a
+interruptions. The experimental ZIP is about 125 MiB, including the models and local ONNX/WASM runtime (a
 pre-release `onnxruntime-web` pulled in by `@huggingface/transformers`). It has no
 measured accuracy on real reels and isn't a store candidate.
 
 `DOOMSCROLL_MODEL=1 npm run build` prepares pinned, SHA-256-verified model assets using
-`scripts/model-assets.json`; the first developer build needs network access.
+`scripts/model-assets.json` and `scripts/whisper-assets.json`; the first developer build needs network access.
 An installed extension runs offline. Model assets are generated and ignored by Git.
 Run `node scripts/eval-model.mjs` after preparation for a synthetic development
 benchmark against the rules. Those authored examples are smoke tests, not an

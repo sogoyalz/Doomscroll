@@ -1,6 +1,10 @@
-# Doomscroll 1.6.0 · local release candidate
+# Doomscroll 1.9.2 · local candidate
 
-**17 December 2026 · Authoritative current status.** Ready for controlled validation. Public distribution remains on hold.
+See the [current evidence and release blockers](docs/v1.9.2.md). The following snapshot documents the earlier release only.
+
+## Archived 1.6.0 status
+
+**17 December 2026 · Historical snapshot.** Ready for controlled validation. Public distribution remains on hold.
 
 - Branch `feature/content-analysis-and-reminders`, source commit `d48c81a8377b185ef9520ed4c78a1638169bc433`, clean starting point `2b3024d3b16d0a4369213dd8c1f326f06e6c25ce`. At intake [draft PR 12](https://github.com/sogoyalz/Doomscroll/pull/12) was 26 commits ahead of main. It remains on 1.5.0. No push, merge or submission.
 - Desktop Chrome, Manifest V3, declared minimum 116. This build was tested on Chromium 156.0.8078.4 on macOS, Apple M5, Node 22.23.5. Older browser acceptance remains open.

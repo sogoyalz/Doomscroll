@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** 17 December 2026
+**Last updated:** 18 December 2026
 
 Doomscroll is a Chrome extension that tracks which Instagram Reels you watch
 and flags when the feed is serving you a repetitive stream of similar content.
@@ -11,8 +11,19 @@ It is not affiliated with, endorsed by, or made by Instagram, Meta, or Google.
 Everything stays on your computer. There is no server, no account, and no
 analytics. Reel text and reviews are never sent to a server. The standard build
 contains no machine-learning model. A separate experimental developer build can
-bundle a pretrained text model; building it downloads pinned public model files
+bundle local text, OCR and speech models. Building it downloads pinned public model files
 from Hugging Face, but an installed extension never downloads models or code.
+
+**Optional local media analysis (experimental build only).** In standard mode you can
+enable on-device OCR and speech recognition. While tracking a focused Reel on a
+Reels page, Doomscroll may sample one frame and up to five seconds of that
+player’s audio. It never uses the microphone. Tesseract, multilingual Whisper Base and
+DeBERTa run inside the extension. Samples and recognized words are handled in
+memory and excluded from history, pending backups and ordinary history exports. Channel status,
+speech language mode, retained source names, caption recovery status, derived labels and scores stay in local history. Ordinary page-provided text
+is handled separately. For a collapsed caption, a longer version already present on the same Reel can be saved when its opening text matches. Select local rules or minimal mode to disable sampling.
+
+**Temporary inspector.** In standard mode you can opt in from Settings for five minutes. The latest new view can display captions, tags, on-screen text, soundtrack title, local OCR and speech text when enabled, language, scores and decisions. Anyone looking at that settings page can see the text. Stop and clear the inspector, close the page or switch to minimal collection to end inspection. Up to 20 rows stay in memory. You may download a separate diagnostic CSV manually or select automatic download after ten completed views. The default diagnostic export includes build and decision summaries. The separate private option adds Reel IDs, timestamps, captions, recognition text and normalized model input. Standard history stores build versions, capture decisions, language, channel outcomes and candidate scores when available. It stays on disk until you delete it. No audio or frames are exported. Standard history remains subject to the retention policy below.
 
 **Retention.** Per-reel history (captions, on-screen text, hashtags, audio names, creator
 handles, timings and content labels) is kept for 7, 30 or 90 days, as you choose
@@ -53,7 +64,7 @@ Stored locally in your browser (IndexedDB and `chrome.storage.local`):
 | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
 | Reel identifier (shortcode, or creator handle + video filename when no shortcode resolves)                                     | To tell one reel from another                                                       |
 | Caption text, hashtags, audio track name                                                                                       | Text signals used to categorise content                                  |
-| On-screen text, when the page already exposes it as text: the quoted words after "text that says" in Instagram's own image description, or subtitle lines the video player has already loaded. Instagram's description of people or objects is discarded, not stored. Nothing is fetched, and no pixels or audio are read | Words shown in the video are often the only readable signal when a reel has no caption |
+| On-screen text, when the page already exposes it as text: the quoted words after "text that says" in Instagram's own image description, or subtitle lines the video player has already loaded. Instagram's description of people or objects is discarded, not stored. This page-text channel never fetches subtitles | Words shown in the video are often the only readable signal when a reel has no caption |
 | Focused watch duration, start and end time, capture time zone, and milliseconds per local date                                                                                             | Daily watch-time totals and session duration                                                |
 | Session identifier (a random UUID)                                                                                             | To group a continuous stretch of scrolling                                          |
 | Assigned category and confidence                                                                                               | The dashboard breakdown                                                             |
@@ -94,7 +105,7 @@ exports.
 
 ## What is not stored
 
-- No screenshots, images, video, or audio
+- No saved screenshots, images, video, or audio
 - No direct messages — tracking stays off on `/direct/`; a navigation listener can start it after you leave
 - No account credentials — tracking stays off on `/accounts/` too, and never
   reads form fields, cookies, or your Instagram login
@@ -105,7 +116,7 @@ exports.
 
 | Permission                   | Reason                                                                                                                                                                                                                                                                                                          |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `offscreen` | **Experimental developer build only** (not the store build): runs a bundled pretrained text model in a hidden extension document. No page capture, audio recording, or remote inference. |
+| `offscreen` | **Experimental developer build only** (not the store build): runs local text inference, optional OCR and player speech recognition in a hidden extension document. |
 | `storage`                    | Save your settings and viewing history locally                                                                                                                                                                                                                                                                  |
 | `alarms`                     | Run daily maintenance (rolling up stats, deleting old data) — a Manifest V3 background worker is shut down when idle and cannot use timers for this                                                                                                                                                             |
 | `notifications` _(optional)_ | Show a desktop break reminder when you enable interventions, or a single sample when you choose **Test desktop notification** in versions with that control. A repetition prompt uses recent wording in standard mode. Personalized reminders require a viewing baseline. An optional Reels timer works from the first session and saves elapsed active time, its target and delivery status locally. Pausing tracking, changing the timer or deleting viewing data clears this progress. The sample uses fixed text and creates no viewing or intervention record; only its delivery step appears under Reminder status. |
