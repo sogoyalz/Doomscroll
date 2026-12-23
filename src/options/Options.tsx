@@ -414,7 +414,7 @@ export function Options() {
         <p className="section-note">
           Five distinct Reels with similar wording among the last six can trigger a gentle prompt
           from day one. This needs standard collection. It shares one gentle prompt per session
-          with personalized reminders. Different reminder types are spaced at least ten minutes apart.
+          with personalized reminders. It waits ten minutes after any other reminder.
         </p>
       </section>
       <section className="section">

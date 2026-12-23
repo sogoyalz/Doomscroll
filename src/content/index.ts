@@ -185,6 +185,8 @@ function supersedeTest(): void {
   hideNotice();
   endTest('cancelled', 'superseded');
 }
+/** Limit reminders this page has shown. */
+const shownLimits = new Set<string>();
 let activeSince: number | null = null;
 const idle = createIdleClock(Date.now());
 
@@ -852,6 +854,11 @@ function start(): void {
     if (message?.type !== 'SHOW_TIME_REMINDER') return false;
     const reminder = readTimeReminder(message);
     const reels = !!reminder && 'reels' in reminder;
+    // Asked again because the worker stopped before it heard the first answer.
+    if (reminder && shownLimits.has(reminder.id)) {
+      respond(true);
+      return false;
+    }
     if (!reminder || !(reels ? focusedExposure() && tracker.currentTarget() !== null : timerEligible())) {
       respond(false);
       return false;
@@ -884,6 +891,7 @@ function start(): void {
         }
       },
     });
+    shownLimits.add(id);
     syncDwellClock();
     respond(true);
     return false;

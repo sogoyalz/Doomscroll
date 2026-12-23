@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.stubGlobal('chrome', { runtime: { sendMessage: vi.fn() }, storage: { local: { get: vi.fn() } } });
-const { describePause, reminderNote } = await import('../src/popup/Popup.tsx');
+const { describePause, reminderNote, timeLeft } = await import('../src/popup/Popup.tsx');
 
 describe('describePause', () => {
   it('names a rest-of-day pause in words and an hour pause by its end time', () => {
@@ -21,5 +21,19 @@ describe('reminderNote', () => {
   it('names every reminder that needs no history', () => {
     expect(reminderNote({ ...off, baselineReady: false })).toContain('2 of 7 active days and 4 of 20');
     expect(reminderNote({ ...off, baselineReady: false })).toMatch(/Time, Reel limit and repetition reminders work without history\.$/);
+  });
+});
+
+describe('what the popup says about limits', () => {
+  it('says plainly when no reminder is switched on, and not when one is', () => {
+    const state = { baselineReady: false, personalized: false, others: false, days: 0, sample: 0 };
+    expect(reminderNote(state)).toMatch(/^No reminder is switched on\./);
+    expect(reminderNote({ ...state, others: true })).not.toContain('No reminder');
+  });
+
+  it('names the limit in force and what is left of it', () => {
+    expect(timeLeft(61_000, 5)).toBe('Your limit is 5 minutes. 2 active minutes remaining.');
+    expect(timeLeft(20_000, 1)).toBe('Your limit is 1 minute. 1 active minute remaining.');
+    expect(timeLeft(0, 1)).toContain('Time is up');
   });
 });

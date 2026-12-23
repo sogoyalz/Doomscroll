@@ -60,13 +60,18 @@ export async function checkReelCount(
   await write({ ...state, delivered: true }).catch(() => write({ ...state, delivered: true }));
 }
 
-async function deliveredCount(id: string): Promise<ReelCount | null> {
+/** As for the time reminder: a report about it proves the page showed it. */
+async function currentCount(id: string): Promise<ReelCount | null> {
   const state = await read();
-  return state && state.reminderId === id && state.delivered ? state : null;
+  if (!state || state.reminderId !== id) return null;
+  if (state.delivered) return state;
+  const delivered = { ...state, delivered: true };
+  await write(delivered);
+  return delivered;
 }
 
 export async function respondToCount(id: string, action: 'snooze' | 'break' | 'dismiss'): Promise<boolean> {
-  const state = await deliveredCount(id);
+  const state = await currentCount(id);
   if (!state) return false;
   const settings = await getSettings();
   if (!settings.trackingEnabled || settings.reelReminderCount !== state.limit) return false;
@@ -85,7 +90,7 @@ export async function respondToCount(id: string, action: 'snooze' | 'break' | 'd
 export async function endCountReminder(
   id: string, state: 'expired' | 'cancelled' | 'dismissed', reason: DeliveryReason | null,
 ): Promise<boolean> {
-  if (!(await deliveredCount(id))) return false;
+  if (!(await currentCount(id))) return false;
   await noteLimitEnding('count', id, state, reason);
   return true;
 }

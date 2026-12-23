@@ -12,7 +12,24 @@ In the owner's first live test (rules build `de228e3c8312`) a 1-minute reminder 
 | Limit chosen in the setup box, **Save not pressed** | **No reminder** | **No reminder**; the box says "Not saved yet" |
 | Visit to a profile, or switching tabs | Not run | Appeared |
 
-**Likely cause:** the time was picked in the setup box and not saved, or could only be set to 5 minutes there. This is the only situation that reproduced a missing reminder. It is not confirmed.
+**What the first test's own times show:** one session of 178 seconds with 167 seconds counted. Watch time and the reminder use the same clock, so a saved 1-minute limit was due after about a minute. That build's setup box offered 5 minutes at the least, which cannot be reached in three minutes. The most likely cause is still that no 1-minute limit was saved. It is not confirmed, because the saved settings were not exported.
+
+## Two real faults found by following the code
+
+Both lose a correctly saved limit. Each was reproduced in Chromium for 95 seconds with a 1-minute limit, then fixed.
+
+| Situation | Before (`b13f122d8c2a`) | After |
+|---|---|---|
+| An automatic reminder appeared just before | No reminder; it was held back ten minutes | Appeared after 67 s |
+| Chrome stopped the background worker between asking the page and hearing back | No reminder for the rest of the session | Appeared within 21 s |
+| The first test's scrolling rhythm | Appeared, 68 s | Appeared, 65 s |
+
+- A limit the person set now waits one minute after an automatic reminder. Automatic reminders still wait ten minutes after any other, and the two limits still wait ten minutes for each other.
+- An unanswered limit reminder is asked for again after 15 seconds. The page remembers what it has shown, so it never appears twice there.
+- An answer is honoured even when the worker stopped before noting that the reminder was shown.
+- The popup now names the limit in force and the time left, or says that no reminder is switched on.
+
+Neither fault explains the first test: no automatic reminder was due in it, and a stopped worker is rare. A repeat on Instagram is still needed.
 
 By design, a reminder also does not appear when Instagram is not the window in use, after 90 seconds without moving the pointer, typing or scrolling, or a second time in one session.
 
