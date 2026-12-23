@@ -1,6 +1,6 @@
 # Tracker
 
-The one list of roadmap work and open problems. Where to continue: [handoff](HANDOFF.md). Honest summary: [current status](CURRENT_DEVELOPMENT_STATUS.md). Update this file at each merge. Last updated 23 December 2026.
+The one list of roadmap work and open problems. Where to continue: [handoff](HANDOFF.md). Honest summary: [current status](CURRENT_PROJECT_STATUS.md). Update this file at each merge. Last updated 23 December 2026.
 
 **Nothing is merged into `main` and nothing is released.** Tests ran on made-up pages, apart from one [short check](release-candidate.md#first-check-on-real-instagram-without-an-account) on real Instagram as a visitor. "In the extension" means the rules build that would be released; "experimental" means a separate build or a research tool.
 
@@ -10,7 +10,7 @@ The one list of roadmap work and open problems. Where to continue: [handoff](HAN
 |---|---|---|---|---|---|
 | B01 Baseline | Completed and verified | In the extension | [baseline](v1.9.2.md) | – | Yes |
 | B02 Dependencies | Completed and verified | In the extension | [audit](dependency-audit.md), 0 advisories | – | Yes |
-| B03 Reminders | Implemented but not independently verified | In the extension | [delivery](reminder-visibility.md), [false reminders](reminder-reliability.md) | Live check; 3 of 80 no-change cases still above 3.5% | Time and Reel limits after the live check. Personalized: off by default, gate not passed |
+| B03 Reminders | Implemented but not independently verified | In the extension | [delivery](reminder-visibility.md), [false reminders](reminder-reliability.md) | Live check; 7 of 160 no-change cases above 3.5%; the personalized reminder [cannot act on the owner's history](CURRENT_PROJECT_STATUS.md#11-notification-reliability) | Time and Reel limits after the live check. Personalized: off by default, gate not passed, do not advertise |
 | B04 Tone | Implemented but not independently verified | In the extension | [results](tone-precision.md) | Real accuracy (labels) | Yes, described as suggestions |
 | B05 Capture | Implemented but not independently verified | In the extension | [results](capture-resilience.md) | 30-Reel live check | After the live check |
 | B06 Records | Completed and verified | In the extension | [description](analysis-provenance.md) | – | Yes |
@@ -27,7 +27,7 @@ The one list of roadmap work and open problems. Where to continue: [handoff](HAN
 | B17 Speech and images | Partially implemented (English speech); images not started | Model build | [limits](media-benchmark.md) | Permission for reference sound and frames; proof that text is not enough | No |
 | B18 Insights page | Experimental | Prototype outside the extension | [prototype](content-insights.md) | B14; screen reader check | No |
 | B19 Limits | Partially implemented | Reel limit in the extension | [Reel limit](reel-limit.md) | Topic goals need B14 | Reel limit: yes |
-| B20 Release | Blocked by authorization | Prepared | [release candidate](release-candidate.md) | Live test and owner decisions | – |
+| B20 Release | Partially implemented | Prepared | [release candidate](release-candidate.md) | Notice for updating users, refreshed build and page, live test, owner decisions | No |
 
 Also joined, beyond the cards: a check of every source file, Start tracking on new installs, fixes from the first live test, separate corrections, [Hindi topics](hindi-topics.md).
 
@@ -38,8 +38,11 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | 1 | P0 | The owner's missed 1-minute reminder is not explained for certain. Several real faults were fixed, but none is known to fit that session. On the real page as a visitor it appeared after 64 s | Repeat while signed in, and export settings and reminder status at once if it is missing |
 | 2 | P0 | The public privacy page (24 November) does not match this build | Owner publishes the new text with the release |
 | 3 | P0 | Tried on real Instagram only as a visitor: 30 of 30 views counted, but of three Reels | 30 different Reels, signed in |
+| 3a | P0 | People who update from 1.3.0 are not told that more is stored now. The store requires it since 1 August 2026 | One-time card: `fix/update-notice` |
+| 3b | P1 | The release page names build `3a4d5be1f091`; the current source builds `8533d5ec9842` with the same behaviour | Refresh after the next code changes, before the final live test |
 | 4 | P1 | Accuracy on real Reels has never been measured | Pilot labels |
-| 5 | P1 | Personalized reminders miss the 3.5% limit when false sad labels come in runs and history was read less reliably than today: up to 4.8% | Better labels; the detector alone cannot tell |
+| 5 | P1 | Personalized reminders miss the 3.5% limit when false sad labels come in runs: 7 of 160 cases on two new seeds, up to 5.0% | Count near-identical Reels once (`fix/duplicate-evidence`), then better labels |
+| 5a | P1 | Personalized reminders cannot fire on the owner's history: at most 3 usable emotional labels in 30 Reels (needs 5) and 10 in 14 days (needs 20) | Say so in Settings; better labels. Do not lower the bar |
 | 6 | P1 | About half of the owner's 61 test Reels got no topic. Most had text without a known word | Labels, then a language model |
 | 7 | P1 | That test's detection log export was empty although 60 views were saved. It holds one line in every repeat; it may have been exported before scrolling | Export it again after the live test |
 | 8 | P2 | A loop that returns in every session is caught less often than before | Decide after real use whether that is wanted |
@@ -48,6 +51,9 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | 10 | P2 | The normal build still stores topic and tone as one label | Move to the new contract with B14 |
 | 11 | P2 | Reminders after five Reels with similar wording also fire on templates | Needs real examples |
 | 12 | P2 | Hindi tone words are few | Needs labels, because tones start reminders |
+| 12a | P2 | A confident model can never correct a wrong word-list label (test builds) | Decide with labels |
+| 12b | P2 | Settings is long and shows the reminders twice during setup | `feature/simple-settings` |
+| 12c | P3 | `eval-evidence.mjs` rejects its sample file; `bench-media.mjs` cannot time text in E5 builds | `chore/cleanup` |
 | 13 | P3 | A page can tell that the extension is installed | Accepted for now |
 | 14 | P3 | `main` has no branch protection | Owner, in GitHub settings |
 | 15 | – | Licence of the project, its name, Instagram's terms, retention wording | [Owner decisions](implementation/14_BLOCKERS_AND_DECISIONS.md) |
@@ -58,3 +64,4 @@ Closed today: sleep counted as watch time; the time reminder held back ten minut
 
 1. Pilot labels → freeze the label list (B09) → first real results (B10–B13) → B14 → B18.
 2. A 30-Reel live test of the rules build → B03, B05 and B20.
+3. Without the owner, in this order: `fix/update-notice`, `fix/duplicate-evidence`, `feature/student-topics`, `chore/cleanup` ([plan](CURRENT_PROJECT_STATUS.md#16-next-sprint-the-ten-most-valuable-changes)).

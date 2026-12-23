@@ -1,6 +1,6 @@
 # Session handoff
 
-Written 23 December 2026. Start here, then see the [tracker](TRACKER.md) for all cards and open problems, and the [current status](CURRENT_DEVELOPMENT_STATUS.md) for the honest summary.
+Written 23 December 2026. Start here, then see the [tracker](TRACKER.md) for all cards and open problems, and the [current status](CURRENT_PROJECT_STATUS.md) for the honest summary.
 
 ## State
 
