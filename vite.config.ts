@@ -4,7 +4,7 @@ import { crx } from '@crxjs/vite-plugin';
 import { fileURLToPath, URL } from 'node:url';
 import baseManifest from './manifest.json';
 // @ts-expect-error — plain ESM helper shared with the packaging scripts.
-import { modelEnabled, variantManifest } from './scripts/lib/build-variant.mjs';
+import { engineOf, modelEnabled, variantManifest } from './scripts/lib/build-variant.mjs';
 // @ts-expect-error — plain ESM helper shared with the packaging scripts.
 import { sourceId } from './scripts/lib/build-id.mjs';
 
@@ -25,6 +25,7 @@ export default defineConfig({
   define: {
     // Vitest exercises both code paths explicitly, so tests see the model path.
     __DOOMSCROLL_MODEL__: JSON.stringify(model || process.env.VITEST === 'true'),
+    __DOOMSCROLL_ENGINE__: JSON.stringify(engineOf()),
     __DOOMSCROLL_SOURCE__: JSON.stringify(sourceId()),
   },
   build: {

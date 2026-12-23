@@ -23,7 +23,7 @@ import { classifyDetailed, type ClassifierInput, type EvidenceSource, type Score
 import { captionCompleteness, type CaptionCompleteness } from './caption.js';
 import { detectScript, isSupportedScript, looksHinglish, type Script } from './language.js';
 import { LEXICON_VERSION } from './lexicon.js';
-import { MODEL_VERSION } from './model-labels.js';
+import { isModelEngine, type EngineId } from './engines.js';
 import { isCharged, TAXONOMY_VERSION, TOPIC_CATEGORIES } from './taxonomy.js';
 import type { ReelEvent } from './types.js';
 
@@ -101,7 +101,7 @@ export interface ReelAnalysis {
   score: number | null;
   sources: EvidenceSource[];
   inputs: AnalysisInputs;
-  engine: 'local-rules' | typeof MODEL_VERSION;
+  engine: 'local-rules' | EngineId;
   classifierVersion: number;
   taxonomyVersion: number;
 }
@@ -294,20 +294,21 @@ export function describeEvent(event: ReelEvent): ReelAnalysis {
   const details = event.classificationDetails;
   if (event.mediaReport && event.category === 'neutral' && event.categoryConfidence === 0) {
     return { ...analysis, topic: null, tone: null, secondaryTopics: [], toneStatus: 'unknown',
-      engine: details?.engine === MODEL_VERSION ? MODEL_VERSION : 'local-rules',
+      engine: isModelEngine(details?.engine) ? details.engine : 'local-rules',
       status: 'low-confidence', score: 0 };
   }
   if (event.mediaReport && event.category && TOPICS.has(event.category) &&
-      analysis.topic !== event.category && details?.engine !== MODEL_VERSION) {
+      analysis.topic !== event.category && !isModelEngine(details?.engine)) {
     return { ...analysis, status: 'classified', topic: event.category,
       secondaryTopics: analysis.secondaryTopics.filter(t => t !== event.category),
       score: event.categoryConfidence };
   }
-  if (details?.engine !== MODEL_VERSION) return analysis;
+  if (!details || !isModelEngine(details.engine)) return analysis;
+  const engine = details.engine;
   // Experimental model rows: the stored label came from the model, so the
   // explanation reports the model's dimensions rather than the rules'.
   if (!event.category || event.category === 'neutral') {
-    return { ...analysis, engine: MODEL_VERSION, topic: null, tone: null, secondaryTopics: [],
+    return { ...analysis, engine, topic: null, tone: null, secondaryTopics: [],
       toneStatus: 'unknown', score: event.categoryConfidence,
       status: !event.category ? (analysis.status === 'missing-metadata' ? 'missing-metadata' : 'incomplete-caption')
         : details.status === 'uncertain' || analysis.status === 'classified' ? 'low-confidence' : analysis.status };
@@ -317,7 +318,7 @@ export function describeEvent(event: ReelEvent): ReelAnalysis {
   const tone = charged ? event.category : details.tone ?? analysis.tone;
   return {
     ...analysis,
-    engine: MODEL_VERSION,
+    engine,
     status: 'classified',
     topic: namedTopic ?? (charged && analysis.topic && analysis.sources.some(
       source => source === 'caption' || source === 'hashtags'

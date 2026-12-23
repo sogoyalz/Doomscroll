@@ -6,6 +6,7 @@
 // here, which is why each tuning field names the log value that tells you it
 // needs changing.
 
+import { ENGINE } from '@shared/runtime.js';
 import { COUNT_CHOICES } from '@shared/count-reminder.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDB } from '../background/db.js';
@@ -807,8 +808,8 @@ export function Options() {
               </select>
             </label>
             <p className="section-note">
-              DeBERTa reads text on this device and falls back to rules if unavailable.
-              Results are experimental and English-focused.
+              {ENGINE.name} reads text on this device and falls back to rules if unavailable.
+              {ENGINE.reads === 'english' ? ' Results are experimental and English-focused.' : ' Results are experimental and have not been checked against people’s answers.'}
             </p>
             <label className="toggle">
               <input type="checkbox" checked={settings.mediaAnalysis}

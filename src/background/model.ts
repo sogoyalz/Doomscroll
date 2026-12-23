@@ -1,4 +1,4 @@
-import { BUILD, MODEL_REVISION, SPEECH_REVISION } from '@shared/runtime.js';
+import { BUILD, ENGINE, MODEL_REVISION, SPEECH_REVISION } from '@shared/runtime.js';
 import { modelText } from '@shared/model-labels.js';
 import type { ClassifierInput } from '@shared/classifier.js';
 import type { ClassificationResult } from '@shared/types.js';
@@ -36,6 +36,19 @@ export async function classifyWithModel(
   input: ClassifierInput,
   inspectInput?: (value: string) => void,
 ): Promise<ClassificationResult | null> {
+  if (ENGINE.reads === 'english') {
+    const english = await englishPart(input);
+    if (!english) return null;
+    input = english;
+  }
+  const text = modelText(input);
+  if (!/\p{L}/u.test(text)) return null;
+  inspectInput?.(text);
+  return infer({ input }) as Promise<ClassificationResult | null>;
+}
+
+/** What an English-only engine may read: null when there is no text, an error when there is no English. */
+async function englishPart(input: ClassifierInput): Promise<ClassifierInput | null> {
   // Route independent channels separately. Non-Latin speech must not
   // disable an English caption or OCR line. Rules still see the full input.
   const original = modelText(input);
@@ -61,8 +74,7 @@ export async function classifyWithModel(
     if (language.isReliable && language.languages[0]?.language !== 'en')
       throw new Error('Unsupported model language');
   }
-  inspectInput?.(text);
-  return infer({ input }) as Promise<ClassificationResult | null>;
+  return input;
 }
 
 export async function recognizeMedia(

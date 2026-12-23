@@ -9,14 +9,43 @@
 // checksum-verified zero-shot NLI model, its WASM runtime and the offscreen
 // document it runs in. Not a store candidate until it is evaluated on real data.
 
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 export const MODEL_FLAG = 'DOOMSCROLL_MODEL';
 
 export function modelEnabled(env = process.env) {
   return env[MODEL_FLAG] === '1';
 }
 
-export function archiveName(version, model) {
-  return `doomscroll-${version}${model ? '-model' : ''}.zip`;
+export const ENGINE_FLAG = 'DOOMSCROLL_ENGINE';
+
+/**
+ * The text engines a model build can carry, each with its pinned files. A build
+ * carries one. `nli` is the default; `e5` has to be asked for, is larger than
+ * the size limit of the other builds, and has no accuracy result.
+ */
+export const TEXT_MODELS = {
+  nli: { folder: 'nli-deberta-v3-xsmall', assets: 'model-assets.json', budgetMiB: 150 },
+  e5: { folder: 'multilingual-e5-small', assets: 'encoder-models.json', budgetMiB: 200 },
+};
+
+export function engineOf(env = process.env) {
+  const engine = env[ENGINE_FLAG] || 'nli';
+  if (!Object.hasOwn(TEXT_MODELS, engine)) throw new Error(`${ENGINE_FLAG} must be one of: ${Object.keys(TEXT_MODELS).join(', ')}`);
+  if (engine !== 'nli' && !modelEnabled(env)) throw new Error(`${ENGINE_FLAG}=${engine} needs ${MODEL_FLAG}=1`);
+  return engine;
+}
+
+/** Repository, revision and file hashes of an engine's model. */
+export function textModel(engine) {
+  const { folder, assets } = TEXT_MODELS[engine];
+  const pinned = JSON.parse(readFileSync(fileURLToPath(new URL(`../${assets}`, import.meta.url)), 'utf8'));
+  return { folder, ...(pinned[folder] ?? pinned) };
+}
+
+export function archiveName(version, model, engine = 'nli') {
+  return `doomscroll-${version}${model ? '-model' : ''}${engine === 'nli' ? '' : `-${engine}`}.zip`;
 }
 
 const RULES_CSP = "script-src 'self'; object-src 'self'; connect-src 'self'";

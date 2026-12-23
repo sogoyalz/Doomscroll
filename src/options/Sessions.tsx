@@ -1,4 +1,4 @@
-import { MODEL_VERSION } from '@shared/model-labels.js';
+import { engineName, isModelEngine } from '@shared/engines.js';
 import { effectiveCategory, isPersonLabel } from '@shared/review.js';
 import { ReelReview } from './ReelReview.js';
 // One scrolling session at a time, with the reels in the order they came.
@@ -233,7 +233,7 @@ export function Sessions({ sessions }: Props) {
                 ) : (
                   <>
                     {reels.some(r => r.mediaReport || r.audit) && <p className="session-understood">
-                      Local analysis · Semantic model {reels.filter(r => (r.audit ? r.audit.semantic === 'ran' : r.mediaReport?.semantic === 'ran' || r.classificationDetails?.engine === MODEL_VERSION)).length}
+                      Local analysis · Semantic model {reels.filter(r => (r.audit ? r.audit.semantic === 'ran' : r.mediaReport?.semantic === 'ran' || isModelEngine(r.classificationDetails?.engine))).length}
                       {' · '}OCR read {reels.filter(r => r.mediaReport?.ocr === 'read').length}
                       {' · '}Speech read {reels.filter(r => r.mediaReport?.speech === 'read').length}
                       {' · '}Sample reports {reels.filter(r => r.mediaReport).length}
@@ -248,7 +248,7 @@ export function Sessions({ sessions }: Props) {
                         <ol>
                           {reels.map((r, i) => (
                             <li key={r.id}>
-                              Reel {i + 1} · {(r.audit ? r.audit.semantic === 'ran' : r.mediaReport?.semantic === 'ran' || r.classificationDetails?.engine === MODEL_VERSION) ? 'DeBERTa' : 'Rules'}
+                              Reel {i + 1} · {(r.audit ? r.audit.semantic === 'ran' : r.mediaReport?.semantic === 'ran' || isModelEngine(r.classificationDetails?.engine)) ? engineName(r.classificationDetails?.engine) : 'Rules'}
                               {' · '}OCR {r.mediaReport?.ocr ?? 'unavailable'}
                               {' · '}Speech {r.mediaReport?.speech ?? 'unavailable'}
                               {r.mediaReport?.language && ` (${r.mediaReport.language})`}

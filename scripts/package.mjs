@@ -22,7 +22,7 @@ import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { auditSourceTree } from './lib/store-permissions.mjs';
-import { archiveName, isModelManifest, modelEnabled } from './lib/build-variant.mjs';
+import { archiveName, engineOf, isModelManifest, modelEnabled, textModel, TEXT_MODELS } from './lib/build-variant.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const dist = join(root, 'dist');
@@ -48,6 +48,9 @@ if (!Number.isInteger(minimumChrome) || minimumChrome < 116) {
 // An archive must contain only known build outputs. In particular, reject
 // source maps, exports, credentials, browser profiles, and arbitrary public/
 // files that Vite may have copied into dist.
+const engine = engineOf();
+const text = textModel(engine);
+const textFiles = new Set(Object.keys(text.files).map((file) => `models/${text.folder}/${file}`));
 function inspect(directory, prefix = '') {
   for (const name of readdirSync(directory)) {
     const path = prefix + name;
@@ -58,9 +61,7 @@ function inspect(directory, prefix = '') {
     else if (
       !(
         path === 'manifest.json' ||
-        /^models\/nli-deberta-v3-xsmall\/(?:config.json|tokenizer.json|tokenizer_config.json|special_tokens_map.json|onnx\/model_quantized.onnx)$/.test(
-          path,
-        ) ||
+        textFiles.has(path) ||
         /^runtime\/ort-wasm-simd-threaded(?:\.jsep|\.asyncify)?\.(?:mjs|wasm)$/.test(path) ||
         path === 'MODEL-LICENSE.txt' ||
         path === 'WHISPER-LICENSE.txt' ||
@@ -109,14 +110,9 @@ if (model) {
     }
   }
   // Refuse a missing or tampered model even when packaging an existing dist.
-  for (const [modelName, fileName] of [
-    ['nli-deberta-v3-xsmall', 'model-assets'],
-    ['whisper-base', 'whisper-assets'],
-  ]) {
-    const modelAssets = JSON.parse(
-      readFileSync(join(root, 'scripts', fileName + '.json'), 'utf8'),
-    );
-    for (const [file, expected] of Object.entries(modelAssets.files)) {
+  const whisper = JSON.parse(readFileSync(join(root, 'scripts/whisper-assets.json'), 'utf8'));
+  for (const [modelName, files] of [[text.folder, text.files], ['whisper-base', whisper.files]]) {
+    for (const [file, expected] of Object.entries(files)) {
       const path = join(dist, 'models', modelName, file);
       if (
         !existsSync(path) ||
@@ -200,7 +196,7 @@ if (problems.length) {
   process.exit(1);
 }
 
-const zipName = archiveName(pkg.version, model);
+const zipName = archiveName(pkg.version, model, engine);
 const zipPath = join(root, zipName);
 rmSync(zipPath, { force: true });
 
@@ -241,7 +237,7 @@ try {
 }
 
 // Only the experimental local bundle includes both language models and OCR.
-const budgetMiB = model ? 150 : 75;
+const budgetMiB = model ? TEXT_MODELS[engine].budgetMiB : 75;
 if (lstatSync(zipPath).size > budgetMiB * 1024 * 1024)
   fail(`Archive exceeds the ${budgetMiB} MiB release budget`);
 console.log(`\n  ✓ ${zipName}`);

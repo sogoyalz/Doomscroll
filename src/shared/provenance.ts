@@ -5,7 +5,7 @@
 // diagnostics without changing what is stored. A record that does not say is
 // reported as unknown, never as a guess.
 
-import { MODEL_VERSION } from './model-labels.js';
+import { isModelEngine } from './engines.js';
 import type { ReelEvent } from './types.js';
 
 export type SourceOutcome =
@@ -79,7 +79,7 @@ export function sourceOutcomes(row: Row) {
      * can run and still change nothing. Null when nothing was recorded.
      */
     modelContributed: !row.audit ? null
-      : ran && details?.engine === MODEL_VERSION &&
+      : ran && isModelEngine(details?.engine) &&
         ((details.topic !== null && details.topic === row.audit.topic) ||
           (details.tone !== null && details.tone === row.audit.tone)),
   };
