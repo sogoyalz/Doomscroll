@@ -255,7 +255,6 @@ export function analyze(raw: ClassifierInput): ReelAnalysis {
   };
 }
 
-/** Whether a stored analysis was produced by the current classifier and taxonomy. */
 /** Whether a stored analysis was made by this lexicon and taxonomy. */
 export function isCurrent(analysis: ReelAnalysis | undefined): analysis is ReelAnalysis {
   return (

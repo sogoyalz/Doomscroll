@@ -53,7 +53,7 @@ the trend line draws itself; that motion stays off when the system asks for
 reduced motion. Tracking can be paused from the popup.
 
 The screenshot above is a synthetic capture of the report. Rebuild and reload
-the extension to see the current ring and motion.
+the extension to see the current layout and motion.
 
 ### Controls you can inspect
 
@@ -73,7 +73,7 @@ history, extraction health, and CSV exports.
 | Choose interruptions    | Enable notifications, full-screen prompts, or prompts with a short dismissal delay.           |
 | Reel count reminder      | Choose a number of Reels per session. It counts saved views only, whatever they are about, with a ten-Reel snooze. |
 | Reels time reminder      | Choose an active viewing limit from day one, shown on the Instagram page (or as a desktop notification if chosen) with a five-minute snooze. |
-| Pause reminders         | Hold all three reminder types for an hour or the rest of the day from the popup; tracking carries on. |
+| Pause reminders         | Hold every reminder type for an hour or the rest of the day from the popup; tracking carries on. |
 | Correct a label         | Give a reel your own topic and tone; your label is shown in session details and exports.      |
 | Take a break            | Leave the Reels feed and receive a reminder if you return during a fifteen-minute break.      |
 | Inspect decisions       | See detection reasons, delivered prompts, responses, and failed delivery counts.              |
@@ -120,9 +120,10 @@ by the rebuild, even when the dashboard opens normally.
 
 Nothing is recorded until you press **Start tracking**. Reminders and the on-page
 diagnostic panel start switched off. The popup reports saved views, focused time, sustained exposures, classification coverage and supported themes for the active session.
-Choose any combination of three reminders in Settings.
+Choose any combination of four reminders in Settings.
 
 - A time limit works immediately, including in minimal collection mode.
+- A Reel limit counts saved views in the session, whatever they are about, and also works in minimal collection mode.
 - A gentle repetition reminder can appear when five distinct Reels among six recent views share meaningful wording in one document. It needs standard collection. Replaying one Reel or sharing hashtags alone cannot qualify. Templates can match, and different descriptions of the same subject can be missed.
 - Personalized reminders compare your current feed with your own history after the baseline is ready.
 
@@ -298,7 +299,7 @@ extension pages.
 | [`src/content/`](src/content/)         | DOM extraction, identity bridge, dwell clock, overlays, navigation, diagnostic HUD                       |
 | [`src/background/`](src/background/)   | Message routing, session assignment, IndexedDB, aggregation, detection, interventions, maintenance       |
 | [`src/shared/`](src/shared/)           | Classifier and lexicon, detection rules, settings validation, CSV encoding, analytics, message contracts |
-| [`src/popup/`](src/popup/)             | Watch time, category ring and bar, trend, and detection status                                           |
+| [`src/popup/`](src/popup/)             | Watch time, category bar, trend, and detection status                                           |
 | [`src/options/`](src/options/)         | Settings, sessions, creators, logs, extraction health, tuning, data controls                             |
 | [`tests/`](tests/)                     | Unit and integration tests, including IndexedDB and message-pipeline behavior                            |
 | [`e2e/`](e2e/)                         | Packaged-extension tests in isolated Chromium profiles                                                   |
@@ -405,7 +406,7 @@ behavior for those inputs, not compatibility with every live layout.
 | No reels recorded                    | Load `dist/`, enable tracking, refresh Instagram after extension reload, and keep the Reel visible in the focused window for at least 250 ms before moving on.                            |
 | Pattern detection is still learning  | It needs seven nonempty historical days and enough charged samples within the trailing fourteen days; today does not count toward that baseline.            |
 | No prompt despite a detected pattern | Check opt-in, the selected categories, streak length, current break, per-session limits, and cooldowns.                                                     |
-| Notifications do not appear          | All three reminder types start off; a new install shows a **Choose your reminders** card, which can be reopened from Settings. Open Settings → **Reminder status** → **Why no reminder?** for the reasons in plain words. **Full status** shows whether each reminder type is on, whether personalized reminders have enough history, the last decision and the last delivery step. **Test reminder on the Instagram page** shows a sample on an open Instagram tab without recording anything. For desktop delivery, click **Test desktop notification**. You can run the test before you have a viewing baseline. If Chrome accepts it but no banner appears, check system notification settings for Chrome and Focus or Do Not Disturb. |
+| Notifications do not appear          | All four reminder types start off; a new install shows a **Choose your reminders** card, which can be reopened from Settings. Open Settings → **Reminder status** → **Why no reminder?** for the reasons in plain words. **Full status** shows whether each reminder type is on, whether personalized reminders have enough history, the last decision and the last delivery step. **Test reminder on the Instagram page** shows a sample on an open Instagram tab without recording anything. For desktop delivery, click **Test desktop notification**. You can run the test before you have a viewing baseline. If Chrome accepts it but no banner appears, check system notification settings for Chrome and Focus or Do Not Disturb. |
 | Missing audio or reel identities     | A notice appears on the page when identity cannot be read. Settings still has the full extraction health. Some reels simply have no caption or song credit. |
 | Stats say saves are failing          | Inspect the storage warning and extension service-worker errors. Available disk/storage and extension reloads can affect persistence.                       |
 | Old behavior after an update         | Rebuild, reload the extension, and refresh open Instagram tabs.                                                                                             |
