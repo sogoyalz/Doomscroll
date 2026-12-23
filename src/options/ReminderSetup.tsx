@@ -50,17 +50,24 @@ interface Props {
 }
 
 export function ReminderSetup({ settings, patch, requestNotifications, onDone }: Props) {
-  // Starts from what is already set, so reopening the card and saving never
-  // switches off a reminder the person did not touch.
-  const [minutes, setMinutes] = useState(settings.timeReminderMinutes);
-  const [repeat, setRepeat] = useState(settings.repetitionEnabled);
-  const [pattern, setPattern] = useState(settings.interventionEnabled);
+  // Only what the person changed here is held; everything else follows the
+  // saved settings. A copy taken when the card opened would undo a change made
+  // meanwhile in the sections below.
+  const [changed, setChanged] = useState<
+    Partial<Pick<UserSettings, 'timeReminderMinutes' | 'repetitionEnabled' | 'interventionEnabled' | 'reminderChannel'>>
+  >({});
+  const {
+    timeReminderMinutes: minutes,
+    repetitionEnabled: repeat,
+    interventionEnabled: pattern,
+    reminderChannel: channel,
+  } = { ...settings, ...changed };
+  const change = (update: typeof changed) => setChanged((before) => ({ ...before, ...update }));
   const [sensitivity, setSensitivity] = useState<Sensitivity>('standard');
   const [gentleOnly, setGentleOnly] = useState(true);
   // The ladder is written only when this card turns the reminder on or the
   // person changes one of its options here; custom thresholds otherwise stay.
   const [ladderTouched, setLadderTouched] = useState(false);
-  const [channel, setChannel] = useState<UserSettings['reminderChannel']>(settings.reminderChannel);
   const [preview, setPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -115,6 +122,10 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone }:
   }
 
   const nothingChosen = minutes === 0 && !pattern && !repeat;
+  const saveLabel = nothingChosen ? 'Keep reminders off' : 'Save my reminders';
+  const unsaved =
+    (pattern && ladderTouched) ||
+    (Object.keys(changed) as (keyof typeof changed)[]).some((key) => changed[key] !== settings[key]);
 
   return (
     <section className="section setup" aria-labelledby="reminder-setup-heading">
@@ -134,11 +145,11 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone }:
         </p>
         <label>
           Remind me in a session after{' '}
-          <select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
+          <select value={minutes} onChange={(e) => change({ timeReminderMinutes: Number(e.target.value) })}>
             <option value={0}>No time reminder</option>
-            {[5, 10, 15, 30, 60].map((m) => (
+            {[1, 5, 10, 15, 30, 60].map((m) => (
               <option key={m} value={m}>
-                {m} minutes
+                {m} minute{m === 1 ? '' : 's'}
               </option>
             ))}
           </select>
@@ -151,7 +162,7 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone }:
           Reels use similar wording. Requires standard collection. No viewing history needed.</p>
         <label className="toggle">
           <input type="checkbox" checked={repeat} disabled={settings.collectionMode === 'minimal' && !repeat}
-            onChange={(e) => setRepeat(e.target.checked)} />
+            onChange={(e) => change({ repetitionEnabled: e.target.checked })} />
           <span className="switch" />
           <span className="toggle-text">Remind me about repeated wording</span>
         </label>
@@ -164,7 +175,7 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone }:
           of your viewing to learn your usual mix, so it cannot appear before then.
         </p>
         <label className="toggle">
-          <input type="checkbox" checked={pattern} onChange={(e) => setPattern(e.target.checked)} />
+          <input type="checkbox" checked={pattern} onChange={(e) => change({ interventionEnabled: e.target.checked })} />
           <span className="switch" />
           <span className="toggle-text">Turn on once there is enough history</span>
         </label>
@@ -209,7 +220,7 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone }:
       <fieldset>
         <legend>Where reminders appear</legend>
         <label>
-          <input type="radio" name="setup-channel" checked={channel === 'page'} onChange={() => setChannel('page')} /> On
+          <input type="radio" name="setup-channel" checked={channel === 'page'} onChange={() => change({ reminderChannel: 'page' })} /> On
           the Instagram page (recommended: Doomscroll can confirm it appeared)
         </label>
         <label>
@@ -217,7 +228,7 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone }:
             type="radio"
             name="setup-channel"
             checked={channel === 'desktop'}
-            onChange={() => setChannel('desktop')}
+            onChange={() => change({ reminderChannel: 'desktop' })}
           />{' '}
           As desktop notifications (asks Chrome for permission; your system may hide them)
         </label>
@@ -233,9 +244,12 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone }:
         You can change or turn off either reminder at any time in the sections below, or pause
         all tracking from the toolbar popup.
       </p>
+      <p className="setup-unsaved" role="status">
+        {unsaved && `Not saved yet. Click “${saveLabel}” to use these choices.`}
+      </p>
       <div className="setup-actions">
         <button className="action" type="button" disabled={saving} onClick={() => void save()}>
-          {nothingChosen ? 'Keep reminders off' : 'Save my reminders'}
+          {saveLabel}
         </button>
         <button className="link" type="button" disabled={saving} onClick={() => void onDone('skipped')}>
           Not now

@@ -811,6 +811,13 @@ select {
   display: block;
   margin: 6px 0;
 }
+.setup-unsaved {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+.setup-unsaved:empty {
+  display: none;
+}
 .setup-actions {
   display: flex;
   gap: 12px;

@@ -37,8 +37,11 @@ import { CHARGED_CATEGORIES, TOPIC_CATEGORIES, type Category } from './taxonomy.
  * v22 is a scoring change: watched-tone words with common literal uses
  * ("broken", "closure", "stress") need a cue that the caption is about
  * feelings (tone-evidence.ts), and "mat" negates in Hindi.
+ * v23 follows a live test: 📈, 📉 and 🖤 are no longer evidence, "in love
+ * with" needs a person, and a written breakup with 💔 or 🥀 can outrank
+ * romance words (docs/live-test-label-fixes.md).
  */
-export const LEXICON_VERSION = 22;
+export const LEXICON_VERSION = 23;
 
 export type ClassifiableCategory = Exclude<Category, 'neutral'>;
 
@@ -190,7 +193,8 @@ const CHARGED: Record<(typeof CHARGED_CATEGORIES)[number], CategoryLexicon> = {
       'sadsong',
       'sadmusic',
     ],
-    emoji: ['😢', '😭', '🥺', '😞', '😔', '🖤'],
+    // No 🖤: it is mostly a style mark.
+    emoji: ['😢', '😭', '🥺', '😞', '😔'],
   },
 
   // The loop most worth catching, kept distinct from `sad` so it is not
@@ -1191,7 +1195,7 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
     phrases: [
       'mutual fund', 'mutual funds', 'stock market', 'share market', 'personal finance',
       'credit card', 'credit score', 'passive income', 'financial freedom', 'save money',
-      'saving money', 'interest rate', 'interest rates', 'index fund', 'income tax',
+      'saving money', 'interest rate', 'interest rates', 'index fund', 'index funds', 'income tax',
       'side hustle', 'make money', 'making money', 'earn money', 'earning money',
       'extra income', 'side income', 'paise kaise kamaye',
     ],
@@ -1200,7 +1204,8 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
       'crypto', 'bitcoin', 'money', 'moneytips', 'financetips', 'mutualfunds', 'trading',
       'financialfreedom', 'sensex', 'nifty', 'tax', 'budgeting', 'wealth',
     ],
-    emoji: ['💰', '📈', '📉', '💹', '🏦'],
+    // No 📈 or 📉: creators use them for views, progress and trends.
+    emoji: ['💰', '💹', '🏦'],
   },
   news: {
     words: [

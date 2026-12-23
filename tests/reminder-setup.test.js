@@ -1,6 +1,7 @@
 // The reminder setup card: shown once, saves only what the person picked.
-import { describe, expect, it, vi } from 'vitest';
-import { createElement } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, createElement } from 'react';
+import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_SETTINGS } from '../src/shared/defaults.ts';
 
@@ -63,5 +64,61 @@ describe('the card itself', () => {
     expect(html).toMatch(/<option value="30" selected="">30 minutes<\/option>/);
     expect(html).toMatch(/<input type="checkbox" checked=""/);
     expect(html).toContain('Save my reminders');
+  });
+});
+
+describe('choices that are not saved yet', () => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  let host, root, patch;
+  const show = (settings) => act(async () => root.render(createElement(ReminderSetup, {
+    settings: { ...DEFAULT_SETTINGS, ...settings }, patch, requestNotifications: async () => true, onDone: async () => {},
+  })));
+  const note = () => host.querySelector('.setup-unsaved').textContent;
+  const click = (find) => act(async () => find.click());
+  const button = (text) => [...host.querySelectorAll('button')].find((b) => b.textContent === text);
+  const chooseMinutes = (value) => act(async () => {
+    const select = host.querySelector('select');
+    select.value = value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  beforeEach(async () => {
+    patch = vi.fn(async () => {});
+    host = document.body.appendChild(document.createElement('div'));
+    root = createRoot(host);
+    await show();
+  });
+  afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
+
+  it('offers the same times as the setting below, one minute included', () => {
+    expect([...host.querySelector('select').options].map((o) => o.textContent)).toEqual(
+      ['No time reminder', '1 minute', '5 minutes', '10 minutes', '15 minutes', '30 minutes', '60 minutes']);
+  });
+
+  it('are announced until they are saved or put back', async () => {
+    expect(note()).toBe('');
+    await chooseMinutes('1');
+    expect(note()).toBe('Not saved yet. Click “Save my reminders” to use these choices.');
+    expect(patch).not.toHaveBeenCalled();
+    await chooseMinutes('0');
+    expect(note()).toBe('');
+    await chooseMinutes('1');
+    await click(button('Save my reminders'));
+    expect(patch).toHaveBeenCalledWith(expect.objectContaining({ timeReminderMinutes: 1 }));
+    await show({ timeReminderMinutes: 1 });
+    expect(note()).toBe('');
+  });
+
+  it('name the right button when a reminder is being turned off', async () => {
+    await show({ timeReminderMinutes: 5 });
+    await chooseMinutes('0');
+    expect(note()).toContain('“Keep reminders off”');
+  });
+
+  it('do not undo a time set in the section below while the card is open', async () => {
+    await click(host.querySelector('input[type=checkbox]'));
+    await show({ timeReminderMinutes: 1 });
+    expect(host.querySelector('select').value).toBe('1');
+    await click(button('Save my reminders'));
+    expect(patch).toHaveBeenCalledWith(expect.objectContaining({ timeReminderMinutes: 1, repetitionEnabled: true }));
   });
 });
