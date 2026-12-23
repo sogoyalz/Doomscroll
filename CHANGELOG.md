@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Update build and test tools to clear six high-severity advisories. Packages are byte-identical. See [dependency audit](docs/dependency-audit.md).
+- Words with everyday literal uses ("broken", "closure", "stress", "left me") no longer give a Reel an emotional label unless the caption is about feelings. Hindi "mat" now negates. Classifier version 22; stored labels are re-read where their text is still available. See [evidence and limits](docs/tone-precision.md).
 
 ## 1.9.2 — local candidate
 

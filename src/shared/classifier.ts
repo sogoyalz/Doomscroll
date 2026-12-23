@@ -27,6 +27,7 @@ import {
 } from './taxonomy.js';
 import type { ClassificationResult } from './types.js';
 import { captionSignals } from './caption.js';
+import { isWatchedTone, maskLiteralIdioms, toneIsSupported } from './tone-evidence.js';
 
 export { cleanCaption } from './caption.js';
 
@@ -95,14 +96,7 @@ const NEUTRAL_CONFIDENCE = 0.5;
 
 const MAX_SUBTAGS = 5;
 
-/**
- * Charged-vocabulary words that are often not emotional on their own: "your
- * ex sees you thriving", "lost my keys", "mad skills", "crying at this 😂".
- * A charged label resting only on these needs corroboration.
- */
-const AMBIGUOUS_CHARGED = new Set(['ex', 'exes', 'lost', 'mad']);
-
-/** Ambiguous only beside laughter: "crying 😂", "dead lol", "dying haha". */
+/** Not emotional beside laughter: "crying 😂", "dead lol", "dying haha". */
 const LAUGHTER_AMBIGUOUS = new Set(['crying', 'cry', 'dead', 'dying', 'tears']);
 const LAUGHTER = /😂|🤣|💀|😹|\b(?:lol|lmao|lmfao|rofl|haha+|hehe+)\b/iu;
 
@@ -129,6 +123,15 @@ const NEGATION_WINDOW = 3;
 
 /** "never felt so", "never been this": intensifiers, not negation. */
 const NEVER_INTENSIFIERS = new Set(['so', 'this', 'such', 'more']);
+
+/**
+ * "mat" negates only as a Hindi imperative ("tension mat lo", "gussa mat
+ * karo"); elsewhere it is an English noun.
+ */
+const MAT_VERBS = new Set(['lo', 'le', 'lena', 'karo', 'kar', 'karna', 'ho', 'hona', 'ro', 'rona', 'kijiye', 'socho']);
+
+/** Not having closure is the complaint, so a negator does not cancel it. */
+const NEGATION_EXEMPT = new Set(['closure']);
 
 /** Clause breaks end a negation's reach: "not sad, I'm angry". */
 const CLAUSE_BREAK = /[.,!?;:\n\u2014\u2013|]+|\s(?:but|though|although|yet|however|par|lekin|magar)\s/giu;
@@ -159,14 +162,15 @@ export function maskNegated(normalized: string): string {
       const tokens = clause.split(/[^\p{L}\p{N}\p{M}']+/u).filter(Boolean);
       const keep = tokens.map(() => true);
       tokens.forEach((token, index) => {
-        if (!NEGATORS.has(token)) return;
+        const mat = token === 'मत' || (token === 'mat' && MAT_VERBS.has(tokens[index + 1] ?? ''));
+        if (!mat && !NEGATORS.has(token)) return;
         // Hindi often places the negator after the predicate (udas nahi).
-        if (index && ['नहीं', 'नही', 'nahi', 'nahin'].includes(token)) keep[index - 1] = false;
+        if (index && (mat || ['नहीं', 'नही', 'nahi', 'nahin'].includes(token))) keep[index - 1] = false;
         const next = tokens.slice(index + 1, index + 1 + NEGATION_WINDOW);
         if (next[0] === 'only') return;
         if (token === 'never' && next.some((word) => NEVER_INTENSIFIERS.has(word))) return;
         for (let offset = 1; offset <= NEGATION_WINDOW && index + offset < tokens.length; offset++) {
-          keep[index + offset] = false;
+          if (!NEGATION_EXEMPT.has(tokens[index + offset]!)) keep[index + offset] = false;
         }
       });
       return tokens.filter((_, index) => keep[index]).join(' ');
@@ -300,6 +304,8 @@ interface Score {
    */
   lexical: number;
   matched: Set<string>;
+  /** The matched words, phrases and tags the creator wrote. No emoji, no audio. */
+  terms: Set<string>;
   /**
    * True when a caption or hashtag matched — i.e. the creator *wrote* about
    * this category. Audio-only matches do not set it, because a song title
@@ -344,6 +350,7 @@ function scoreText(
       into.score += points;
       if (authored) into.lexical += points;
       into.matched.add(word);
+      if (authored) into.terms.add(word);
       mark();
     }
   }
@@ -361,6 +368,7 @@ function scoreText(
       into.score += points;
       if (authored) into.lexical += points;
       into.matched.add(phrase);
+      if (authored) into.terms.add(phrase);
       mark();
     }
   }
@@ -392,12 +400,42 @@ function scoreEmojiOnly(
   }
 }
 
+/** Text a charged category is scored on: negated terms and literal idioms removed. */
+function chargedText(category: ClassifiableCategory, text: string): string {
+  const normalized = normalize(text);
+  return maskNegated(isWatchedTone(category) ? maskLiteralIdioms(normalized) : normalized);
+}
+
+/**
+ * Withdraws a watched tone that rests only on words used literally.
+ *
+ * Applied to what is decided, not to the reported scores, so an explanation
+ * can still show the word that was seen and set aside.
+ */
+function withdrawUnsupportedTone<T extends Score & { category: ClassifiableCategory }>(
+  candidate: T,
+  input: ClassifierInput,
+): T {
+  const { category } = candidate;
+  if (!isWatchedTone(category) || candidate.terms.size === 0) return candidate;
+  const raw = [input.captionText, input.screenText, ...input.hashtags].filter(Boolean).join('\n');
+  const supported = toneIsSupported(
+    category,
+    candidate.terms,
+    chargedText(category, raw),
+    raw,
+    LEXICON[category],
+  );
+  return supported ? candidate : { ...candidate, score: 0, lexical: 0 };
+}
+
 function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): Score {
   const lexicon = LEXICON[category];
   const result: Score = {
     score: 0,
     lexical: 0,
     matched: new Set(),
+    terms: new Set(),
     authored: false,
     sources: new Set(),
   };
@@ -405,17 +443,17 @@ function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): 
   // Charged categories score the caption with negated terms removed: "I'm not
   // sad" must not count as sad. Emoji are matched on the raw caption either way.
   if (input.captionText) {
-    const caption = isCharged(category) ? maskNegated(normalize(input.captionText)) : input.captionText;
+    const caption = isCharged(category) ? chargedText(category, input.captionText) : input.captionText;
     scoreText(lexicon, caption, 1, true, result, false);
     // An ambiguous emoji cannot undo explicit Hindi negation.
-    if (!isCharged(category) || !/(?:^|\s)(?:nahi|nahin|नहीं|नही)(?=$|[^\p{L}\p{M}])/u.test(normalize(input.captionText))) {
+    if (!isCharged(category) || !/(?:^|\s)(?:nahi|nahin|नहीं|नही|मत|mat (?:lo|karo|ho|ro))(?=$|[^\p{L}\p{M}])/u.test(normalize(input.captionText))) {
       scoreEmojiOnly(lexicon, input.captionText, result);
     }
   }
   // Words in the video itself, read the same way as the caption.
   if (input.screenText) {
     for (const line of input.screenText.split('\n')) {
-      const screen = isCharged(category) ? maskNegated(normalize(line)) : line;
+      const screen = isCharged(category) ? chargedText(category, line) : line;
       scoreText(lexicon, screen, 1, true, result, false, 'screen');
     }
   }
@@ -432,6 +470,7 @@ function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): 
       result.score += WEIGHT_HASHTAG;
       result.lexical += WEIGHT_HASHTAG;
       result.matched.add(`#${tag}`);
+      result.terms.add(`#${tag}`);
       result.authored = true;
       result.sources.add('hashtags');
       curated.add(tag);
@@ -561,14 +600,15 @@ export function classifyDetailed(raw: ClassifierInput): DetailedClassification {
     ...scoreCategory(category, input),
   }));
   const written = scores.some((candidate) => candidate.lexical > 0);
-  const legacy = decide(
-    scores.filter((candidate) => LEGACY_CATEGORIES.has(candidate.category)),
-    raw,
-    input,
-  );
+  const decisive = scores.map((candidate) => withdrawUnsupportedTone(candidate, input));
+  const isLegacy = (candidate: ScoredCategory) => LEGACY_CATEGORIES.has(candidate.category);
+  // Whether the creator wrote something is settled before a literal word is
+  // withdrawn: a song title must not step in to replace it.
+  const wrote = (candidates: ScoredCategory[]) => candidates.some((candidate) => candidate.lexical > 0);
+  const legacy = decide(decisive.filter(isLegacy), raw, input, wrote(scores.filter(isLegacy)));
   let result = legacy;
   if (legacy && !isCharged(legacy.category)) {
-    const full = decide(scores, raw, input);
+    const full = decide(decisive, raw, input, written);
     // A v2 topic may rename `neutral` or win outright with a different topic.
     // It may not demote a topic the legacy set already named (a stray `garden`
     // turning a dog video into a tie and then into neutral), and when both
@@ -582,13 +622,13 @@ export function classifyDetailed(raw: ClassifierInput): DetailedClassification {
       result = full;
     }
   }
-  const named = (only: ScoredCategory[], keep: (category: string) => boolean) => {
-    const decided = decide(only, raw, input);
+  const named = (of: (c: ScoredCategory) => boolean, keep: (category: string) => boolean) => {
+    const decided = decide(decisive.filter(of), raw, input, wrote(scores.filter(of)));
     return decided && keep(decided.category) ? decided : null;
   };
-  const tone = named(scores.filter((c) => isCharged(c.category)), isCharged);
+  const tone = named((c) => isCharged(c.category), isCharged);
   const topic = named(
-    scores.filter((c) => !isCharged(c.category)),
+    (c) => !isCharged(c.category),
     (category) => category !== 'neutral',
   );
   return { result, scores, written, input, hasSignal: true, tone, topic };
@@ -598,11 +638,11 @@ function decide(
   scores: ScoredCategory[],
   raw: ClassifierInput,
   input: ClassifierInput,
-): ClassificationResult | null {
   // When the creator wrote a category word, that decides the reel. A song
   // title and a decorative heart still score, but they cannot replace a
   // written category or win a tie against one.
-  const written = scores.some((candidate) => candidate.lexical > 0);
+  written: boolean,
+): ClassificationResult | null {
   const metric = (candidate: (typeof scores)[number]) =>
     written ? candidate.lexical : candidate.score;
 
@@ -635,10 +675,9 @@ function decide(
   const truncated = raw.captionCompleteness === 'truncated';
   const laughing = LAUGHTER.test(shown ?? '');
   const onlyAmbiguous =
+    laughing &&
     best.matched.size > 0 &&
-    [...best.matched].every(
-      (term) => AMBIGUOUS_CHARGED.has(term) || (laughing && LAUGHTER_AMBIGUOUS.has(term)),
-    );
+    [...best.matched].every((term) => LAUGHTER_AMBIGUOUS.has(term));
   if (
     isCharged(best.category) &&
     (commercial || onlyAmbiguous || truncated) &&
@@ -666,6 +705,8 @@ function decide(
     );
   }
 
+  // Words with common literal uses never reach here on their own (see
+  // withdrawUnsupportedTone), so only a clear emotional term can be rescued.
   // A below-floor result is rescued from neutral only when it is charged AND
   // the signal was authored (caption/hashtag, not audio alone). The rescue no
   // longer assumes the detector supplies precision (DS-RES-002); the guards
@@ -674,7 +715,7 @@ function decide(
   // and a cut-off first line is exactly where that trust is least earned.
   const belowFloor = confidence < MIN_CONFIDENCE;
   const rescueCharged = belowFloor && isCharged(best.category) && best.authored && !truncated;
-  if (best.score <= 0 || (belowFloor && !rescueCharged)) {
+  if (metric(best) <= 0 || (belowFloor && !rescueCharged)) {
     // Nothing recognisable in a visible first line says nothing about the
     // rest of the caption: unknown, not neutral.
     if (truncated) return null;
@@ -756,7 +797,10 @@ export function classifyDimensions(raw: ClassifierInput): {
     const ranked = categories
       .map((category) => ({
         category,
-        score: scoreCategory(category, authored).lexical,
+        score: withdrawUnsupportedTone(
+          { category, ...scoreCategory(category, authored) },
+          authored,
+        ).lexical,
       }))
       .sort((a, b) => b.score - a.score);
     const first = ranked[0]!;

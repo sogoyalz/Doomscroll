@@ -1,0 +1,132 @@
+{
+  "note": "Written by one developer. Synthetic captions, not Instagram data or independent labels.",
+  "literal": [
+    "Lost my keys again on the way to the gym",
+    "The broken pipe under the sink, fixed in ten minutes",
+    "I hate how good this pasta is",
+    "Mad respect for this goalkeeper",
+    "Crying at how cute this puppy is",
+    "She cheated on the maths test and got caught",
+    "Moving on to step three, add the flour",
+    "My ex colleague teaches you Excel",
+    "Dumped the sand out of my shoes after the beach",
+    "No pain no gain, leg day",
+    "High tension cables being installed",
+    "Dread the monday commute? try this podcast",
+    "He left me the last slice",
+    "I miss the old Kanye",
+    "Panic buying before the storm",
+    "This game is a rage quit",
+    "Hurt my ankle at practice, back in two weeks",
+    "Home alone is still the best Christmas film",
+    "Empty the drawer first, then add dividers",
+    "Closure of the main bridge announced today",
+    "Stress test on the new bridge",
+    "Suna hai aaj match hai",
+    "Tension mat lo, recipe easy hai",
+    "The rage room we visited in Tokyo",
+    "Alone time with my sketchbook"
+  ],
+  "genuine": [
+    {
+      "text": "I feel so lost without her",
+      "tone": "sad"
+    },
+    {
+      "text": "I feel broken and nobody notices",
+      "tone": "sad"
+    },
+    {
+      "text": "I hate him for what he did to us",
+      "tone": "angry"
+    },
+    {
+      "text": "So mad at the way they treated us",
+      "tone": "angry"
+    },
+    {
+      "text": "Crying alone in my room again",
+      "tone": "sad"
+    },
+    {
+      "text": "He cheated on me after four years",
+      "tone": "breakup"
+    },
+    {
+      "text": "Trying to move on from him",
+      "tone": "breakup"
+    },
+    {
+      "text": "My ex and I are never getting back together, my heart is in pieces",
+      "tone": "breakup"
+    },
+    {
+      "text": "She dumped me over text last night",
+      "tone": "breakup"
+    },
+    {
+      "text": "The pain of losing you never goes away",
+      "tone": "sad"
+    },
+    {
+      "text": "So much tension before the results, I can't breathe",
+      "tone": "anxious"
+    },
+    {
+      "text": "I dread waking up every single day",
+      "tone": "anxious"
+    },
+    {
+      "text": "He left me and I still check my phone",
+      "tone": "breakup"
+    },
+    {
+      "text": "I miss you every night",
+      "tone": "sad"
+    },
+    {
+      "text": "Another panic attack on the train home",
+      "tone": "anxious"
+    },
+    {
+      "text": "The rage I feel after what they did",
+      "tone": "angry"
+    },
+    {
+      "text": "It hurts to remember us",
+      "tone": "sad"
+    },
+    {
+      "text": "All alone on my birthday, feeling invisible",
+      "tone": "sad"
+    },
+    {
+      "text": "I feel empty even when I am with friends",
+      "tone": "sad"
+    },
+    {
+      "text": "I never got closure from him",
+      "tone": "breakup"
+    },
+    {
+      "text": "The stress is eating me alive",
+      "tone": "anxious"
+    },
+    {
+      "text": "Aaj phir udaas hoon, koi nahi samajhta",
+      "tone": "sad"
+    },
+    {
+      "text": "Mujhe bahut tension ho rahi hai",
+      "tone": "anxious"
+    },
+    {
+      "text": "Mujhe bahut gussa aa raha hai",
+      "tone": "angry"
+    },
+    {
+      "text": "Depressed and tired of pretending I'm fine",
+      "tone": "sad"
+    }
+  ]
+}

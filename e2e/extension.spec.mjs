@@ -1002,14 +1002,14 @@ test('worker handshake matches packaged manifest and reload invalidates existing
   const expected = version + (model ? '/model' : '/rules') + '/capture-2';
   expect(await send('CHECK_BUILD', {build:'stale'})).toMatchObject({compatible:false});
   const runtime = await send('CHECK_BUILD',{build:expected});
-  expect(runtime).toMatchObject({compatible:true,build:expected,classifier:21,taxonomy:2});
+  expect(runtime).toMatchObject({compatible:true,build:expected,classifier:22,taxonomy:2});
   expect(runtime.revision).toBe(model ? JSON.parse(readFileSync('scripts/model-assets.json')).revision : '');
   const page=await feed();
   await page.waitForTimeout(1500);
   await advance(page,1);
   await expect.poll(async()=> (await events()).length).toBe(1);
   const [event]=await events();
-  expect(event).toMatchObject({contentBuild:expected,audit:{worker:expected,classifier:21,taxonomy:2,delivery:'live'}});
+  expect(event).toMatchObject({contentBuild:expected,audit:{worker:expected,classifier:22,taxonomy:2,delivery:'live'}});
   await worker.evaluate(()=>setTimeout(()=>chrome.runtime.reload(),50));
   await expect(page.getByText(/Refresh this Instagram tab/)).toBeVisible({timeout:12000});
 });

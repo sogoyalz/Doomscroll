@@ -1,0 +1,207 @@
+{
+  "note": "Written by one developer. Synthetic captions, not Instagram data or independent labels.",
+  "literal": [
+    "Broken English is my favourite accent in this sketch",
+    "How to fix a broken zip without tools",
+    "Empty fridge challenge: dinner from three things",
+    "We got lost in the old town and found this bakery",
+    "Knee pain? Try these two stretches",
+    "Painful to watch that penalty miss",
+    "Mum left me in charge of the barbecue",
+    "My barber left me looking like a mushroom",
+    "Let's move on to the second question",
+    "Moving on, here is the balcony view",
+    "Road closure on the ring road until Friday",
+    "Year end closure of the sinking fund entry explained",
+    "Dumped a whole jar of garlic into the pan",
+    "Cheating death on this mountain ridge",
+    "Cheat codes and cheating bots in ranked matches",
+    "My ex boss gave this presentation tip",
+    "Anger management the film is on tonight",
+    "Rage against the machine live in 1999",
+    "Tyre burnout at the drag strip",
+    "Drained the pasta water? Big mistake",
+    "Numb fingers after two hours of climbing in the snow",
+    "Surface tension explained with a paperclip",
+    "Stress fractures in concrete, a civil engineering primer",
+    "Don't panic, your sourdough is supposed to look like that",
+    "I hate Mondays but this coffee helps",
+    "I miss the ball every single time in golf",
+    "Hope I don't miss her stand up show in Pune",
+    "Dying laughing at my dad dancing",
+    "Crying over how good this biryani is",
+    "Lonely planet picks for Vietnam",
+    "The saddest looking cake you will ever see, but it tastes great",
+    "Kamar dard ke liye teen exercise",
+    "सिर दर्द का घरेलू इलाज",
+    "Suna tha ye jagah sundar hai, sach nikla",
+    "Exam ki tension chhodo, ye trick dekho",
+    "Gussa mat karo yaar, bas mazaak tha",
+    "Akela travel karne ke paanch tips",
+    "दुखी मत हो, अगला मैच जीतेंगे",
+    "Phone ki screen toot gayi, khud theek karo",
+    "Khali pet chai peena sahi hai?"
+  ],
+  "genuine": [
+    {
+      "text": "Some days I just feel hollow and lost",
+      "tone": "sad"
+    },
+    {
+      "text": "Broken people know how to hide it best, trust me I know",
+      "tone": "sad"
+    },
+    {
+      "text": "The house is so empty since dad passed",
+      "tone": "sad"
+    },
+    {
+      "text": "I keep smiling but I am hurting inside",
+      "tone": "sad"
+    },
+    {
+      "text": "Eating dinner alone again, wish someone would call",
+      "tone": "sad"
+    },
+    {
+      "text": "This pain in my heart won't leave",
+      "tone": "sad"
+    },
+    {
+      "text": "Grief comes back at the strangest times",
+      "tone": "sad"
+    },
+    {
+      "text": "I miss my grandmother more every winter",
+      "tone": "sad"
+    },
+    {
+      "text": "Cried myself to sleep again",
+      "tone": "sad"
+    },
+    {
+      "text": "Nobody asks if I am okay",
+      "tone": "sad"
+    },
+    {
+      "text": "She left me for my best friend",
+      "tone": "breakup"
+    },
+    {
+      "text": "Three months since the breakup and I still wear his hoodie",
+      "tone": "breakup"
+    },
+    {
+      "text": "How do you move on when you still love them",
+      "tone": "breakup"
+    },
+    {
+      "text": "He said forever and then he left me",
+      "tone": "breakup"
+    },
+    {
+      "text": "My ex got engaged today and I fell apart",
+      "tone": "breakup"
+    },
+    {
+      "text": "Found out she was cheating on me the whole time",
+      "tone": "breakup"
+    },
+    {
+      "text": "Got dumped a week before our anniversary",
+      "tone": "breakup"
+    },
+    {
+      "text": "I wanted closure, I got silence from him",
+      "tone": "breakup"
+    },
+    {
+      "text": "Divorce papers signed today, nothing prepares you",
+      "tone": "breakup"
+    },
+    {
+      "text": "Blocked him but I still read our old chats",
+      "tone": "breakup"
+    },
+    {
+      "text": "My anxiety is through the roof tonight",
+      "tone": "anxious"
+    },
+    {
+      "text": "I panic every time the phone rings",
+      "tone": "anxious"
+    },
+    {
+      "text": "Can't sleep, overthinking everything I said",
+      "tone": "anxious"
+    },
+    {
+      "text": "Work stress has me shaking before every meeting",
+      "tone": "anxious"
+    },
+    {
+      "text": "I'm so worried about what comes next",
+      "tone": "anxious"
+    },
+    {
+      "text": "That dread in my stomach every Sunday night",
+      "tone": "anxious"
+    },
+    {
+      "text": "Completely burned out, burnout is real and I am scared",
+      "tone": "anxious"
+    },
+    {
+      "text": "I'm furious that nobody was held responsible",
+      "tone": "angry"
+    },
+    {
+      "text": "I hate what this city has done to us",
+      "tone": "angry"
+    },
+    {
+      "text": "So angry at how they spoke to my mother",
+      "tone": "angry"
+    },
+    {
+      "text": "The injustice of this makes my blood boil",
+      "tone": "angry"
+    },
+    {
+      "text": "I am filled with rage at how they treated her",
+      "tone": "angry"
+    },
+    {
+      "text": "Dil mein bahut dard hai, kisi ko nahi bataya",
+      "tone": "sad"
+    },
+    {
+      "text": "Akela hoon is bheed mein bhi",
+      "tone": "sad"
+    },
+    {
+      "text": "आज बहुत उदास हूँ",
+      "tone": "sad"
+    },
+    {
+      "text": "Usne dhoka diya, ab kisi par bharosa nahi",
+      "tone": "breakup"
+    },
+    {
+      "text": "दिल टूट गया है मेरा",
+      "tone": "breakup"
+    },
+    {
+      "text": "Result ki tension se neend nahi aa rahi",
+      "tone": "anxious"
+    },
+    {
+      "text": "मुझे बहुत घबराहट हो रही है",
+      "tone": "anxious"
+    },
+    {
+      "text": "Itna gussa aa raha hai un logon par",
+      "tone": "angry"
+    }
+  ]
+}

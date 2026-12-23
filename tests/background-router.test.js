@@ -1,3 +1,4 @@
+import { LEXICON_VERSION } from '../src/shared/lexicon.ts';
 import { BUILD } from '../src/shared/runtime.ts';
 // The message router, driven the way Chrome drives it.
 //
@@ -892,7 +893,7 @@ it('never sends minimal, paused, replayed or expired views to the text window', 
 const feedSender = { id:'test', url:'https://www.instagram.com/reels/', tab:{id:7},frameId:0 };
 it('rejects an obsolete or unversioned live tab and identifies the current worker',async()=>{
   const check=await send({type:'CHECK_BUILD',payload:{build:BUILD}},feedSender);
-  expect(check.data).toMatchObject({compatible:true,build:BUILD,classifier:21,taxonomy:2});
+  expect(check.data).toMatchObject({compatible:true,build:BUILD,classifier:LEXICON_VERSION,taxonomy:2});
   for(const contentBuild of [undefined,'1.9.1/model/capture-1']){
     const reply=await send({type:'REEL_VIEW_LOGGED',payload:payload({contentBuild})},feedSender);
     expect(reply.error).toContain('Refresh');

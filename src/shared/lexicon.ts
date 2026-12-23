@@ -34,8 +34,11 @@ import { CHARGED_CATEGORIES, TOPIC_CATEGORIES, type Category } from './taxonomy.
  * Unicode forms, letter elongation, inflected and possessive English forms,
  * romanised-Hindi spelling variants and compound hashtags, and three
  * heartbreak idioms are added.
+ * v22 is a scoring change: watched-tone words with common literal uses
+ * ("broken", "closure", "stress") need a cue that the caption is about
+ * feelings (tone-evidence.ts), and "mat" negates in Hindi.
  */
-export const LEXICON_VERSION = 21;
+export const LEXICON_VERSION = 22;
 
 export type ClassifiableCategory = Exclude<Category, 'neutral'>;
 
@@ -142,7 +145,6 @@ const CHARGED: Record<(typeof CHARGED_CATEGORIES)[number], CategoryLexicon> = {
       'dukhi',
       'aansu',
       'rona',
-      'suna',
       // Devanagari
       'उदास',
       'तनहा',
@@ -275,6 +277,9 @@ const CHARGED: Record<(typeof CHARGED_CATEGORIES)[number], CategoryLexicon> = {
       'overthink',
       'stressed',
       'stress',
+      'stressful',
+      'panicking',
+      'panicked',
       'worried',
       'worry',
       'insomnia',
