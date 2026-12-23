@@ -5,7 +5,7 @@
 // In a report, A+B means A finds the language and B writes the words. The limits
 // refuse a clip: a low score for English, a high one for silence, or unsure words.
 //
-// OPTION: today | MODEL (encode once) | MODEL@SECONDS (shorter window) | moonshine-tiny
+// OPTION: extension (src/model/speech.ts, exactly as built) | today, the code before this comparison | MODEL (encode once) | MODEL@SECONDS (shorter window) | moonshine-tiny
 // Results hold only model output and stay in .dev/. The report prints counts, never words.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { env, pipeline, Tensor } from '@huggingface/transformers';
@@ -44,7 +44,7 @@ function certainty(logits, ids) {
 }
 
 async function reader(option) {
-  const [name, seconds] = option === 'today' ? ['whisper-base'] : option.split('@');
+  const [name, seconds] = option === 'extension' ? ['whisper-base-window'] : option === 'today' ? ['whisper-base'] : option.split('@');
   const run = await pipeline('automatic-speech-recognition', name, {
     dtype: 'q8',
     session_options: { intraOpNumThreads: 1, interOpNumThreads: 1, enableCpuMemArena: false, enableMemPattern: false },
@@ -64,6 +64,14 @@ async function reader(option) {
   const config = run.model.generation_config;
   const languages = config.lang_to_id;
   const named = (id) => Object.keys(languages).find((k) => languages[k] === id)?.slice(2, -2) ?? 'unknown';
+  if (option === 'extension') {
+    const { listen } = await loadModule('src/model/speech.ts');
+    const window = JSON.parse(readFileSync('scripts/whisper-assets.json', 'utf8')).seconds;
+    return async (audio) => {
+      const { detectedLanguage, text } = await listen(run, Tensor, audio, window);
+      return { language: detectedLanguage, text };
+    };
+  }
   if (option === 'today')
     return async (audio) => {
       const { input_features } = await run.processor(audio);

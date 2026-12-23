@@ -71,3 +71,5 @@ Words wrong, and clips in other languages or music that gave words. Some sources
 Measured only with the stricter rule, which lowers the right side and raises the left: 10 seconds 44.5%, 28.0%, 42.0%, 49.3%; 8 seconds 48.3%, 33.5%, 44.3%, 54.9%; Whisper Tiny 74.9%, 51.3%, 64.5%, 77.3%. Moonshine alone got 44.6%, 19.7%, 43.2%, 51.5%, but turned 86 of 100 other-language clips into English words. With Whisper Tiny finding the language, its best limits gave 61.0% with music.
 
 **Chosen: Whisper Base with a 15-second window, encoded once, today's language rule, and refusing likely silence.** The smaller models lost too many words or could not refuse other languages. Twelve seconds let more music through.
+
+To avoid the same mistake again, the speech code is now one file (`src/model/speech.ts`) and the comparison runs that file itself. The second set is judged on it.

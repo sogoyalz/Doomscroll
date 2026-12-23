@@ -1,9 +1,9 @@
-import { cleanSpeech } from '@shared/fusion.js';
 import { keepNearWhite, PAGE_MODE, readFrame } from '@shared/reading.js';
 import { createWorker, OEM, type PSM, type Worker } from 'tesseract.js';
 import { pipeline, Tensor, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
 import { SPEECH_SECONDS } from '@shared/runtime.js';
 import type { MediaSample, MediaReport } from '@shared/media.js';
+import { listen } from './speech.js';
 
 let reader: Worker | undefined;
 let whisper: AutomaticSpeechRecognitionPipeline | undefined;
@@ -45,46 +45,7 @@ async function transcribe(pcm: string) {
     device: 'wasm',
     dtype: 'q8',
   });
-  const { model, processor, tokenizer } = whisper;
-  // Encoding is most of the work, and it grows with the length of the sound. So give
-  // the model a short window instead of 30 seconds, and use one encoding for both
-  // finding the language and writing the words.
-  const { input_features } = await processor.feature_extractor!(audio, {
-    max_length: SPEECH_SECONDS * 16_000,
-  });
-  const { last_hidden_state } = await model.sessions.model.run({
-    input_features: input_features.ort_tensor,
-  });
-  const sound = { inputs: input_features, encoder_outputs: new Tensor(last_hidden_state) };
-  // Transformers.js defaults to English when no language is supplied.
-  // Generate just the language token from Whisper's start token first.
-  const config = model.generation_config!;
-  const ids = await model.generate({
-    ...sound,
-    decoder_input_ids: [config.decoder_start_token_id!],
-    max_new_tokens: 1,
-  });
-  if (!('tolist' in ids)) throw new Error('Invalid language output');
-  const token = Number(ids.tolist()[0][1]);
-  const languages = (config as typeof config & { lang_to_id: Record<string, number> })
-    .lang_to_id;
-  const detected = Object.keys(languages).find((k) => languages[k] === token);
-  const detectedLanguage = detected?.slice(2, -2) ?? 'unknown';
-  // Only English is used. Published word error rates for this model size in
-  // Hindi are above 100%, so its words, transcribed or translated into
-  // English, are not evidence of what was said. Stop before decoding rather
-  // than keep text that looks usable; the report says which language it was.
-  if (detectedLanguage !== 'en') return { detectedLanguage, language: 'other' as const, text: '' };
-  const written = await model.generate({
-    ...sound,
-    language: 'en',
-    task: 'transcribe',
-    max_new_tokens: 64,
-    do_sample: false,
-  });
-  if (!('tolist' in written)) throw new Error('Invalid speech output');
-  const raw = tokenizer.decode(written.tolist()[0], { skip_special_tokens: true });
-  return { detectedLanguage, language: 'en' as const, text: cleanSpeech(raw) };
+  return listen(whisper, Tensor, audio, SPEECH_SECONDS);
 }
 
 export async function recognize(sample: MediaSample) {
