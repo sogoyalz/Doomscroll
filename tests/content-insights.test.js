@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { readFileSync } from 'node:fs';
-import { fromEvent, effective, UNKNOWN_REASONS } from '../src/shared/content-contract.ts';
+import { detectorTone, effective, fromEvent, labelProblems, UNKNOWN_REASONS } from '../src/shared/content-contract.ts';
 import { summarize } from '../src/shared/content-summary.ts';
 import { ContentInsights, correct, LabelCorrection, WHY_UNKNOWN } from '../src/options/ContentInsights.tsx';
 import fixtures from './fixtures/content/contract-v3.json';
@@ -43,13 +43,32 @@ describe('totals', () => {
 });
 
 describe('one correction', () => {
-  it('changes only the chosen axis', () => {
+  it('changes only the chosen axis, and leaves the others marked as automatic', () => {
     const record = { ...base.record, correction: correct(base.record, { topic: 'travel' }) };
+    expect(Object.keys(record.correction).sort()).toEqual(['original', 'topic']);
     expect(effective(record).topic).toMatchObject({ topic: 'travel', group: 'living' });
-    expect(effective(record).tone).toEqual(base.record.automatic.tone);
-    const both = { ...record, correction: correct(record, { tone: 'unsure' }) };
-    expect(effective(both).topic.topic).toBe('travel');
-    expect(effective(both).tone).toEqual({ status: 'unknown', reason: 'person-unsure' });
+    expect(effective(record).tone).toBe(base.record.automatic.tone);
+    const more = { ...record, correction: correct(record, { tone: 'unsure' }) };
+    expect(effective(more).topic.topic).toBe('travel');
+    expect(effective(more).tone).toEqual({ status: 'unknown', reason: 'person-unsure' });
+    const all = { ...more, correction: correct(more, { format: 'vlog' }) };
+    expect(effective(all).format).toMatchObject({ format: 'vlog', score: null });
+    expect(labelProblems(effective(all))).toEqual([]);
+  });
+  it('takes one more topic, which a new main topic clears', () => {
+    const also = { ...base.record, correction: correct(base.record, { also: 'travel' }) };
+    expect(effective(also).topic).toMatchObject({ topic: 'food', secondary: ['travel'] });
+    expect(labelProblems(effective(also))).toEqual([]);
+    expect(correct(also, { also: 'food' }).topic.secondary).toEqual([]);
+    expect(correct(also, { also: 'nothing' }).topic.secondary).toEqual([]);
+    expect(correct(also, { topic: 'travel' }).topic.secondary).toEqual([]);
+    expect(correct({ ...base.record, automatic: { ...base.record.automatic, topic: { status: 'unknown', reason: 'no-text' } } }, { also: 'food' })).toEqual({ original: null });
+  });
+  it('does not turn an old automatic tone into a person\'s one for reminders', () => {
+    const sad = { ...base.record, automatic: { ...base.record.automatic, tone: { status: 'known', tone: 'sad', score: 0.9, calibrated: false } }, provenance: { ...base.record.provenance, original: { topic: null, secondary: [], tone: 'sad' } } };
+    expect(detectorTone({ ...sad, correction: correct(sad, { topic: 'music' }) })).toBe('sad');
+    expect(detectorTone({ ...sad, correction: correct(sad, { tone: 'none-evident' }) })).toBeNull();
+    expect(detectorTone({ ...sad, correction: correct(sad, { tone: 'angry' }) })).toBe('angry');
   });
 });
 
@@ -85,7 +104,8 @@ describe('the page', () => {
     await pick(0, 'travel');
     expect(host.querySelector('[role=status]').textContent).toContain('Saved.');
     expect(effective(record).topic.topic).toBe('travel');
-    await pick(1, 'sad');
+    await pick(2, 'sad');
+    expect(host.textContent).toContain('Corrected by you: topic, tone.');
     await act(async () => undo().click());
     expect(effective(record)).toMatchObject({ topic: { topic: 'travel' }, tone: base.record.automatic.tone });
     expect(undo()).toBeUndefined();

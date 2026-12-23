@@ -3,8 +3,8 @@
 
 import { useId, useRef, useState } from 'react';
 import {
-  effective, FORMATS, groupOf, LANGUAGES, TONES, TOPIC_GROUPS, TOPIC_NAMES,
-  type ContentRecord, type ToneId, type TopicGroup, type TopicId, type UnknownReason,
+  CORRECTABLE, effective, FORMATS, groupOf, LANGUAGES, TONES, TOPIC_GROUPS, TOPIC_NAMES,
+  type ContentRecord, type FormatId, type ToneId, type TopicGroup, type TopicId, type UnknownReason,
 } from '@shared/content-contract.js';
 import type { Axis, ContentSummary, TopicKey } from '@shared/content-summary.js';
 import { formatDuration, formatPercent } from '@shared/format.js';
@@ -92,7 +92,7 @@ export function ContentInsights({ summary }: { summary: ContentSummary }) {
         </p>
       )}
       <AxisTable title="Tone" axis={summary.tone} total={summary.views} name={(k) => TONE_NAMES[k]} />
-      <AxisTable title="Format" axis={summary.format} total={summary.views} name={(k: (typeof FORMATS)[number]) => plain(k)} />
+      <AxisTable title="Format" axis={summary.format} total={summary.views} name={(k: FormatId) => plain(k)} />
       <AxisTable title="Language" axis={summary.language} total={summary.views} name={(k) => LANGUAGE_NAMES[k]} />
     </>
   );
@@ -101,16 +101,23 @@ export function ContentInsights({ summary }: { summary: ContentSummary }) {
 type Correction = ContentRecord['correction'];
 const person = { score: null, calibrated: false };
 
-/** A person's topic or tone, leaving the other axis as it was. An empty choice changes nothing. */
-export function correct(record: ContentRecord, change: { topic?: TopicId | 'unsure'; tone?: ToneId | 'unsure' }): Correction {
-  const now = effective(record);
+type Change = { topic?: TopicId | 'unsure'; also?: TopicId | 'nothing'; tone?: ToneId | 'unsure'; format?: FormatId | 'unsure' };
+
+/** Adds one decision to what a person already decided. Every other axis stays as it was, automatic ones included. */
+export function correct(record: ContentRecord, change: Change): Correction {
   const unsure = { status: 'unknown', reason: 'person-unsure' } as const;
-  return {
-    topic: change.topic === undefined ? now.topic : change.topic === 'unsure' ? unsure
-      : { status: 'known', group: groupOf(change.topic), topic: change.topic, secondary: [], ...person },
-    tone: change.tone === undefined ? now.tone : change.tone === 'unsure' ? unsure : { status: 'known', tone: change.tone, ...person },
-    original: record.correction?.original ?? { topic: null, tone: null },
-  };
+  const next: NonNullable<Correction> = { original: null, ...record.correction };
+  if (change.topic) {
+    next.topic = change.topic === 'unsure' ? unsure
+      : { status: 'known', group: groupOf(change.topic), topic: change.topic, secondary: [], ...person };
+  }
+  const { topic } = effective({ ...record, correction: next });
+  if (change.also && topic.status === 'known') {
+    next.topic = { ...topic, secondary: change.also === 'nothing' || change.also === topic.topic ? [] : [change.also], ...person };
+  }
+  if (change.tone) next.tone = change.tone === 'unsure' ? unsure : { status: 'known', tone: change.tone, ...person };
+  if (change.format) next.format = change.format === 'unsure' ? unsure : { status: 'known', format: change.format, ...person };
+  return next;
 }
 
 /** Saves as soon as something is chosen. Undo goes back one step. */
@@ -121,7 +128,8 @@ export function LabelCorrection({ record, title, onChange }: {
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const topicBox = useRef<HTMLSelectElement>(null);
-  const { topic, tone } = effective(record);
+  const { topic, tone, format } = effective(record);
+  const checked = CORRECTABLE.filter((axis) => record.correction?.[axis]);
   const topicValue = topic.status === 'known' ? topic.topic ?? '' : topic.reason === 'person-unsure' ? 'unsure' : '';
   const toneValue = tone.status === 'known' ? tone.tone : tone.reason === 'person-unsure' ? 'unsure' : '';
 
@@ -140,13 +148,19 @@ export function LabelCorrection({ record, title, onChange }: {
       setBusy(false);
     }
   }
-  const choose = (change: Parameters<typeof correct>[1]) => void save(correct(record, change), { to: record.correction }, 'Saved.');
+  const formatValue = format.status === 'known' ? format.format : format.reason === 'person-unsure' ? 'unsure' : '';
+  const topics = (Object.keys(TOPIC_GROUPS) as TopicGroup[]).map((group) => (
+    <optgroup key={group} label={GROUP_NAMES[group]}>
+      {TOPIC_GROUPS[group].map((id) => <option key={id} value={id}>{TOPIC_NAMES[id]}</option>)}
+    </optgroup>
+  ));
+  const choose = (change: Change) => void save(correct(record, change), { to: record.correction }, 'Saved.');
 
   return (
     <fieldset className="correction" aria-busy={busy}>
       <legend>{title}</legend>
       <p className="fine">
-        {record.correction ? 'Corrected by you.' : 'Automatic labels.'}
+        {checked.length ? `Corrected by you: ${checked.join(', ')}.` : 'Automatic labels.'}
         {topic.status === 'unknown' && ` Why no topic? ${WHY_UNKNOWN[topic.reason]}.`}
         {tone.status === 'unknown' && ` Why no tone? ${WHY_UNKNOWN[tone.reason]}.`}
       </p>
@@ -154,18 +168,29 @@ export function LabelCorrection({ record, title, onChange }: {
         <select ref={topicBox} value={topicValue} onChange={(e) => choose({ topic: e.target.value as TopicId | 'unsure' })}>
           <option value="" disabled>{topic.status === 'known' ? `${GROUP_NAMES[topic.group]} (no closer match)` : 'Unknown'}</option>
           <option value="unsure">I am not sure</option>
-          {(Object.keys(TOPIC_GROUPS) as TopicGroup[]).map((group) => (
-            <optgroup key={group} label={GROUP_NAMES[group]}>
-              {TOPIC_GROUPS[group].map((id) => <option key={id} value={id}>{TOPIC_NAMES[id]}</option>)}
-            </optgroup>
-          ))}
+          {topics}
         </select>
       </label>{' '}
+      {topic.status === 'known' && topic.topic && (
+        <label>Also about{' '}
+          <select value={topic.secondary[0] ?? 'nothing'} onChange={(e) => choose({ also: e.target.value as TopicId | 'nothing' })}>
+            <option value="nothing">Nothing else</option>
+            {topics}
+          </select>
+        </label>
+      )}{' '}
       <label>Tone{' '}
         <select value={toneValue} onChange={(e) => choose({ tone: e.target.value as ToneId | 'unsure' })}>
           <option value="" disabled>Unknown</option>
           <option value="unsure">I am not sure</option>
           {TONES.map((id) => <option key={id} value={id}>{TONE_NAMES[id]}</option>)}
+        </select>
+      </label>{' '}
+      <label>Format{' '}
+        <select value={formatValue} onChange={(e) => choose({ format: e.target.value as FormatId | 'unsure' })}>
+          <option value="" disabled>Unknown</option>
+          <option value="unsure">I am not sure</option>
+          {FORMATS.map((id) => <option key={id} value={id}>{plain(id)}</option>)}
         </select>
       </label>{' '}
       {undo && <button className="link" type="button" onClick={() => void save(undo.to, null, 'Undone.')}>Undo</button>}

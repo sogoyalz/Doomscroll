@@ -126,14 +126,21 @@ export interface ContentProvenance {
   original: { topic: string | null; secondary: string[]; tone: string | null } | null;
 }
 
+export const CORRECTABLE = ['topic', 'tone', 'format'] as const;
+export type CorrectableAxis = (typeof CORRECTABLE)[number];
+
 export interface ContentRecord {
   contract: typeof CONTRACT_VERSION;
   labels: typeof CONTRACT_LABELS;
   viewId: string;
   automatic: ContentLabels;
-  /** A person's correction, with the taxonomy 2 labels they chose from. */
-  correction: (Pick<ContentLabels, 'topic' | 'tone'> & {
-    original: { topic: string | null; tone: string | null };
+  /**
+   * What a person decided, axis by axis. An axis that is absent was not
+   * looked at: it stays automatic and must not count as checked by a person.
+   * `original` holds the taxonomy 2 labels chosen in an old review, if any.
+   */
+  correction: (Partial<Pick<ContentLabels, CorrectableAxis>> & {
+    original: { topic: string | null; tone: string | null } | null;
   }) | null;
   provenance: ContentProvenance;
 }
@@ -143,7 +150,9 @@ const unknown = (reason: UnknownReason): Unknown => ({ status: 'unknown', reason
 /** The labels to show and count: a person's own answer first, then the automatic one. */
 export function effective(record: ContentRecord): ContentLabels {
   const { automatic, correction } = record;
-  return correction ? { ...automatic, topic: correction.topic, tone: correction.tone } : automatic;
+  if (!correction) return automatic;
+  const { topic = automatic.topic, tone = automatic.tone, format = automatic.format } = correction;
+  return { ...automatic, topic, tone, format };
 }
 
 // ---------------------------------------------------------------------------
@@ -291,7 +300,7 @@ export function fromEvent(event: ReelEvent, analysis: ReelAnalysis = describeEve
 export function detectorTone(record: ContentRecord): string | null {
   const { tone } = effective(record);
   if (tone.status !== 'known') return null;
-  const original = record.correction?.original ?? record.provenance.original;
+  const original = record.correction?.tone ? record.correction.original : record.provenance.original;
   if (original?.tone && LEGACY_TONES[original.tone] === tone.tone) return original.tone;
   // `uplifting` was two tones, and the record does not say which.
   return isCharged(tone.tone) ? tone.tone : null;

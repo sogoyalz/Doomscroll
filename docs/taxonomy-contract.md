@@ -22,7 +22,7 @@ The lists are the ones annotators use (`research/annotation/labels.json`). A tes
 - **Unknown is never neutral.** An axis is either known or unknown with one of ten reasons.
 - `other` means a clear subject outside the list. `no-clear-subject` means there was none. Neither means "we could not tell".
 - A score says whether it is calibrated. Every score today is not.
-- A correction is stored beside the automatic answer and wins. Both stay visible.
+- A correction is stored beside the automatic answer and wins, for that axis only. Both stay visible. Topic, tone and format can be corrected.
 - Labels describe the content, never the viewer.
 
 ## Old records
