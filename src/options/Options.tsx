@@ -52,6 +52,8 @@ import {
   type ReminderSetupRecord,
 } from './ReminderSetup.js';
 import { StartTracking } from './StartTracking.js';
+import { DataNotice } from './DataNotice.js';
+import { readDataNotice, type DataNotice as Notice, type DataNoticeChoice } from '@shared/data-notice.js';
 import { CoveragePanel } from './CoveragePanel.js';
 import type { CoverageReport } from '@shared/analysis.js';
 import { Sessions } from './Sessions.js';
@@ -118,6 +120,9 @@ export function Options() {
   /** undefined until read; null when no reminder choice has been made yet. */
   const [setupRecord, setSetupRecord] = useState<ReminderSetupRecord | null | undefined>(undefined);
   const [setupOpen, setSetupOpen] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [answered, setAnswered] = useState(false);
+  const answerNote = useRef<HTMLParagraphElement>(null);
   const [testingNotification, setTestingNotification] = useState(false);
   const [notificationResult, setNotificationResult] = useState<NotificationResult | null>(null);
   const [writeFailure, setWriteFailure] = useState<StorageFailure | null>(null);
@@ -153,7 +158,9 @@ export function Options() {
     // one Promise.all they shared a fate, and a failing session query took the
     // privacy control down with it.
     try {
-      setSettings(await send('GET_SETTINGS', {}));
+      const [current, asking] = await Promise.all([send('GET_SETTINGS', {}), readDataNotice()]);
+      setNotice(asking);
+      setSettings(current);
       setError(null);
     } catch (err) {
       setError(String(err));
@@ -202,6 +209,9 @@ export function Options() {
   }, [load]);
 
   // The pressed button is gone; continue where the page says what happens next.
+  useEffect(() => {
+    if (answered) answerNote.current?.focus();
+  }, [answered]);
   const justStarted = useRef(false);
   const tracking = settings?.trackingEnabled;
   useEffect(() => {
@@ -302,6 +312,18 @@ export function Options() {
     await patch({ trackingEnabled: true });
   }
 
+  async function answerNotice(choice: DataNoticeChoice): Promise<void> {
+    try {
+      const next = await send('ANSWER_DATA_NOTICE', { choice });
+      setSettings(next);
+      setNotice(null);
+      setAnswered(true);
+      setActionError(null);
+    } catch (err) {
+      setActionError(`Couldn’t save your choice. ${String(err)}`);
+    }
+  }
+
   async function enableInterventions(on: boolean): Promise<void> {
     if (on && settings?.reminderChannel === 'desktop') {
       await requestNotifications().catch(() => setCanNotify(false));
@@ -360,7 +382,21 @@ export function Options() {
         </p>
       </header>
 
-      {brandNew && !settings.trackingEnabled && (
+      {notice && (
+        <DataNotice
+          wasTracking={notice.wasTracking}
+          minimal={settings.collectionMode === 'minimal'}
+          onAnswer={(choice) => void answerNotice(choice)}
+        />
+      )}
+      {answered && (
+        <p className="section-note" role="status" tabIndex={-1} ref={answerNote}>
+          {settings.trackingEnabled
+            ? 'Tracking is on. Refresh open Instagram tabs to continue.'
+            : 'Tracking stays off. You can start it below at any time.'}
+        </p>
+      )}
+      {brandNew && !notice && !answered && !settings.trackingEnabled && (
         <StartTracking retentionDays={settings.retentionDays} onStart={() => void startTracking()} />
       )}
       <Alerts
@@ -392,6 +428,7 @@ export function Options() {
           <input
             type="checkbox"
             checked={settings.trackingEnabled}
+            disabled={notice !== null}
             onChange={(e) => void patch({ trackingEnabled: e.target.checked })}
           />
           <span className="switch" />

@@ -685,6 +685,16 @@ button.action.start {
   font-weight: 600;
 }
 
+.notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.notice-actions .action.start {
+  margin-top: 0;
+}
+
 /* Hint text under a toggle's label.
    Only `.masthead .fine` was ever styled, so this one inherited `display:
    inline` and ran straight into the end of the label — "on InstagramA small

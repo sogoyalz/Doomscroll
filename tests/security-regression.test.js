@@ -109,6 +109,7 @@ const MESSAGES = {
   GET_SESSIONS: { limit: 10 },
   REVIEW_REEL: { id: 'x', correctCategory: 'sad' },
   GET_SESSION_REELS: { sessionId: 's1' },
+  ANSWER_DATA_NOTICE: { choice: 'keep' },
   EXPORT_DATA: { which: 'reels' },
   CLEAR_DATA: undefined,
 };

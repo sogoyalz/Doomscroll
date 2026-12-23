@@ -4,7 +4,7 @@ Prepared 23 December 2026. **Not released, not approved, not submitted.** The ve
 
 ## What is in it
 
-- A new install records nothing until **Start tracking** is pressed, beside a list of what will be saved. People who update keep tracking as it was.
+- A new install records nothing until **Start tracking** is pressed, beside a list of what will be saved. People who update from a version before 1.9.2, including the public 1.3.0, first see what is newly saved; tracking waits for their choice.
 - Counting Reels and viewing time, the dashboard, exports and deletion.
 - Text rules for topic and tone, with honest unknowns.
 - Four optional reminders, all off until chosen: time limit, Reel limit, repeated wording, unusual pattern.

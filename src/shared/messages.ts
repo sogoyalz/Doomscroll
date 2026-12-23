@@ -3,6 +3,7 @@
 // behind a single onMessage listener in src/background/index.ts.
 
 import type { CoverageReport } from './analysis.js';
+import type { DataNoticeChoice } from './data-notice.js';
 import type { DeliveryReason } from './notification-health.js';
 import type {
   DailyAggregate,
@@ -92,6 +93,7 @@ export type ExtensionMessage =
   | { type: 'GET_SESSION_REELS'; payload: { sessionId: string } }
   | { type: 'GET_SETTINGS'; payload: Record<string, never> }
   | { type: 'UPDATE_SETTINGS'; payload: Partial<UserSettings> }
+  | { type: 'ANSWER_DATA_NOTICE'; payload: { choice: DataNoticeChoice } }
   | { type: 'EXPORT_DATA'; payload: { which: ExportKind } }
   | { type: 'CLEAR_DATA'; payload: Record<string, never> };
 
@@ -135,6 +137,8 @@ export interface MessageResponses {
   /** One session's reels, oldest first — the sequence, not a rollup. */
   GET_SESSION_REELS: ReelEvent[];
   GET_SETTINGS: UserSettings;
+  /** The settings after the answer; unchanged when nothing was being asked. */
+  ANSWER_DATA_NOTICE: UserSettings;
   /**
    * The settings as they were actually stored, not the patch that was sent.
    *
