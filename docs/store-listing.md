@@ -7,8 +7,9 @@ most common cause of rejection.
 
 ## Single purpose
 
-> Doomscroll tracks which Instagram Reels the user watches and shows them when
-> recent Reels repeat similar wording or differ from their usual mix.
+> Doomscroll tracks which Instagram Reels the user watches and, when they ask
+> for it, reminds them about their own time or Reel limit, or when recent Reels
+> repeat similar wording or differ from their usual mix.
 
 Reviewers reject listings whose stated purpose is broader than the code. This
 one is narrow and matches: one site, one behaviour, no secondary features.
@@ -21,7 +22,7 @@ Each must match `manifest.json` exactly. Copy verbatim into the form.
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `storage`                   | Saves the user's settings and their local viewing history. No data leaves the device.                                                                                                                                                                                                                              |
 | `alarms`                    | Runs daily maintenance — rolling up statistics and deleting history older than your retention setting (7, 30 or 90 days). A Manifest V3 service worker is terminated when idle and cannot use `setTimeout` for scheduled work, so alarms are the only mechanism available.                                                                           |
-| `notifications` (optional) | Requested only when the user chooses desktop reminders (reminders appear on the Instagram page by default). Shows local desktop reminders for independently enabled time limits, repeated wording, and personalized patterns. The time limit works from the first session. In versions with a notification test, the user can also request one sample from Settings. |
+| `notifications` (optional) | Requested only when the user chooses desktop reminders (reminders appear on the Instagram page by default). Shows local desktop reminders for independently enabled time limits, Reel limits, repeated wording, and personalized patterns. The time and Reel limits work from the first session. In versions with a notification test, the user can also request one sample from Settings. |
 | `https://www.instagram.com/*` | Reads the caption, hashtags, audio name, and any on-screen text the page already exposes as text (Instagram's own image-text description or subtitles the player has loaded) of the reel currently on screen in order to categorise it. This is the only site the extension runs on, and it is excluded from `/direct/` and `/accounts/`.                                                                                                           |
 
 **Remote code:** none. Everything executes from the packaged bundle; the
@@ -63,7 +64,7 @@ are rejected.
 >
 > In standard mode, you can enable a gentle first-session reminder when several distinct Reels share similar wording. Repeated templates can also match. This works without a historical baseline.
 >
-> Choose a Reels time limit to get a break reminder from your first session. The timer counts active viewing and offers a five-minute snooze. Reminders can be paused for an hour or the rest of the day from the toolbar popup.
+> Choose a Reels time limit to get a break reminder from your first session. The timer counts active viewing and offers a five-minute snooze. You can also choose a number of Reels per session, with a ten-Reel snooze. Reminders can be paused for an hour or the rest of the day from the toolbar popup.
 >
 > You can choose which types of emotionally charged content to watch for. When one repeats unusually often compared with your own recent history, Doomscroll can suggest a break. It needs about a week of history for that comparison. Break reminders are off until you turn them on.
 >
@@ -87,7 +88,7 @@ are rejected.
 1. Sign in to the [Developer Dashboard](https://chrome.google.com/webstore/devconsole).
    First-time publishers register and pay Google's one-time fee. Enable
    2-Step Verification on the publisher account. For a new listing, select
-   **New item**. Once the candidate passes the manual release gates, build with `npm run package` and select `doomscroll-1.6.0.zip`. The separate model ZIP is experimental.
+   **New item**. Once the candidate passes the manual release gates, build with `npm run package` and select the rules ZIP named in the [release candidate](release-candidate.md). The separate model ZIP is experimental.
    Do not upload the repository folder or `dist/` by hand.
 2. Paste the single purpose, the permission justifications, and the listing
    copy from this file.
@@ -143,10 +144,11 @@ still has open live and beta gates. Do not describe those as passed in the
 store form.
 
 - [x] Privacy policy text is in `PRIVACY.md`, including the limited-use statement the form asks you to certify.
-- [x] Candidate version `1.6.0` matches in `manifest.json` and `package.json`.
+- [x] Candidate version `1.9.2` matches in `manifest.json` and `package.json`.
 - [x] `npm run package` checks that the zip's permissions match the source, that source code does not send network requests, and that Direct and Accounts stay excluded.
 - [ ] Verify the rules ZIP digest and confirm the candidate release gates before uploading it.
-- [ ] Verify that the hosted privacy policy contains the 1.6.0 disclosures.
+- [ ] Publish the current `PRIVACY.md`. On 23 December 2026 the hosted page was still the version of 24 November 2026, which is older than this candidate.
+- [ ] Decide whether tracking may start before the user agrees. See [open decisions](release-candidate.md#decisions-only-the-owner-can-make).
 
 Review usually takes a few days. A reviewer who asks about Instagram access
 should be pointed at the single purpose, the lack of any network request, and

@@ -1,0 +1,93 @@
+# Release candidate: rules only
+
+Prepared 23 December 2026. **Not released, not approved, not submitted.** The version number is unchanged at 1.9.2; the owner chooses a new one before any upload.
+
+## What is in it
+
+- Counting Reels and viewing time, the dashboard, exports and deletion.
+- Text rules for topic and tone, with honest unknowns.
+- Four optional reminders, all off until chosen: time limit, Reel limit, repeated wording, unusual pattern.
+
+Not in it: any AI model, on-screen text reading, speech, or the new insights page. Do not advertise AI or an accuracy figure.
+
+## The exact build
+
+| | |
+|---|---|
+| Source ID | `1.9.2/rules/capture-2/104fc062fed7` |
+| ZIP | `doomscroll-1.9.2.zip`, 149,074 bytes |
+| SHA-256 | `b0508ccdf5f58cf86a27e8827c5d5fafba9cfe659dd24035f1ac4cdb4a9e9b36` |
+| Classifier | word list 23 |
+| Permissions | `storage`, `alarms`; `notifications` only if chosen; `https://www.instagram.com/*`. Unchanged from 1.9.2 |
+| Network requests | None. The package check refuses source that makes one |
+
+Rebuild with `npm ci && npm run package`, then `npm run package:verify`.
+
+## Checks on this build
+
+All on one Apple M5 Mac with made-up pages.
+
+| Check | Result |
+|---|---|
+| Unit tests | 1,691 of 1,691. In an earlier run beside the browser tests, two slow simulation tests in `detector-calibration.test.js` failed; they are seeded and passed in both quiet reruns, so load is the likely cause |
+| Browser tests on the packaged ZIP | 28 passed, 2 skipped (they need the experimental model) |
+| Types, lint, private-data scan | Pass |
+| Two independent builds are identical | Pass |
+| Spreadsheet formulas in exports, hostile page text, forged messages, minimal mode on disk, old database versions | Covered by the unit tests above |
+| Automatic accessibility scan (axe) | Part of the browser tests |
+| 50,000 saved views | Full history reports 0.49 s, sessions 0.02 s |
+| GitHub checks | Passed on `fd79684`, which has the same extension source |
+
+**Not done:** a review by someone other than the author, a real screen reader, an ordinary 8 GB laptop, Chrome 116 (last run 24 November 2026, older build), other operating systems.
+
+## Blockers
+
+1. **Live test.** Follow the steps below on this exact build.
+2. **The 1-minute reminder** did not appear in the owner's own test. Unknown cause.
+3. **Hosted privacy policy is out of date.** The public page is the version of 24 November 2026. It has to match before release; it follows `main`.
+4. **Owner decisions** below.
+
+### Live test, 30 Reels
+
+Use a separate Chrome profile so old records cannot mix in. Follow the [full protocol](live-session-protocol.md) for details. Write down only counts.
+
+- [ ] Settings shows the source ID above.
+- [ ] Scroll 30 Reels, counting by hand. Include quick swipes, one long watch, one repeat, a tab switch and a visit to a profile. Compare with the popup.
+- [ ] Time reminder at 1 minute appears; snooze and dismiss work.
+- [ ] Reel limit of 10 appears once.
+- [ ] Desktop reminders with permission refused: a clear message, nothing lost.
+- [ ] Pause: the count stays fixed.
+- [ ] Export and delete work.
+
+Thirty Reels check that it works. They do not measure accuracy.
+
+## Decisions only the owner can make
+
+1. **When tracking starts.** Today it starts at install, and Settings opens at the same time. Chrome's [disclosure rule](https://developer.chrome.com/docs/webstore/program-policies/disclosure-requirements) asks for prominent disclosure and the user's affirmative consent before data is handled. Recommended: start only after a clear "Start tracking" choice. Not changed here, because it changes how the product behaves.
+2. **The public version.** The store version is older than all the fixes here. Keep it, pause it, or update it. Unlisting does not remove it from computers that have it.
+3. **Instagram's terms.** They restrict automated collection without permission. Whether reading your own page locally counts needs a qualified person. The official page could not be read by a script on 23 December 2026, so this was not rechecked.
+4. **Version number and release date.**
+
+## Store rules read on 23 December 2026
+
+| Rule | This build |
+|---|---|
+| [Limited use](https://developer.chrome.com/docs/webstore/program-policies/limited-use): browsing data only for a feature described prominently in the listing and the interface; state compliance on a public page | Described in both. The statement is now in `PRIVACY.md`, not yet public |
+| [Local data must be disclosed too](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq) | In the [listing](store-listing.md) |
+| [Narrowest permissions](https://developer.chrome.com/docs/webstore/program-policies/permissions) | No new permission |
+| [All code inside the package](https://developer.chrome.com/docs/webstore/program-policies/mv3-requirements) | Yes |
+| [One narrow purpose](https://developer.chrome.com/docs/webstore/program-policies/quality-guidelines) | Yes: Reels viewing and reminders about it |
+
+This is an engineer's reading, not legal advice.
+
+## If something goes wrong after a release
+
+- Every reminder and the experimental parts are switches, so a faulty one can be turned off in Settings.
+- Chrome does not install a lower version. To go back, publish the older code under a **higher** version number. It must still open the current database, so never lower the database version.
+- Pause the listing while a fix is prepared if counting, deletion or privacy is affected.
+
+## Known limits to state openly
+
+- Labels come from captions and hashtags and are often unknown. Real accuracy has never been measured.
+- Hindi and Hinglish are understood only partly.
+- Instagram can change its page and stop the counting until an update.

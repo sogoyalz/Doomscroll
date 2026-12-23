@@ -22,13 +22,13 @@ Publishing to the Chrome Web Store follows [docs/store-listing.md](docs/store-li
 Copy that listing as written. Do not add claims the privacy policy does not
 already make.
 
-**[Version 1.9.2 local candidate](docs/v1.9.2.md) · Manifest V3 · Chrome 116+ · All rights reserved (source-available, not open source)**
+**[Version 1.9.2 local candidate](docs/release-candidate.md) · Manifest V3 · Chrome 116+ · All rights reserved (source-available, not open source)**
 
 > **Evidence status.** No real-world classifier accuracy has been measured. The only reproducible figure is 43/48 (89.6%, 95% CI 78–95%) on author-written *synthetic* captions (rules build, lexicon v17, unchanged from v16), which is a regression check, not an accuracy estimate. This previously examined set is now a regression fixture. The pattern detector's false-alarm rate has been validated **in simulation only** ([detector validation](docs/implementation/06_DETECTOR_VALIDATION.md)). See [evaluation protocol](docs/research/EVALUATION.md).
 
 > **Release candidate:** automated tests cover the application and packaged
 > extension. Live Instagram acceptance testing is only partially complete, and
-> a multi-user beta is still pending. See [current status](PROJECT_STATUS.md)
+> a multi-user beta is still pending. See the [tracker](docs/TRACKER.md)
 > for the remaining gates.
 
 [Install](#install-locally) · [Screenshots](#a-look-inside) ·

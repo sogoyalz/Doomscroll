@@ -1,6 +1,6 @@
 # Doomscroll 1.9.2 · local candidate
 
-See the [current evidence and release blockers](docs/v1.9.2.md). The following snapshot documents the earlier release only.
+Current state: [tracker](docs/TRACKER.md) and [release candidate](docs/release-candidate.md). Everything below documents an earlier release only.
 
 ## Archived 1.6.0 status
 

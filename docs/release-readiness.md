@@ -1,5 +1,7 @@
 # Release readiness: 1.1.2 candidate
 
+> Historical. The current candidate is in [release-candidate.md](release-candidate.md).
+
 This is a release candidate. Automated checks validate controlled inputs and
 packaged browser behavior. They cannot certify the current live Instagram DOM,
 classifier quality across people and languages, or behavior change.
