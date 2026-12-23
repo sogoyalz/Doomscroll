@@ -1,0 +1,16 @@
+{
+  "guidelineVersion": "2.0-draft",
+  "topic": [
+    "education", "careers", "technology", "science", "finance", "news", "film-tv", "celebrity", "music",
+    "dance", "gaming", "sports", "fitness", "health", "food", "travel", "fashion", "beauty", "relationships",
+    "family", "home", "pets-nature", "vehicles", "art", "culture-religion", "lifestyle", "everyday-humour", "other"
+  ],
+  "tone": ["none-evident", "humorous", "uplifting", "romantic", "sad", "breakup", "anxious", "angry", "other"],
+  "format": [
+    "talking-head", "tutorial", "sketch", "meme", "edit", "montage", "vlog", "animation", "performance",
+    "podcast-clip", "advertisement", "other", "unknown"
+  ],
+  "language": ["en", "hi-deva", "hi-latn", "mixed", "other", "none"],
+  "neededSignal": ["caption", "on-screen-text", "speech", "image", "music"],
+  "confidence": ["high", "medium", "low"]
+}
