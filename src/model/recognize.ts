@@ -1,7 +1,8 @@
 import { cleanSpeech } from '@shared/fusion.js';
 import { keepNearWhite, PAGE_MODE, readFrame } from '@shared/reading.js';
 import { createWorker, OEM, type PSM, type Worker } from 'tesseract.js';
-import { pipeline, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
+import { pipeline, Tensor, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
+import { SPEECH_SECONDS } from '@shared/runtime.js';
 import type { MediaSample, MediaReport } from '@shared/media.js';
 
 let reader: Worker | undefined;
@@ -44,12 +45,22 @@ async function transcribe(pcm: string) {
     device: 'wasm',
     dtype: 'q8',
   });
+  const { model, processor, tokenizer } = whisper;
+  // Encoding is most of the work, and it grows with the length of the sound. So give
+  // the model a short window instead of 30 seconds, and use one encoding for both
+  // finding the language and writing the words.
+  const { input_features } = await processor.feature_extractor!(audio, {
+    max_length: SPEECH_SECONDS * 16_000,
+  });
+  const { last_hidden_state } = await model.sessions.model.run({
+    input_features: input_features.ort_tensor,
+  });
+  const sound = { inputs: input_features, encoder_outputs: new Tensor(last_hidden_state) };
   // Transformers.js defaults to English when no language is supplied.
   // Generate just the language token from Whisper's start token first.
-  const { input_features } = await whisper.processor(audio);
-  const config = whisper.model.generation_config!;
-  const ids = await whisper.model.generate({
-    inputs: input_features,
+  const config = model.generation_config!;
+  const ids = await model.generate({
+    ...sound,
     decoder_input_ids: [config.decoder_start_token_id!],
     max_new_tokens: 1,
   });
@@ -64,13 +75,15 @@ async function transcribe(pcm: string) {
   // English, are not evidence of what was said. Stop before decoding rather
   // than keep text that looks usable; the report says which language it was.
   if (detectedLanguage !== 'en') return { detectedLanguage, language: 'other' as const, text: '' };
-  const result = await whisper(audio, {
+  const written = await model.generate({
+    ...sound,
     language: 'en',
     task: 'transcribe',
     max_new_tokens: 64,
     do_sample: false,
   });
-  const raw = (Array.isArray(result) ? result[0]?.text : result.text) ?? '';
+  if (!('tolist' in written)) throw new Error('Invalid speech output');
+  const raw = tokenizer.decode(written.tolist()[0], { skip_special_tokens: true });
   return { detectedLanguage, language: 'en' as const, text: cleanSpeech(raw) };
 }
 

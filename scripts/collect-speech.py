@@ -7,7 +7,7 @@ the recordings stay out of the repository. Sources and sizes are listed in
 docs/research/SMALL_SPEECH_MODEL.md.
 """
 import concurrent.futures as pool
-import io, json, pathlib, random, re, subprocess, sys, tarfile, time, urllib.parse, urllib.request
+import io, json, pathlib, random, re, subprocess, sys, tarfile, threading, time, urllib.parse, urllib.request
 import numpy as np
 
 OUT = pathlib.Path(sys.argv[1])
@@ -20,21 +20,27 @@ MUSIC = 'benjamin-paine/free-music-archive-commercial-16khz-full'
 INDIAN = 'India and South Asia (India, Pakistan, Sri Lanka)'
 
 
-def fetch(url, tries=5):
+GATE = threading.Lock()
+
+
+def fetch(url, tries=6):
     for n in range(tries):
         try:
             return urllib.request.urlopen(url, timeout=90).read()
-        except Exception:
+        except Exception as problem:
             if n == tries - 1:
                 raise
-            time.sleep(3 * (n + 1))
+            wait = getattr(problem, 'headers', None) and problem.headers.get('Retry-After')
+            time.sleep(min(float(wait), 120) if wait and wait.isdigit() else 5 * 2 ** n)
 
 
 def rows(dataset, split, offset, length=100, where=None):
     q = dict(dataset=dataset, config='default', split=split, offset=offset, length=length)
     if where:
         q['where'] = where
-    return json.loads(fetch(API + ('filter?' if where else 'rows?') + urllib.parse.urlencode(q)))
+    with GATE:  # one page at a time: the server limits how often it can be asked
+        time.sleep(1)
+        return json.loads(fetch(API + ('filter?' if where else 'rows?') + urllib.parse.urlencode(q)))
 
 
 def decode(data, start=None, seconds=None):
@@ -123,13 +129,13 @@ def fleurs(language, split, wanted, rng):
 
 def music(first, wanted, rng):
     kept = []
-    for offset in rng.sample(range(first, first + 4000), wanted * 2):
-        row = rows(MUSIC, 'train', offset, 1)['rows'][0]['row']
-        sound = decode(fetch(row['audio'][0]['src']), rng.uniform(15, 40), rng.uniform(SHORT, LONG))
-        if fits(sound):
-            kept.append((sound, ''))
-        if len(kept) >= wanted:
-            break
+    for offset in rng.sample(range(first, first + 4000, 10), wanted):
+        for item in rng.sample(rows(MUSIC, 'train', offset, 10)['rows'], 5):
+            sound = decode(fetch(item['row']['audio'][0]['src']), rng.uniform(15, 40), rng.uniform(SHORT, LONG))
+            if fits(sound):
+                kept.append((sound, ''))
+            if len(kept) >= wanted:
+                return kept
     return kept
 
 
@@ -151,6 +157,8 @@ SETS = {
 
 def build(name):
     plan = SETS[name]
+    folder = OUT / name
+    folder.mkdir(parents=True, exist_ok=True)
     seed = lambda part: random.Random(f'{SEED}-{name}-{part}')
     jobs = {
         'indian-talk': lambda: edacc(plan['edacc'], True, plan['indian'], seed('indian')),
@@ -161,20 +169,29 @@ def build(name):
         'tamil': lambda: fleurs('ta_in', plan['fleurs'], plan['more'], seed('ta')),
         'music': lambda: music(plan['tunes'], plan['music'], seed('music')),
     }
-    with pool.ThreadPoolExecutor(7) as team:
-        groups = {k: f.result() for k, f in {k: team.submit(j) for k, j in jobs.items()}.items()}
-    speech = groups['indian-talk'] + groups['indian-sentences'] + groups['other-talk']
-    groups['with-music'] = mixed(speech, groups['music'], plan['mix'], seed('mix'))
-    folder = OUT / name
-    folder.mkdir(parents=True, exist_ok=True)
-    clips = []
-    for group, items in groups.items():
+
+    def group(part):
+        """Finished groups are kept, so an interrupted run can go on."""
+        listing = folder / f'{part}.json'
+        if listing.exists():
+            return [(np.frombuffer((folder / c['file']).read_bytes(), dtype='<i2'), c['text']) for c in json.loads(listing.read_text())]
+        items = jobs[part]()
+        clips = []
         for n, (sound, text) in enumerate(items):
-            file = f'{group}-{n:03}.pcm'
+            file = f'{part}-{n:03}.pcm'
             (folder / file).write_bytes(sound.astype('<i2').tobytes())
-            clips.append(dict(file=file, group=group, seconds=round(len(sound) / RATE, 2), text=text))
+            clips.append(dict(file=file, group=part, seconds=round(len(sound) / RATE, 2), text=text))
+        listing.write_text(json.dumps(clips, indent=1))
+        print(name, part, len(items), flush=True)
+        return items
+
+    with pool.ThreadPoolExecutor(7) as team:
+        groups = dict(zip(list(jobs), team.map(group, list(jobs))))
+    speech = groups['indian-talk'] + groups['indian-sentences'] + groups['other-talk']
+    jobs['with-music'] = lambda: mixed(speech, groups['music'], plan['mix'], seed('mix'))
+    group('with-music')
+    clips = [c for part in jobs for c in json.loads((folder / f'{part}.json').read_text())]
     (folder / 'clips.json').write_text(json.dumps(clips, indent=1))
-    print(name, {k: len(v) for k, v in groups.items()}, flush=True)
 
 
 if __name__ == '__main__':
