@@ -31,7 +31,10 @@ export function validateReview(
     tone: tone as string | null,
     predictedTopic: predicted.topic,
     predictedTone: predicted.tone,
-    version: observed?.classifier ?? LEXICON_VERSION,
+    // A saved decision keeps the version that made it. Only a prediction made
+    // here and now carries the current one.
+    version: observed?.classifier ??
+      (input.classificationDetails ? (input as Partial<ReelEvent>).analysis?.classifierVersion : LEXICON_VERSION),
     engine: input.classificationDetails?.engine ?? 'local-rules',
     reviewedAt: Date.now(),
   };

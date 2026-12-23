@@ -6,6 +6,7 @@
 - Words with everyday literal uses ("broken", "closure", "stress", "left me") no longer give a Reel an emotional label unless the caption is about feelings. Hindi "mat" now negates. Classifier version 22; stored labels are re-read where their text is still available. See [evidence and limits](docs/tone-precision.md).
 - Find Reels without relying on English interface labels, keep a view when one field cannot be read, and count cut-off, missing and unreadable captions separately. See [capture resilience](docs/capture-resilience.md).
 - One uncertain label no longer cancels a pattern reminder. Uncertain labels are left out of both the recent window and the history, and your own corrections count. See [results and limits](docs/reminder-reliability.md).
+- Exports show each saved analysis with the version that made it and never re-read old records. Builds carry a source ID, and Settings shows processing delay and the last problem. See [analysis provenance](docs/analysis-provenance.md).
 - Add a blind annotation workflow for research (not part of the extension): separate topic, tone, format and language labels, agreement, and leak-checked splits. See [workflow](docs/research/ANNOTATION_WORKFLOW.md).
 
 ## 1.9.2 — local candidate

@@ -12,6 +12,7 @@ export function auditView(
   media: string,
   semantic: MediaReport['semantic'],
   rule: string,
+  timing: { queueMs: number; processMs: number },
 ): CaptureAudit {
   const top = model?.candidates?.topic;
   const rejection =
@@ -40,6 +41,7 @@ export function auditView(
   return {
     worker: BUILD,
     at: Date.now(),
+    ...timing,
     delivery,
     state: partial ? 'partial' : 'final',
     caption: !!input.captionText?.trim(),

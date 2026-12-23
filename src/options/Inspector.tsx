@@ -29,6 +29,8 @@ const safeFields = new Set([
   'Topic',
   'Tone',
   'Processing ms',
+  'Queue ms',
+  'Source outcomes',
 ]);
 export function diagnosticCSV(rows: Row[], sensitive = false) {
   const keys = [...new Set(rows.flatMap((row) => Object.keys(row)))].filter(

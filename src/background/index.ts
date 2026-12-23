@@ -40,6 +40,7 @@ import { fuseText, hindiHint } from '@shared/fusion.js';
 import { validSample, type MediaSample } from '@shared/media.js';
 import { recognizeMedia } from './model.js';
 import { auditView } from './audit.js';
+import { failureOf, PIPELINE_HEALTH_KEY, recordPipeline } from '@shared/pipeline-health.js';
 import { compatible, BUILD, REFRESH, MODEL_REVISION } from '@shared/runtime.js';
 import { LEXICON_VERSION } from '@shared/lexicon.js';
 import { TAXONOMY_VERSION } from '@shared/taxonomy.js';
@@ -227,7 +228,9 @@ const handlers: HandlerMap = {
     const recovered = !sender.url;
     const delivery = recovered ? 'recovery' : sender.url?.startsWith('https://www.instagram.com/') ? 'live' : 'extension';
     const incompatibleRecovery = recovered && !!payload.contentBuild && !compatible(payload.contentBuild);
-    const expired = Date.now() - _receivedAt > 60000;
+    const workStarted = Date.now();
+    const queueMs = Math.max(0, workStarted - _receivedAt);
+    const expired = queueMs > 60000;
     let mediaState = !settings.mediaAnalysis || payload.minimized ? 'off'
       : recovered ? 'lost-on-recovery' : expired ? 'queue-timeout' : dropped ? 'queue-full' : !media ? 'no-sample' : 'invalid';
     let input = payload;
@@ -294,7 +297,8 @@ const handlers: HandlerMap = {
         const analysis = previous ? undefined : analysisToStore(input, classification, minimal);
         if (analysis) {
           toStore.audit = auditView(input, analysis, classification?.category ?? null,
-            candidate, delivery, mediaState, report.semantic, reason);
+            candidate, delivery, mediaState, report.semantic, reason,
+            { queueMs, processMs: Math.max(0, Date.now() - workStarted) });
           reason = toStore.audit.reason;
         }
         const stored = await recordReelViewOnce(
@@ -306,6 +310,11 @@ const handlers: HandlerMap = {
           analysis,
         );
         inserted = stored.inserted;
+        const audit = toStore.audit;
+        if (inserted && audit) {
+          await recordPipeline({ queueMs, processMs: audit.processMs ?? 0, now: Date.now(),
+            failure: failureOf(audit, payload.mediaReport) });
+        }
         if (inserted && !minimal && inspector && analysis) {
           showDiagnostic(inspector, payload, input, analysis, classification,
             settings.mediaAnalysis ? ocr : '', settings.mediaAnalysis ? speech : '', Date.now()-_receivedAt, reason, candidate, normalized);
@@ -575,6 +584,7 @@ const handlers: HandlerMap = {
       'doomscroll:interventionState',
       'doomscroll:interventionRetryAfter',
       NOTIFICATION_HEALTH_KEY,
+      PIPELINE_HEALTH_KEY,
       TEST_NOTICE_KEY,
       // Minimal mode's pseudonym secret. Keeping it would let pseudonyms
       // created after the wipe be matched to exports made before it.

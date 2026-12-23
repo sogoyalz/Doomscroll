@@ -450,7 +450,7 @@ it('discounts an early model row once, however many re-labels follow (re-review 
   expect(stored.classificationDetails.toneConfidence).toBeCloseTo(0.95);
 });
 
-it('reproduces a 9:1 version split and preserves the prior snapshot across maintenance', async () => {
+it('exports ten old captures as version 20, not a 9:1 split, and preserves the prior snapshot across maintenance', async () => {
   const { analyze } = await import('../src/shared/analysis.ts');
   const { reelEventsToCSV } = await import('../src/shared/csv.ts');
   const { parseCSV } = await import('../scripts/lib/sheet.mjs');
@@ -466,9 +466,10 @@ it('reproduces a 9:1 version split and preserves the prior snapshot across maint
     return data.map(r=>Object.fromEntries(h.map((key,i)=>[key,r[i]])));
   });
   const before=await columns();
-  expect(before.filter(r=>r.analysisClassifierVersion==='20')).toHaveLength(9);
-  expect(before.find(r=>r.analysisOrigin==='computed-on-read')).toMatchObject({
-    cacheClassifier:'20',captureClassifier:'',analysisClassifierVersion:String(LEXICON_VERSION)});
+  // The export used to re-read the tenth row with the current word lists.
+  expect(before.filter(r=>r.analysisClassifierVersion==='20')).toHaveLength(10);
+  expect(before.find(r=>r.analysisOrigin==='outdated-snapshot')).toMatchObject({
+    cacheClassifier:'20',captureClassifier:'',analysisClassifierVersion:'20',analysisStatus:'no-recognized-topic'});
   await reclassifyAll();
   await reclassifyAll();
   const after=await columns();

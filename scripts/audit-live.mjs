@@ -2,6 +2,7 @@
 // decisions. No labels are generated here. Do not print identifiers or text.
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { buildId } from './lib/build-id.mjs';
 import { readRecords } from './lib/sheet.mjs';
 
 const [history, exported, independent, start] = process.argv.slice(2);
@@ -14,7 +15,8 @@ const artifact = 'doomscroll-' + version + '-model.zip';
 const digest = createHash('sha256').update(readFileSync(artifact)).digest('hex');
 if (readFileSync(artifact + '.sha256', 'utf8').trim() !== digest + '  ' + artifact)
   throw Error('Artifact checksum mismatch');
-const build = version + '/model/capture-2';
+// Must run from the source that was built: the ID includes its hash.
+const build = buildId(version, true);
 const seen = new Set(readRecords(history).map((r) => r.reelShortcode));
 const refs = readRecords(independent);
 const rows = readRecords(exported)

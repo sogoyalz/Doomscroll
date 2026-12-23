@@ -11,7 +11,8 @@ export interface ReelReview {
   tone: string | null;
   predictedTopic: string | null;
   predictedTone: string | null;
-  version: number;
+  /** Word-list version behind the reviewed prediction. Absent when the record does not say. */
+  version?: number;
   reviewedAt: number;
 }
 
@@ -33,6 +34,9 @@ export interface CaptureCalendar {
 export interface CaptureAudit {
   worker: string;
   at: number;
+  /** Milliseconds from arrival to the start of work, and from there to the decision. Absent on older records. */
+  queueMs?: number;
+  processMs?: number;
   delivery: 'live' | 'recovery' | 'extension';
   state: 'final' | 'partial';
   caption: boolean;

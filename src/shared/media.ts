@@ -11,6 +11,8 @@ export type Recognition =
   | 'silent'
   | 'empty'
   | 'read'
+  /** Speech was heard, in a language this build does not use as evidence. */
+  | 'unsupported-language'
   | 'timeout'
   | 'failed';
 export interface MediaReport {
