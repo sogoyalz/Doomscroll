@@ -1,6 +1,6 @@
 import {parseCSV, toObjects} from '../scripts/lib/sheet.mjs';
 import { test as base, expect, chromium } from '@playwright/test';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -94,15 +94,17 @@ async function advance(page, index) {
   }, index);
 }
 
-async function launchProfile() {
+async function launchProfile({ install } = {}) {
   const extension = join(profile, 'packaged-extension');
   context = await chromium.launchPersistentContext(profile, {
     channel: 'chromium',
     executablePath: process.env.DOOMSCROLL_CHROME_PATH,
     headless: true,
     viewport: { width: 1280, height: 800 },
-    args: [...(process.env.DOOMSCROLL_CHROME_PATH ? ['--headless=new'] : []), `--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
+    args: [...(process.env.DOOMSCROLL_CHROME_PATH ? ['--headless=new'] : []), ...(install ? ['--enable-unsafe-extension-debugging'] : [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`])],
+    ...(install && { ignoreDefaultArgs: ['--disable-extensions'] }),
   });
+  await install?.(extension);
   worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
   extensionId = new URL(worker.url()).host;
   await context.route('https://www.instagram.com/**', (route) =>
@@ -1000,6 +1002,85 @@ test('first-day repetition uses the real page, no baseline, and one gentle slot'
   await popup.goto('chrome-extension://' + extensionId + '/src/popup/index.html');
   await expect(popup.getByText('This session · saved views')).toBeVisible();
   await expect(popup.getByText(/Classified 6 of 6/)).toBeVisible();
+});
+
+// Replacing the files in place is what makes Chrome report an update; a relaunch
+// reports a new install. DOOMSCROLL_OLD_BUILD can name a real older build folder.
+test('an update from 1.3.0 records nothing until the person has seen what is new', async () => {
+  await context.close();
+  const extension = join(profile, 'packaged-extension');
+  const next = join(profile, 'next');
+  await cp(extension, next, { recursive: true });
+  await rm(join(profile, 'Default'), { recursive: true, force: true });
+  let unsupported = false;
+  await launchProfile({ install: async () => {
+    const cdp = await context.browser().newBrowserCDPSession();
+    const load = () => cdp.send('Extensions.loadUnpacked', { path: extension });
+    if (process.env.DOOMSCROLL_OLD_BUILD) {
+      await rm(extension, { recursive: true });
+      await cp(process.env.DOOMSCROLL_OLD_BUILD, extension, { recursive: true });
+    } else {
+      await writeFile(join(extension, 'manifest.json'), JSON.stringify({ ...packagedManifest(), version: '1.3.0' }));
+    }
+    const started = context.waitForEvent('serviceworker');
+    started.catch(() => {});
+    await load().catch((error) => {
+      // Only a Chrome without this command; any other failure is a real one.
+      unsupported = /wasn't found/.test(String(error));
+      throw error;
+    });
+    const old = await started;
+    expect(await old.evaluate(() => chrome.runtime.getManifest().version)).toBe('1.3.0');
+    await old.evaluate(() => new Promise((done) => setTimeout(done, 1000)));
+    // Version 1.3.0 tracked by default and stored no choice about it.
+    await old.evaluate(() => chrome.storage.local.set({ 'doomscroll:settings': { retentionDays: 30 } }));
+    await rm(extension, { recursive: true });
+    await cp(next, extension, { recursive: true });
+    const updated = context.waitForEvent('serviceworker');
+    await load();
+    await updated;
+  } }).catch((error) => { if (!unsupported) throw error; });
+  test.skip(unsupported, 'This Chrome cannot replace an extension in place for a test');
+
+  await expect.poll(async () => (await send('GET_SETTINGS')).trackingEnabled).toBe(false);
+  await options.reload();
+  const card = options.getByRole('region', { name: 'Doomscroll now saves more than before' });
+  await expect(card).toBeVisible();
+  await expect(options.getByLabel('Record the reels I watch')).toBeDisabled();
+  if (process.env.DOOMSCROLL_NOTICE_SHOT) await options.screenshot({ path: process.env.DOOMSCROLL_NOTICE_SHOT });
+  const page = await context.newPage();
+  await page.goto('https://www.instagram.com/reels/synthetic/');
+  for (const i of [1, 2, 3]) { await page.waitForTimeout(700); await advance(page, i); }
+  await page.waitForTimeout(1500);
+  expect(await events()).toHaveLength(0);
+  await expect(page.locator('[data-reel-code]')).toHaveCount(0);
+
+  const popup = await context.newPage();
+  await popup.goto('chrome-extension://' + extensionId + '/src/popup/index.html');
+  await expect(popup.getByText('Doomscroll now saves more than before')).toBeVisible();
+  await expect(popup.getByRole('button', { name: 'Resume tracking' })).toHaveCount(0);
+  if (process.env.DOOMSCROLL_AXE) {
+    for (const shown of [options, popup]) {
+      await shown.evaluate(readFileSync(process.env.DOOMSCROLL_AXE, 'utf8'));
+      expect(await shown.evaluate(async () => (await window.axe.run()).violations.map((v) => [v.id, v.nodes.map((n) => n.target)]))).toEqual([]);
+    }
+  }
+  await expect(send('UPDATE_SETTINGS', { trackingEnabled: true })).rejects.toThrow('Answer the notice');
+  await popup.close();
+
+  await options.bringToFront();
+  await card.getByRole('button', { name: 'Continue tracking' }).focus();
+  await options.keyboard.press('Enter');
+  await expect(card).toHaveCount(0);
+  await expect(options.getByText('Tracking is on.')).toBeFocused();
+  await page.bringToFront();
+  await expect(page.locator('[data-reel-code]').first()).toBeAttached();
+  await page.waitForTimeout(1500);
+  await advance(page, 4);
+  await expect.poll(async () => (await events()).length).toBe(1);
+  await options.reload();
+  await expect(options.getByLabel('Record the reels I watch')).toBeEnabled();
+  await expect(card).toHaveCount(0);
 });
 
 test.describe('a new install', () => {

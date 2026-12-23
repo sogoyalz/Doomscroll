@@ -27,7 +27,7 @@ The one list of roadmap work and open problems. Where to continue: [handoff](HAN
 | B17 Speech and images | Partially implemented (English speech); images not started | Model build | [limits](media-benchmark.md) | Permission for reference sound and frames; proof that text is not enough | No |
 | B18 Insights page | Experimental | Prototype outside the extension | [prototype](content-insights.md) | B14; screen reader check | No |
 | B19 Limits | Partially implemented | Reel limit in the extension | [Reel limit](reel-limit.md) | Topic goals need B14 | Reel limit: yes |
-| B20 Release | Partially implemented | Prepared | [release candidate](release-candidate.md) | Notice for updating users, refreshed build and page, live test, owner decisions | No |
+| B20 Release | Partially implemented | Prepared | [release candidate](release-candidate.md) | Refreshed build and page, live test, owner decisions | No |
 
 Also joined, beyond the cards: a check of every source file, Start tracking on new installs, fixes from the first live test, separate corrections, [Hindi topics](hindi-topics.md).
 
@@ -38,7 +38,6 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | 1 | P0 | The owner's missed 1-minute reminder is not explained for certain. Several real faults were fixed, but none is known to fit that session. On the real page as a visitor it appeared after 64 s | Repeat while signed in, and export settings and reminder status at once if it is missing |
 | 2 | P0 | The public privacy page (24 November) does not match this build | Owner publishes the new text with the release |
 | 3 | P0 | Tried on real Instagram only as a visitor: 30 of 30 views counted, but of three Reels | 30 different Reels, signed in |
-| 3a | P0 | People who update from 1.3.0 are not told that more is stored now. The store requires it since 1 August 2026 | One-time card: `fix/update-notice` |
 | 3b | P1 | The release page names build `3a4d5be1f091`; the current source builds `8533d5ec9842` with the same behaviour | Refresh after the next code changes, before the final live test |
 | 4 | P1 | Accuracy on real Reels has never been measured | Pilot labels |
 | 5 | P1 | Personalized reminders miss the 3.5% limit when false sad labels come in runs: 7 of 160 cases on two new seeds, up to 5.0% | Count near-identical Reels once (`fix/duplicate-evidence`), then better labels |
@@ -58,10 +57,10 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | 14 | P3 | `main` has no branch protection | Owner, in GitHub settings |
 | 15 | – | Licence of the project, its name, Instagram's terms, retention wording | [Owner decisions](implementation/14_BLOCKERS_AND_DECISIONS.md) |
 
-Closed today: sleep counted as watch time; the time reminder held back ten minutes when a Reel limit was also set; reminders lost after an automatic one or a stopped worker; false reminders from repeated runs (12 → 3 cases over the limit); wrong text saying corrections do not affect reminders; topics missing in Hindi; words on solid boxes not read; labelling choices lost on Back. Older numbered issues: [register](implementation/ISSUE_REGISTER.md).
+Closed today: people who update from a version before 1.9.2 are now told what is newly saved, and tracking waits for their choice (`fix/update-notice`, tried in Chrome from the real 1.3.0); sleep counted as watch time; the time reminder held back ten minutes when a Reel limit was also set; reminders lost after an automatic one or a stopped worker; false reminders from repeated runs (12 → 3 cases over the limit); wrong text saying corrections do not affect reminders; topics missing in Hindi; words on solid boxes not read; labelling choices lost on Back. Older numbered issues: [register](implementation/ISSUE_REGISTER.md).
 
 ## What unblocks the most
 
 1. Pilot labels → freeze the label list (B09) → first real results (B10–B13) → B14 → B18.
 2. A 30-Reel live test of the rules build → B03, B05 and B20.
-3. Without the owner, in this order: `fix/update-notice`, `fix/duplicate-evidence`, `feature/student-topics`, `chore/cleanup` ([plan](CURRENT_PROJECT_STATUS.md#16-next-sprint-the-ten-most-valuable-changes)).
+3. Without the owner, in this order: `fix/duplicate-evidence`, `feature/student-topics`, `chore/cleanup` ([plan](CURRENT_PROJECT_STATUS.md#16-next-sprint-the-ten-most-valuable-changes)).

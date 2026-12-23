@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- People who update from a version before 1.9.2 are shown once what is newly saved. Tracking waits until they choose to continue, to save no text, or to stay off. This replaces "updates keep tracking as it was" for those versions.
 - Experimental builds only: English speech is read about 44% faster with the same answers, by encoding the sound once instead of twice. Smaller speech models were tried and were not good enough. See [results](docs/research/SMALL_SPEECH_MODEL.md).
 - Experimental builds only: a smaller runtime, and an optional smaller text model that answers like E5 Small with half the memory. See [results](docs/research/SMALL_TEXT_MODEL.md).
 - Watch time no longer includes time the computer was asleep with a Reel on screen. It could add up to ten minutes to that Reel. See [harder situations](docs/release-candidate.md#harder-situations).

@@ -49,6 +49,7 @@ import { runDetection } from './detect.js';
 import { beginBreak, endBreak, endReminder, maybeIntervene, recordOutcome, settleInterventions } from './intervene.js';
 import { reclassifyIfLexiconChanged, RECLASSIFY_PROGRESS_KEY } from './reclassify.js';
 import { getSettings, initializeSettings, readPruneSettings, readSettings, SETTINGS_KEY, trackingUndecided, updateSettings } from '@shared/settings.js';
+import { DATA_NOTICE_KEY, DATA_NOTICE_SETTINGS, readDataNotice } from '@shared/data-notice.js';
 import { noteStorageFailure, noteStorageWorking, STORAGE_RECOVERY_KEY } from '@shared/storage-health.js';
 import { recordExtraction } from '@shared/health.js';
 import { detectionLogToCSV, interventionLogToCSV, reelEventsToCSV } from '@shared/csv.js';
@@ -297,6 +298,8 @@ const handlers: HandlerMap = {
     if (!isNewReelEvent(payload)) throw new Error('Invalid reel event');
     // A view recorded just before an update waits for its settings; it is not a refusal.
     if (await trackingUndecided()) throw new Error('Settings are not ready');
+    // Recorded before an update that asks about new data: kept until the answer, or 24 hours.
+    if ((await readDataNotice())?.wasTracking) throw new Error('Waiting for the data notice');
     const settings = await readSettings();
     const canSave = async () => {
       const data = await chrome.storage.local.get(DISCARD_VIEWS_BEFORE_KEY);
@@ -524,6 +527,7 @@ const handlers: HandlerMap = {
       throw new Error('Invalid settings patch');
     }
     await ensureSettingsInitialized();
+    if (payload.trackingEnabled && (await readDataNotice())) throw new Error('Answer the notice in Settings first');
     const before = await readSettings();
     const after = await updateSettings(payload);
     if (!after.trackingEnabled || after.collectionMode !== 'standard' ||
@@ -671,6 +675,25 @@ const handlers: HandlerMap = {
     }
   },
 
+  async ANSWER_DATA_NOTICE(payload) {
+    if (!payload || !Object.hasOwn(DATA_NOTICE_SETTINGS, payload.choice)) throw new Error('Invalid choice');
+    const notice = await readDataNotice();
+    // Answered in another tab: an old card must not undo that choice.
+    if (!notice) return readSettings();
+    await chrome.storage.local.remove(DATA_NOTICE_KEY);
+    let settings: UserSettings;
+    try {
+      settings = await handlers.UPDATE_SETTINGS!(DATA_NOTICE_SETTINGS[payload.choice], {}, Date.now());
+    } catch (err) {
+      await chrome.storage.local.set({ [DATA_NOTICE_KEY]: notice });
+      throw err;
+    }
+    void retryPendingViews()
+      .then(() => relabelHistory(settings.classificationMode))
+      .catch((err: unknown) => console.error('Doomscroll: work held for the data notice failed', err));
+    return settings;
+  },
+
   async CLEAR_DATA() {
     stopDiagnostic();
     if (__DOOMSCROLL_MODEL__) cancelInference();
@@ -803,6 +826,12 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
   return true; // response is async
 });
 
+/** Re-reading history also saves how each label was decided, so it waits for the notice too. */
+async function relabelHistory(mode: UserSettings['classificationMode']): Promise<void> {
+  if (await readDataNotice()) return;
+  await reclassifyIfLexiconChanged(mode, serializeHistory);
+}
+
 async function flushPending(): Promise<void> {
   const { sessionGapThresholdMs } = await getSettings();
   await flushDirtyDays(sessionGapThresholdMs);
@@ -906,7 +935,7 @@ void (async () => {
   // waking must not have its result overwritten by a stale copy of its row.
   await serializeHistory(() => settleInterventions()).catch(() => undefined);
   const settings = await getSettings();
-  await reclassifyIfLexiconChanged(settings.classificationMode, serializeHistory);
+  await relabelHistory(settings.classificationMode);
 })().catch((err: unknown) => {
   console.error('Doomscroll: worker recovery failed', err);
 });
@@ -950,7 +979,8 @@ chrome.permissions?.onAdded?.addListener(() => listenToDesktopReminders());
 chrome.runtime.onInstalled.addListener((details) => {
   chrome.alarms.create(PRUNE_ALARM, { periodInMinutes: PRUNE_PERIOD_MINUTES });
 
-  // Say something once, on a fresh install only — not on every update.
+  // Say something once, on a fresh install only — not on every update. The
+  // exception is an update that saves more than before: see below.
   //
   // Nothing is recorded until the person starts tracking, so the options page
   // opens with what would be saved and the button to begin. Installed
@@ -971,6 +1001,10 @@ chrome.runtime.onInstalled.addListener((details) => {
   }
   void serializeHistory(async () => {
     await ensureSettingsInitialized();
+    // Tracking waits for an answer, so the question must not wait to be found.
+    if (details.reason === 'update' && (await readDataNotice())) {
+      chrome.runtime.openOptionsPage(() => void chrome.runtime.lastError);
+    }
     const { sessionGapThresholdMs, classificationMode } = await getSettings();
     // Rolls up history recorded before aggregation existed.
     await backfillMissingAggregates(sessionGapThresholdMs);
@@ -979,7 +1013,7 @@ chrome.runtime.onInstalled.addListener((details) => {
   }).then(({ classificationMode }) =>
     // Re-labels history if the lexicon moved since the last load, one locked
     // chunk at a time. Joins the startup pass if that one is already running.
-    reclassifyIfLexiconChanged(classificationMode, serializeHistory),
+    relabelHistory(classificationMode),
   ).catch((err: unknown) => {
     console.error('Doomscroll: install tasks failed', err);
   });

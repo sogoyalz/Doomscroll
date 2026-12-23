@@ -9,6 +9,7 @@
 // gap threshold governs when one scrolling session ends and the next begins,
 // and that decision is made where the reels are observed.
 
+import { DATA_NOTICE_KEY, practicesChangedSince, readDataNotice, type DataNotice } from './data-notice.js';
 import { DEFAULT_SETTINGS, MINUTE_MS, SETTING_BOUNDS } from './defaults.js';
 import { CHARGED_CATEGORIES } from './taxonomy.js';
 import { createSerialQueue } from './serial.js';
@@ -147,7 +148,8 @@ export async function trackingUndecided(): Promise<boolean> {
  * Writes down, once, the choices whose default changed between versions.
  *
  * Tracking used to be on without being stored. Someone who updates was already
- * being tracked and keeps it. A new install stores "off", so that a later
+ * being tracked and keeps it, unless what is saved has changed since their
+ * version: then tracking waits until they answer the notice (data-notice.ts). A new install stores "off", so that a later
  * update can tell "never started" from "started before this was asked".
  */
 export function initializeSettings(updated: boolean, previousVersion?: string): Promise<void> {
@@ -157,8 +159,14 @@ export function initializeSettings(updated: boolean, previousVersion?: string): 
     if (retentionMigration(stored))
       next.retentionDays = isLegacyRetentionVersion(previousVersion) ? 90 : DEFAULT_SETTINGS.retentionDays;
     if (stored?.trackingEnabled === undefined) next.trackingEnabled = updated;
-    if (next.retentionDays === stored?.retentionDays && next.trackingEnabled === stored?.trackingEnabled) return;
-    await chrome.storage.local.set({ [SETTINGS_KEY]: next });
+    let notice: DataNotice | undefined;
+    if (updated && practicesChangedSince(previousVersion) && !(await readDataNotice())) {
+      notice = { wasTracking: next.trackingEnabled === true };
+      next.trackingEnabled = false;
+    }
+    if (!notice && next.retentionDays === stored?.retentionDays && next.trackingEnabled === stored?.trackingEnabled) return;
+    // One write, so tracking is never off without the question that turns it on again.
+    await chrome.storage.local.set({ [SETTINGS_KEY]: next, ...(notice && { [DATA_NOTICE_KEY]: notice }) });
   });
 }
 const MODES: UserSettings['classificationMode'][] = ['local-rules', 'local-ml'];

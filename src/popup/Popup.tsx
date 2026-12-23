@@ -31,6 +31,7 @@ import {
 } from '@shared/health.js';
 import { displayCategory, formatDuration, formatPercent } from '@shared/format.js';
 import { evidenceDays } from '@shared/reminder-evidence.js';
+import { readDataNotice } from '@shared/data-notice.js';
 import { readStorageFailure } from '@shared/storage-health.js';
 import { pauseEnd, remindersPaused } from '@shared/intervene.js';
 import type { DailyAggregate } from '@shared/types.js';
@@ -193,6 +194,8 @@ export function Popup() {
   const [countLimit, setCountLimit] = useState(0);
   const [count, setCount] = useState<ReelCount>();
   const [tracking, setTracking] = useState(true);
+  /** An update saves more than before and has not been answered yet. */
+  const [asking, setAsking] = useState(false);
   const [remindersEnabled, setRemindersEnabled] = useState(false);
   const [repeat, setRepeat] = useState(false);
   const [session, setSession] = useState<SessionSummary>();
@@ -204,12 +207,14 @@ export function Popup() {
 
   const load = useCallback(async () => {
     try {
-      const [month, extraction, settings, failure] = await Promise.all([
+      const [month, extraction, settings, failure, notice] = await Promise.all([
         send('GET_STATS', { range: '30d' }),
         readHealth(),
         send('GET_SETTINGS', {}),
         readStorageFailure(),
+        readDataNotice(),
       ]);
+      setAsking(notice !== null);
       const since = localDateKey(startOfLocalDayBefore(Date.now(), { today: 0, '7d': 6, '30d': 29 }[range]));
       setDays(month.filter(day => day.date >= since));
       setHistory(month);
@@ -344,7 +349,13 @@ export function Popup() {
       </header>
       <main>
 
-      {!tracking && !neverStarted && (
+      {asking && (
+        <div className="state">
+          <strong>Doomscroll now saves more than before</strong>
+          Nothing new is recorded until you choose. See what changed in Settings.
+        </div>
+      )}
+      {!asking && !tracking && !neverStarted && (
         <div className="paused">
           <span className="paused-dot" />
           Tracking is paused. Nothing is being recorded.
@@ -409,7 +420,7 @@ export function Popup() {
           )}
         </section>
       )}
-      {totals.reels === 0 ? (
+      {totals.reels === 0 && asking ? null : totals.reels === 0 ? (
         <div className="state">
           <strong>{neverStarted ? 'Tracking is off' : 'Nothing tracked yet'}</strong>
           {neverStarted
@@ -562,9 +573,9 @@ export function Popup() {
         <button
           className={`link${tracking ? '' : ' is-paused'}`}
           // Starting for the first time happens beside the list of what is saved.
-          onClick={() => (neverStarted ? chrome.runtime.openOptionsPage() : void toggleTracking())}
+          onClick={() => (neverStarted || asking ? chrome.runtime.openOptionsPage() : void toggleTracking())}
         >
-          {tracking ? 'Pause tracking' : neverStarted ? 'Start tracking' : 'Resume tracking'}
+          {tracking ? 'Pause tracking' : asking ? 'See what changed' : neverStarted ? 'Start tracking' : 'Resume tracking'}
         </button>
       </footer>
     </>
