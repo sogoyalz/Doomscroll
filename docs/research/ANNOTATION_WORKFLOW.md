@@ -35,6 +35,8 @@ node scripts/annotation.mjs check $D
 
 Captions are stripped of handles, links, e-mail addresses and long numbers. **Names written in plain text are not removed.** Check by eye before sharing.
 
+The labelling page keeps each answer in the annotator's browser, so a closed tab loses nothing. Labels and sample codes only, never captions. When finished or withdrawing, use **Erase my answers from this browser**; `withdraw` cannot reach that copy.
+
 ## Labels (2.0 draft)
 
 `research/annotation/labels.json` holds the lists. Judge each axis alone:

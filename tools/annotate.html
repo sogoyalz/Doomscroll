@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- Nothing is loaded or sent. Answers stay in this page until you download them. -->
+    <!-- Nothing is loaded or sent. Answers stay in this browser until you download them. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" />
     <title>Doomscroll: blind annotation</title>
     <style>
@@ -31,6 +31,27 @@
       const SHOWN = new Set(['id', 'caption', 'hashtags', 'audio', 'captionState', 'shortcode']);
       const state = { tasks: null, annotator: '', answers: new Map(), index: 0, dirty: false };
 
+      // Every answer is also kept in this browser, so a closed tab loses nothing.
+      // Labels and sample codes only, never a caption. Each task file and code has its own copy.
+      const PREFIX = 'doomscroll-labels:';
+      const slot = () => {
+        let hash = 5381;
+        for (const c of state.tasks.samples.map((s) => s.id).join()) hash = ((hash * 33) ^ c.charCodeAt(0)) >>> 0;
+        return `${PREFIX}${state.annotator}:${state.tasks.guidelineVersion}:${hash.toString(36)}`;
+      };
+      function keep() {
+        try {
+          localStorage.setItem(slot(), JSON.stringify([...state.answers.values()]));
+          return true;
+        } catch { return false; }
+      }
+      function kept() {
+        try {
+          const known = new Set(state.tasks.samples.map((s) => s.id));
+          return JSON.parse(localStorage.getItem(slot()) ?? '[]').filter((a) => known.has(a?.id));
+        } catch { return []; }
+      }
+
       const el = (tag, props = {}, ...children) => {
         const node = Object.assign(document.createElement(tag), props);
         node.append(...children);
@@ -51,6 +72,8 @@
         state.tasks = checkTasks(tasks);
         state.annotator = annotator;
         state.answers = new Map();
+        const found = kept();
+        for (const a of found) state.answers.set(a.id, a);
         if (previous) {
           if (previous.annotator !== annotator) throw new Error('Those saved labels belong to a different code.');
           if (previous.guidelineVersion !== tasks.guidelineVersion) throw new Error('Those saved labels use different guidelines.');
@@ -59,6 +82,7 @@
         const next = tasks.samples.findIndex((s) => !state.answers.has(s.id));
         state.index = next < 0 ? 0 : next;
         render();
+        if (state.answers.size) status.textContent = `Continuing: ${state.answers.size} of ${tasks.samples.length} are already labelled.`;
       }
 
       function renderStart() {
@@ -78,8 +102,8 @@
         };
         const row = (text, input) => el('p', {}, el('label', { textContent: text + ' ', htmlFor: input.id }), input);
         app.replaceChildren(
-          el('p', { textContent: 'Read the guidelines first. No automatic label is shown here. Nothing leaves this page until you download it.' }),
-          row('Task file', tasks), row('Your code', annotator), row('Continue from saved labels (optional)', previous), go,
+          el('p', { textContent: 'Read the guidelines first. No automatic label is shown here. Answers are kept in this browser as you go. Nothing is sent anywhere.' }),
+          row('Task file', tasks), row('Your code', annotator), row('Labels file from another computer (optional)', previous), go,
         );
       }
 
@@ -129,11 +153,15 @@
         save.onclick = () => {
           try {
             state.answers.set(sample.id, collect(sample));
-            state.dirty = true;
-            status.textContent = '';
+            const safe = keep();
+            state.dirty = !safe;
+            const left = tasks.samples.length - state.answers.size;
             if (index < tasks.samples.length - 1) state.index++;
             render();
             app.querySelector('h2').focus();
+            status.textContent = !safe
+              ? 'This browser could not keep your answers. Download them before you close this tab.'
+              : left === 0 ? 'All labelled. Now click the download button.' : '';
           } catch (error) {
             status.textContent = error.message;
           }
@@ -142,6 +170,17 @@
         back.onclick = () => { state.index--; status.textContent = ''; render(); };
         const done = el('button', { textContent: `Download ${state.answers.size} labels` });
         done.onclick = download;
+
+        const erase = el('button', { textContent: 'Erase my answers from this browser' });
+        erase.onclick = () => {
+          if (!confirm('Erase the answers kept in this browser? Download them first if you need them.')) return;
+          try { localStorage.removeItem(slot()); } catch { /* nothing was kept */ }
+          state.answers = new Map();
+          state.dirty = false;
+          state.index = 0;
+          render();
+          status.textContent = 'Erased from this browser.';
+        };
 
         app.replaceChildren(
           el('h2', { tabIndex: -1, textContent: `Sample ${index + 1} of ${tasks.samples.length}` }), card,
@@ -154,6 +193,8 @@
           choices('confidence', 'How sure are you?', labels.confidence, 'radio', saved ? [saved.confidence] : []),
           choices('ambiguous', 'Could a careful reader disagree?', ['ambiguous'], 'checkbox', saved?.ambiguous ? ['ambiguous'] : []),
           el('nav', {}, back, save, done),
+          el('p', { className: 'muted', textContent: `${state.answers.size} of ${tasks.samples.length} labelled.` }),
+          el('p', {}, erase),
         );
       }
 
