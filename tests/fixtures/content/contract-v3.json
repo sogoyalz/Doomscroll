@@ -1,0 +1,73 @@
+[
+  {
+    "name": "before 1.2: no completeness, analysis, author or details",
+    "event": { "id": "old-1", "reelShortcode": "A1", "sessionId": "s", "startedAt": 1000, "endedAt": 6000, "watchDurationMs": 5000,
+      "captionText": "Easy pasta recipe for dinner", "hashtags": ["food", "recipe"], "audioName": null, "category": "food", "categoryConfidence": 0.9, "subtags": [] },
+    "expected": {
+      "topic": { "status": "known", "group": "living", "topic": "food", "secondary": [], "calibrated": false },
+      "tone": { "status": "known", "tone": "none-evident", "score": null, "calibrated": false },
+      "format": { "status": "unknown", "reason": "not-measured" },
+      "language": { "status": "unknown", "reason": "not-measured" } }
+  },
+  {
+    "name": "learning covered two of today's topics, so only the group is kept",
+    "event": { "id": "old-2", "reelShortcode": "A2", "sessionId": "s", "startedAt": 2000, "endedAt": 7000, "watchDurationMs": 5000,
+      "captionText": "Resume mistakes that cost you the internship interview", "hashtags": ["careertips"], "audioName": null, "authorHandle": null, "captionCompleteness": "complete", "category": "learning", "categoryConfidence": 0.9, "subtags": [] },
+    "expected": {
+      "topic": { "status": "known", "group": "knowledge", "topic": null, "secondary": [], "calibrated": false },
+      "tone": { "status": "known", "tone": "none-evident", "score": null, "calibrated": false },
+      "format": { "status": "unknown", "reason": "not-measured" },
+      "language": { "status": "unknown", "reason": "not-measured" } }
+  },
+  {
+    "name": "comedy says nothing about today's tone axis",
+    "event": { "id": "old-3", "reelShortcode": "A3", "sessionId": "s", "startedAt": 3000, "endedAt": 8000, "watchDurationMs": 5000,
+      "captionText": "comedy sketch", "hashtags": ["comedy"], "audioName": null, "authorHandle": null, "captionCompleteness": "complete", "category": "comedy", "categoryConfidence": 0.9, "subtags": [] },
+    "expected": {
+      "topic": { "status": "known", "group": "entertainment", "topic": null, "secondary": [], "calibrated": false },
+      "tone": { "status": "unknown", "reason": "not-measured" },
+      "format": { "status": "unknown", "reason": "not-measured" },
+      "language": { "status": "unknown", "reason": "not-measured" } }
+  },
+  {
+    "name": "nothing to read",
+    "event": { "id": "old-4", "reelShortcode": "A4", "sessionId": "s", "startedAt": 4000, "endedAt": 9000, "watchDurationMs": 5000,
+      "captionText": null, "hashtags": [], "audioName": null, "authorHandle": null, "captionCompleteness": "missing", "category": null, "categoryConfidence": null, "subtags": [] },
+    "expected": {
+      "topic": { "status": "unknown", "reason": "no-text" },
+      "tone": { "status": "unknown", "reason": "no-text" },
+      "format": { "status": "unknown", "reason": "not-measured" },
+      "language": { "status": "known", "language": "none", "score": null, "calibrated": false } }
+  },
+  {
+    "name": "minimal mode without a saved analysis: only the label survives",
+    "event": { "id": "old-5", "reelShortcode": "p-5", "sessionId": "s", "startedAt": 5000, "endedAt": 9900, "watchDurationMs": 4900, "minimized": true,
+      "captionText": null, "hashtags": [], "audioName": null, "authorHandle": null, "category": "motivational", "categoryConfidence": 0.7, "subtags": [] },
+    "expected": {
+      "topic": { "status": "unknown", "reason": "not-analyzed" },
+      "tone": { "status": "known", "tone": "uplifting", "score": 0.7, "calibrated": false },
+      "format": { "status": "unknown", "reason": "not-measured" },
+      "language": { "status": "unknown", "reason": "not-measured" } }
+  },
+  {
+    "name": "minimal mode, neutral, no saved analysis: unknown, not neutral",
+    "event": { "id": "old-6", "reelShortcode": "p-6", "sessionId": "s", "startedAt": 6000, "endedAt": 9950, "watchDurationMs": 3950, "minimized": true,
+      "captionText": null, "hashtags": [], "audioName": null, "authorHandle": null, "category": "neutral", "categoryConfidence": 0.5, "subtags": [] },
+    "expected": {
+      "topic": { "status": "unknown", "reason": "not-analyzed" },
+      "tone": { "status": "unknown", "reason": "not-analyzed" },
+      "format": { "status": "unknown", "reason": "not-measured" },
+      "language": { "status": "unknown", "reason": "not-measured" } }
+  },
+  {
+    "name": "a person's correction wins and 'other' is a real answer",
+    "event": { "id": "old-7", "reelShortcode": "A7", "sessionId": "s", "startedAt": 7000, "endedAt": 12000, "watchDurationMs": 5000,
+      "captionText": "Easy pasta recipe for dinner", "hashtags": ["food"], "audioName": null, "authorHandle": null, "captionCompleteness": "complete", "category": "food", "categoryConfidence": 0.9, "subtags": [],
+      "review": { "topic": null, "topicAbstention": "other", "tone": null, "toneAbstention": "unsure", "predictedTopic": "food", "predictedTone": null, "reviewedAt": 1 } },
+    "expected": {
+      "topic": { "status": "known", "group": "other", "topic": "other", "secondary": [], "score": null, "calibrated": false },
+      "tone": { "status": "unknown", "reason": "person-unsure" },
+      "format": { "status": "unknown", "reason": "not-measured" },
+      "language": { "status": "unknown", "reason": "not-measured" } }
+  }
+]
