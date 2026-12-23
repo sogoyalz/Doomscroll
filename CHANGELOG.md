@@ -79,7 +79,7 @@
 - Updated Hindi negation, spelling and duplicate text handling in lexicon v17. The 29 categories are unchanged.
 - Isolated queue timing tests and updated Vite and semver in the lockfile.
 
-See [current status](PROJECT_STATUS.md) for evidence and release gates.
+See the [status at that time](docs/archive/PROJECT_STATUS.md) for evidence and release gates.
 
 ## 1.5.0 — unreleased
 

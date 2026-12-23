@@ -1,5 +1,7 @@
 # Doomscroll sprint implementation
 
+> **Old report, kept as a record.** It describes an earlier version. For today, see the [current status](../CURRENT_PROJECT_STATUS.md).
+
 [Plan](IMPLEMENTATION_PLAN.md) · [Verification](VERIFICATION_REPORT.md) · [Updated structure](UPDATED_STRUCTURAL_REPORT.md)
 
 This sprint starts from `2c79d868a8583a29311529edd60825506f6e9c6f` and uses the findings in `STRUCTURAL_REPORT.md`. Work and validation used a temporary copy of the tracked source, pinned dependencies, fake IndexedDB and disposable browser profiles. The original report remains evidence for the starting point.

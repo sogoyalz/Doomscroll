@@ -22,6 +22,7 @@ Written 23 December 2026. Start here, then see the [tracker](TRACKER.md) for all
 | `fix/update-notice` | People who update from a version before 1.9.2 see once what is newly saved; tracking waits for their choice |
 | `fix/duplicate-evidence` | A Reel watched again counts once as reminder evidence. Counting similar wording once was tried and refused ([results](reminder-reliability.md#update-23-december-2026-the-same-reel-and-similar-wording)) |
 | `feature/student-topics` | Words for admissions, jobs, coding and film edits, word list 25; one everyday Hindi word names nothing alone. Almost no change on real Reels ([results](student-topics.md)) |
+| `chore/cleanup` | Old reports [archived](archive/README.md), developer tools updated, two research scripts repaired. The extension itself is unchanged |
 | `fix/tougher-practice` | Watch time no longer includes time the computer was asleep. Nine [harder situations](release-candidate.md#harder-situations) tried |
 | `feature/lighter-speech` | Test builds only: English speech about 44% faster with the same answers. Smaller speech models tried and refused ([results](research/SMALL_SPEECH_MODEL.md)) |
 | `feature/small-text-model` | Test builds only: a smaller E5 that answers the same with half the memory ([results](research/SMALL_TEXT_MODEL.md)), and a smaller runtime |
@@ -30,13 +31,15 @@ Written 23 December 2026. Start here, then see the [tracker](TRACKER.md) for all
 
 | Check | Result |
 |---|---|
-| Unit tests | 1,849 of 1,849 |
+| Unit tests | 1,852 of 1,852 |
 | Types, lint, private-data scan, dependency advisories | Pass, 0 advisories |
 | Browser, rules build, with accessibility scan | 36 passed, 3 skipped |
-| Browser, experimental build, with accessibility scan | 37 passed, 1 skipped |
+| Browser, experimental build, with accessibility scan | 38 passed, 1 skipped |
 | Browser, E5 Mini build, with accessibility scan | 37 passed, 1 skipped |
 | Chrome 116, rules build | 33 passed, 3 skipped, 2 accessibility scans not run |
 | Two separate builds | Identical |
+
+The E5 Mini and Chrome 116 rows are from before `fix/update-notice`. To run the browser tests in parts at the same time: `npx playwright test --fully-parallel --workers=1 --shard=1/4`, and so on.
 
 Not run here: Instagram itself, a real screen reader, an ordinary laptop.
 

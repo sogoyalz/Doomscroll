@@ -1,4 +1,9 @@
 // Offline paired evaluation, one JSON array. No model download or label generation.
+//
+//   node scripts/eval-evidence.mjs examples.json [--dev] [--local-model]
+//
+// Reads the rows marked split "test"; --dev reads those marked "dev" instead.
+// tests/fixtures/evidence-dev.json holds only "dev" rows.
 import { readFileSync } from 'node:fs';
 import { loadModule } from './lib/sheet.mjs';
 import { classificationReport, ABSTAIN } from './lib/metrics.mjs';
@@ -6,11 +11,17 @@ const { classify } = await loadModule('src/shared/classifier.ts');
 const { resolveEvidence } = await loadModule('src/shared/evidence.ts');
 const { fuseText } = await loadModule('src/shared/fusion.ts');
 const { CHARGED_CATEGORIES: charged, CATEGORIES } = await loadModule('src/shared/taxonomy.ts');
-const data = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+const file = process.argv[2];
+if (!file || file.startsWith('--')) throw Error('Expected a JSON file of examples');
+const data = JSON.parse(readFileSync(file, 'utf8'));
 const split = process.argv.includes('--dev') ? 'dev' : 'test';
 const rows = data.filter((r) => r.split === split);
-if (!rows.length || new Set(data.map((r) => r.id)).size !== data.length)
-  throw Error('Missing split or duplicate ID');
+if (new Set(data.map((r) => r.id)).size !== data.length) throw Error('Two examples have the same ID');
+if (!rows.length)
+  throw Error(
+    `No example is marked split "${split}".` +
+      (split === 'test' && data.some((r) => r.split === 'dev') ? ' This file has "dev" examples: add --dev.' : ''),
+  );
 const scores = {};
 const { modelText, modelResult, TOPIC_LABELS, TONE_LABELS, MODEL_ID } = await loadModule(
   'src/shared/model-labels.ts',

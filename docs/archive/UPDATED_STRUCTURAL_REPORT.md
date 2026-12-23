@@ -1,5 +1,7 @@
 # Doomscroll structural report after the sprint
 
+> **Old report, kept as a record.** It describes an earlier version. For today, see the [current status](../CURRENT_PROJECT_STATUS.md).
+
 The audited baseline is `2c79d868a8583a29311529edd60825506f6e9c6f`. This update describes the local sprint changes to the 1.3.0 candidate. [Original inventory and history](STRUCTURAL_REPORT.md) · [Change register](IMPLEMENTATION_REPORT.md) · [Measured verification](VERIFICATION_REPORT.md)
 
 ## Executive assessment

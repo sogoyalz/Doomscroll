@@ -1,5 +1,7 @@
 # Doomscroll: final product development plan
 
+> **Old report, kept as a record.** It describes an earlier version. For today, see the [current status](../CURRENT_PROJECT_STATUS.md).
+
 This is the fixed plan that finishes Doomscroll and produces a release candidate. Formal
 real-world validation and publication come after it.
 

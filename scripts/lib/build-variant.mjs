@@ -9,7 +9,8 @@
 // checksum-verified zero-shot NLI model, its WASM runtime and the offscreen
 // document it runs in. Not a store candidate until it is evaluated on real data.
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const MODEL_FLAG = 'DOOMSCROLL_MODEL';
@@ -37,6 +38,13 @@ export function engineOf(env = process.env) {
   if (!Object.hasOwn(TEXT_MODELS, engine)) throw new Error(`${ENGINE_FLAG} must be one of: ${Object.keys(TEXT_MODELS).join(', ')}`);
   if (engine !== 'nli' && !modelEnabled(env)) throw new Error(`${ENGINE_FLAG}=${engine} needs ${MODEL_FLAG}=1`);
   return engine;
+}
+
+/** The text engine inside a finished model build, read from the one model folder it carries. */
+export function builtEngine(dist) {
+  const found = Object.keys(TEXT_MODELS).filter((key) => existsSync(join(dist, 'models', TEXT_MODELS[key].folder)));
+  if (found.length !== 1) throw new Error(`Expected one text model in ${join(dist, 'models')}, found ${found.length}`);
+  return found[0];
 }
 
 /** Repository, revision and file hashes of an engine's model. */

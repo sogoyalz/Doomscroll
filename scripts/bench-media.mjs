@@ -12,8 +12,8 @@ import { mkdtemp, rm, readFile, writeFile } from 'node:fs/promises';
 import { cpus, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { buildId } from './lib/build-id.mjs';
-import { isModelManifest } from './lib/build-variant.mjs';
+import { buildId, sourceId } from './lib/build-id.mjs';
+import { builtEngine, isModelManifest, textModel } from './lib/build-variant.mjs';
 const json = async (path) => JSON.parse(await readFile(path, 'utf8'));
 const dist = resolve('dist');
 const [pcmPath] = process.argv.slice(2);
@@ -26,12 +26,14 @@ if (sound.length % 2 || sound.length < 64_002 || sound.length > 165_000)
   throw Error(`Expected 2.1 to 5.1 seconds of 16-bit PCM, got ${sound.length} bytes`);
 const manifest = await json('dist/manifest.json');
 if (!isModelManifest(manifest)) throw Error('dist/ is the rules build, which has no media or model code');
-const build = buildId(manifest.version, true);
+// The build itself says which text engine it carries; each checks its own model version.
+const engine = builtEngine(dist);
+const build = buildId(manifest.version, true, sourceId(undefined, engine));
 const revisions = {
   media: (await json('scripts/whisper-assets.json')).revision,
-  input: (await json('scripts/model-assets.json')).revision,
+  input: textModel(engine).revision,
 };
-const report = { build, revisions, chrome: '', cpu: cpus()[0]?.model, audioSeconds: sound.length / 32000, rejected: {}, stages: [] };
+const report = { build, engine, revisions, chrome: '', cpu: cpus()[0]?.model, audioSeconds: sound.length / 32000, rejected: {}, stages: [] };
 const profile = await mkdtemp(join(tmpdir(), 'doomscroll-media-'));
 const browser = await chromium.launchPersistentContext(profile, {
   channel: 'chromium',
@@ -113,7 +115,7 @@ try {
   const stages = {
     ocr: { media: { frame, audio: 'unavailable' } },
     speech: { media: { pcm, audio: 'sampled' } },
-    nli: text,
+    text,
   };
   if (only && !stages[only]) throw Error('--only must be one of: ' + Object.keys(stages).join(', '));
   for (const [name, data] of Object.entries(stages).filter(([name]) => !only || name === only)) {

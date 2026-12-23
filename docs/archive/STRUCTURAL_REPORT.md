@@ -1,5 +1,7 @@
 # Doomscroll — structural report
 
+> **Old report, kept as a record.** It describes an earlier version. For today, see the [current status](../CURRENT_PROJECT_STATUS.md).
+
 **Snapshot:** `main` at `2c79d868a8583a29311529edd60825506f6e9c6f` · **Candidate:** `1.3.0` · **Audit:** December 14, 2026 UTC (December 13 in Chicago)  
 **Scope:** local checkout of `sogoyalz/Doomscroll`, 223 tracked files before this report, 76 commits reachable from `HEAD`. Paths and 1-based line numbers refer to this commit, not the moving default branch.
 

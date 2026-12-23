@@ -139,7 +139,7 @@ real account.
 
 ## Still yours to finish
 
-An archive is not approval. [Current status](../PROJECT_STATUS.md)
+An archive is not approval. [Current status](CURRENT_PROJECT_STATUS.md)
 still has open live and beta gates. Do not describe those as passed in the
 store form.
 
