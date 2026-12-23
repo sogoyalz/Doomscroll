@@ -193,6 +193,7 @@ export interface DetectionConfig {
   clusteringHistory?: ReelEvent[];
   /** Overrides for simulation and tests; production uses the constants. */
   alpha?: number;
+  clustering?: number;
   minChargedSample?: number;
 }
 
@@ -312,9 +313,11 @@ export const MAX_CLUSTERING = 0.8;
  * With too little history (fewer than MIN_FAR_PAIRS far pairs) nothing is
  * estimated and no discount is applied — the pre-1.3 behaviour.
  *
+ * With `only`, the same estimate for that one category.
+ *
  * Returns 0 for independent-looking history, up to MAX_CLUSTERING.
  */
-export function feedClustering(history: ReelEvent[]): number {
+export function feedClustering(history: ReelEvent[], only?: string): number {
   const readable: string[] = [];
   for (const event of history.slice(0, CLUSTERING_HISTORY)) {
     if (event.category !== null) readable.push(event.category);
@@ -326,7 +329,7 @@ export function feedClustering(history: ReelEvent[]): number {
 
   let excess = 0;
   let room = 0;
-  for (const category of new Set(readable)) {
+  for (const category of only ? [only] : new Set(readable)) {
     if (!isCharged(category)) continue;
     const agreeAt = (lag: number): number => {
       let agree = 0;
@@ -345,8 +348,35 @@ export function feedClustering(history: ReelEvent[]): number {
   return Math.min(MAX_CLUSTERING, Math.max(0, excess / room));
 }
 
+/** How many dependent reels carry the information of one independent reel. */
+const inflation = (rho: number): number => (1 + rho) / (1 - rho);
+
+/**
+ * The clustering that applies to one category: halfway between what the whole
+ * feed shows and what this category shows by itself, and never less than the
+ * whole feed shows.
+ *
+ * The pooled estimate misses a category that arrives in runs while the others
+ * do not. That is what correlated mistakes look like: a trend whose wording is
+ * misread as sad gives several "sad" labels in a row, again and again, in a
+ * feed that has not changed. If this person's sad labels have always come in
+ * runs, another run is not news.
+ *
+ * Halfway, because a rare category's own estimate rests on a handful of
+ * reels. Using it alone, or the larger of the two, silenced many genuine loops.
+ * Never less, because with a short history an estimate of nearly nothing would
+ * otherwise halve a discount the whole feed supports
+ * (docs/reminder-reliability.md). The average is taken of the inflations and
+ * turned back into a ρ, so effectiveCounts and the log keep one scale.
+ */
+export function categoryClustering(history: ReelEvent[], category: string): number {
+  const feed = feedClustering(history);
+  const mean = (inflation(feed) + inflation(feedClustering(history, category))) / 2;
+  return Math.max(feed, (mean - 1) / (mean + 1));
+}
+
 /** Reels of history (older than the window) the clustering estimate may use. */
-export const CLUSTERING_HISTORY = 120;
+export const CLUSTERING_HISTORY = 600;
 
 export function selectClusteringHistory(recent: ReelEvent[], latest: ReelEvent[]): ReelEvent[] {
   const inWindow = new Set(recent.map((event) => event.id));
@@ -686,11 +716,12 @@ export function detectPattern(
   const readableBaseline = categoryShares(decayedBaseline(baselineDays, now)).shares;
   const { classified: readableBaselineSample } = categoryShares(pooledBaseline(baselineDays));
   // Runs of the same category are partly the recommender repeating itself, not
-  // independent evidence of a shift; discount them (see feedClustering).
+  // independent evidence of a shift; discount them (see categoryClustering).
   // From reels older than the window: the current session beyond the window,
   // or earlier sessions when the caller supplies them (see feedClustering).
-  const clustering = feedClustering(
+  const clustering = config.clustering ?? categoryClustering(
     config.clusteringHistory ?? recentEvents.slice(config.windowSize),
+    dominant.category,
   );
   const effective = effectiveCounts(counts[dominant.category] ?? 0, windowSample, clustering);
   const pValue = concentrationPValue(
