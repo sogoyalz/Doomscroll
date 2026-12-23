@@ -64,6 +64,19 @@ describe('one correction', () => {
     expect(correct(also, { topic: 'travel' }).topic.secondary).toEqual([]);
     expect(correct({ ...base.record, automatic: { ...base.record.automatic, topic: { status: 'unknown', reason: 'no-text' } } }, { also: 'food' })).toEqual({ original: null });
   });
+  it('records "I am not sure" as an unknown on each axis, never as a label', () => {
+    for (const axis of ['topic', 'tone', 'format']) {
+      const record = { ...base.record, correction: correct(base.record, { [axis]: 'unsure' }) };
+      expect(effective(record)[axis]).toEqual({ status: 'unknown', reason: 'person-unsure' });
+      expect(labelProblems(effective(record))).toEqual([]);
+    }
+  });
+  it('keeps the exact old tone for reminders when only another axis was corrected', () => {
+    const record = { ...base.record, automatic: { ...base.record.automatic, tone: { status: 'known', tone: 'uplifting', score: null, calibrated: false } },
+      provenance: { ...base.record.provenance, original: { topic: null, tone: 'motivational' } } };
+    expect(detectorTone(record)).toBe('motivational');
+    expect(detectorTone({ ...record, correction: correct(record, { topic: 'music' }) })).toBe('motivational');
+  });
   it('does not turn an old automatic tone into a person\'s one for reminders', () => {
     const sad = { ...base.record, automatic: { ...base.record.automatic, tone: { status: 'known', tone: 'sad', score: 0.9, calibrated: false } }, provenance: { ...base.record.provenance, original: { topic: null, secondary: [], tone: 'sad' } } };
     expect(detectorTone({ ...sad, correction: correct(sad, { topic: 'music' }) })).toBe('sad');
