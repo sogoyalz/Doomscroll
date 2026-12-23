@@ -4,7 +4,7 @@ Written 23 December 2026. Start here, then see the [tracker](TRACKER.md) for all
 
 ## State
 
-- Folder: `/Users/souravgoyal/Desktop/doomscroll-next`, branch `integration/next-build`, no uncommitted changes. The last code changes are `fix/tougher-practice` and `feature/small-text-model`, **not pushed yet**.
+- Folder: `/Users/souravgoyal/Desktop/doomscroll-next`, branch `integration/next-build`, no uncommitted changes. The last code changes are `fix/tougher-practice` and `feature/small-text-model`.
 - The branch is on GitHub with an open pull request to `main`; its checks are shown there. `main` is untouched. Merging and releasing each need the owner's approval.
 - `dist/` is the rules build `1.9.2/rules/capture-2/3a4d5be1f091`.
 - One folder per card is listed by `git worktree list`. Do not touch the original `Doomscroll` folder: it has the owner's own unsaved files.
