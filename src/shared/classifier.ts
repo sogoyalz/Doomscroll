@@ -201,7 +201,9 @@ function tokenList(normalized: string): string[] {
  * folding them would read English as Hindi ("dill" → "dil"). Kept exact.
  * scripts/fold-collisions.mjs fails when a collision is missing from here.
  */
-export const FOLD_EXCLUDED: ReadonlySet<string> = new Set<string>(['goose', 'dook', 'kana']);
+export const FOLD_EXCLUDED: ReadonlySet<string> = new Set<string>([
+  'goose', 'dook', 'kana', 'bacon', 'bache', 'doon', 'dhoon', 'dun', 'viva', 'bhili', 'qurti',
+]);
 
 interface Vocabulary {
   /** Every single-word lexicon term, any category. */

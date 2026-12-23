@@ -40,8 +40,10 @@ import { CHARGED_CATEGORIES, TOPIC_CATEGORIES, type Category } from './taxonomy.
  * v23 follows a live test: 📈, 📉 and 🖤 are no longer evidence, "in love
  * with" needs a person, and a written breakup with 💔 or 🥀 can outrank
  * romance words (docs/live-test-label-fixes.md).
+ * v24 adds everyday Hindi words for every topic (HINDI_TOPICS). Tones are
+ * unchanged.
  */
-export const LEXICON_VERSION = 23;
+export const LEXICON_VERSION = 24;
 
 export type ClassifiableCategory = Exclude<Category, 'neutral'>;
 
@@ -1332,6 +1334,105 @@ const TOPICS: Record<(typeof TOPIC_CATEGORIES)[number], CategoryLexicon> = {
 };
 
 /**
+ * Everyday Hindi words for each topic, in both scripts. Until version 24 most
+ * topics had none, so a Hindi caption could rarely be named. Words that are
+ * mostly used figuratively are left out on purpose: safar (journey of life),
+ * khel (game of the heart), rang (colours of people), chand (a face like the
+ * moon) and a bare gaadi. So are शेयर (mostly "share this") and sari (also
+ * "all", which is why saree is matched exactly). Topics only: no tone words are added here.
+ */
+const HINDI_TOPICS: Record<keyof typeof TOPICS, { words: string[]; phrases: string[] }> = {
+  comedy: {
+    words: ['मजेदार', 'मजाकिया', 'चुटकुले', 'हास्य', 'हंसी', 'mazedar', 'mazaak', 'mazakiya', 'hasya', 'hansi', 'hasi'],
+    phrases: [],
+  },
+  music: {
+    words: ['संगीतकार', 'धुन', 'गायिका', 'गीत', 'sangeet', 'dhun', 'gayak'],
+    phrases: [],
+  },
+  dance: {
+    words: ['डांस', 'नृत्य', 'नाच', 'भांगड़ा', 'गरबा', 'naach', 'nritya', 'thumka'],
+    phrases: [],
+  },
+  food: {
+    words: ['रोटी', 'दाल', 'सब्जी', 'पराठा', 'समोसा', 'बिरयानी', 'पनीर', 'मिठाई', 'जलेबी', 'खीर', 'व्यंजन', 'चटनी', 'अचार', 'पकवान', 'sabzi', 'paratha', 'parantha', 'samosa', 'jalebi', 'mithai', 'chatpata', 'chatpati', 'achar', 'pakwan', 'rasoi', 'tadka'],
+    phrases: [],
+  },
+  fitness: {
+    words: ['कसरत', 'योग', 'योगासन', 'वजन', 'kasrat', 'vyayam', 'yogasan'],
+    phrases: ['वजन कम', 'पेट की चर्बी', 'wajan kam', 'vajan kam', 'pet ki charbi'],
+  },
+  sports: {
+    words: ['मैच', 'खिलाड़ी', 'विश्वकप', 'कबड्डी', 'हॉकी', 'पदक', 'टूर्नामेंट', 'छक्का', 'चौका', 'khiladi', 'chhakka', 'chauka'],
+    phrases: [],
+  },
+  tech: {
+    words: ['मोबाइल', 'स्मार्टफोन', 'कंप्यूटर', 'लैपटॉप', 'तकनीक', 'ऐप', 'सॉफ्टवेयर', 'इंटरनेट', 'takneek'],
+    phrases: ['naya phone', 'नया फोन', 'phone ki battery'],
+  },
+  fashion: {
+    words: ['साड़ी', 'लहंगा', 'कुर्ता', 'कपड़े', 'झुमके', 'पोशाक', 'फैशन', 'saree', 'lehenga', 'lehnga', 'kurta', 'kurti', 'jhumke', 'dupatta', 'kapde'],
+    phrases: [],
+  },
+  travel: {
+    words: ['यात्रा', 'घूमने', 'पर्यटन', 'पहाड़ों', 'यात्री', 'yatra', 'ghoomne', 'ghumne', 'ghumna', 'ghoomna', 'paryatan'],
+    phrases: [],
+  },
+  gaming: {
+    words: ['गेमिंग', 'गेमर'],
+    phrases: ['इस गेम', 'वीडियो गेम', 'ये गेम', 'free fire', 'ye game', 'is game'],
+  },
+  pets: {
+    words: ['बिल्ली', 'कुत्ता', 'कुत्ते', 'पिल्ला', 'पालतू', 'kutta', 'kutte', 'billi', 'billiyan', 'paltu'],
+    phrases: [],
+  },
+  art: {
+    words: ['चित्र', 'चित्रकारी', 'चित्रकला', 'पेंटिंग', 'रंगोली', 'मेहंदी', 'कलाकारी', 'chitrakari', 'chitrakala', 'rangoli', 'mehndi', 'mehendi', 'kalakari'],
+    phrases: [],
+  },
+  entertainment: {
+    words: ['सिनेमा', 'धारावाहिक', 'अभिनेता', 'अभिनेत्री', 'dharavahik', 'abhineta', 'abhinetri'],
+    phrases: ['नई फिल्म', 'ये फिल्म', 'nayi film', 'ye film', 'picture theatre'],
+  },
+  learning: {
+    words: ['पढ़ाई', 'परीक्षा', 'विद्यार्थी', 'छात्र', 'बोर्ड', 'pariksha', 'vidyarthi'],
+    phrases: ['सीखने का', 'परीक्षा की तैयारी', 'exam ki taiyari', 'seekhne ka'],
+  },
+  finance: {
+    words: ['निवेश', 'कर्ज', 'बचत', 'बैंक', 'बजट', 'karz', 'karza', 'bachat'],
+    phrases: ['पैसे बचाएं', 'पैसे कैसे', 'शेयर बाजार', 'paise bachane', 'paise kaise', 'share bazaar', 'share bazar'],
+  },
+  news: {
+    words: ['समाचार', 'चुनाव', 'सरकार', 'chunav', 'sarkar'],
+    phrases: ['ताजा खबर', 'बड़ी खबर', 'badi khabar', 'taza khabar'],
+  },
+  science: {
+    words: ['विज्ञान', 'वैज्ञानिक', 'अंतरिक्ष', 'प्रयोगशाला', 'ब्रह्मांड', 'vaigyanik', 'antariksh', 'brahmand'],
+    phrases: [],
+  },
+  relationships: {
+    words: ['विवाह', 'vivah'],
+    phrases: ['पति पत्नी', 'सास बहू', 'pati patni', 'saas bahu'],
+  },
+  beauty: {
+    words: ['त्वचा', 'मेकअप', 'सौंदर्य', 'tvacha'],
+    phrases: ['घरेलू नुस्खा', 'चेहरे की चमक', 'चेहरे के दाग', 'बालों के लिए', 'बालों का', 'gharelu nuskha', 'chehre ke daag', 'chehre ki chamak', 'baalon ke liye', 'baalon ka'],
+  },
+  family: {
+    words: ['परिवार', 'बच्चे', 'बच्चों', 'माता', 'पिता', 'दादी', 'नानी', 'बचपन', 'मम्मी', 'पापा', 'parivar', 'parivaar', 'bachche', 'bacchon', 'bachchon', 'bachpan'],
+    phrases: ['माँ के हाथ', 'maa ke haath'],
+  },
+  home: {
+    words: ['सजावट', 'sajawat', 'sajavat'],
+    phrases: ['घर की सफाई', 'कमरे की', 'ghar ki safai', 'kamre ki'],
+  },
+  vehicles: {
+    words: ['कार', 'बाइक', 'मोटरसाइकिल', 'स्कूटर', 'माइलेज'],
+    phrases: ['नई गाड़ी', 'पुरानी गाड़ी', 'गाड़ी की सर्विस', 'nayi gaadi', 'purani gaadi', 'nayi gadi', 'purani gadi', 'gaadi ka engine'],
+  },
+};
+
+/**
  * The lexicon's romanised Hindi terms. Only these are matched through
  * spelling-variant folding (text-normalize.ts: foldRomanised), so "udas",
  * "udaaas" and "ghussa" reach "udaas" and "gussa", while English entries keep
@@ -1349,11 +1450,26 @@ export const ROMANISED_HINDI: ReadonlySet<string> = new Set([
   // topics
   'gaana', 'nachna', 'bhangra', 'garba', 'khana', 'nashta', 'paneer', 'biryani', 'masala',
   'padhai', 'nivesh', 'samachar', 'khabar', 'vigyan', 'rishta', 'shaadi',
+  ...Object.values(HINDI_TOPICS).flatMap(({ words }) => words.filter((word) => /^[a-z]+$/.test(word) && word !== 'saree')),
 ]);
+
+function withHindi(topics: typeof TOPICS): typeof TOPICS {
+  const merged = { ...topics };
+  for (const key of Object.keys(HINDI_TOPICS) as (keyof typeof TOPICS)[]) {
+    const { words, phrases } = topics[key];
+    const more = HINDI_TOPICS[key];
+    merged[key] = {
+      ...topics[key],
+      words: [...new Set([...words, ...more.words])],
+      phrases: [...new Set([...phrases, ...more.phrases])],
+    };
+  }
+  return merged;
+}
 
 export const LEXICON: Record<ClassifiableCategory, CategoryLexicon> = {
   ...CHARGED,
-  ...TOPICS,
+  ...withHindi(TOPICS),
 };
 
 /**
