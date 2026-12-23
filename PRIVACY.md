@@ -20,7 +20,8 @@ from Hugging Face, but an installed extension never downloads models or code.
 
 **Optional local media analysis (experimental build only).** In standard mode you can
 enable on-device OCR and speech recognition. While tracking a focused Reel on a
-Reels page, Doomscroll may sample one frame and up to five seconds of that
+Reels page, Doomscroll may look at up to three frames in
+memory, keep only the one most likely to show words, and sample up to five seconds of that
 player’s audio. It never uses the microphone. Tesseract, multilingual Whisper Base and
 DeBERTa run inside the extension. Samples and recognized words are handled in
 memory and excluded from history, pending backups and ordinary history exports. Channel status,

@@ -820,7 +820,7 @@ export function Options() {
               <span className="toggle-text">Use local OCR and speech recognition</span>
             </label>
             <p className="section-note">
-              Enables the semantic model in standard mode. On the focused Reels page, read one frame
+              Enables the semantic model in standard mode. On the focused Reels page, look at up to three frames, read one of them
               and up to five seconds of player audio per view. No microphone. Samples and transcripts
               stay in memory. Labels and recognition status are saved locally. Only English speech is used, and it can be
               misread; other languages are noted and ignored. Short or protected

@@ -16,6 +16,19 @@ An image and sound job now runs only if none of these applies. The reason is sav
 
 Switching off tracking, media or the experimental model, choosing minimal mode, or deleting history stops running work at once and closes its worker (`cancelled`). A cancelled view keeps its text label. Frames and sound stay in memory only, as before. No permission changed.
 
+## Which frame is read
+
+The first look at 0.45 s missed words that appear later. The page script now looks at 0.45, 1.8 and 3.6 s, scores each picture for lettering without reading it, and keeps one. Still one picture per view, so reading takes no longer. The others are dropped at once, and a player reused for the next Reel is never sampled.
+
+`node scripts/bench-frames.mjs`, 300 drawn scenes whose words appear early or late:
+
+| Background | First frame shows the words | Chosen frame shows them |
+|---|---|---|
+| Plain, gradient, shapes, fine texture (60 each) | 20 of 60 each | 60 of 60 each |
+| Texture that changes between looks | 20 of 60 | 58 of 60 |
+
+One look scores in 3 ms (95th percentile 6 ms) on an Apple M5. Drawn scenes are easy: this shows the choice works, not that words on real Reels are read correctly.
+
 ## Measured
 
 30 views, one every 0.7 seconds, one in three with a clear caption, one in five short. One run each on an Apple M5, headless Chrome 156, `scripts/bench-rapid-views.mjs`:
