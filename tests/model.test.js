@@ -6,7 +6,7 @@ import {
   TOPIC_LABELS,
   TONE_LABELS,
 } from '../src/shared/model-labels.ts';
-import { classifyWithModel } from '../src/background/model.ts';
+import { CANCELLED, cancelInference, classifyWithModel, recognizeMedia } from '../src/background/model.ts';
 import { classifyReel } from '../src/background/classify.ts';
 const input = {
   captionText: 'Playing violin in the orchestra',
@@ -160,4 +160,18 @@ it('rejects misrouted, stale and wrong-revision inference results',async()=>{
     chrome.runtime.sendMessage.mockImplementation(async message => ({...message,ok:true,...change,data:{category:'pets'}}));
     await expect(classifyWithModel(input)).rejects.toThrow('Mismatched inference response');
   }
+});
+
+describe('cancelling', () => {
+  it('stops the running request, frees the document, and lets the next one run', async () => {
+    chrome.runtime.sendMessage.mockReturnValue(new Promise(() => {}));
+    cancelInference(); // Nothing is running: no effect.
+    const running = recognizeMedia({ audio: 'silent' });
+    await vi.waitFor(() => expect(chrome.runtime.sendMessage).toHaveBeenCalled());
+    cancelInference();
+    await expect(running).rejects.toThrow(CANCELLED);
+    expect(chrome.offscreen.closeDocument).toHaveBeenCalledTimes(1);
+    chrome.runtime.sendMessage.mockResolvedValue({ ok: false, error: 'next ran' });
+    await expect(recognizeMedia({ audio: 'silent' })).rejects.toThrow('next ran');
+  });
 });

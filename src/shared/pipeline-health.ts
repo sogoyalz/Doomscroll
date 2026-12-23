@@ -11,6 +11,8 @@ const SAMPLE_SIZE = 50;
 export const FAILURE_LABELS = {
   'queue-timeout': 'A view waited too long, so optional analysis was skipped',
   'queue-full': 'Too many views at once, so image and sound were skipped',
+  waited: 'A view waited too long, so image and sound were skipped',
+  'backed-off': 'Reading image and sound failed twice in a row, so it is paused for ten minutes',
   'media-timeout': 'Reading image or sound took too long',
   'media-failed': 'Reading image or sound failed',
   'model-timeout': 'The experimental model took too long',
@@ -51,7 +53,8 @@ export async function readPipelineHealth(): Promise<PipelineHealth> {
 
 /** The most specific failure a saved view's audit describes, if any. */
 export function failureOf(audit: { media: string; semantic: string }, report?: { ocr: string; speech: string }): FailureCategory | null {
-  if (audit.media === 'stale-build' || audit.media === 'queue-timeout' || audit.media === 'queue-full') return audit.media;
+  if (audit.media === 'stale-build' || audit.media === 'queue-timeout' || audit.media === 'queue-full' ||
+      audit.media === 'waited' || audit.media === 'backed-off') return audit.media;
   const channels = [report?.ocr, report?.speech];
   if (channels.includes('timeout')) return 'media-timeout';
   if (audit.media === 'invalid' || channels.includes('failed')) return 'media-failed';

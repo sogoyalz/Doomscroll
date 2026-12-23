@@ -8,7 +8,7 @@ import { BUILD } from '../src/shared/runtime.ts';
 // because every unit below the router passed.
 
 import 'fake-indexeddb/auto';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 
 const detect = vi.hoisted(() => ({ runDetection: vi.fn() }));
 vi.mock('../src/background/detect.ts', () => detect);
@@ -958,4 +958,63 @@ it('refuses a view from another edit of the same version',async()=>{
   expect((await send({type:'CHECK_BUILD',payload:{build:other}},feedSender)).data.compatible).toBe(false);
   expect((await send({type:'REEL_VIEW_LOGGED',payload:payload({contentBuild:other})},feedSender)).ok).toBe(false);
   expect(await getAllReelEvents()).toHaveLength(0);
+});
+
+describe('image and sound scheduling', () => {
+  const sound = { audio: 'sampled', pcm: 'A'.repeat(86000) };
+  const heard = { ocr: '', speech: '', report: { ocr: 'unavailable', speech: 'empty' } };
+  let model, recognize;
+  const view = (id, change = {}) => send({ type: 'REEL_VIEW_LOGGED', payload: payload({ id, reelShortcode: id, captionText: 'okay so this one', hashtags: [], startedAt: Date.now() - 8000, endedAt: Date.now(), watchDurationMs: 6000, ...change }), media: sound }, feedSender);
+  const stored = async (id) => (await getAllReelEvents()).find((e) => e.id === id);
+  const media = async (id) => (await stored(id)).audit.media;
+  beforeEach(async () => {
+    model = await import('../src/background/model.ts');
+    recognize = vi.spyOn(model, 'recognizeMedia').mockResolvedValue(heard);
+    await send({ type: 'UPDATE_SETTINGS', payload: { classificationMode: 'local-ml', mediaAnalysis: false } });
+    await send({ type: 'UPDATE_SETTINGS', payload: { mediaAnalysis: true } });
+  });
+  afterEach(() => recognize.mockRestore());
+
+  it('reads only a properly watched view whose text says little', async () => {
+    await view('plain');
+    await view('short', { watchDurationMs: 1200 });
+    await view('clear', { captionText: 'easy pasta recipe for dinner', hashtags: ['food', 'recipe'] });
+    expect(recognize).toHaveBeenCalledTimes(1);
+    expect([await media('plain'), await media('short'), await media('clear')]).toEqual(['sampled', 'short-view', 'not-needed']);
+    // Good text is a finished analysis. A skipped short view is not.
+    expect((await stored('short')).audit.state).toBe('partial');
+  });
+
+  it('pauses after two failures in a row, and switching it on again retries', async () => {
+    recognize.mockRejectedValue(new Error('Model timeout'));
+    for (const id of ['a', 'b', 'c']) await view(id);
+    expect(recognize).toHaveBeenCalledTimes(2);
+    expect(await media('c')).toBe('backed-off');
+    expect(store['doomscroll:pipelineHealth'].lastFailure.category).toBe('backed-off');
+    await send({ type: 'UPDATE_SETTINGS', payload: { mediaAnalysis: false } });
+    await send({ type: 'UPDATE_SETTINGS', payload: { mediaAnalysis: true } });
+    await view('d');
+    expect(recognize).toHaveBeenCalledTimes(3);
+  });
+
+  it('gives a cancelled result to no view, saves the view, and does not count it as a failure', async () => {
+    recognize.mockRejectedValue(new Error(model.CANCELLED));
+    const semantic = vi.spyOn(model, 'classifyWithModel');
+    for (const id of ['x', 'y', 'z']) await view(id);
+    expect(recognize).toHaveBeenCalledTimes(3);
+    expect(await stored('z')).toMatchObject({ audit: { media: 'cancelled', state: 'partial' } });
+    expect(semantic).not.toHaveBeenCalled();
+    semantic.mockRestore();
+  });
+
+  it('stops running work when it is switched off or history is deleted', async () => {
+    const cancel = vi.spyOn(model, 'cancelInference');
+    await send({ type: 'UPDATE_SETTINGS', payload: { debugHud: true } });
+    expect(cancel).not.toHaveBeenCalled();
+    for (const off of [{ mediaAnalysis: false }, { mediaAnalysis: true, trackingEnabled: false }, { trackingEnabled: true, collectionMode: 'minimal' }])
+      await send({ type: 'UPDATE_SETTINGS', payload: off });
+    await send({ type: 'CLEAR_DATA', payload: {} });
+    expect(cancel).toHaveBeenCalledTimes(4);
+    cancel.mockRestore();
+  });
 });
