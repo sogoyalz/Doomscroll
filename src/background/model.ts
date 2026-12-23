@@ -3,7 +3,20 @@ import { modelText } from '@shared/model-labels.js';
 import type { ClassifierInput } from '@shared/classifier.js';
 import type { ClassificationResult } from '@shared/types.js';
 
+export const CANCELLED = 'Model cancelled';
 let creating: Promise<void> | undefined;
+/** Rejects the running request, if any. */
+let abort: (() => void) | undefined;
+
+/**
+ * Stops running image, sound and model work and frees its memory. The view
+ * being read is still saved from its text, unless history was deleted or
+ * tracking stopped, which the capture path checks before writing.
+ */
+export function cancelInference(): void {
+  abort?.();
+}
+
 async function ensureDocument(): Promise<void> {
   if (await chrome.offscreen.hasDocument()) return;
   creating ??= chrome.offscreen
@@ -70,7 +83,7 @@ async function infer(request: object): Promise<unknown> {
   try {
     const response = await Promise.race([
       ensureDocument().then(() => {
-        if (cancelled) throw new Error('Model timeout');
+        if (cancelled) throw new Error(CANCELLED);
         return chrome.runtime.sendMessage({
           target: 'doomscroll-model',
           build: BUILD,
@@ -84,6 +97,9 @@ async function infer(request: object): Promise<unknown> {
           () => reject(new Error('Model timeout')),
           'media' in request ? 35000 : 20000,
         );
+      }),
+      new Promise<never>((_, reject) => {
+        abort = () => reject(new Error(CANCELLED));
       }),
     ]);
     if (!response?.ok)
@@ -102,5 +118,6 @@ async function infer(request: object): Promise<unknown> {
     throw error;
   } finally {
     if (timer) clearTimeout(timer);
+    abort = undefined;
   }
 }

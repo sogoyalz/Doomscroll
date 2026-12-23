@@ -87,7 +87,8 @@ describe('source outcomes', () => {
   const audit = (over) => ({ media: 'off', semantic: 'off', completeness: 'complete', topic: null, tone: null, ...over });
 
   it.each([
-    ['off', 'not-opted-in'], ['no-sample', 'unavailable'], ['queue-full', 'not-attempted'], ['queue-timeout', 'timed-out'],
+    ['off', 'not-opted-in'], ['no-sample', 'unavailable'], ['queue-full', 'not-attempted'], ['queue-timeout', 'timed-out'], ['short-view', 'not-attempted'], ['waited', 'not-attempted'],
+    ['not-needed', 'not-attempted'], ['backed-off', 'not-attempted'], ['cancelled', 'not-attempted'],
     ['lost-on-recovery', 'not-attempted'], ['stale-build', 'superseded'], ['invalid', 'failed'], ['something-new', 'unknown'],
   ])('reads media state %s as %s', (media, outcome) => {
     expect(sourceOutcomes({ audit: audit({ media }) })).toMatchObject({ ocr: outcome, speech: outcome });

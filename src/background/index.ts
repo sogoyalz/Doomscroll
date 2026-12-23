@@ -38,7 +38,7 @@ import {
 } from './aggregator.js';
 import { fuseText } from '@shared/fusion.js';
 import { validSample, type MediaSample } from '@shared/media.js';
-import { recognizeMedia } from './model.js';
+import { CANCELLED, cancelInference, recognizeMedia } from './model.js';
 import { auditView } from './audit.js';
 import { failureOf, PIPELINE_HEALTH_KEY, recordPipeline } from '@shared/pipeline-health.js';
 import { compatible, BUILD, REFRESH, MODEL_REVISION } from '@shared/runtime.js';
@@ -59,7 +59,7 @@ import type { ExtensionMessage, MessageResponses } from '@shared/messages.js';
 import { createSerialQueue } from '@shared/serial.js';
 import { MEASUREMENT_VERSION } from '@shared/measurement.js';
 import { minimizeEvent, PSEUDONYM_KEY } from './minimize.js';
-import { coverageReport, describeEvent, minimalAnalysis } from '@shared/analysis.js';
+import { analyze, coverageReport, describeEvent, minimalAnalysis } from '@shared/analysis.js';
 import type { ClassificationResult, NewReelEvent } from '@shared/types.js';
 import type { ReelAnalysis } from '@shared/analysis.js';
 import { currentSessionId, SESSION_KEY } from './session.js';
@@ -82,6 +82,7 @@ import { COUNT_REMINDER_KEY } from '@shared/count-reminder.js';
 import { TIME_REMINDER_KEY } from '@shared/time-reminder.js';
 import { NOTIFICATION_HEALTH_KEY, PAGE_ENDINGS, TEST_NOTICE_KEY } from '@shared/notification-health.js';
 
+import { createMediaSchedule, MAX_MEDIA_JOBS } from './media-schedule.js';
 import { RepetitionWindow } from '@shared/repetition.js';
 import { diagnosticTarget, listenForDiagnostic, showDiagnostic, stopDiagnostic } from './diagnostic.js';
 import { CONTACT_KEY } from './coordination.js';
@@ -105,6 +106,7 @@ async function endLimitReminder(...args: Parameters<typeof endTimeReminder>): Pr
 }
 listenForDiagnostic();
 let mediaInFlight = 0;
+const mediaSchedule = createMediaSchedule();
 const repetition = new RepetitionWindow();
 
 const PRUNE_ALARM = 'doomscroll:prune';
@@ -241,13 +243,22 @@ const handlers: HandlerMap = {
     let mediaState = !settings.mediaAnalysis || payload.minimized ? 'off'
       : recovered ? 'lost-on-recovery' : expired ? 'queue-timeout' : dropped ? 'queue-full' : !media ? 'no-sample' : 'invalid';
     let input = payload;
+    let cancelled = false;
     if (__DOOMSCROLL_MODEL__ && !previous && !payload.minimized && settings.collectionMode === 'standard' && settings.mediaAnalysis && !expired && validSample(media)) {
-      mediaState = 'sampled';
+      const text = payload;
+      mediaState = mediaSchedule.skip({
+        watchMs: payload.watchDurationMs, waitedMs: queueMs, now: workStarted, analysis: () => analyze(text),
+      }) ?? 'sampled';
+    }
+    if (__DOOMSCROLL_MODEL__ && mediaState === 'sampled' && media) {
       const extra = await recognizeMedia(media).catch((err) => {
+        cancelled = err instanceof Error && err.message === CANCELLED;
         const failure = err instanceof Error && err.message === 'Model timeout' ? 'timeout' as const : 'failed' as const;
         return { report: { ocr: media.frame ? failure : 'unavailable' as const,
           speech: media.audio === 'sampled' ? failure : media.audio }, ocr: '', speech: '' };
       });
+      if (cancelled) mediaState = 'cancelled';
+      else mediaSchedule.finished(extra.report, Date.now());
       if (inspector) { ocr = extra.ocr; speech = extra.speech; }
       const { screenText, sources } = fuseText(payload, extra.ocr, extra.speech);
       payload = { ...payload, mediaReport: { ...extra.report, sources } };
@@ -257,7 +268,7 @@ const handlers: HandlerMap = {
     let candidate: ClassificationResult | null | undefined;
     let normalized = '';
     const report: import('@shared/media.js').MediaReport = payload.mediaReport ?? { ocr: 'unavailable', speech: 'unavailable' };
-    const classification = previous || incompatibleRecovery ? null : await classifyReel(input, expired ? 'local-rules' : settings.classificationMode, report,
+    const classification = previous || incompatibleRecovery ? null : await classifyReel(input, expired || cancelled ? 'local-rules' : settings.classificationMode, report,
       (why, model) => { reason = why; candidate = model; },
       inspector ? value => { normalized = value; } : undefined);
     if (incompatibleRecovery) {
@@ -447,6 +458,11 @@ const handlers: HandlerMap = {
     const after = await updateSettings(payload);
     if (!after.trackingEnabled || after.collectionMode !== 'standard' ||
       before.mediaAnalysis !== after.mediaAnalysis || before.classificationMode !== after.classificationMode) stopDiagnostic();
+    if (__DOOMSCROLL_MODEL__) {
+      if (!after.trackingEnabled || after.collectionMode !== 'standard' || !after.mediaAnalysis || after.classificationMode !== 'local-ml') cancelInference();
+      // Switching it on again is a request to try again.
+      if (!before.mediaAnalysis && after.mediaAnalysis) mediaSchedule.reset();
+    }
     if (!after.trackingEnabled || !after.repetitionEnabled || after.collectionMode === 'minimal' ||
         after.remindersPausedUntil !== before.remindersPausedUntil) repetition.clear();
     if (!after.trackingEnabled || after.timeReminderMinutes !== before.timeReminderMinutes) {
@@ -584,6 +600,7 @@ const handlers: HandlerMap = {
 
   async CLEAR_DATA() {
     stopDiagnostic();
+    if (__DOOMSCROLL_MODEL__) cancelInference();
     repetition.clear();
     await chrome.storage.local.set({ [DISCARD_VIEWS_BEFORE_KEY]: Date.now() });
     await clearPendingViews();
@@ -665,7 +682,7 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
   // exports/rebuilds. GET_STATS does write aggregates, so stays serialized.
   const receivedAt = Date.now();
   // Bound large frame/PCM closures. Excess views still enter ordinary text tracking.
-  const media = message.type === 'REEL_VIEW_LOGGED' && instagramContent && mediaInFlight < 3 ? message.media : undefined;
+  const media = message.type === 'REEL_VIEW_LOGGED' && instagramContent && mediaInFlight < MAX_MEDIA_JOBS ? message.media : undefined;
   if (media) mediaInFlight++;
   const command = message.type;
   const payload = message.payload;

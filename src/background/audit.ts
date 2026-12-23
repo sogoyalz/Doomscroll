@@ -34,7 +34,7 @@ export function auditView(
       : '';
   const partial =
     ['timeout', 'fallback'].includes(semantic ?? '') ||
-    !['off', 'sampled'].includes(media) ||
+    !['off', 'sampled', 'not-needed'].includes(media) ||
     [input.mediaReport?.ocr, input.mediaReport?.speech].some(
       (v) => v === 'failed' || v === 'timeout',
     );
