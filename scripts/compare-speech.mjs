@@ -44,7 +44,7 @@ function certainty(logits, ids) {
 }
 
 async function reader(option) {
-  const [name, seconds] = option === 'extension' ? ['whisper-base-window'] : option === 'today' ? ['whisper-base'] : option.split('@');
+  const [name, seconds] = ['extension', 'today'].includes(option) ? ['whisper-base'] : option.split('@');
   const run = await pipeline('automatic-speech-recognition', name, {
     dtype: 'q8',
     session_options: { intraOpNumThreads: 1, interOpNumThreads: 1, enableCpuMemArena: false, enableMemPattern: false },
@@ -66,9 +66,8 @@ async function reader(option) {
   const named = (id) => Object.keys(languages).find((k) => languages[k] === id)?.slice(2, -2) ?? 'unknown';
   if (option === 'extension') {
     const { listen } = await loadModule('src/model/speech.ts');
-    const window = JSON.parse(readFileSync('scripts/whisper-assets.json', 'utf8')).seconds;
     return async (audio) => {
-      const { detectedLanguage, text } = await listen(run, Tensor, audio, window);
+      const { detectedLanguage, text } = await listen(run, Tensor, audio);
       return { language: detectedLanguage, text };
     };
   }

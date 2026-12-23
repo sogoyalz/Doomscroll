@@ -1,7 +1,6 @@
 import { keepNearWhite, PAGE_MODE, readFrame } from '@shared/reading.js';
 import { createWorker, OEM, type PSM, type Worker } from 'tesseract.js';
 import { pipeline, Tensor, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
-import { SPEECH_SECONDS } from '@shared/runtime.js';
 import type { MediaSample, MediaReport } from '@shared/media.js';
 import { listen } from './speech.js';
 
@@ -45,7 +44,7 @@ async function transcribe(pcm: string) {
     device: 'wasm',
     dtype: 'q8',
   });
-  return listen(whisper, Tensor, audio, SPEECH_SECONDS);
+  return listen(whisper, Tensor, audio);
 }
 
 export async function recognize(sample: MediaSample) {

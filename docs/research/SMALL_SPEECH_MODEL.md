@@ -72,4 +72,23 @@ Measured only with the stricter rule, which lowers the right side and raises the
 
 **Chosen: Whisper Base with a 15-second window, encoded once, today's language rule, and refusing likely silence.** The smaller models lost too many words or could not refuse other languages. Twelve seconds let more music through.
 
-To avoid the same mistake again, the speech code is now one file (`src/model/speech.ts`) and the comparison runs that file itself. The second set is judged on it.
+To avoid the same mistake again, the speech code is now one file (`src/model/speech.ts`) and the comparison runs that file itself.
+
+## Second set, measured once: the shorter window failed
+
+610 clips not used for any choice.
+
+| Group | Today | 15 seconds, refuse likely silence | Difference, and its likely range | Limit |
+| --- | ---: | ---: | ---: | ---: |
+| Indian conversation, 150 | 26.3% | 26.8% | +0.5 (−2.0 to +3.4) | +3 |
+| Indian sentences, 60 | 30.0% | 32.7% | +2.7 (−1.9 to +8.5) | +3 |
+| Other conversation, 100 | 45.7% | 46.3% | +0.6 (−2.6 to +4.1) | +3 |
+| **English with music, 80** | 36.4% | 42.6% | **+6.2 (+1.4 to +12.2)** | +3 |
+| Hindi, Punjabi and Tamil turned into words, 160 | 7 | 4 | −3 | 0 |
+| Music turned into words, 60 | 17 | 6 | −11 | 0 |
+
+Rule 1 fails for English with music, so the shorter window is **not used**. Reels often have music behind speech, so this is not a group to overlook. Time and memory were not judged after that.
+
+No smaller model or shorter window replaces today's.
+
+Worth a separate test later, with new recordings: today's model invented words for 17 of 60 music clips. Refusing likely silence cut that, but part of the lost English with music may come from the same check.

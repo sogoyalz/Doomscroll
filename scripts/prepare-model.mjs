@@ -15,7 +15,6 @@ import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
-import { shortenWhisper } from './lib/shorten-whisper.mjs';
 const resolveModelRuntime = createRequire(
   import.meta.resolve('@huggingface/transformers'),
 ).resolve;
@@ -45,17 +44,11 @@ for (const { folder: model, ...metadata } of [textModel(engine), { folder: 'whis
     if (!bytes || hash(bytes) !== expected) {
       if (!metadata.repository)
         throw new Error(`${model}/${file} is missing or not the pinned version. It is not published: make it with ${metadata.madeWith} and put it in .dev/model-cache (docs/research/SMALL_TEXT_MODEL.md).`);
-      // The speech encoder is published for 30 seconds of sound and changed here to accept less.
-      const published = metadata.shortened?.[file] ?? expected;
-      if (!bytes || hash(bytes) !== published) {
-        const response = await fetch(
-          `https://huggingface.co/${metadata.repository}/resolve/${metadata.published ?? metadata.revision}/${file}`,
-        );
-        if (!response.ok) throw new Error(`Model download failed: ${file} (${response.status})`);
-        bytes = Buffer.from(await response.arrayBuffer());
-        if (hash(bytes) !== published) throw new Error(`Model checksum mismatch: ${file}`);
-      }
-      if (published !== expected) bytes = shortenWhisper(bytes);
+      const response = await fetch(
+        `https://huggingface.co/${metadata.repository}/resolve/${metadata.revision}/${file}`,
+      );
+      if (!response.ok) throw new Error(`Model download failed: ${file} (${response.status})`);
+      bytes = Buffer.from(await response.arrayBuffer());
       if (hash(bytes) !== expected) throw new Error(`Model checksum mismatch: ${file}`);
       await mkdir(dirname(target), { recursive: true });
       await writeFile(target, bytes);
