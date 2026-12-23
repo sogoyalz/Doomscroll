@@ -296,11 +296,6 @@ export function extractShortcode(container: HTMLElement): string | null {
 }
 
 /**
- * Stable-enough key for when no shortcode resolves: author handle plus the
- * video src basename. Good enough to dedupe within a session, though it will
- * not survive Instagram rotating CDN URLs.
- */
-/**
  * The identity produced when neither the author nor the video resolved —
  * i.e. the container is mounted but Instagram has not filled it in yet.
  */

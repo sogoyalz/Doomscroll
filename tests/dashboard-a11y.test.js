@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describeMix, describeRuns } from '../src/options/Sessions.tsx';
+import { DayStacks } from '../src/options/DayStacks.tsx';
 import { ReelReview } from '../src/options/ReelReview.tsx';
 
 it('links captured 32-character reel identities while keeping pseudonyms private', () => {
@@ -22,6 +23,13 @@ it('keeps a review blind: an abstention is not hinted before the review is saved
   }));
   const html = render('Another look at the flat with the green door … more');
   expect(html).not.toMatch(/not enough|cut off|Uncertain|recognizes/);
+});
+
+it('gives each day of the chart a text equivalent of its colours', () => {
+  const day = (date, totalReels) => ({ date, totalReels, thin: false, bands: [{ key: 'sad', count: totalReels, share: 1 }] });
+  const html = renderToStaticMarkup(createElement(DayStacks, { days: [day('2026-12-01', 1), day('2026-12-02', 4), day('2026-12-03', 2)] }));
+  expect(html.match(/role="img"/g)).toHaveLength(3);
+  expect(html).toContain('aria-label="2026-12-02 — 4 reels, sad: 4 (100%)"');
 });
 
 const reel = (category) => ({ category });

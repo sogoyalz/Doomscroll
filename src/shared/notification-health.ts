@@ -14,6 +14,8 @@
 // Privacy: enums, timestamps, counts and random reminder ids only. No category
 // of the reel, no text, no tab URL. Cleared with the rest of the history.
 
+import { createSerialQueue } from './serial.js';
+
 export const NOTIFICATION_HEALTH_KEY = 'doomscroll:notificationHealth';
 
 /**
@@ -246,13 +248,18 @@ export async function readNotificationHealth(): Promise<NotificationHealth> {
   }
 }
 
-async function write(update: (current: NotificationHealth) => NotificationHealth | null): Promise<void> {
-  try {
-    const next = update(await readNotificationHealth());
-    if (next) await chrome.storage.local.set({ [NOTIFICATION_HEALTH_KEY]: next });
-  } catch {
-    // Diagnostics must never break the reminder they describe.
-  }
+const serializeWrite = createSerialQueue();
+
+/** One at a time: two kinds of reminder can report together, and the second would erase the first. */
+function write(update: (current: NotificationHealth) => NotificationHealth | null): Promise<void> {
+  return serializeWrite(async () => {
+    try {
+      const next = update(await readNotificationHealth());
+      if (next) await chrome.storage.local.set({ [NOTIFICATION_HEALTH_KEY]: next });
+    } catch {
+      // Diagnostics must never break the reminder they describe.
+    }
+  });
 }
 
 /**

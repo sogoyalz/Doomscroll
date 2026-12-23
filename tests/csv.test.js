@@ -28,6 +28,11 @@ describe('escapeCSV', () => {
       ['@SUM(A1)', '@'],
       ['\ttabbed', 'tab'],
       ['\rcarriage', 'CR'],
+      ['\nline', 'LF'],
+      ['＝1+1', 'full-width ='],
+      ['＋1', 'full-width +'],
+      ['－1', 'full-width -'],
+      ['＠SUM(A1)', 'full-width @'],
     ])('neutralizes a cell starting with %s (%s)', (input) => {
       expect(escapeCSV(input)).toBe(`"'${input.replace(/"/g, '""')}"`);
     });

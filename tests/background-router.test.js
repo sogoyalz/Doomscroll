@@ -374,6 +374,15 @@ describe('the router itself', () => {
 });
 
 describe('CLEAR_DATA', () => {
+  it('leaves nothing behind but the settings and markers that hold no history', async () => {
+    const HEALTH = await import('../src/shared/notification-health.ts');
+    store[HEALTH.TEST_NOTICE_KEY] = { id: 'sample', at: NOW };
+    store[HEALTH.TEST_NOTICE_ENDED_KEY] = { id: 'sample', at: NOW };
+    await send({ type: 'CLEAR_DATA', payload: {} });
+    expect(store[HEALTH.TEST_NOTICE_KEY]).toBeUndefined();
+    expect(store[HEALTH.TEST_NOTICE_ENDED_KEY]).toBeUndefined();
+  });
+
   it('rotates the minimal-mode pseudonym secret', async () => {
     // Old exports must not be linkable to reels saved after a full deletion.
     store['doomscroll:pseudonymSecret'] = 'a'.repeat(64);
@@ -554,6 +563,12 @@ describe('EXPORT_DATA builds one export per call', () => {
     const { data } = await send({ type: 'EXPORT_DATA', payload: { which: 'detection' } });
 
     expect(data.filename).toBe('doomscroll-detection-log.csv');
+  });
+
+  it('refuses a kind of export it does not know', async () => {
+    for (const which of ['everything', undefined]) {
+      expect(await send({ type: 'EXPORT_DATA', payload: { which } })).toMatchObject({ ok: false });
+    }
   });
 
   it('reads only the store the caller asked for', async () => {
@@ -1053,6 +1068,24 @@ describe('the Reel limit', () => {
     await send({ type: 'UPDATE_SETTINGS', payload: { reelReminderCount: 10 } });
     await send({ type: 'UPDATE_SETTINGS', payload: { trackingEnabled: false } });
     expect(store[KEY]).toBeUndefined();
+  });
+});
+
+describe('the Reel limit across a pause', () => {
+  it('does not count views saved before tracking was switched on again', async () => {
+    chrome.tabs = { sendMessage: async () => true };
+    const view = (id) => send({ type: 'REEL_VIEW_LOGGED', payload: payload({ id, reelShortcode: id, startedAt: Date.now(), endedAt: Date.now() + 1, watchDurationMs: 1 }) }, feedSender);
+    await send({ type: 'UPDATE_SETTINGS', payload: { reelReminderCount: 10 } });
+    await view('before-a'); await view('before-b');
+    await send({ type: 'UPDATE_SETTINGS', payload: { trackingEnabled: false } });
+    await new Promise((done) => setTimeout(done, 5));
+    await send({ type: 'UPDATE_SETTINGS', payload: { trackingEnabled: true } });
+    await new Promise((done) => setTimeout(done, 5));
+    await view('after-a');
+    await new Promise((done) => setTimeout(done, 5));
+    await view('after-b');
+    expect(await getAllReelEvents()).toHaveLength(4);
+    expect(store['doomscroll:reelCount']).toMatchObject({ limit: 10, seen: 2 });
   });
 });
 

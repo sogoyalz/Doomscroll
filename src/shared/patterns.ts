@@ -707,15 +707,6 @@ export function detectPattern(
   return { ...base, pValue, clustering, detected: true, trigger: 'dominance', reason: null };
 }
 
-/**
- * Length of the current run of consecutive reels in `category`, counting back
- * from the most recent.
- *
- * Unclassified reels neither extend nor break a run: a text-free clip in the
- * middle of a stretch of breakup content is not evidence the stretch ended,
- * and treating it as a break would make streaks depend on how much of the
- * feed happens to be readable.
- */
 /** How many of the latest classified reels count toward "current" (see recentCount). */
 export const FRESH_WINDOW = 5;
 
@@ -734,6 +725,15 @@ export function recentCount(recentEvents: ReelEvent[], category: string): number
   return hits;
 }
 
+/**
+ * Length of the current run of consecutive reels in `category`, counting back
+ * from the most recent.
+ *
+ * Unclassified reels neither extend nor break a run: a text-free clip in the
+ * middle of a stretch of breakup content is not evidence the stretch ended,
+ * and treating it as a break would make streaks depend on how much of the
+ * feed happens to be readable.
+ */
 export function currentStreak(recentEvents: ReelEvent[], category: string): number {
   let streak = 0;
   for (const event of recentEvents) {

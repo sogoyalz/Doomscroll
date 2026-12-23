@@ -112,6 +112,19 @@ export function describePause(until: number, now: number): string {
   return `Paused until ${end.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`;
 }
 
+/** The line under "Personalized patterns" while tracking works. `others`: any reminder that needs no history. */
+export function reminderNote(state: {
+  baselineReady: boolean; personalized: boolean; others: boolean; days: number; sample: number;
+}): string {
+  if (!state.baselineReady) {
+    return `Uses your previous 14 days. Recorded ${state.days} of 7 active days and ${state.sample} of 20 clearly emotional Reels. Time, Reel limit and repetition reminders work without history.`;
+  }
+  if (state.personalized) return 'Automatic reminders are on for the categories you selected in Settings.';
+  return state.others
+    ? 'Personalized reminders are off. Other reminders work independently.'
+    : 'Automatic reminders are off. You can turn them on in Settings.';
+}
+
 /** Splits "1h 24m" so the units can be set quieter than the numbers. */
 function heroParts(ms: number): { value: string; unit: string }[] {
   return formatDuration(ms)
@@ -520,12 +533,13 @@ export function Popup() {
             ? 'Automatic reminders are paused while tracking is off.'
             : degraded
               ? 'Instagram’s layout may have changed — these numbers are unreliable. See Settings.'
-              : baselineReady
-                ? remindersEnabled
-                  ? 'Automatic reminders are on for the categories you selected in Settings.'
-                  : repeat || limit > 0 ? 'Personalized reminders are off. Other reminders work independently.'
-                  : 'Automatic reminders are off. You can turn them on in Settings.'
-                : `Uses your previous 14 days. Recorded ${readiness.days} of 7 active days and ${readiness.sample} of 20 clearly emotional Reels. Time and repetition reminders work without history.`}
+              : reminderNote({
+                  baselineReady,
+                  personalized: remindersEnabled,
+                  others: repeat || limit > 0 || countLimit > 0,
+                  days: readiness.days,
+                  sample: readiness.sample,
+                })}
         </p>
       </section>
 

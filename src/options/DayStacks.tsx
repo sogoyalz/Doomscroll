@@ -108,34 +108,35 @@ export function DayStacks({ days }: Props) {
   return (
     <div className="stacks">
       <div className="stacks-plot">
-        {days.map((day) => (
-          <div className={`stack-col${day.thin ? ' is-thin' : ''}`} key={day.date}>
-            <div
-              className="stack-bar"
-              title={
-                `${day.date} — ${day.totalReels} reel${day.totalReels === 1 ? '' : 's'}\n` +
-                day.bands
-                  .map((b) => `${labelFor(b.key)}: ${b.count} (${Math.round(b.share * 100)}%)`)
-                  .join('\n')
-              }
-            >
-              {/* Reversed: the first band should sit at the BOTTOM of the bar,
-                  and a column flexbox stacks downward. Charged registers
-                  anchored to a common edge is what makes them comparable
-                  across days. */}
-              {[...day.bands].reverse().map((band) => (
-                <span
-                  key={band.key}
-                  className="stack-band"
-                  style={{ height: `${band.share * 100}%`, background: colorFor(band.key) }}
-                />
-              ))}
+        {days.map((day) => {
+          const total = `${day.date} — ${day.totalReels} reel${day.totalReels === 1 ? '' : 's'}`;
+          const parts = day.bands.map((b) => `${labelFor(b.key)}: ${b.count} (${Math.round(b.share * 100)}%)`);
+          return (
+            <div className={`stack-col${day.thin ? ' is-thin' : ''}`} key={day.date}>
+              <div
+                className="stack-bar"
+                role="img"
+                aria-label={[total, ...parts].join(', ')}
+                title={[total, ...parts].join('\n')}
+              >
+                {/* Reversed: the first band should sit at the BOTTOM of the bar,
+                    and a column flexbox stacks downward. Charged registers
+                    anchored to a common edge is what makes them comparable
+                    across days. */}
+                {[...day.bands].reverse().map((band) => (
+                  <span
+                    key={band.key}
+                    className="stack-band"
+                    style={{ height: `${band.share * 100}%`, background: colorFor(band.key) }}
+                  />
+                ))}
+              </div>
+              <span className="stack-date">
+                {labelled.has(day.date) ? dayNumber(day.date) : ''}
+              </span>
             </div>
-            <span className="stack-date">
-              {labelled.has(day.date) ? dayNumber(day.date) : ''}
-            </span>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="stacks-range">{rangeCaption(days)}</div>
