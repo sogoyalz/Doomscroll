@@ -521,7 +521,12 @@ const handlers: HandlerMap = {
     const event = await getReelEvent(payload?.id);
     if (!event) throw new Error('Reel no longer exists');
     const updated = { ...event, review: validateReview(event, payload) };
+    // The correction also counts as reminder evidence for its day. Marked
+    // before the write, so a worker stopped in between leaves a harmless
+    // extra rebuild rather than totals nobody knows are stale.
+    await stageDirtyDays(event.captureDays ?? [localDateKey(event.startedAt)]);
     await putReelEvents([updated]);
+    await scheduleAggregateFlush();
     return updated;
   },
 

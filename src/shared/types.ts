@@ -127,6 +127,12 @@ export interface Session {
   dominantCategory: string | null;
 }
 
+export interface EvidenceCounts {
+  /** Word-list version the labels were made with. */
+  version: number;
+  counts: Record<string, number>;
+}
+
 export interface DailyAggregate {
   date: string; // YYYY-MM-DD, local time
   totalReels: number;
@@ -135,6 +141,8 @@ export interface DailyAggregate {
   avgReelsPerSec: number;
   longestBingeMs: number;
   categoryBreakdown: Record<string, number>; // category -> count
+  /** Reliable labels only, for reminders (see reminder-evidence.ts). Absent on older aggregates. */
+  evidence?: EvidenceCounts;
   /** Exposures with ≥ SUSTAINED_MS focused time. Absent on older aggregates. */
   sustainedReels?: number;
   /** Distinct shortcode identities. Absent on older aggregates. */

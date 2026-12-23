@@ -179,11 +179,11 @@ describe('reclassifyIfLexiconChanged', () => {
     await recordReelView(makeEvent({ captionText: 'so much anxiety' }), null);
 
     expect(await reclassifyIfLexiconChanged()).toBe(1);
-    expect(store['doomscroll:lexiconVersionWithSummaries']).toBe(LEXICON_VERSION);
+    expect(store['doomscroll:lexiconVersionWithEvidence']).toBe(LEXICON_VERSION);
   });
 
   it('skips when the stored version already matches', async () => {
-    store['doomscroll:lexiconVersionWithSummaries'] = LEXICON_VERSION;
+    store['doomscroll:lexiconVersionWithEvidence'] = LEXICON_VERSION;
     await recordReelView(makeEvent({ captionText: 'so much anxiety' }), null);
 
     // Left unclassified precisely because the pass was skipped.
@@ -192,7 +192,7 @@ describe('reclassifyIfLexiconChanged', () => {
   });
 
   it('runs again once the version moves on', async () => {
-    store['doomscroll:lexiconVersionWithSummaries'] = LEXICON_VERSION - 1;
+    store['doomscroll:lexiconVersionWithEvidence'] = LEXICON_VERSION - 1;
     await recordReelView(makeEvent({ captionText: 'so much anxiety' }), null);
 
     expect(await reclassifyIfLexiconChanged()).toBe(1);
@@ -244,7 +244,7 @@ it('repairs stale summaries when the raw labels were already committed', async (
   expect(await reclassifyIfLexiconChanged()).toBe(0);
   const [day] = await getDailyAggregates('2026-08-07', '2026-08-07');
   expect(day.categoryBreakdown).toEqual({ sad: 1 });
-  expect(store['doomscroll:lexiconVersionWithSummaries']).toBe(LEXICON_VERSION);
+  expect(store['doomscroll:lexiconVersionWithEvidence']).toBe(LEXICON_VERSION);
 });
 
 describe('minimal-mode history (regression found in self-review)', () => {
@@ -280,7 +280,7 @@ describe('incremental pass (does not block new views)', () => {
       subtags: [],
     }));
     await putReelEvents(events);
-    store['doomscroll:lexiconVersionWithSummaries'] = LEXICON_VERSION - 1;
+    store['doomscroll:lexiconVersionWithEvidence'] = LEXICON_VERSION - 1;
     return events;
   }
 
@@ -358,12 +358,12 @@ describe('incremental pass (does not block new views)', () => {
     };
     await expect(reclassifyIfLexiconChanged('local-rules', dies)).rejects.toThrow();
     expect(store[RECLASSIFY_PROGRESS_KEY].after).not.toBeNull();
-    expect(store['doomscroll:lexiconVersionWithSummaries']).toBe(LEXICON_VERSION - 1);
+    expect(store['doomscroll:lexiconVersionWithEvidence']).toBe(LEXICON_VERSION - 1);
 
     // The second run only has the remaining events left to change.
     expect(await reclassifyIfLexiconChanged()).toBe(total - RECLASSIFY_CHUNK);
     expect((await getAllReelEvents()).every((e) => e.category === 'anxious')).toBe(true);
-    expect(store['doomscroll:lexiconVersionWithSummaries']).toBe(LEXICON_VERSION);
+    expect(store['doomscroll:lexiconVersionWithEvidence']).toBe(LEXICON_VERSION);
     expect(store[RECLASSIFY_PROGRESS_KEY]).toBeUndefined();
   });
 
@@ -425,7 +425,7 @@ it('rebuilds each chunk under the session gap in force at that step (review find
     events.push({ ...makeEvent({ captionText: 'so much anxiety', startedAt: at }), category: null, categoryConfidence: null, subtags: [] });
   }
   await putReelEvents(events);
-  store['doomscroll:lexiconVersionWithSummaries'] = LEXICON_VERSION - 1;
+  store['doomscroll:lexiconVersionWithEvidence'] = LEXICON_VERSION - 1;
   store['doomscroll:settings'] = { sessionGapThresholdMs: 10 * 60_000 };
   let steps = 0;
   const runner = async (step) => {

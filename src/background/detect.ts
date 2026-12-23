@@ -1,4 +1,3 @@
-import { LEXICON_VERSION } from '@shared/lexicon.js';
 // Runs pattern detection after each reel and records the outcome.
 //
 // LOG ONLY. Nothing here notifies, overlays, or blocks — it writes what it
@@ -20,12 +19,16 @@ import {
 import {
   BASELINE_WINDOW_DAYS,
   CLUSTERING_HISTORY,
+  MIN_CHARGED_SAMPLE,
+  MIN_WINDOW_SAMPLE,
   chargedBaselineShares,
   detectPattern,
   selectClusteringHistory,
   type PatternDetection,
 } from '@shared/patterns.js';
+import { asEvidence, evidenceCategory, evidenceDays } from '@shared/reminder-evidence.js';
 import { localDateKey, startOfLocalDayBefore } from '@shared/time.js';
+import { isCharged } from '@shared/taxonomy.js';
 import type { DetectionLogEntry, ReelEvent, UserSettings } from '@shared/types.js';
 import { decideIntervention } from '@shared/intervene.js';
 import { isBreakActive } from '@shared/break.js';
@@ -92,7 +95,7 @@ async function resolveStreak(
   for (const event of recent) {
     if (event.category !== null && event.category !== category) return windowStreak;
   }
-  return getSessionStreak(sessionId, category, reliableReminderEvidence);
+  return getSessionStreak(sessionId, category, evidenceCategory);
 }
 
 /**
@@ -150,12 +153,17 @@ export async function runDetection(
   // (see feedClustering): how much this feed repeats itself is a property of
   // the feed, and an earlier session is the only history a short current
   // session has. Detection needs a week of history, so there always is one.
-  const [recent, latest, longDays] = await Promise.all([
+  const [seen, latest, allDays] = await Promise.all([
     getRecentSessionEvents(sessionId, settings.patternWindowSize),
     getRecentReelEvents(settings.patternWindowSize + CLUSTERING_HISTORY),
     getDailyAggregates(longFrom, to),
   ]);
-  const clusteringHistory = selectClusteringHistory(recent, latest);
+  // Unreliable labels are left out of all three alike (see
+  // reminder-evidence.ts), so the window is compared with a history that was
+  // read the same way.
+  const recent = asEvidence(seen);
+  const longDays = evidenceDays(allDays);
+  const clusteringHistory = selectClusteringHistory(recent, asEvidence(latest));
   const baselineDays = longDays.filter((d) => d.date >= shortFrom);
 
   const detection = detectPattern(
@@ -170,10 +178,14 @@ export async function runDetection(
     },
     now,
   );
-  if (detection.detected && recent.some(row => row.category === detection.category &&
-      !reliableReminderEvidence(row))) {
-    detection.detected = false;
-    detection.trigger = null;
+  // Too few labels because they were unreliable is a different answer from too
+  // few Reels, and the log should not confuse them.
+  const labelled = seen.filter((event) => event.category !== null);
+  if (
+    (detection.reason === 'insufficient-window-sample' && labelled.length >= MIN_WINDOW_SAMPLE) ||
+    (detection.reason === 'insufficient-charged-sample' &&
+      labelled.filter((event) => isCharged(event.category)).length >= MIN_CHARGED_SAMPLE)
+  ) {
     detection.reason = 'unreliable-evidence';
   }
   detection.streak = await resolveStreak(
@@ -250,16 +262,4 @@ export async function runDetection(
   });
 
   return detection;
-}
-
-// Veto delivery instead of deleting uncertain observations from the denominator.
-export function reliableReminderEvidence(row: ReelEvent) {
-  const details = row.classificationDetails;
-  if (row.audit?.state === 'partial') return false;
-  return !!row.category && (row.categoryConfidence ?? 0) >= 0.6 &&
-    (!row.analysis || row.analysis.classifierVersion === LEXICON_VERSION) &&
-    row.captionCompleteness !== 'truncated' && row.analysis?.inputs.caption !== 'truncated' &&
-    (!row.analysis || (row.analysis.status === 'classified' &&
-      row.analysis.sources.some(s => s === 'caption' || s === 'hashtags'))) &&
-    (!details?.tone || details.tone === row.category) && details?.status !== 'fallback';
 }

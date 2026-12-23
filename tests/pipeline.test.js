@@ -4,6 +4,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../src/shared/defaults.ts';
 import { SETTINGS_KEY } from '../src/shared/settings.ts';
 import { keepPendingView, readPendingViews } from '../src/shared/pending-views.ts';
+import { LEXICON_VERSION } from '../src/shared/lexicon.ts';
 import { localDateKey, startOfLocalDayBefore } from '../src/shared/time.ts';
 import {
   closeDB,
@@ -113,6 +114,7 @@ async function baseline() {
       avgReelsPerSec: 0.1,
       longestBingeMs: 60_000,
       categoryBreakdown: { joyful: 90, sad: 10 },
+      evidence: { version: LEXICON_VERSION, counts: { joyful: 90, sad: 10 } },
     });
 }
 beforeEach(async () => {

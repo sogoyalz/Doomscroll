@@ -155,7 +155,7 @@ export function NotificationHealthPanel({ settings, baseline, latest, canNotify 
   const patternLine = !settings.interventionEnabled
     ? baseline.ready
       ? 'Off. They can be switched on below.'
-      : `Personalized reminders need more viewing history: ${baseline.days} of ${baseline.daysNeeded} active days and ${baseline.sample} of ${baseline.sampleNeeded} reels with an emotional tone.`
+      : `Personalized reminders need more viewing history: ${baseline.days} of ${baseline.daysNeeded} active days and ${baseline.sample} of ${baseline.sampleNeeded} reels with a clear emotional tone.`
     : baseline.ready
       ? 'On.'
       : 'On, but waiting for enough viewing history to compare against.';

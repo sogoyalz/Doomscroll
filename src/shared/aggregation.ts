@@ -5,6 +5,7 @@
 // results lives in background/aggregator.ts.
 
 import { isSustained, MEASUREMENT_VERSION, uniqueIdentity } from './measurement.js';
+import { evidenceCounts } from './reminder-evidence.js';
 import type { DailyAggregate, ReelEvent } from './types.js';
 import { localDateKey } from './time.js';
 
@@ -106,6 +107,7 @@ export function aggregateDay(
     avgReelsPerSec: totalSeconds > 0 ? events.length / totalSeconds : 0,
     longestBingeMs: longestBingeMs(events, gapMs),
     categoryBreakdown: categoryBreakdown(events),
+    evidence: evidenceCounts(events),
     sustainedReels: events.filter((e) => isSustained(e.watchDurationMs)).length,
     uniqueReels: new Set(events.map((e) => uniqueIdentity(e.reelShortcode)).filter(Boolean)).size,
     legacyMeasurementReels: events.filter((e) => (e.measurementVersion ?? 1) < MEASUREMENT_VERSION).length,

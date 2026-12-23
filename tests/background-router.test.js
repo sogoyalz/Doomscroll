@@ -713,8 +713,10 @@ describe('delivery and sender regressions', () => {
 });
 
 it('saves reviews independently, preserves them on relabel, and deletes them with history', async () => {
+  const { flushDirtyDays } = await import('../src/background/aggregator.ts');
   const event = payload({ captionText: 'guitar cover' });
   await send({ type: 'REEL_VIEW_LOGGED', payload: event });
+  await flushDirtyDays();
   const response = await send({
     type: 'REVIEW_REEL',
     payload: { id: event.id, topic: 'fashion', tone: null },
@@ -722,6 +724,8 @@ it('saves reviews independently, preserves them on relabel, and deletes them wit
   expect(response.ok).toBe(true);
   expect(response.data.review.predictedTopic).toBe('music');
   expect(response.data.category).toBe('music');
+  // A correction is reminder evidence, so its day must be totalled again.
+  expect(await flushDirtyDays()).toHaveLength(1);
   const { reclassifyAll } = await import('../src/background/reclassify.ts');
   await reclassifyAll();
   expect((await db.getReelEvent(event.id)).review.topic).toBe('fashion');

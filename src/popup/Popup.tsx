@@ -29,6 +29,7 @@ import {
   type ExtractionHealth,
 } from '@shared/health.js';
 import { displayCategory, formatDuration, formatPercent } from '@shared/format.js';
+import { evidenceDays } from '@shared/reminder-evidence.js';
 import { readStorageFailure } from '@shared/storage-health.js';
 import { pauseEnd, remindersPaused } from '@shared/intervene.js';
 import type { DailyAggregate } from '@shared/types.js';
@@ -264,7 +265,7 @@ export function Popup() {
 
   const totals = summarize(days);
   // Match the detector's horizon, activity-day guard, and charged sample guard.
-  const readiness = baselineStatus(history);
+  const readiness = baselineStatus(evidenceDays(history));
   const readyDays = readiness.days;
   const baselineReady = readiness.ready;
   // Two different breakages, one banner: from the popup's point of view both
@@ -501,7 +502,7 @@ export function Popup() {
                   ? 'Automatic reminders are on for the categories you selected in Settings.'
                   : repeat || limit > 0 ? 'Personalized reminders are off. Other reminders work independently.'
                   : 'Automatic reminders are off. You can turn them on in Settings.'
-                : `Uses your previous 14 days. Recorded ${readiness.days} of 7 active days and ${readiness.sample} of 20 emotional Reels. Time and repetition reminders work without history.`}
+                : `Uses your previous 14 days. Recorded ${readiness.days} of 7 active days and ${readiness.sample} of 20 clearly emotional Reels. Time and repetition reminders work without history.`}
         </p>
       </section>
 
