@@ -284,6 +284,7 @@ test('the default 20-reel block is delivered and its dismiss delay can always ex
         avgReelsPerSec: 0.1,
         longestBingeMs: 60_000,
         categoryBreakdown: { joyful: 90, sad: 10 },
+        evidence: { version: 22, counts: { joyful: 90, sad: 10 } },
       });
     }
     await new Promise((resolve, reject) => {
@@ -345,6 +346,7 @@ async function seedBaselineAndSession(now) {
         avgReelsPerSec: 0.1,
         longestBingeMs: 60_000,
         categoryBreakdown: { joyful: 90, sad: 10 },
+        evidence: { version: 22, counts: { joyful: 90, sad: 10 } },
       });
     }
     await new Promise((resolve, reject) => {

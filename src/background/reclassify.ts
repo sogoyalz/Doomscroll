@@ -24,7 +24,9 @@ import { getSettings } from '@shared/settings.js';
 import { localDateKey } from '@shared/time.js';
 import type { ReelEvent, UserSettings } from '@shared/types.js';
 
-const LEXICON_VERSION_KEY = 'doomscroll:lexiconVersionWithSummaries';
+// Renamed whenever stored days gain something only a full pass can fill in,
+// so the pass runs once more even if the word lists did not change.
+const LEXICON_VERSION_KEY = 'doomscroll:lexiconVersionWithEvidence';
 /** Where an unfinished incremental pass resumes: `{ version, after }`. */
 export const RECLASSIFY_PROGRESS_KEY = 'doomscroll:reclassifyProgress';
 /** Events re-labelled per locked step. Small enough that a new view waits milliseconds, not the whole pass. */

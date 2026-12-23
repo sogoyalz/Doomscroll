@@ -265,7 +265,7 @@ export async function getRecentSessionEvents(
 
 /** Streak length is independent of the shorter dominance window. */
 export async function getSessionStreak(sessionId: string, category: string,
-  eligible?: (event: ReelEvent) => boolean): Promise<number> {
+  categoryOf: (event: ReelEvent) => string | null = (event) => event.category): Promise<number> {
   const db = await getDB();
   const tx = db.transaction('reelEvents', 'readonly');
   const index = tx.store.index('by-session-time');
@@ -276,8 +276,9 @@ export async function getSessionStreak(sessionId: string, category: string,
     cursor;
     cursor = await cursor.continue()
   ) {
-    if (cursor.value.category === category && (!eligible || eligible(cursor.value))) streak++;
-    else if (cursor.value.category !== null) break;
+    const found = categoryOf(cursor.value);
+    if (found === category) streak++;
+    else if (found !== null) break;
   }
   await tx.done;
   return streak;

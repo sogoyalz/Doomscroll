@@ -266,6 +266,17 @@ describe('maybeIntervene', () => {
     expect(await getInterventionLog()).toHaveLength(1);
   });
 
+  it('does not repeat a delivered reminder when the worker stopped before saving its cooldown', async () => {
+    await maybeIntervene(detection(), on, 'session-1', 1, NOW);
+    // Only the log survived, and a time reminder has been shown since.
+    store = { 'doomscroll:lastReminder': { at: NOW + 1000, kind: 'time', id: 'time-1' } };
+    const later = NOW + 2 * COOLDOWN_MS.notify;
+    expect(await maybeIntervene(detection(), on, 'session-1', 1, later)).toBeNull();
+    expect(tabMessages).toHaveLength(1);
+    expect((await getInterventionLog())[0].at).toBe(NOW);
+    expect((await readState()).lastFiredAt.notify).toBe(NOW);
+  });
+
   it('persists the cooldown so a worker restart cannot reset it', async () => {
     // MV3 kills the worker every 30 idle seconds — far more often than any
     // cooldown elapses. Held in memory, the cooldown would not exist.

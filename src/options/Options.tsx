@@ -22,6 +22,7 @@ import {
 import { MINUTE_MS, SETTING_BOUNDS } from '@shared/defaults.js';
 import { colorForCategory } from '@shared/palette.js';
 import { formatDuration, formatPercent } from '@shared/format.js';
+import { evidenceDays } from '@shared/reminder-evidence.js';
 import { readStorageFailure, type StorageFailure } from '@shared/storage-health.js';
 import {
   isAudioDark,
@@ -294,7 +295,7 @@ export function Options() {
   const interventionSummary = summarizeInterventions(interventions);
   const failedDeliveries = interventions.filter((entry) => entry.deliveredAt === null).length;
   const brandNew = panelsFailed === 0 && log.length === 0 && !daily.some((day) => day.totalReels > 0);
-  const readiness = baselineStatus(daily);
+  const readiness = baselineStatus(evidenceDays(daily));
   const baselineReady = readiness.ready;
   const drifting = health ? isDrifting(health) : false;
   const shortcodeDegraded = health ? isShortcodeDegraded(health) : false;
@@ -492,8 +493,8 @@ export function Options() {
           <div className="gate">
             <strong>Personalized reminders are waiting for more history.</strong> In the previous{' '}
             {BASELINE_WINDOW_DAYS} days, you have {readiness.days} of {MIN_BASELINE_DAYS} active
-            days needed and {readiness.sample} of {MIN_BASELINE_SAMPLE} reels with an emotional
-            tone needed.
+            days needed and {readiness.sample} of {MIN_BASELINE_SAMPLE} reels with a clear
+            emotional tone needed.
           </div>
         )}
 

@@ -45,9 +45,10 @@ export function validateReview(
  * label fits, shown as unrecognised (neutral). "Unsure" keeps the automatic
  * label: the person did not say it was wrong.
  *
- * Used for what the dashboard shows and exports. Daily totals, the baseline
- * and past reminders keep the automatic label, so detection reads one
- * consistent source and a past reminder stays explainable.
+ * Used for what the dashboard shows and exports. The displayed daily totals
+ * and past reminders keep the automatic label, so a past reminder stays
+ * explainable. New pattern checks do use corrections, in the window and in
+ * the history alike (see reminder-evidence.ts).
  */
 export function effectiveCategory(event: Pick<ReelEvent, 'category' | 'review'>): string | null {
   const review = event.review;
