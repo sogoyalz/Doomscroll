@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { buildId } from './lib/build-id.mjs';
-import { readRecords } from './lib/sheet.mjs';
+import { loadModule, readRecords } from './lib/sheet.mjs';
 
 const [history, exported, independent, start] = process.argv.slice(2);
 if (!start || !Number.isFinite(Date.parse(start)))
@@ -17,6 +17,8 @@ if (readFileSync(artifact + '.sha256', 'utf8').trim() !== digest + '  ' + artifa
   throw Error('Artifact checksum mismatch');
 // Must run from the source that was built: the ID includes its hash.
 const build = buildId(version, true);
+const { LEXICON_VERSION } = await loadModule('src/shared/lexicon.ts');
+const { TAXONOMY_VERSION } = await loadModule('src/shared/taxonomy.ts');
 const seen = new Set(readRecords(history).map((r) => r.reelShortcode));
 const refs = readRecords(independent);
 const rows = readRecords(exported)
@@ -45,8 +47,8 @@ for (const [i, ref] of refs.entries()) {
   const verified =
     row.contentBuild === build &&
     row.workerBuild === build &&
-    row.captureClassifier === '21' &&
-    row.captureTaxonomy === '2' &&
+    row.captureClassifier === String(LEXICON_VERSION) &&
+    row.captureTaxonomy === String(TAXONOMY_VERSION) &&
     row.delivery === 'live' &&
     row.id &&
     !used.has(row.id) &&
