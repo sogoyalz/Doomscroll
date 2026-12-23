@@ -1,5 +1,6 @@
 import { cleanSpeech } from '@shared/fusion.js';
-import { createWorker, OEM, PSM, type Worker } from 'tesseract.js';
+import { keepNearWhite, PAGE_MODE, readFrame } from '@shared/reading.js';
+import { createWorker, OEM, type PSM, type Worker } from 'tesseract.js';
 import { pipeline, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
 import type { MediaSample, MediaReport } from '@shared/media.js';
 
@@ -15,20 +16,25 @@ async function read(frame: string) {
     cacheMethod: 'none',
     errorHandler: () => undefined,
   });
-  await reader.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
-  const { data } = await reader.recognize(frame, {}, { text: true, blocks: true });
-  const words = (data.blocks ?? []).flatMap((b) =>
-    b.paragraphs.flatMap((p) => p.lines.flatMap((line) => line.words)),
-  );
-  const text = words.length
-    ? words
-        .filter((w) => w.confidence >= 65)
-        .map((w) => w.text)
-        .join(' ')
-    : data.confidence >= 65
-      ? data.text
-      : '';
-  return /(?:[a-z]{3}|[\u0900-\u097f]{3})/iu.test(text) ? text.trim().slice(0, 350) : '';
+  const worker = reader;
+  return readFrame(async (look) => {
+    await worker.setParameters({ tessedit_pageseg_mode: PAGE_MODE[look] as PSM });
+    const image = look === 'blocks' ? frame : await nearWhite(frame);
+    return (await worker.recognize(image, {}, { text: true, blocks: true })).data;
+  });
+}
+
+async function nearWhite(frame: string): Promise<Blob> {
+  const bytes = Uint8Array.from(atob(frame.slice(frame.indexOf(',') + 1)), (c) => c.charCodeAt(0));
+  const picture = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }));
+  const canvas = new OffscreenCanvas(picture.width, picture.height);
+  const context = canvas.getContext('2d')!;
+  context.drawImage(picture, 0, 0);
+  picture.close();
+  const image = context.getImageData(0, 0, canvas.width, canvas.height);
+  keepNearWhite(image.data);
+  context.putImageData(image, 0, 0);
+  return canvas.convertToBlob({ type: 'image/png' });
 }
 
 async function transcribe(pcm: string) {

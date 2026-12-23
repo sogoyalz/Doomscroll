@@ -29,6 +29,24 @@ The first look at 0.45 s missed words that appear later. The page script now loo
 
 One look scores in 3 ms (95th percentile 6 ms) on an Apple M5. Drawn scenes are easy: this shows the choice works, not that words on real Reels are read correctly.
 
+## How the frame is read
+
+Experimental build only. The recognizer now looks twice. First it searches the frame for blocks of text, which finds words on a solid box; the old search for scattered words missed those almost completely. Only if that finds nothing does it search for scattered words, on the near-white pixels alone and with a stricter bar (80 instead of 65). Lines that only say things like "follow for more" or "link in bio" are dropped.
+
+`node scripts/bench-reading.mjs --ways before,shipped`, 90 drawn frames per seed, neither seed seen before:
+
+| Words found | Seed 20261229, before → now | Seed 20261230, before → now |
+|---|---|---|
+| English | 37 → 63 of 90 | 37 → 49 of 90 |
+| Hindi | 44 → 47 of 102 | 59 → 74 of 102 |
+| Hinglish | 37 → 60 of 90 | 40 → 50 of 90 |
+| Wrong words on frames without text | 6 → 0 | 9 → 0 |
+| Time, median / 95th percentile | 169 / 3,473 → 156 / 1,484 ms | 191 / 3,132 → 139 / 1,588 ms |
+
+**The rule set beforehand was missed.** It asked for 5 points more in English and in Hindi on both seeds; Hindi gained 2.9 on the first. Earlier versions failed on other seeds and are listed in the script. It is used all the same, in the experimental build only, because nothing got worse on any seed. That is a judgement, not a pass.
+
+Drawn frames are cleaner than Reels. This says nothing about accuracy on Instagram.
+
 ## Measured
 
 30 views, one every 0.7 seconds, one in three with a clear caption, one in five short. One run each on an Apple M5, headless Chrome 156, `scripts/bench-rapid-views.mjs`:
