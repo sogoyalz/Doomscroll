@@ -197,6 +197,26 @@ function focusedExposure(now: number = Date.now()): boolean {
     !(activeBreak && Date.now() < activeBreak.endsAt);
 }
 
+let lastSeen: number | null = null;
+
+/**
+ * Ends the counted time where the computer went to sleep.
+ *
+ * A page in front is seen at least once a second by the heartbeat, so a longer
+ * silence means nothing was running. Without this the Reel left on screen was
+ * credited with the sleep: whichever ran first after waking, a scroll or the
+ * heartbeat, saw a clock that had simply moved on. The timer's own samples
+ * already refuse such gaps (see syncTimeBudget); this is the same limit.
+ */
+function noticeSleep(now: number): void {
+  const asleepSince = lastSeen;
+  lastSeen = now;
+  if (asleepSince === null || now - asleepSince <= SAMPLE_MS * 2) return;
+  // Already paused for another reason: that earlier moment stands.
+  tracker.pause(asleepSince);
+  if (focusedExposure(now)) tracker.resume(now);
+}
+
 function timerEligible(): boolean {
   return limitMinutes > 0 && focusedExposure() && tracker.currentTarget() !== null;
 }
@@ -245,6 +265,7 @@ function syncActiveReel(now: number = Date.now(), refresh = false): void {
     return;
   }
   if (document.hidden) return;
+  noticeSleep(now);
   const containers = reelContainers(refresh);
 
   if (intersectionObserver) {
@@ -553,6 +574,7 @@ async function applyTrackingSetting(): Promise<void> {
  * background tab must not restart the clock while the prompt is still up.
  */
 function syncDwellClock(now: number = Date.now()): void {
+  noticeSleep(now);
   syncTimeBudget(now);
   if (__DOOMSCROLL_MODEL__ && sample && !focusedExposure(now)) {
     // Freeze the already focused portion before pagehide flushes the view.
@@ -714,6 +736,7 @@ function start(): void {
   const onActivity = () => {
     const now = Date.now();
     const wasIdle = idle.isIdle(now);
+    noticeSleep(now);
     idle.noteActivity(now);
     if (wasIdle) syncDwellClock(now);
   };

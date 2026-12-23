@@ -247,6 +247,38 @@ describe('prompts pause the reel clock', () => {
   });
 });
 
+describe('the computer sleeps with a reel on screen', () => {
+  // Asleep: the clock moves on and no timer runs. What runs first on waking
+  // is not known, so both orders have to give the same answer.
+  it.each([
+    ['40 seconds', 40_000, 'a scroll'],
+    ['40 seconds', 40_000, 'the heartbeat'],
+    ['three minutes', 180_000, 'a scroll'],
+    ['three minutes', 180_000, 'the heartbeat'],
+    ['a night', 8 * 3_600_000, 'a scroll'],
+    ['a night', 8 * 3_600_000, 'the heartbeat'],
+  ])('%s of sleep (%i ms) are not watched when %s comes first', async (_, asleepMs, first) => {
+    await scrollTo(0);
+    await scrollTo(1);
+    const from = logged().length;
+    await tick(4000);
+    const slept = Date.now();
+    vi.setSystemTime(slept + asleepMs);
+    if (first === 'the heartbeat') await tick(1000);
+    await scrollTo(2);
+    await tick(2000);
+    await scrollTo(0);
+    const views = logged().slice(from).map((m) => m.event ?? m);
+    const [before] = views.filter((v) => v.reelShortcode === 'BBBBBBBBBBB');
+    expect(before.watchDurationMs).toBeGreaterThan(2900);
+    expect(before.watchDurationMs).toBeLessThan(5200);
+    const [after] = views.filter((v) => v.reelShortcode === 'CCCCCCCCCCC');
+    expect(after.watchDurationMs).toBeGreaterThan(1900);
+    expect(after.watchDurationMs).toBeLessThan(2200);
+    expect(after.startedAt).toBeGreaterThanOrEqual(slept + asleepMs);
+  });
+});
+
 describe('time limit', () => {
   it('samples focused reel time in bounded ticks only while a limit is set', async () => {
     await setSettings({ timeReminderMinutes: 0 });
