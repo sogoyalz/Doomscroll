@@ -418,7 +418,9 @@ Fifty labels show whether the label list works and roughly how wrong things are.
 | 9 | P2 | Settings is long: 43 controls, 940 words, reminders shown twice | Two groups, everything else under Advanced | Screenshot check, section below | `src/options/Options.tsx` | M | none / none | One place per setting; accessibility passes | `feature/simple-settings` |
 | 10 | P3 | Clutter: seven old reports, five update branches, two broken tools | Archive, batch, fix | Section 2 and 5 | `docs`, `package.json`, `scripts` | S | none / none | One status page; checks green | `chore/cleanup` |
 
-A caution on 6: if the simulated runs have different creators and wording, this will not help and must be reported so. The present simulator has neither, so both must be added without making the existing cases easier.
+**Result of 6, later the same day:** tried and [refused](reminder-reliability.md#update-23-december-2026-the-same-reel-and-similar-wording). It hid real shifts and would have changed nothing in the owner's data. A related fault was found and fixed: a Reel watched back and forth counted as many. The 3.5% limit is still missed. Item 2 is done.
+
+The caution written before trying 6: if the simulated runs have different creators and wording, this will not help and must be reported so. The present simulator has neither, so both must be added without making the existing cases easier.
 
 **The journey today.** Install opens a clear page that says what is saved, with one button. Tracking and the popup are easy to follow. After that Settings is hard: a setup card and the full settings show the same reminders one above the other. "Unknown" labels are explained only behind a button. Correcting, pausing, exporting and deleting all work. An ordinary person can use the time and Reel limits without help. They would be let down by the personalized reminder and puzzled by how many Reels are unknown.
 

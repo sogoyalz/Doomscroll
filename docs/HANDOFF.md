@@ -20,6 +20,7 @@ Written 23 December 2026. Start here, then see the [tracker](TRACKER.md) for all
 | `feature/ocr-buttons` | Experimental build: reads words on solid boxes, ignores more noise ([details](media-schedule.md#how-the-frame-is-read)) |
 | `fix/limits-spacing` | With both limits set, the time reminder waits one minute after the Reel reminder, not ten. Found by a [rehearsal](release-candidate.md#rehearsal-on-a-made-up-page) |
 | `fix/update-notice` | People who update from a version before 1.9.2 see once what is newly saved; tracking waits for their choice |
+| `fix/duplicate-evidence` | A Reel watched again counts once as reminder evidence. Counting similar wording once was tried and refused ([results](reminder-reliability.md#update-23-december-2026-the-same-reel-and-similar-wording)) |
 | `fix/tougher-practice` | Watch time no longer includes time the computer was asleep. Nine [harder situations](release-candidate.md#harder-situations) tried |
 | `feature/lighter-speech` | Test builds only: English speech about 44% faster with the same answers. Smaller speech models tried and refused ([results](research/SMALL_SPEECH_MODEL.md)) |
 | `feature/small-text-model` | Test builds only: a smaller E5 that answers the same with half the memory ([results](research/SMALL_TEXT_MODEL.md)), and a smaller runtime |
@@ -28,7 +29,7 @@ Written 23 December 2026. Start here, then see the [tracker](TRACKER.md) for all
 
 | Check | Result |
 |---|---|
-| Unit tests | 1,829 of 1,829 |
+| Unit tests | 1,836 of 1,836 |
 | Types, lint, private-data scan, dependency advisories | Pass, 0 advisories |
 | Browser, rules build, with accessibility scan | 35 passed, 3 skipped |
 | Browser, experimental build, with accessibility scan | 37 passed, 1 skipped |

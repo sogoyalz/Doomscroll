@@ -72,6 +72,26 @@ An earlier version without the floor was checked once on seed 57721566 ([table](
 
 The single-session simulator (`scripts/simulate-detector.mjs`, seed 77012241, 120 earlier Reels) agrees: strongly repeating feeds 7.2% → 6.0%, repeating sad-heavy feeds 5.2% → 3.8%, sudden shifts 95.0% → 94.3%, sudden shifts in a repeating feed 74.5% → 70.7%.
 
+## Update, 23 December 2026: the same Reel, and similar wording
+
+**One Reel now counts once per session.** Every view used to count, so two sad Reels watched back and forth ten times looked like a streak of ten and could start a reminder. The person went back; the feed did not serve more. A corrected view speaks for the Reel, otherwise the earliest readable one. This holds for the recent window, the history, the daily totals used for reminders and long streaks. The totals people see still count every view. Feeds of distinct Reels give exactly the same evidence as before, so **the gate results above do not change** and the 3.5% gate is still not passed. Days saved earlier are not recounted until the word lists next change.
+
+**Counting similar wording once was tried and refused.** The idea was that a run of false sad labels comes from one trend with one text. On development feeds, 2,000 sessions per case, 100% reliable labels ([all levels](../research/reminder-reliability/similar-wording.txt), [simulator change](../research/reminder-reliability/similar-wording.patch)):
+
+| Case | Reels that share their wording | Today | Similar wording once |
+| --- | --- | --- | --- |
+| False sad runs | 0% | 3.2 | 3.2 |
+| | 50% | 3.2 | 2.5 |
+| | 100% | 3.2 | 0.4 |
+| Sudden shift | 0% | 45.0 | 45.0 |
+| | 30% | 45.0 | 34.5 |
+| | 60% | 45.0 | 14.9 |
+| 8-Reel loop | 30% | 78.0 | 55.9 |
+
+It helps only if false labels share wording and real ones do not, and nothing shows that. In the owner's two exports, 4 of 419 captions and 1 of 53 were similar to one of the 29 Reels before them, and none of those had an emotional label. Those exports did contain Reels seen again: 37 of 826 views, and 2 of 61. This is one person's feed. No validation seed was used, because the idea failed on development feeds.
+
+What is left for this gate is better labels.
+
 ## Delivery
 
 Existing tests already cover a refused desktop permission, a closed or busy tab, an interrupted worker, retries, expiry, two tabs, pause, snooze and test reminders that leave history alone. "Accepted by Chrome" is never recorded as seen. One gap was closed: a reminder already delivered is not repeated when the worker stops before saving its cooldown.

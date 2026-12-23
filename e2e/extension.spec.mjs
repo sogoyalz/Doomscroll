@@ -521,8 +521,9 @@ test('interruptions stay silent when off, then escalate once per level in the pa
   expect(await send('GET_INTERVENTION_LOG')).toHaveLength(1);
 
   // A run long enough for the block level escalates to the delayed prompt.
-  const stored = (await events()).length;
-  await seedSadRun(now, 9, 9 + (19 - stored));
+  // Reels 1 and 2 were watched more than once above; a run counts each Reel once.
+  const different = new Set((await events()).map((event) => event.reelShortcode)).size;
+  await seedSadRun(now, 9, 9 + (20 - different));
   await watchNext(page, 1);
   await expect(keep).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Take a break' })).toBeEnabled();
