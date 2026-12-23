@@ -145,17 +145,10 @@ export async function runDetection(
   const longFrom = localDateKey(startOfLocalDayBefore(now, LONG_BASELINE_DAYS));
   const shortFrom = localDateKey(startOfLocalDayBefore(now, BASELINE_WINDOW_DAYS));
 
-  // The window, the clustering history and the baseline are independent
-  // reads. Waiting for one before starting the next made every reel pay
-  // several database round trips in a row.
-  //
-  // Clustering is estimated from the reels BEFORE the window, across sessions
-  // (see feedClustering): how much this feed repeats itself is a property of
-  // the feed, and an earlier session is the only history a short current
-  // session has. Detection needs a week of history, so there always is one.
-  const [seen, latest, allDays] = await Promise.all([
+  // The window and the baseline are independent reads. Waiting for one before
+  // starting the other made every reel pay several database round trips.
+  const [seen, allDays] = await Promise.all([
     getRecentSessionEvents(sessionId, settings.patternWindowSize),
-    getRecentReelEvents(settings.patternWindowSize + CLUSTERING_HISTORY),
     getDailyAggregates(longFrom, to),
   ]);
   // Unreliable labels are left out of all three alike (see
@@ -163,21 +156,25 @@ export async function runDetection(
   // read the same way.
   const recent = asEvidence(seen);
   const longDays = evidenceDays(allDays);
-  const clusteringHistory = selectClusteringHistory(recent, asEvidence(latest));
   const baselineDays = longDays.filter((d) => d.date >= shortFrom);
 
-  const detection = detectPattern(
-    recent,
-    baselineDays,
-    {
-      windowSize: settings.patternWindowSize,
-      dominantThreshold: settings.patternDominantThreshold,
-      baselineMultiplier: settings.patternBaselineMultiplier,
-      watchedCategories: settings.watchedCategories,
-      clusteringHistory,
-    },
-    now,
-  );
+  const config = {
+    windowSize: settings.patternWindowSize,
+    dominantThreshold: settings.patternDominantThreshold,
+    baselineMultiplier: settings.patternBaselineMultiplier,
+    watchedCategories: settings.watchedCategories,
+  };
+  let detection = detectPattern(recent, baselineDays, { ...config, clustering: 0 }, now);
+  // Most views stop before the significance test. Only the rest need to know
+  // how much this feed repeats itself, which takes several hundred older reels
+  // to estimate: those BEFORE the window, across sessions (see
+  // categoryClustering). An earlier session is the only history a short
+  // current session has.
+  if (detection.pValue != null) {
+    const latest = await getRecentReelEvents(settings.patternWindowSize + CLUSTERING_HISTORY);
+    const clusteringHistory = selectClusteringHistory(recent, asEvidence(latest));
+    detection = detectPattern(recent, baselineDays, { ...config, clusteringHistory }, now);
+  }
   // Too few labels because they were unreliable is a different answer from too
   // few Reels, and the log should not confuse them.
   const labelled = seen.filter((event) => event.category !== null);

@@ -34,13 +34,43 @@ Percent of 2,000 sessions with a reminder, validation seed 14142135. [Full table
 | Gate | Result |
 | --- | --- |
 | Sudden shift at least 40% with 80% reliable labels | **Passed** on validation (46.2%; 47.3% when labels are mostly weak). On the development feeds, which have shorter sessions, it was 36.1–38.2%, where even perfect labels reach only 45%. |
-| No-change reminders at most 3.5% in every scenario | **Not passed.** Six of eight scenarios pass at every reliability level. A feed that repeats itself reaches up to 4.7%, about the same as 1.5. Runs of confidently wrong labels reach up to 9.3%. |
+| No-change reminders at most 3.5% in every scenario (see the update below) | **Not passed.** Six of eight scenarios pass at every reliability level. A feed that repeats itself reaches up to 4.7%, about the same as 1.5. Runs of confidently wrong labels reach up to 9.3%. |
 
 The seeds and thresholds were not adjusted afterwards. The veto kept false reminders lower, but by silencing most true ones as well. The detector cannot recognise a run of labels that are wrong and confident; only better labels can fix that ([tone precision](tone-precision.md)). Pattern reminders stay off by default.
 
 ### Choice made on development feeds
 
 Counting every caption read without finding a tone was also tried. It gained nothing, and when labels became more reliable than the history they are compared with, false reminders rose (12.0% against 6.3% in the worst development case). It was rejected.
+
+## Update, 23 December 2026: repeated runs
+
+Two causes of the false reminders were found.
+
+1. **The estimate of "this feed repeats itself" was blind to one tone.** It pooled all tones, so a trend misread as sad again and again hardly showed. It also looked at only 120 earlier Reels, of which about 65 were usable.
+2. **The simulator withheld history the extension has.** Its first sessions had daily totals but no earlier Reels, so nothing could be estimated. It now has them. Both columns below use the corrected simulator.
+
+The estimate now uses 600 Reels and averages the whole feed with the tone in question, never going below the whole feed. The older Reels are read only when a reminder is otherwise possible. No threshold or cooldown changed.
+
+Seed 66260701, written down before use, 2,000 sessions per case. [Full table](../research/reminder-reliability/final.txt).
+
+| Case | Reliable labels | Before | Now |
+| --- | --- | --- | --- |
+| No change, runs of false sad labels | 100% | 7.6 | 3.55 |
+| | 80% | 6.5 | 2.5 |
+| | history 56%, now 95% (worst) | 8.3 | 4.8 |
+| No change, feed repeats itself | 100% | 3.0 | 2.4 |
+| | history 56%, now 95% (worst) | 3.95 | 3.5 |
+| Sudden shift | 80% | 47.1 | 47.7 |
+| Sudden shift | 56% | 34.0 | 31.1 |
+| 8-Reel loop in every session | 80% | 60.6 | 48.1 |
+
+- **The 3.5% gate is still not passed:** 3 of 80 no-change cases are above it, down from 12. All three are runs of false sad labels.
+- **The 40% shift gate passes** at 80% reliable labels (46.8–47.9%).
+- **What it costs:** a loop that comes back in every session is caught less often, because it counts as usual for that person. The first loop a person meets is caught as often as before (88.3% at 80% reliable labels, 95.5% at 100%, development feeds). At 56% reliable labels shifts are caught about 3 points less often.
+
+An earlier version without the floor was checked once on seed 57721566 ([table](../research/reminder-reliability/recheck.txt)). It was replaced because the single-session simulator showed more false reminders on strongly repeating feeds with a short history. That is why a second new seed was used. About twenty variants were compared, on development feeds only.
+
+The single-session simulator (`scripts/simulate-detector.mjs`, seed 77012241, 120 earlier Reels) agrees: strongly repeating feeds 7.2% → 6.0%, repeating sad-heavy feeds 5.2% → 3.8%, sudden shifts 95.0% → 94.3%, sudden shifts in a repeating feed 74.5% → 70.7%.
 
 ## Delivery
 

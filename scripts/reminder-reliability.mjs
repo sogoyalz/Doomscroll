@@ -14,8 +14,11 @@
 //   veto (1.9.2)           one unreliable label of the category cancels it
 //   filter, tones only     rejected: unreliable tones left out, but every
 //                          caption read without finding a tone still counts
+//   before 2026-12-23      as shipped, but judging how much a feed repeats
+//                          itself from 120 Reels and all tones together
 //   shipped                src/shared/reminder-evidence.ts: unreliable labels
-//                          of any kind left out, in history and window alike
+//                          of any kind left out, in history and window alike,
+//                          with categoryClustering from 600 Reels
 //
 // Seeds and gates were fixed before any result was seen. The dev split chose
 // between the last two arms; no detector threshold was changed. The validation
@@ -34,8 +37,11 @@ const args = process.argv.slice(2);
 const value = (flag) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : undefined);
 const SPLIT = value('--split') ?? 'dev';
 const USERS = Number(value('--users')) || 400;
-const SESSIONS = 5;
-const SEEDS = { dev: 16_180_339, validation: 14_142_135 };
+const SESSIONS = Number(value('--sessions')) || 5;
+// `recheck` and `final` have the validation feeds with seeds written down on 23
+// December 2026 before anything was run on them. `recheck` judged a first
+// version of categoryClustering; `final` judges the shipped one. Both are used.
+const SEEDS = { dev: 16_180_339, validation: 14_142_135, recheck: 57_721_566, final: 66_260_701 };
 if (!SEEDS[SPLIT]) throw new Error(`unknown split ${SPLIT}`);
 const GATES = { noChangeMax: 0.035, suddenShiftMinAt80: 0.4 };
 
@@ -129,8 +135,11 @@ const ARMS = {
       events.slice(0, SETTINGS.patternWindowSize).some((e) => e.category === det.category && E.evidenceCategory(e) === null),
   },
   'filter, tones only': { view: relabel(tonesOnly) },
+  'before 2026-12-23': { view: relabel(E.evidenceCategory), cluster: (history) => P.feedClustering(history.slice(0, 120)) },
   shipped: { view: relabel(E.evidenceCategory) },
 };
+const wanted = value('--arms')?.split('|');
+if (wanted) for (const name of Object.keys(ARMS)) if (!wanted.includes(name)) delete ARMS[name];
 
 const base = SPLIT === 'dev'
   ? { charged: 0.15, missing: 0.24, wrong: 0.05, stick: 0, days: 14, perDay: 120, median: 40, sigma: 0.7 }
@@ -183,17 +192,24 @@ function simulate(scenario, level, seed) {
   for (let u = 0; u < USERS; u++) {
     const seeBefore = observer(profile, level.before ?? level.now, r);
     const days = Object.fromEntries(names.map((n) => [n, []]));
+    // The Reels of the days before, newest first. The extension has them; until
+    // 23 December 2026 this simulator kept only their totals, so the first
+    // sessions were judged with no idea how much the feed repeats itself.
+    const earlier = [];
     for (let d = 1; d <= profile.days; d++) {
+      const day = [];
       const counts = Object.fromEntries(names.map((n) => [n, {}]));
       let prev = null;
       for (let i = 0; i < profile.perDay; i++) {
         prev = next(prev, feed(profile.charged));
         const seen = seeBefore(prev);
+        if (d * profile.perDay <= P.CLUSTERING_HISTORY + profile.perDay) day.unshift(seen);
         for (const n of names) {
           const c = ARMS[n].view(seen).category ?? 'unclassified';
           counts[n][c] = (counts[n][c] ?? 0) + 1;
         }
       }
+      earlier.push(...day);
       for (const n of names) {
         days[n].push({ date: new Date(now0 - d * 86_400_000).toISOString().slice(0, 10), totalReels: profile.perDay,
           totalMinutes: 30, avgReelsPerSec: 0, longestBingeMs: 0, categoryBreakdown: counts[n] });
@@ -201,7 +217,7 @@ function simulate(scenario, level, seed) {
     }
     const see = observer(profile, level.now, r);
     const state = Object.fromEntries(names.map((n) => [n, I.EMPTY_STATE]));
-    const history = Object.fromEntries(names.map((n) => [n, []]));
+    const history = Object.fromEntries(names.map((n) => [n, earlier.map(ARMS[n].view)]));
     let clock = now0;
     for (let s = 0; s < SESSIONS; s++) {
       const len = scenario.kind === 'loop' ? Math.max(30, profile.median) : length(r, profile.median, profile.sigma);
@@ -226,12 +242,14 @@ function simulate(scenario, level, seed) {
         for (const n of names) {
           const arm = ARMS[n];
           events[n].unshift(arm.view({ ...seen, id: `${u}-${s}-${i}`, startedAt: clock }));
+          const older = [...events[n].slice(SETTINGS.patternWindowSize), ...history[n]].slice(0, P.CLUSTERING_HISTORY);
           const det = P.detectPattern(events[n], days[n], {
             windowSize: SETTINGS.patternWindowSize,
             dominantThreshold: SETTINGS.patternDominantThreshold,
             baselineMultiplier: SETTINGS.patternBaselineMultiplier,
             watchedCategories: WATCHED,
-            clusteringHistory: [...events[n].slice(SETTINGS.patternWindowSize), ...history[n]].slice(0, P.CLUSTERING_HISTORY),
+            clusteringHistory: older,
+            clustering: arm.cluster?.(older),
           }, clock);
           if (!det.detected || arm.veto?.(det, events[n])) continue;
           const decision = I.decideIntervention({ detected: true, streak: det.streak, windowCount: det.windowCount,
