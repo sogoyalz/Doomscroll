@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Name Reels about admissions, internships, coding and film edits, without hiding a feeling about them. One everyday Hindi word such as "khana" no longer names a topic alone. Classifier version 25; stored labels are re-read where their text is still available. On real history it adds little. See [results](docs/student-topics.md).
 - Going back to a Reel no longer counts as new evidence for a personalized reminder: each Reel counts once per session. Totals still count every view. See [the same Reel](docs/reminder-reliability.md#update-23-december-2026-the-same-reel-and-similar-wording).
 - People who update from a version before 1.9.2 are shown once what is newly saved. Tracking waits until they choose to continue, to save no text, or to stay off. This replaces "updates keep tracking as it was" for those versions.
 - Experimental builds only: English speech is read about 44% faster with the same answers, by encoding the sound once instead of twice. Smaller speech models were tried and were not good enough. See [results](docs/research/SMALL_SPEECH_MODEL.md).

@@ -42,8 +42,11 @@ import { CHARGED_CATEGORIES, TOPIC_CATEGORIES, type Category } from './taxonomy.
  * romance words (docs/live-test-label-fixes.md).
  * v24 adds everyday Hindi words for every topic (HINDI_TOPICS). Tones are
  * unchanged.
+ * v25 adds study, work, coding and film-edit terms (STUDENT_TOPICS), read only
+ * after the emotional decision, and one everyday Hindi word such as "khana"
+ * no longer names a topic by itself (EVERYDAY_HINDI).
  */
-export const LEXICON_VERSION = 24;
+export const LEXICON_VERSION = 25;
 
 export type ClassifiableCategory = Exclude<Category, 'neutral'>;
 
@@ -1356,7 +1359,7 @@ const HINDI_TOPICS: Record<keyof typeof TOPICS, { words: string[]; phrases: stri
   },
   food: {
     words: ['रोटी', 'दाल', 'सब्जी', 'पराठा', 'समोसा', 'बिरयानी', 'पनीर', 'मिठाई', 'जलेबी', 'खीर', 'व्यंजन', 'चटनी', 'अचार', 'पकवान', 'sabzi', 'paratha', 'parantha', 'samosa', 'jalebi', 'mithai', 'chatpata', 'chatpati', 'achar', 'pakwan', 'rasoi', 'tadka'],
-    phrases: [],
+    phrases: ['ka khana', 'khana banana', 'khana banane', 'khana kaise', 'का खाना', 'खाना बनाना', 'खाना बनाने', 'स्वादिष्ट खाना'],
   },
   fitness: {
     words: ['कसरत', 'योग', 'योगासन', 'वजन', 'kasrat', 'vyayam', 'yogasan'],
@@ -1433,6 +1436,110 @@ const HINDI_TOPICS: Record<keyof typeof TOPICS, { words: string[]; phrases: stri
 };
 
 /**
+ * Admissions, jobs, coding and film edits: subjects students see daily that
+ * the tables above mostly missed. Words with a common other meaning appear
+ * only inside a phrase: admission (tickets), offer (sales), placement
+ * (furniture), code (discounts), Java (the island), edit (photos), "plot
+ * twist" and "villain" (said of ordinary life). Tags that say who a Reel is for
+ * or by (#college, #filmmaker) are left out: jokes and pet videos carry them.
+ *
+ * These terms are read only after the emotional decision (AFTER_TONE), so
+ * "anxious about my college application" stays anxious.
+ */
+const STUDENT_TOPICS = {
+  learning: {
+    words: [
+      'admissions', 'gpa', 'cgpa', 'cuet', 'fafsa', 'commonapp', 'gmat', 'ielts', 'toefl', 'upsc', 'neet',
+      'iit', 'btech', 'mtech', 'mba', 'undergrad', 'undergraduate', 'thesis', 'dissertation', 'homework',
+      'classroom', 'recruiter', 'recruiters', 'hiring', 'fresher', 'freshers',
+      'दाखिला', 'एडमिशन', 'यूनिवर्सिटी', 'इंटर्नशिप', 'प्लेसमेंट', 'रिज्यूमे', 'करियर', 'कटऑफ', 'सिलेबस',
+      'नौकरी', 'कॉलेज', 'इंटरव्यू', 'naukri', 'dakhila',
+    ],
+    phrases: [
+      'common app', 'college application', 'college applications', 'college admission', 'college essay',
+      'college essays', 'college decision', 'college decisions', 'university application', 'personal statement',
+      'recommendation letter', 'letter of recommendation', 'early decision', 'regular decision', 'early action',
+      'financial aid', 'dream school', 'dream college', 'dream university', 'ivy league', 'acceptance letter',
+      'gap year', 'drop year', 'sat score', 'sat prep', 'sat math', 'digital sat', 'entrance exam', 'board exam',
+      'board exams', 'merit list', 'gate exam', 'jee main', 'jee mains', 'jee advanced',
+      'off campus', 'campus placement', 'campus placements', 'placement season', 'placement drive',
+      'placement cell', 'job offer', 'job offers', 'job search', 'job hunt', 'job application',
+      'job applications', 'first job', 'summer internship', 'cover letter', 'salary negotiation', 'hr round',
+      'technical round', 'interview round', 'mock interview',
+      'admission process', 'admission kaise', 'admission ke liye', 'btech admission', 'mbbs admission',
+      'sarkari naukri', 'naukri ki taiyari', 'pehli naukri', 'pehli job', 'board exam ki taiyari',
+      'सरकारी नौकरी', 'नौकरी की तैयारी', 'पहली नौकरी', 'नौकरी कैसे', 'मेरिट लिस्ट', 'बोर्ड परीक्षा',
+      'प्रवेश परीक्षा', 'कौन सा कोर्स', 'ऑफ कैंपस',
+    ],
+    hashtags: [
+      'collegeadmissions', 'collegeadmission', 'collegeapplications', 'collegeapps', 'collegeessay', 'commonapp',
+      'collegedecisions', 'ivyleague', 'admissions', 'scholarship',
+      'scholarships', 'studyabroad', 'internship', 'internships', 'placement', 'placements', 'campusplacement',
+      'offcampus', 'jobhunt', 'jobs', 'jobseekers', 'hiring', 'resume', 'interview', 'cuet', 'iit', 'iitjee',
+      'jeemains', 'jeeadvanced', 'gate', 'boardexams', 'sat',
+    ],
+  },
+  tech: {
+    words: [
+      'sql', 'mysql', 'html', 'css', 'github', 'leetcode', 'reactjs', 'nodejs', 'nextjs', 'typescript', 'kotlin',
+      'cpp', 'webdev', 'fullstack', 'frontend', 'backend', 'debugging', 'programmer', 'programmers', 'coder',
+      'coders', 'developers', 'dsa', 'devops', 'cybersecurity', 'linux', 'smartphone', 'smartphones', 'macbook',
+      'ipad', 'airpods', 'wearables',
+      'कोडिंग', 'प्रोग्रामिंग', 'जावास्क्रिप्ट', 'पाइथन', 'डेवलपर',
+    ],
+    phrases: [
+      'for loop', 'while loop', 'line of code', 'lines of code', 'source code', 'clean code', 'write code',
+      'writing code', 'learn to code', 'learning to code', 'git command', 'git commands', 'git commit', 'git push',
+      'vs code', 'chrome extension', 'browser extension', 'build a website', 'building a website', 'built a website',
+      'built an app', 'building an app', 'rest api', 'web development', 'web developer', 'app development',
+      'full stack', 'data structures', 'machine learning', 'open source', 'computer science', 'software engineer',
+      'software developer', 'system design', 'tech stack', 'react native', 'react hooks', 'node js', 'next js',
+      'react js', 'java developer', 'learn java', 'core java', 'java programming', 'data science',
+      'website banao', 'website banana', 'website kaise', 'app banao', 'app kaise banaye', 'code kaise',
+      'java seekho', 'वेबसाइट बनाएं', 'वेबसाइट बनाओ', 'वेबसाइट बनाना', 'वेबसाइट कैसे', 'ऐप बनाएं',
+      'सी प्लस प्लस',
+    ],
+    hashtags: [
+      'webdev', 'webdevelopment', 'webdeveloper', 'javascript', 'java', 'reactjs', 'codinglife', 'coder',
+      'programmer', 'programmerlife', 'programminglife', 'softwareengineer', 'softwaredeveloper',
+      'softwareengineering', 'learntocode', '100daysofcode', 'buildinpublic', 'computerscience', 'dsa', 'leetcode',
+      'cpp', 'html', 'css', 'sql', 'frontend', 'backend', 'fullstack', 'machinelearning', 'datascience',
+      'cybersecurity', 'smartphone', 'smartphones', 'iphone', 'android', 'gadget', 'techreview',
+    ],
+  },
+  entertainment: {
+    words: ['scenepack', 'scenepacks', 'filmmaking', 'srk', 'डायलॉग', 'विलेन', 'थिएटर'],
+    phrases: [
+      'scene pack', 'movie scene', 'movie scenes', 'movie edit', 'film edit', 'deleted scene', 'climax scene',
+      'post credit', 'character arc', 'series finale', 'movie dialogue', 'iconic dialogue', 'this dialogue',
+      'ye dialogue', 'villain ki entry', 'hero ki entry', 'movie ka scene', 'climax ka', 'south movie',
+      'south movies', 'हीरो की एंट्री', 'विलेन की एंट्री', 'मूवी का सीन',
+    ],
+    hashtags: [
+      'scenepack', 'scenepacks', 'sceneedit', 'moviescene', 'moviescenes', 'movieclip', 'movieclips', 'movieedits',
+      'filmedits', 'filmyedits', 'filmyedit', 'tvedit', 'tvedits', 'seriesedit', 'seriesedits', 'animeedits',
+      'marveledits', 'kdramaedit', 'kdramaedits', 'bollywoodedit', 'bollywoodedits', 'characteredit', 'movies',
+      'moviequotes', 'dialogues', 'bollywoodmovies', 'southmovies', 'southmovie', 'tollywood', 'peakyblinders',
+      'filmmaking',
+    ],
+  },
+  home: {
+    words: ['अलमारी', 'almari'],
+    phrases: ['रसोई की सफाई', 'rasoi ki safai', 'kitchen organisation', 'kitchen organization'],
+    hashtags: ['homeorganization', 'kitchenorganization'],
+  },
+} satisfies Partial<Record<keyof typeof TOPICS, { words: string[]; phrases: string[]; hashtags: string[] }>>;
+
+/**
+ * Everyday words that say little alone: "khana kha liya?" is a greeting, not a
+ * food Reel. One of these names its topic only beside other evidence for the
+ * same topic, or when written as a hashtag.
+ */
+export const EVERYDAY_HINDI: ReadonlySet<string> = new Set([
+  'खाना', 'khana', 'रसोई', 'rasoi', 'sangeet', 'नौकरी', 'naukri', 'कॉलेज', 'इंटरव्यू',
+]);
+
+/**
  * The lexicon's romanised Hindi terms. Only these are matched through
  * spelling-variant folding (text-normalize.ts: foldRomanised), so "udas",
  * "udaaas" and "ghussa" reach "udaas" and "gussa", while English entries keep
@@ -1448,28 +1555,48 @@ export const ROMANISED_HINDI: ReadonlySet<string> = new Set([
   'dil dukhta', 'suna suna', 'toota dil', 'bahut hua', 'meri jaan', 'dil toot gaya',
   'dil tod diya',
   // topics
+  'ka khana', 'khana banana', 'khana banane', 'khana kaise',
   'gaana', 'nachna', 'bhangra', 'garba', 'khana', 'nashta', 'paneer', 'biryani', 'masala',
   'padhai', 'nivesh', 'samachar', 'khabar', 'vigyan', 'rishta', 'shaadi',
   ...Object.values(HINDI_TOPICS).flatMap(({ words }) => words.filter((word) => /^[a-z]+$/.test(word) && word !== 'saree')),
+  'dakhila', 'naukri', 'almari',
 ]);
 
-function withHindi(topics: typeof TOPICS): typeof TOPICS {
+type TopicTerms = Partial<Record<keyof typeof TOPICS, { words: string[]; phrases: string[]; hashtags?: string[] }>>;
+
+function withTerms(topics: typeof TOPICS, added: TopicTerms): typeof TOPICS {
   const merged = { ...topics };
-  for (const key of Object.keys(HINDI_TOPICS) as (keyof typeof TOPICS)[]) {
-    const { words, phrases } = topics[key];
-    const more = HINDI_TOPICS[key];
+  for (const key of Object.keys(added) as (keyof typeof TOPICS)[]) {
+    const { words, phrases, hashtags } = topics[key];
+    const more = added[key]!;
     merged[key] = {
       ...topics[key],
       words: [...new Set([...words, ...more.words])],
       phrases: [...new Set([...phrases, ...more.phrases])],
+      hashtags: [...new Set([...hashtags, ...(more.hashtags ?? [])])],
     };
   }
   return merged;
 }
 
+const EARLIER_TOPICS = withTerms(TOPICS, HINDI_TOPICS);
+
+/**
+ * Terms, by topic, that may name a Reel only once it is known not to be
+ * emotional. Hashtags carry a leading "#", as in a match list.
+ */
+export const AFTER_TONE: ReadonlyMap<string, ReadonlySet<string>> = new Map(
+  (Object.keys(STUDENT_TOPICS) as (keyof typeof STUDENT_TOPICS)[]).map((key) => {
+    const { words, phrases, hashtags } = EARLIER_TOPICS[key];
+    const before = new Set([...words, ...phrases, ...hashtags.map((tag) => `#${tag}`)]);
+    const { words: w, phrases: p, hashtags: h } = STUDENT_TOPICS[key];
+    return [key, new Set([...w, ...p, ...h.map((tag) => `#${tag}`)].filter((term) => !before.has(term)))];
+  }),
+);
+
 export const LEXICON: Record<ClassifiableCategory, CategoryLexicon> = {
   ...CHARGED,
-  ...withHindi(TOPICS),
+  ...withTerms(EARLIER_TOPICS, STUDENT_TOPICS),
 };
 
 /**

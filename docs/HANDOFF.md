@@ -21,6 +21,7 @@ Written 23 December 2026. Start here, then see the [tracker](TRACKER.md) for all
 | `fix/limits-spacing` | With both limits set, the time reminder waits one minute after the Reel reminder, not ten. Found by a [rehearsal](release-candidate.md#rehearsal-on-a-made-up-page) |
 | `fix/update-notice` | People who update from a version before 1.9.2 see once what is newly saved; tracking waits for their choice |
 | `fix/duplicate-evidence` | A Reel watched again counts once as reminder evidence. Counting similar wording once was tried and refused ([results](reminder-reliability.md#update-23-december-2026-the-same-reel-and-similar-wording)) |
+| `feature/student-topics` | Words for admissions, jobs, coding and film edits, word list 25; one everyday Hindi word names nothing alone. Almost no change on real Reels ([results](student-topics.md)) |
 | `fix/tougher-practice` | Watch time no longer includes time the computer was asleep. Nine [harder situations](release-candidate.md#harder-situations) tried |
 | `feature/lighter-speech` | Test builds only: English speech about 44% faster with the same answers. Smaller speech models tried and refused ([results](research/SMALL_SPEECH_MODEL.md)) |
 | `feature/small-text-model` | Test builds only: a smaller E5 that answers the same with half the memory ([results](research/SMALL_TEXT_MODEL.md)), and a smaller runtime |
@@ -29,9 +30,9 @@ Written 23 December 2026. Start here, then see the [tracker](TRACKER.md) for all
 
 | Check | Result |
 |---|---|
-| Unit tests | 1,836 of 1,836 |
+| Unit tests | 1,849 of 1,849 |
 | Types, lint, private-data scan, dependency advisories | Pass, 0 advisories |
-| Browser, rules build, with accessibility scan | 35 passed, 3 skipped |
+| Browser, rules build, with accessibility scan | 36 passed, 3 skipped |
 | Browser, experimental build, with accessibility scan | 37 passed, 1 skipped |
 | Browser, E5 Mini build, with accessibility scan | 37 passed, 1 skipped |
 | Chrome 116, rules build | 33 passed, 3 skipped, 2 accessibility scans not run |
