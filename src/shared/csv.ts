@@ -2,10 +2,11 @@
 //
 // Caption text is scraped from instagram.com, so every cell is
 // attacker-controlled. Beyond quote escaping this must defend against CSV
-// formula injection: a cell starting with = + - @ (or a leading tab/CR) is
-// evaluated as a live formula by Excel, Sheets, and Numbers, so a caption
-// reading `=HYPERLINK("http://evil","click")` would execute on open.
-// Prefixing a single quote makes spreadsheets treat it as literal text.
+// formula injection: a cell starting with = + - @ (in either width, or
+// after a leading tab or line break) is evaluated as a live formula by Excel,
+// Sheets, and Numbers, so a caption reading
+// `=HYPERLINK("http://evil","click")` would execute on open. Prefixing a
+// single quote makes spreadsheets treat it as literal text.
 
 import { effectiveCategory } from './review.js';
 import { describeEvent, isCurrent } from './analysis.js';
@@ -13,7 +14,7 @@ import { sourceOutcomes } from './provenance.js';
 import { isSustained } from './measurement.js';
 import type { DetectionLogEntry, InterventionLogEntry, ReelEvent } from './types.js';
 
-const FORMULA_TRIGGER = /^[=+\-@\t\r]/;
+const FORMULA_TRIGGER = /^[=+\-@＝＋－＠\t\r\n]/;
 
 export function escapeCSV(value: unknown): string {
   let s = (value ?? '').toString();
