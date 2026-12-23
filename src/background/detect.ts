@@ -26,7 +26,7 @@ import {
   selectClusteringHistory,
   type PatternDetection,
 } from '@shared/patterns.js';
-import { asEvidence, evidenceCategory, evidenceDays } from '@shared/reminder-evidence.js';
+import { asEvidence, evidenceDays, evidenceOncePerReel, repeatedViews } from '@shared/reminder-evidence.js';
 import { localDateKey, startOfLocalDayBefore } from '@shared/time.js';
 import { isCharged } from '@shared/taxonomy.js';
 import type { DetectionLogEntry, ReelEvent, UserSettings } from '@shared/types.js';
@@ -95,7 +95,7 @@ async function resolveStreak(
   for (const event of recent) {
     if (event.category !== null && event.category !== category) return windowStreak;
   }
-  return getSessionStreak(sessionId, category, evidenceCategory);
+  return getSessionStreak(sessionId, category, evidenceOncePerReel());
 }
 
 /**
@@ -177,7 +177,8 @@ export async function runDetection(
   }
   // Too few labels because they were unreliable is a different answer from too
   // few Reels, and the log should not confuse them.
-  const labelled = seen.filter((event) => event.category !== null);
+  const repeated = repeatedViews(seen);
+  const labelled = seen.filter((event) => event.category !== null && !repeated.has(event.id));
   if (
     (detection.reason === 'insufficient-window-sample' && labelled.length >= MIN_WINDOW_SAMPLE) ||
     (detection.reason === 'insufficient-charged-sample' &&

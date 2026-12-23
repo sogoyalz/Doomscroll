@@ -209,3 +209,59 @@ describe('pattern detection with uncertain labels', () => {
     expect((await check()).streak).toBe(35);
   });
 });
+
+describe('going back to a Reel', () => {
+  const topics = (count) => Array.from({ length: count }, () => view('comedy'));
+  // Two sad Reels, watched again and again: the person scrolled back, the feed did not serve more.
+  const backAndForth = (times) => Array.from({ length: times }, (_, i) => view('sad', { reelShortcode: `SadReel0${i % 2}` }));
+
+  it('does not look like a feed that serves more of the same', async () => {
+    await seedDays({ comedy: 20, sad: 2, joyful: 8 });
+    await putReelEvents([...topics(8), ...backAndForth(10)]);
+    const again = await check();
+    expect(again).toMatchObject({ detected: false, windowSample: 10, chargedSample: 2, reason: 'insufficient-charged-sample' });
+  });
+
+  it('ten different sad Reels still do', async () => {
+    await seedDays({ comedy: 20, sad: 2, joyful: 8 });
+    await putReelEvents([...topics(8), ...Array.from({ length: 10 }, () => view('sad'))]);
+    expect(await check()).toMatchObject({ detected: true, category: 'sad', chargedSample: 10, streak: 10 });
+  });
+
+  it('counts once in the day too, and again in another session', () => {
+    const rows = [...backAndForth(6), view('sad', { reelShortcode: 'SadReel00', sessionId: 's2' })];
+    expect(evidenceCounts(rows).counts).toEqual({ sad: 3 });
+    // The totals people see still count every view.
+    expect(aggregateDay(localDateKey(NOW), rows)).toMatchObject({ totalReels: 7, categoryBreakdown: { sad: 7 } });
+  });
+
+  it('keeps the first view that could be read, wherever the list starts', () => {
+    const rows = [weak('sad', { reelShortcode: 'SadReel00' }), view('sad', { reelShortcode: 'SadReel00' }), view('sad', { reelShortcode: 'SadReel00' })];
+    expect(asEvidence(rows).map((r) => r.category)).toEqual([null, 'sad', null]);
+    expect(asEvidence([...rows].reverse()).map((r) => r.category)).toEqual([null, 'sad', null]);
+  });
+
+  it('a correction on one view speaks for the Reel', () => {
+    const corrected = (over) => [
+      view('sad', { reelShortcode: 'SadReel00' }),
+      view('sad', { reelShortcode: 'SadReel00', review: review(over) }),
+      view('sad', { reelShortcode: 'SadReel00' }),
+    ];
+    expect(asEvidence(corrected({ topic: 'comedy' })).map((r) => r.category)).toEqual([null, 'comedy', null]);
+    expect(asEvidence(corrected({ toneAbstention: 'unsure' })).map((r) => r.category)).toEqual([null, null, null]);
+  });
+
+  it('Reels without a sure identity, and text-free ones, are handled', () => {
+    const unknown = Array.from({ length: 3 }, () => view('sad', { reelShortcode: 'someone|clip.mp4' }));
+    expect(evidenceCounts(unknown).counts).toEqual({ sad: 3 });
+    const pseudonym = `p:${'a'.repeat(22)}`;
+    expect(evidenceCounts([1, 2, 3].map(() => view('sad', { reelShortcode: pseudonym, minimized: true }))).counts).toEqual({ sad: 1 });
+  });
+
+  it('a run longer than the window counts Reels, not views', async () => {
+    await seedDays({ comedy: 20, sad: 2, joyful: 8 });
+    // 40 views, 30 in the window, of 20 Reels seen twice each.
+    await putReelEvents(Array.from({ length: 40 }, (_, i) => view('sad', { reelShortcode: `SadReel${String(i >> 1).padStart(2, '0')}` })));
+    expect((await check()).streak).toBe(20);
+  });
+});

@@ -12,6 +12,7 @@
 // a change in the feed.
 
 import { LEXICON_VERSION } from './lexicon.js';
+import { uniqueIdentity } from './measurement.js';
 import type { DailyAggregate, EvidenceCounts, ReelEvent } from './types.js';
 
 /** Heuristic score a label needs before it can support a reminder. */
@@ -62,19 +63,60 @@ export function evidenceCategory(row: EvidenceRow): string | null {
   return category;
 }
 
-/** The same views with unreliable labels removed; order and length unchanged. */
+/**
+ * Ids of the views that do not count: one view speaks for each Reel in a session.
+ *
+ * Someone who scrolls back to a Reel chose to: the feed did not serve more of
+ * it. Counting every view let two sad Reels, watched back and forth, pass for
+ * a feed full of them. A corrected view speaks first, then the earliest one
+ * that could be read. Reels without a sure identity all count.
+ */
+export function repeatedViews(events: ReelEvent[]): Set<string> {
+  const chosen = new Map<string, ReelEvent>();
+  const repeated = new Set<string>();
+  const rank = (event: ReelEvent) => (event.review ? 2 : evidenceCategory(event) !== null ? 1 : 0);
+  for (const event of events) {
+    const identity = uniqueIdentity(event.reelShortcode);
+    if (!identity) continue;
+    const key = `${event.sessionId}|${identity}`;
+    const other = chosen.get(key);
+    if (!other) {
+      chosen.set(key, event);
+      continue;
+    }
+    const better = rank(event) - rank(other) || other.startedAt - event.startedAt;
+    repeated.add(better > 0 ? other.id : event.id);
+    if (better > 0) chosen.set(key, event);
+  }
+  return repeated;
+}
+
+/** The same views with unreliable labels and repeat views removed; order and length unchanged. */
 export function asEvidence(events: ReelEvent[]): ReelEvent[] {
+  const repeated = repeatedViews(events);
   return events.map((event) => {
-    const category = evidenceCategory(event);
+    const category = repeated.has(event.id) ? null : evidenceCategory(event);
     return category === event.category ? event : { ...event, category };
   });
+}
+
+/** evidenceCategory for walking one session backwards: a Reel already counted is skipped. */
+export function evidenceOncePerReel(): (event: ReelEvent) => string | null {
+  const counted = new Set<string>();
+  return (event) => {
+    const category = evidenceCategory(event);
+    const identity = uniqueIdentity(event.reelShortcode);
+    if (category === null || !identity) return category;
+    if (counted.has(identity)) return null;
+    counted.add(identity);
+    return category;
+  };
 }
 
 /** Reliable labels per category for one day, stamped with the version that made them. */
 export function evidenceCounts(events: ReelEvent[]): EvidenceCounts {
   const counts: Record<string, number> = {};
-  for (const event of events) {
-    const category = evidenceCategory(event);
+  for (const { category } of asEvidence(events)) {
     if (category !== null) counts[category] = (counts[category] ?? 0) + 1;
   }
   return { version: LEXICON_VERSION, counts };
