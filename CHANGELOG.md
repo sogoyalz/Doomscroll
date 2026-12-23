@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Words with everyday literal uses ("broken", "closure", "stress", "left me") no longer give a Reel an emotional label unless the caption is about feelings. Hindi "mat" now negates. Classifier version 22; stored labels are re-read where their text is still available. See [evidence and limits](docs/tone-precision.md).
+
 ## 1.9.2 — local candidate
 
 - Verify collector and worker versions, warn on stale tabs and validate model replies.

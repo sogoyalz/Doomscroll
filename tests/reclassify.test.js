@@ -468,13 +468,13 @@ it('reproduces a 9:1 version split and preserves the prior snapshot across maint
   const before=await columns();
   expect(before.filter(r=>r.analysisClassifierVersion==='20')).toHaveLength(9);
   expect(before.find(r=>r.analysisOrigin==='computed-on-read')).toMatchObject({
-    cacheClassifier:'20',captureClassifier:'',analysisClassifierVersion:'21'});
+    cacheClassifier:'20',captureClassifier:'',analysisClassifierVersion:String(LEXICON_VERSION)});
   await reclassifyAll();
   await reclassifyAll();
   const after=await columns();
   expect(after.filter(r=>r.analysisOrigin==='media-snapshot')).toHaveLength(9);
   expect(after.find(r=>r.analysisOrigin==='reclassified')).toMatchObject({
-    priorClassifier:'20',priorCategory:'neutral',captureClassifier:'',cacheClassifier:'21'});
+    priorClassifier:'20',priorCategory:'neutral',captureClassifier:'',cacheClassifier:String(LEXICON_VERSION)});
 });
 
 it('preserves a capture audit from a different model revision through maintenance', async()=>{
