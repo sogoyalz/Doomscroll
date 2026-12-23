@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Experimental builds only: English speech is read about 44% faster with the same answers, by encoding the sound once instead of twice. Smaller speech models were tried and were not good enough. See [results](docs/research/SMALL_SPEECH_MODEL.md).
 - Experimental builds only: a smaller runtime, and an optional smaller text model that answers like E5 Small with half the memory. See [results](docs/research/SMALL_TEXT_MODEL.md).
 - Watch time no longer includes time the computer was asleep with a Reel on screen. It could add up to ten minutes to that Reel. See [harder situations](docs/release-candidate.md#harder-situations).
 - With both limits set, the time reminder now comes at least one minute after the Reel reminder instead of ten. Found in a [30-Reel rehearsal](docs/release-candidate.md#rehearsal-on-a-made-up-page).

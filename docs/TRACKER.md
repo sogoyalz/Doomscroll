@@ -43,7 +43,8 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | 6 | P1 | About half of the owner's 61 test Reels got no topic. Most had text without a known word | Labels, then a language model |
 | 7 | P1 | That test's detection log export was empty although 60 views were saved. It holds one line in every repeat; it may have been exported before scrolling | Export it again after the live test |
 | 8 | P2 | A loop that returns in every session is caught less often than before | Decide after real use whether that is wanted |
-| 9 | P2 | Test builds need about 2 GB of memory and seconds per Reel when they read sound. Captions alone now need 0.5 GB and 55 ms with E5 Mini | A smaller speech model; labels to choose the text model |
+| 9 | P2 | Test builds need about 2 GB of memory and about 4 s per Reel when they read English sound. Smaller speech models [were not good enough](research/SMALL_SPEECH_MODEL.md). Captions alone need 0.5 GB and 55 ms with E5 Mini | Decide whether sound is worth its cost once there are labels |
+| 9a | P2 | Test builds only: the speech model gave words for 17 of 60 music clips. Some may be singing, but song words say little about a Reel | Test a check for likely silence on new recordings |
 | 10 | P2 | The normal build still stores topic and tone as one label | Move to the new contract with B14 |
 | 11 | P2 | Reminders after five Reels with similar wording also fire on templates | Needs real examples |
 | 12 | P2 | Hindi tone words are few | Needs labels, because tones start reminders |

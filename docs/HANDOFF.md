@@ -20,13 +20,14 @@ Written 23 December 2026. Start here, then see the [tracker](TRACKER.md) for all
 | `feature/ocr-buttons` | Experimental build: reads words on solid boxes, ignores more noise ([details](media-schedule.md#how-the-frame-is-read)) |
 | `fix/limits-spacing` | With both limits set, the time reminder waits one minute after the Reel reminder, not ten. Found by a [rehearsal](release-candidate.md#rehearsal-on-a-made-up-page) |
 | `fix/tougher-practice` | Watch time no longer includes time the computer was asleep. Nine [harder situations](release-candidate.md#harder-situations) tried |
+| `feature/lighter-speech` | Test builds only: English speech about 44% faster with the same answers. Smaller speech models tried and refused ([results](research/SMALL_SPEECH_MODEL.md)) |
 | `feature/small-text-model` | Test builds only: a smaller E5 that answers the same with half the memory ([results](research/SMALL_TEXT_MODEL.md)), and a smaller runtime |
 
 ## Tests
 
 | Check | Result |
 |---|---|
-| Unit tests | 1,796 of 1,796 |
+| Unit tests | 1,803 of 1,803 |
 | Types, lint, private-data scan, dependency advisories | Pass, 0 advisories |
 | Browser, rules build, with accessibility scan | 35 passed, 3 skipped |
 | Browser, experimental build, with accessibility scan | 37 passed, 1 skipped |
@@ -42,7 +43,7 @@ Not run here: Instagram itself, a real screen reader, an ordinary laptop.
 2. Read GitHub's checks on the pull request and fix what fails. Merging waits for the live test and the owner.
 3. If the live test shows a missed reminder, trace it from that export: `src/background/time-reminder.ts`, `src/background/coordination.ts`, `src/content/index.ts`.
 4. Speed on an ordinary laptop: `scripts/bench-browser.mjs`, `scripts/bench-media.mjs`, `scripts/bench-rapid-views.mjs`.
-5. Speech needs the most memory in the test builds, about 2 GB for the whole browser. Look for a smaller speech model, or read sound less often.
+5. Speech needs the most memory in the test builds, about 2 GB for the whole browser. Smaller models [were tried and refused](research/SMALL_SPEECH_MODEL.md). What is left is reading sound less often, or a check that skips music; the second needs new recordings.
 
 More detector tuning is not on the list. About 20 variants were tried; the remaining false reminders come from wrong labels, which the detector cannot see.
 

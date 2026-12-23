@@ -5,18 +5,23 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({ language: 'en', text: '', decodes: [] }));
 vi.mock('tesseract.js', () => ({ createWorker: vi.fn(), OEM: {}, PSM: {} }));
 vi.mock('@huggingface/transformers', () => ({
-  pipeline: async () => {
-    const run = async (_audio, options) => {
-      state.decodes.push(options);
-      return { text: state.text };
-    };
-    run.processor = async () => ({ input_features: [] });
-    run.model = {
+  Tensor: class { constructor(value) { this.value = value; } },
+  pipeline: async () => ({
+    processor: async () => ({ input_features: { ort_tensor: 'features' } }),
+    tokenizer: { decode: () => state.text },
+    model: {
+      forward_params: [],
+      sessions: { model: { run: async () => ({ last_hidden_state: 'encoded' }) } },
       generation_config: { decoder_start_token_id: 1, lang_to_id: { '<|en|>': 2, '<|hi|>': 3, '<|ur|>': 4 } },
-      generate: async () => ({ tolist: () => [[1, { en: 2, hi: 3, ur: 4, none: 9 }[state.language]]] }),
-    };
-    return run;
-  },
+      generate: async ({ encoder_outputs, ...options }) => {
+        // Without the finished encoding the library would encode the sound again.
+        expect(encoder_outputs.value).toBe('encoded');
+        if (options.decoder_input_ids) return { tolist: () => [[1, { en: 2, hi: 3, ur: 4, none: 9 }[state.language]]] };
+        state.decodes.push(options);
+        return { tolist: () => [[5, 6]] };
+      },
+    },
+  }),
 }));
 const { recognize } = await import('../src/model/recognize.ts');
 const { sourceOutcomes } = await import('../src/shared/provenance.ts');

@@ -55,7 +55,7 @@ Test builds only: a language model on the caption, words read from one frame, an
 | 50,000 saved views, full reports | 0.32 s | none |
 | Extra history read before a personalized reminder | 3.6 ms for 630 Reels | none |
 | 30 Reels in 21 s with image and sound (test build) | All 30 saved, 4 ms median; analysis waited 12 s; most images and sound skipped as planned; 2.1 GB of memory for the whole browser | none |
-| English speech, 5 s (test build) | 4.6 s warm, 5.5 s first time | none |
+| English speech, 2.8 s (test build) | 4.3 s warm, 5.1 s first time, in low-power mode; 7.7 s and 8.5 s before the sound was encoded only once | none |
 
 All reminder figures come from simulated feeds. Speeds are from one fast laptop (Apple M5, 16 GB); an ordinary one was not available. Processor use of the normal build during real scrolling was not measured.
 
