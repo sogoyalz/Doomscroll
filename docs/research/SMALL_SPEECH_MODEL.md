@@ -51,3 +51,20 @@ A smaller or shortened option may replace it only if all of these hold on the se
 6. Its files are no larger than today's.
 
 If nothing passes, the current model stays. These recordings are not Reels, so no result here is an accuracy figure for Reels.
+
+## Choice on the first set, written before the second set was used
+
+Words wrong, and clips in other languages or music that gave words. Clip counts are lower than planned where a source had fewer that fit: 74 Indian conversation clips here.
+
+| Option | Indian talk | Indian sentences | Other talk | With music | Hindi | Punjabi | Tamil | Music |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Whisper Base, 30 seconds | 45.7% | 18.1% | 38.6% | 51.3% | 0/60 | 0/20 | 0/20 | 0/40 |
+| 15 seconds | 43.4% | 20.6% | 38.7% | 49.8% | 0/60 | 0/20 | 0/20 | 0/40 |
+| 12 seconds | 43.8% | 21.9% | 37.7% | 51.3% | 0/60 | 2/20 | 0/20 | 1/40 |
+| 10 seconds | 44.5% | 28.0% | 42.0% | 49.3% | 0/60 | 0/20 | 0/20 | 3/40 |
+| 8 seconds | 48.3% | 33.5% | 44.3% | 54.9% | 0/60 | 1/20 | 0/20 | 2/40 |
+| Whisper Tiny, 30 seconds | 74.9% | 51.3% | 64.5% | 77.3% | 1/60 | 0/20 | 0/20 | 0/40 |
+| Moonshine alone | 44.6% | 19.7% | 43.2% | 51.5% | 48/60 | 18/20 | 20/20 | 6/40 |
+| Tiny finds the language, Moonshine writes, best limits | 46.5% | 20.6% | 44.7% | 61.0% | 1/60 | 1/20 | 0/20 | 3/40 |
+
+**Chosen: Whisper Base with a 15-second window, encoded once, with today's language rule.** The smaller models lost too much, and shorter windows lost Indian English or let music through. Looser language limits recovered more English but let some Punjabi and Hindi through, so they are not used.

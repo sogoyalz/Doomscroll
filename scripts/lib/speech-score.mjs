@@ -58,9 +58,15 @@ export function spread(rows, seed = 20261223) {
   return [all[49], all[1949]];
 }
 
-/** What the extension would keep: nothing when the clip is refused. A limit on English replaces "the likeliest language". */
-export function kept(answer, clean, { english, quiet = 1, sure = -Infinity } = {}) {
-  if (english === undefined ? answer.language && answer.language !== 'en' : answer.english < english) return '';
+/**
+ * What the extension would keep: nothing when the clip is refused. Without
+ * `share`, English must be the likeliest answer of all. With it, English needs
+ * that share of the scores of all languages, and silence is judged by `quiet`.
+ */
+export function kept(answer, clean, { english, share, quiet = 1, sure = -Infinity } = {}) {
+  if (share !== undefined) {
+    if (!((answer.languages?.en ?? 0) >= share)) return '';
+  } else if (english === undefined ? answer.language && answer.language !== 'en' : answer.english < english) return '';
   if (answer.quiet > quiet || answer.sure < sure) return '';
   return clean(answer.text ?? '');
 }

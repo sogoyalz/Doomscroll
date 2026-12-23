@@ -69,9 +69,7 @@ async function reader(option) {
       const { input_features } = await run.processor(audio);
       const ids = await run.model.generate({ inputs: input_features, decoder_input_ids: [config.decoder_start_token_id], max_new_tokens: 1 });
       const language = named(Number(ids.tolist()[0][1]));
-      const english = Math.exp(scores[languages['<|en|>']] - top) / all;
-    const silent = Math.exp(scores[quiet] - top) / all;
-    if (language !== 'en') return { language, english, quiet: silent, text: '' };
+      if (language !== 'en') return { language, text: '' };
       const { text } = await run(audio, { language: 'en', task: 'transcribe', max_new_tokens: 64, do_sample: false });
       return { language, text };
     };
@@ -93,7 +91,11 @@ async function reader(option) {
     const language = named(best);
     const english = Math.exp(scores[languages['<|en|>']] - top) / all;
     const silent = Math.exp(scores[quiet] - top) / all;
-    if (language !== 'en') return { language, english, quiet: silent, text: '' };
+    // Every language against the others, leaving out "no speech", which is scored apart.
+    const heard = Object.entries(languages).map(([k, id]) => [k.slice(2, -2), Math.exp(scores[id] - top) / all]);
+    const total = heard.reduce((n, [, p]) => n + p, 0);
+    const languagesHeard = Object.fromEntries(heard.map(([k, p]) => [k, +(p / total).toFixed(4)]).filter(([, p]) => p >= 0.005));
+    if (language !== 'en' && !(languagesHeard.en > 0.15)) return { language, english, quiet: silent, languages: languagesHeard, text: '' };
     const ids = await run.model.generate({
       inputs: input_features, encoder_outputs, language: 'en', task: 'transcribe', max_new_tokens: 64, do_sample: false,
     });
@@ -101,6 +103,7 @@ async function reader(option) {
       language,
       english,
       quiet: silent,
+      languages: languagesHeard,
       text: run.tokenizer.decode(ids.tolist()[0], { skip_special_tokens: true }),
     };
   };

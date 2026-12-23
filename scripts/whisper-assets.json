@@ -1,8 +1,8 @@
 {
   "repository": "Xenova/whisper-base",
   "published": "64da57285918e20ea79ea5c88eed7197933abaa8",
-  "revision": "64da57285918e20ea79ea5c88eed7197933abaa8+window-8",
-  "seconds": 8,
+  "revision": "64da57285918e20ea79ea5c88eed7197933abaa8+window-15",
+  "seconds": 15,
   "shortened": {
     "onnx/encoder_model_quantized.onnx": "3e345e977b55620a37c0c2b2af0644e019afdfad562dcf71eb929bb7274285f9"
   },

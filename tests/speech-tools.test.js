@@ -39,6 +39,12 @@ it('counts a refused English clip as every word lost, and any words from another
   expect(kept({ ...answer, sure: -1 }, clean, { sure: -0.5 })).toBe('');
   // A limit is used instead of the likeliest language, not as well as it.
   expect(kept({ ...answer, language: 'hi', english: 0.3 }, clean, { english: 0.2 })).toBe('a good meal');
+  // Nearly called silence, but English is clearly the language.
+  const hushed = { ...answer, language: 'unknown', languages: { en: 0.9, hi: 0.1 } };
+  expect(kept(hushed, clean)).toBe('');
+  expect(kept(hushed, clean, { share: 0.5 })).toBe('a good meal');
+  expect(kept(hushed, clean, { share: 0.5, quiet: 0.1 })).toBe('');
+  expect(kept({ ...hushed, languages: { hi: 1 } }, clean, { share: 0.5 })).toBe('');
   const clips = [
     { file: '1', group: 'english', text: 'a good meal' },
     { file: '2', group: 'english', text: 'some more words here' },
