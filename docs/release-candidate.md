@@ -15,9 +15,9 @@ Not in it: any AI model, on-screen text reading, speech, or the new insights pag
 
 | | |
 |---|---|
-| Source ID | `1.9.2/rules/capture-2/dbd7f2f49221` |
-| ZIP | `doomscroll-1.9.2.zip`, 149,656 bytes |
-| SHA-256 | `a3e376d2d029f54c63f1a428c18fed37eb54d54ddfaf86f037c7d5d62eff85eb` |
+| Source ID | `1.9.2/rules/capture-2/7fb165b5c146` |
+| ZIP | `doomscroll-1.9.2.zip`, 151,265 bytes |
+| SHA-256 | `f9a0cc9d65ff6d9f6e60e415f90629e1f488ab349a937745e68fca4d330bb3c9` |
 | Classifier | word list 23 |
 | Permissions | `storage`, `alarms`; `notifications` only if chosen; `https://www.instagram.com/*`. Unchanged from 1.9.2 |
 | Network requests | None. The package check refuses source that makes one |
@@ -30,12 +30,13 @@ All on one Apple M5 Mac with made-up pages.
 
 | Check | Result |
 |---|---|
-| Unit tests | 1,704 of 1,704. Two slow simulation tests in `detector-calibration.test.js` can fail on a busy computer; they pass in quiet runs |
-| Browser tests on the packaged ZIP | 31 passed, 2 skipped (they need the experimental model), including the accessibility scan |
+| Unit tests | 1,714 of 1,714. Two slow simulation tests in `detector-calibration.test.js` can fail on a busy computer; they pass in quiet runs |
+| Browser tests on the packaged ZIP | 33 passed, 2 skipped (they need the experimental model), including the accessibility scan |
+| The same on Chrome 116.0.5845.96, the oldest supported | 31 passed, 2 skipped; the 2 accessibility scans were not run there |
 | Types, lint, private-data scan | Pass |
 | Two independent builds are identical | Pass |
 | Spreadsheet formulas in exports, hostile page text, forged messages, minimal mode on disk, old database versions | Covered by the unit tests above |
-| Automatic accessibility scan (axe) | No problems in the first page, reminder setup, Settings and popup. It runs only with `DOOMSCROLL_AXE` set, so GitHub does not run it |
+| Automatic accessibility scan (axe) | No problems in the first page, reminder setup, Settings (Advanced open) and popup. It runs only with `DOOMSCROLL_AXE` set, so GitHub does not run it |
 | 50,000 saved views (measured on the build before Start tracking) | Full history reports 0.49 s, sessions 0.02 s |
 | GitHub checks | Not yet run on this build; it is not pushed |
 
