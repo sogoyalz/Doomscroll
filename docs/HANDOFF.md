@@ -1,8 +1,10 @@
-# Sprint handoff · 23 December 2026
+# Sprint handoff · 24 December 2026
 
 Everything up to `38285d2` is in `integration/next-build` (pushed, pull request open, all checks passed). The owner's signed-in check passed on that build on 24 December 2026. What is left before a release is the owner's: privacy page, store page, version and date.
 
-The original Desktop/Doomscroll folder has separate owner edits, and `dist/` in `doomscroll-next` is the owner's earlier tested build. Leave both untouched. The [release candidate](release-candidate.md) identifies the tested ZIP and its checks.
+`integration/final-candidate` (local, not pushed) adds four branches to that: `fix/caption-extraction`, `fix/test-isolation`, `research/partial-text-recognition` and `engineering/final-release-validation`. Only the first changes the extension.
+
+The original Desktop/Doomscroll folder has separate owner edits, and `dist/` in `doomscroll-next` and in `doomscroll-model` are builds the owner tested. Leave all three untouched. The [release candidate](release-candidate.md) identifies the tested ZIP and its checks.
 
 | Work | Integrated local tip |
 |---|---|

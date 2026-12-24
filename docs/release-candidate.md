@@ -26,12 +26,14 @@ Not in it: any AI model, on-screen text reading, speech, or the new insights pag
 
 | | |
 |---|---|
-| Source ID | `1.9.2/rules/capture-2/d046193af5fa` |
-| ZIP | `doomscroll-1.9.2.zip`, 163,777 bytes |
-| SHA-256 | `15022bcfb38d4bbe5c80eaea32460ae2254cafbde4888ca02c866cea59612a98` |
+| Source ID | `1.9.2/rules/capture-2/b7f80b752da2` |
+| ZIP | `doomscroll-1.9.2.zip`, 164,166 bytes |
+| SHA-256 | `67301fb826263e2ccadfe0cbfe402024834ba655de49c1c1ef5aab5f7984a919` |
 | Classifier | word lists of version 25, read as version 27 (hidden characters, Hindi dots) |
 | Permissions | `storage`, `alarms`; `notifications` only if chosen; `https://www.instagram.com/*`. Unchanged from 1.9.2 |
 | Network requests | None. The package check refuses source that makes one |
+
+This is the build the owner tested on 24 December (`d046193af5fa`, SHA-256 `15022bcfb38d…`) plus one change: [cut-off captions are completed](dom-notes.md#december-2026-captions-cut-at-the-first-line). That change has not been seen signed in. If it disappoints, the tested build can be released instead.
 
 Rebuild with `npm ci && npm run package`, then `npm run package:verify`.
 
@@ -41,9 +43,9 @@ All on one Apple M5 Mac with made-up pages.
 
 | Check | Result |
 |---|---|
-| Unit tests | 2,115 of 2,115 |
-| Browser tests on the packaged ZIP, with the accessibility scan | 40 passed, 10 experimental checks skipped. NLI build of the same source: 47 passed, 3 skipped because they belong to another build. The E5 Mini build was last run one change earlier, with 47 passed |
-| The same on Chrome 116.0.5845.96, the oldest supported | 39 passed, 11 skipped: the ten above, and the update test, which that Chrome cannot run |
+| Unit tests | 2,137 of 2,137, also in four shuffled orders and time zones. A fifth run timed out in one database test while other checks ran beside it; the same order passed alone |
+| Browser tests on the packaged ZIP, with the accessibility scan | 42 passed, 10 experimental checks skipped. NLI build of the same source: 48 passed, 3 skipped because they belong to another build, then the three tests added or changed since. The E5 Mini build was not rerun |
+| The same on Chrome 116.0.5845.96, the oldest supported | 41 passed, 11 skipped: the ten above, and the update test, which that Chrome cannot run |
 | Update from a build of the real 1.1.0 source | Pass |
 | Types, lint, private-data scan | Pass |
 | Reproducibility | Two builds are identical. A fresh offline install gave the same ZIP on an earlier build |
@@ -54,7 +56,7 @@ All on one Apple M5 Mac with made-up pages.
 
 ## Blockers
 
-1. **Live test:** the core of it [passed while signed in](#signed-in-check-by-the-owner) on 24 December 2026. The open boxes below remain.
+1. **Live test:** the core of it [passed while signed in](#signed-in-check-by-the-owner) on 24 December 2026. The open boxes below remain, and the completed captions need one look. The [validation record](validation/FINAL_RELEASE_VALIDATION.md) has a 15-minute list.
 2. **The 1-minute reminder** now appeared for the owner while signed in, on this build. Why it was missing in the first test, on an earlier build, is [still not explained for certain](reminder-visibility.md).
 3. **The public privacy page must change together with the store version.** It is the text of 24 November 2026, written for 1.1.0, and it follows `main`. Publish it when this version goes public, not weeks before.
 4. **Owner decisions** below.
@@ -77,7 +79,7 @@ Thirty Reels check that it works. They do not measure accuracy.
 
 ### Signed-in check by the owner
 
-24 December 2026, on exactly this build. The owner scrolled their own feed; only counts and times were kept here.
+24 December 2026, on build `d046193af5fa`, before cut-off captions were completed. The owner scrolled their own feed; only counts and times were kept here.
 
 | Check | Result |
 |---|---|
