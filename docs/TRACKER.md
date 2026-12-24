@@ -59,7 +59,7 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | 12a | P2 | A confident model can never correct a wrong word-list label (test builds) | The lab says: do not let it overrule. Test silence when they disagree, with labels |
 | 12c | P3 | Five automatic update requests are open on GitHub. Two are covered here, one partly; React 19 is a large step nobody needs yet | Owner closes them after the merge into `main`, or says so |
 | 12e | P3 | The E5 Mini test build is now made from the original MIT files with one command, and tested. That repository has no licence text with a copyright line | Settle which notice to ship before sharing such a build |
-| 12f | P2 | About 45 old reports are still in `docs/`. This list now holds every open item of the older registers | Owner approves the removal list; everything stays in the Git history |
+| 12f | P2 | About 45 old reports are still in `docs/`. This list now holds every open item of the older registers | Owner decided on 24 December 2026 to delete nothing for now. The [index](README.md) says which pages are current |
 | 12i | P3 | No test plays a page that writes a false Reel code into its own markup. Only the shape of the code is checked | Add a test; the worst case is wrong entries in the viewer's own history |
 | 12j | P3 | Test files are plain JavaScript, so types in them are not checked | Accepted for now |
 | 12g | P3 | Four listed English phrases ("never give up", "no excuses", "not okay", "still not over") can never match, because "never", "no" and "not" cancel them | Decide with labels: they are tones |
