@@ -6,7 +6,7 @@ Sender-authorized routing (extension pages vs Instagram content commands); priva
 ## Changes
 | Area | Change | Evidence |
 |---|---|---|
-| Attack surface | Default build drops `offscreen`, `'wasm-unsafe-eval'`, the ONNX runtime (nightly) and a CDN fallback URL. `package.mjs` fails a rules build that contains any of them | `evidence/manifest-summary.txt`, `package-size.txt` |
+| Attack surface | Default build drops `offscreen`, `'wasm-unsafe-eval'`, the ONNX runtime (nightly) and a CDN fallback URL. `package.mjs` fails a rules build that contains any of them | [manifest summary](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/docs/implementation/evidence/manifest-summary.txt), [package size](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/docs/implementation/evidence/package-size.txt) |
 | Message validation | `SHOW_TIME_REMINDER` shape-checked (`src/content/reminder-message.ts`) | 15 tests |
 | Retention | 7/30/90 days. New installs 30; updates keep 90 (including users who never saved settings); shortening prunes immediately after confirmation | `tests/db.test.js`, `tests/settings.test.js` |
 | Minimal mode | Classifies in memory, then persists no caption, hashtags, audio, creator or subtags. Reel stored as `HMAC-SHA-256(per-install secret, shortcode)` truncated to 132 bits | `tests/delivery-alarm.test.js` checks the stored record |

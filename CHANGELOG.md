@@ -61,7 +61,7 @@
 - Added event and genre terms, Hindi food and fitness words, and safeguards for weak or contradictory media evidence.
 - Added a five-minute settings inspector. Diagnostic text stays in memory and is excluded from exports.
 - Moved experimental inference to a dedicated worker. Limited queued media and rejected speech under two seconds.
-- Added freshness and evidence checks for personalized interventions. See [validation](docs/v1.9.0.md).
+- Added freshness and evidence checks for personalized interventions. See [validation](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/docs/v1.9.0.md).
 
 
 ## 1.8.0 — experimental local build
@@ -93,7 +93,7 @@
 - Updated Hindi negation, spelling and duplicate text handling in lexicon v17. The 29 categories are unchanged.
 - Isolated queue timing tests and updated Vite and semver in the lockfile.
 
-See the [status at that time](docs/archive/PROJECT_STATUS.md) for evidence and release gates.
+See the [status at that time](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/docs/archive/PROJECT_STATUS.md) for evidence and release gates.
 
 ## 1.5.0 — unreleased
 

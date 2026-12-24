@@ -72,13 +72,13 @@ release archive.
 
 ## Live acceptance gate — partially verified
 
-The installed candidate now passes a [ten-view live capture smoke sample](live-capture-2026-10-30.md), with ten fiber-derived IDs and an exact capture-counter increase. A follow-up
+The installed candidate now passes a [ten-view live capture smoke sample](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/docs/live-capture-2026-10-30.md), with ten fiber-derived IDs and an exact capture-counter increase. A follow-up
 ten-view sample also received ten successful worker save acknowledgements with
 zero skips or unconfirmed deliveries. Independent popup-count reconciliation was skipped at the project owner’s
 request on 30 October 2026 and remains unverified. The remaining live matrix
 below is still pending.
 
-A limited [live layout smoke check](live-check-2026-10-30.md) found and verified
+A limited [live layout smoke check](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/docs/live-check-2026-10-30.md) found and verified
 fixes for zero-height wrappers and duplicate audio links. It does not replace
 the acceptance session below.
 

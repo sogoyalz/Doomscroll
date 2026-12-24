@@ -12,4 +12,4 @@
 | Label Reels and measure | [cut-off captions](research/PARTIAL_CAPTIONS.md), [labelling](research/ANNOTATION_WORKFLOW.md), [evaluation](research/EVALUATION_HARNESS.md), [ethics](research/ETHICS.md) |
 | Decide as the owner | [licence, name and other decisions](implementation/14_BLOCKERS_AND_DECISIONS.md) |
 
-Results of single pieces of work are linked from the tracker's cards. Files here that neither this page nor the tracker links are old records: they do not describe the extension as it is today.
+Results of single pieces of work are linked from the tracker's cards. Older reports were removed on 24 December 2026; Git history keeps them (last in commit `3e758cd`). Files here that neither this page nor the tracker links are old records: they do not describe the extension as it is today.

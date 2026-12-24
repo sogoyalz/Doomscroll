@@ -1,7 +1,0 @@
-Frozen 2026-12-13 · guideline synthetic · 48 test items (0 duplicates dropped)
-Agreement: single annotator — agreement cannot be estimated
-system                            accuracy                    macro-F1                  charged P   charged R   coverage
-rules                             87.5% [75.3%–94.1%]         89.0% [74.0%–95.7%]       100.0%      85.7%       100.0%
-majority-class                    12.5% [5.9%–24.7%]          1.0% [0.4%–2.3%]          —           0.0%        100.0%
-always-neutral (never charged)    8.3% [3.3%–19.6%]           0.7% [0.2%–1.7%]          —           0.0%        100.0%
-category-name keyword             18.8% [10.2%–31.9%]         15.9% [5.1%–24.5%]        100.0%      14.3%       100.0%

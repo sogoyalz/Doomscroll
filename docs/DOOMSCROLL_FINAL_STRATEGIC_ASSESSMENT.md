@@ -1,6 +1,6 @@
 # Final strategic assessment
 
-23 December 2026. Code reviewed: `feature/simple-settings` at `92a0721`, one local commit ahead of `integration/next-build` (`f56e665`). No application code was changed for this review. It replaces the verdicts in [the status page](CURRENT_PROJECT_STATUS.md); the detailed tables there still hold unless corrected here. Open work is in the [tracker](TRACKER.md).
+23 December 2026. Code reviewed: `feature/simple-settings` at `92a0721`, one local commit ahead of `integration/next-build` (`f56e665`). No application code was changed for this review. It replaces the verdicts in [the status page](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/docs/CURRENT_PROJECT_STATUS.md); the detailed tables there still hold unless corrected here. Open work is in the [tracker](TRACKER.md).
 
 **How to read it.** *Fact* = run or read today. *Estimate* = my judgement. *Made-up* = captions, pages or feeds written for testing; they never show accuracy on Instagram.
 
