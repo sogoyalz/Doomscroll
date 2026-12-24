@@ -130,6 +130,16 @@ async function launchProfile({ install } = {}) {
   }
   await expect(options.getByLabel('Record the reels I watch')).toBeVisible();
 }
+/**
+ * The setup card stands in for the reminder controls until it is answered, so a
+ * test that needs those controls answers "Not now" first, as a person would.
+ */
+async function showReminderControls() {
+  await expect(options.locator('#reminders-heading, #reminder-setup-heading')).toBeVisible();
+  const notNow = options.getByRole('button', { name: 'Not now' });
+  if (await notNow.isVisible()) await notNow.click();
+  await expect(options.getByRole('heading', { name: 'Reminders', exact: true })).toBeVisible();
+}
 /** A new profile records nothing until someone presses the button. */
 async function startTracking() {
   await options.getByRole('button', { name: 'Start tracking' }).click();
@@ -169,6 +179,7 @@ test.afterEach(async () => {
 });
 
 test('packaged popup and settings load with a working pause control', async () => {
+  await showReminderControls();
   await expect(options.getByLabel('Allow Doomscroll to interrupt me')).toBeDisabled();
   await options.locator('label.toggle').filter({ hasText: 'Record the reels I watch' }).click();
   await expect.poll(async () => (await send('GET_SETTINGS')).trackingEnabled).toBe(false);
@@ -219,6 +230,8 @@ test('a declined desktop notification test leaves automatic reminders and histor
   await options.evaluate(() => {
     chrome.permissions.request = async () => false;
   });
+  await showReminderControls();
+  await options.getByLabel('Show reminders').selectOption('desktop');
   const button = options.getByRole('button', { name: 'Test desktop notification' });
   await button.click();
   await expect(options.getByRole('status').filter({ hasText: 'Allow the notification permission' })).toBeVisible();
@@ -228,6 +241,7 @@ test('a declined desktop notification test leaves automatic reminders and histor
 });
 
 test('the page reminder test reaches an open Instagram page without tab access and records nothing', async () => {
+  await showReminderControls();
   const button = options.getByRole('button', { name: 'Test reminder on the Instagram page' });
   await button.click();
   await expect(options.getByRole('status').filter({ hasText: 'No open Instagram page answered' })).toBeVisible();
@@ -265,6 +279,7 @@ test('a reminder card opens above the diagnostic panel', async () => {
 });
 
 test('Settings answers why there is no reminder and no label, and keeps technical parts closed', async () => {
+  await showReminderControls();
   await expect(options.getByText('Show the diagnostic panel on Instagram')).toBeHidden();
   await expect(options.getByText('No reminder is switched on.', { exact: false })).toBeHidden();
   const why = options.locator('summary').filter({ hasText: 'Why no reminder?' });
@@ -589,6 +604,7 @@ test.describe('with desktop notification permission', () => {
   test('a sample and an automatic reminder both reach the Chrome notifications API', async () => {
     expect(await options.evaluate(() => chrome.permissions.contains({ permissions: ['notifications'] }))).toBe(true);
     const active = () => options.evaluate(async () => Object.keys(await chrome.notifications.getAll()));
+    await chooseDesktopChannel();
     await options.getByRole('button', { name: 'Test desktop notification' }).click();
     await expect(options.getByText('Chrome accepted the test notification.', { exact: false })).toBeVisible();
     const samples = await active();
@@ -932,6 +948,7 @@ for (const landing of ['/direct/inbox/', '/accounts/edit/']) {
 async function chooseDesktopChannel() {
   await options.evaluate(() => { chrome.permissions.request = async () =>
     chrome.permissions.contains({ permissions: ['notifications'] }); });
+  await showReminderControls();
   await options.getByLabel('Show reminders').selectOption('desktop');
   await expect.poll(async () => (await send('GET_SETTINGS')).reminderChannel).toBe('desktop');
 }
@@ -939,6 +956,7 @@ async function chooseDesktopChannel() {
 async function nearFirstReminder() {
   await options.evaluate(() => { chrome.permissions.request = async () =>
     chrome.permissions.contains({ permissions: ['notifications'] }); });
+  await showReminderControls();
   await options.getByLabel('Remind me after').selectOption('1');
   await expect.poll(async () => (await send('GET_SETTINGS')).timeReminderMinutes).toBe(1);
   if (!process.env.DOOMSCROLL_REAL_MINUTE) await options.evaluate(() => chrome.storage.local.set({
@@ -984,6 +1002,7 @@ test('a time limit still appears soon after the Reel limit', async () => {
 });
 
 test('a Reel limit reminds on the page after that many saved Reels, and snoozes', async () => {
+  await showReminderControls();
   await options.getByLabel('Remind me once I reach').selectOption('10');
   await expect.poll(() => options.evaluate(async () =>
     (await chrome.storage.local.get('doomscroll:reelCount'))['doomscroll:reelCount']?.target)).toBe(10);

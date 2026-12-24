@@ -12,7 +12,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDB } from '../background/db.js';
 import { reelEventRow, reelEventsToCSV } from '@shared/csv.js';
 import { send } from '@shared/client.js';
-import { showDesktopNotification, type NotificationResult } from '@shared/desktop-notification.js';
 import type { ExportKind } from '@shared/messages.js';
 import { CHARGED_CATEGORIES } from '@shared/taxonomy.js';
 import { MINUTE_MS, SETTING_BOUNDS } from '@shared/defaults.js';
@@ -62,12 +61,6 @@ import type {
 import './options.css';
 
 const LOG_LIMIT = 100;
-const notificationFeedback: Record<NotificationResult, string> = {
-  accepted: 'Chrome accepted the test notification. If you missed it, check your system notification settings for Chrome and any active Focus or Do Not Disturb mode.',
-  'permission-required': 'Allow the notification permission when prompted, then try again.',
-  blocked: 'Chrome reports that notifications are blocked. Check your notification settings and try again.',
-  failed: 'Chrome could not send the test notification. Check your notification settings and try again.',
-};
 
 async function reelExport(): Promise<Blob> {
   const db = await getDB();
@@ -114,11 +107,12 @@ export function Options() {
   /** undefined until read; null when no reminder choice has been made yet. */
   const [setupRecord, setSetupRecord] = useState<ReminderSetupRecord | null | undefined>(undefined);
   const [setupOpen, setSetupOpen] = useState(false);
+  const showSetup =
+    setupOpen ||
+    Boolean(settings?.trackingEnabled && setupRecord !== undefined && needsReminderSetup(settings, setupRecord));
   const [notice, setNotice] = useState<Notice | null>(null);
   const [answered, setAnswered] = useState(false);
   const answerNote = useRef<HTMLParagraphElement>(null);
-  const [testingNotification, setTestingNotification] = useState(false);
-  const [notificationResult, setNotificationResult] = useState<NotificationResult | null>(null);
   const [writeFailure, setWriteFailure] = useState<StorageFailure | null>(null);
   // Panels fail silently on purpose, so "empty" and "never arrived" look the
   // same in state. Anything that reads meaning into emptiness has to know
@@ -206,6 +200,14 @@ export function Options() {
   useEffect(() => {
     if (answered) answerNote.current?.focus();
   }, [answered]);
+  // The card and the reminder controls take each other's place, so the pressed
+  // button is gone here too.
+  const swapped = useRef(false);
+  useEffect(() => {
+    if (!swapped.current) return;
+    swapped.current = false;
+    document.getElementById(showSetup ? 'reminder-setup-heading' : 'reminders-heading')?.focus();
+  }, [showSetup]);
   const justStarted = useRef(false);
   const tracking = settings?.trackingEnabled;
   useEffect(() => {
@@ -276,10 +278,15 @@ export function Options() {
     return allowed;
   }
 
-  async function finishSetup(choice: ReminderSetupRecord['choice']): Promise<void> {
+  async function recordChoice(choice: ReminderSetupRecord['choice']): Promise<void> {
     const record: ReminderSetupRecord = { decidedAt: Date.now(), choice };
-    await chrome.storage.local.set({ [REMINDER_SETUP_KEY]: record }).catch(() => undefined);
     setSetupRecord(record);
+    await chrome.storage.local.set({ [REMINDER_SETUP_KEY]: record }).catch(() => undefined);
+  }
+
+  async function finishSetup(choice: ReminderSetupRecord['choice']): Promise<void> {
+    swapped.current = true;
+    void recordChoice(choice);
     setSetupOpen(false);
   }
 
@@ -318,32 +325,15 @@ export function Options() {
     }
   }
 
-  async function enableInterventions(on: boolean): Promise<void> {
-    if (on && settings?.reminderChannel === 'desktop') {
-      await requestNotifications().catch(() => setCanNotify(false));
+  /** Changes one reminder, asking Chrome for permission when it is switched on for the desktop. */
+  function changeReminder(update: Partial<UserSettings>): void {
+    // Using a control is a choice. Without this, switching the last reminder off
+    // would bring the setup card up in place of the control just used.
+    if (setupRecord === null) void recordChoice('saved');
+    if (settings?.reminderChannel === 'desktop' && Object.values(update).some(Boolean)) {
+      void requestNotifications().catch(() => setCanNotify(false));
     }
-    await patch({ interventionEnabled: on });
-  }
-
-  async function testNotification(): Promise<void> {
-    setTestingNotification(true);
-    setNotificationResult(null);
-    try {
-      const allowed = await requestNotifications();
-      if (!allowed) {
-        setNotificationResult('permission-required');
-        return;
-      }
-      const result = await showDesktopNotification(
-        'Doomscroll notification test',
-        'This is a test of your desktop break reminders.',
-      );
-      setNotificationResult(result);
-    } catch {
-      setNotificationResult('failed');
-    } finally {
-      setTestingNotification(false);
-    }
+    void patch(update);
   }
 
   if (error) return <div className="page empty">Couldn&rsquo;t load settings. {error}</div>;
@@ -366,7 +356,6 @@ export function Options() {
 
   return (
     <main className="page">
-      <p className="section-note">After an extension update, refresh open Instagram tabs before tracking more Reels.</p>
       <header className="masthead">
         <h1>Doomscroll</h1>
         <p>
@@ -404,7 +393,9 @@ export function Options() {
         textless={textless}
       />
 
-      {(setupOpen || (settings.trackingEnabled && setupRecord !== undefined && needsReminderSetup(settings, setupRecord))) && (
+      {/* One place per reminder: while the setup card is open it stands in for the
+          controls below, so the same choice is never on the page twice. */}
+      {showSetup ? (
         <ReminderSetup
           settings={settings}
           patch={patch}
@@ -412,208 +403,224 @@ export function Options() {
           onDone={finishSetup}
           reason={outlookNote}
         />
-      )}
-
-      <section className="section">
-        <h2 className="section-label">Tracking</h2>
-        <p className="section-note">
-          When off, nothing is observed or recorded at all — the extension stops watching the
-          page. Your existing history is kept.
-        </p>
-        <label className="toggle">
-          <input
-            type="checkbox"
-            checked={settings.trackingEnabled}
-            disabled={notice !== null}
-            onChange={(e) => void patch({ trackingEnabled: e.target.checked })}
-          />
-          <span className="switch" />
-          <span className="toggle-text">Record the reels I watch</span>
-        </label>
-      </section>
-
-      <section className="section">
-        <h2 className="section-label">Repetition reminder</h2>
-        <label className="toggle">
-          <input type="checkbox" checked={settings.repetitionEnabled}
-            disabled={settings.collectionMode === 'minimal' && !settings.repetitionEnabled}
-            onChange={(e) => {
-              if (e.target.checked && settings.reminderChannel === 'desktop') void requestNotifications().catch(() => setCanNotify(false));
-              void patch({ repetitionEnabled: e.target.checked });
-            }} />
-          <span className="switch" />
-          <span className="toggle-text">Flag repeated wording in this session</span>
-        </label>
-        <p className="section-note">
-          Five distinct Reels with similar wording among the last six can trigger a gentle prompt
-          from day one. This needs standard collection. It shares one gentle prompt per session
-          with personalized reminders. It waits ten minutes after any other reminder.
-        </p>
-      </section>
-      <section className="section">
-        <h2 className="section-label">Reels time and count reminders</h2>
-        <label className="choice">
-          Remind me after{' '}
-          <select value={settings.timeReminderMinutes} onChange={(event) => {
-            const minutes = Number(event.target.value);
-            if (minutes && settings.reminderChannel === 'desktop') {
-              void requestNotifications().catch(() => setCanNotify(false));
-            }
-            void patch({ timeReminderMinutes: minutes });
-          }}>
-            <option value={0}>Off — just track</option>
-            {[1, 5, 10, 15, 30, 60].map((minutes) =>
-              <option key={minutes} value={minutes}>{minutes} minute{minutes === 1 ? '' : 's'}</option>)}
-          </select>
-        </label>
-        <label className="choice">
-          Remind me once I reach{' '}
-          <select value={settings.reelReminderCount} onChange={(event) => {
-            const count = Number(event.target.value);
-            if (count && settings.reminderChannel === 'desktop') {
-              void requestNotifications().catch(() => setCanNotify(false));
-            }
-            void patch({ reelReminderCount: count });
-          }}>
-            <option value={0}>No Reel limit</option>
-            {COUNT_CHOICES.map((count) => <option key={count} value={count}>{count} Reels</option>)}
-          </select>
-        </label>
-        <p className="section-note">
-          Counts every Reel view Doomscroll saves in the session, starting when you set the limit.
-          Going back to a Reel counts again. You can snooze for ten more. If both limits are set,
-          the time reminder waits at least one minute after the Reel reminder, and the Reel
-          reminder at least ten minutes after the time reminder.
-        </p>
-        <p className="section-note">
-          Works from your first session and does not depend on what the Reels are about. Only time
-          on a visible Reel in the focused window counts as time. One reminder of each kind per
-          session; you can snooze the time reminder for five more active minutes.
-        </p>
-        <label>
-          Show reminders{' '}
-          <select
-            value={settings.reminderChannel}
-            onChange={(event) => {
-              const channel = event.target.value === 'desktop' ? 'desktop' : 'page';
-              if (channel === 'desktop') void requestNotifications().catch(() => setCanNotify(false));
-              void patch({ reminderChannel: channel });
-            }}
-          >
-            <option value="page">On the Instagram page</option>
-            <option value="desktop">As desktop notifications</option>
-          </select>
-        </label>
-        <p className="section-note">
-          On the page, Doomscroll can confirm the reminder appeared. A desktop notification can be
-          hidden by your system&rsquo;s Focus or Do Not Disturb settings even after Chrome accepts
-          it; if Chrome refuses it, the reminder is shown on the page instead.
-        </p>
-      </section>
-      {!setupOpen && (
-        <button className="link" type="button" onClick={() => setSetupOpen(true)}>
-          Walk me through choosing reminders
-        </button>
-      )}
-      <NotificationHealthPanel
-        settings={settings}
-        outlook={outlook}
-        latest={log[0] ?? null}
-        canNotify={canNotify}
-      />
-
-      <section className="section">
-        <h2 className="section-label">Personalized reminders</h2>
-        <p className="section-note">
-          Personalized reminders compare your recent mix with your history. These can include full-screen prompts.
-        </p>
-
-        {!baselineReady && (
-          <div className="gate">
-            {outlookNote ? (
-              <>
-                <strong>The personalized reminder may never start for you.</strong> {outlookNote}{' '}
-                {outlookAdvice(settings.timeReminderMinutes > 0 || settings.reelReminderCount > 0)}
-              </>
-            ) : (
-              <>
-                <strong>Personalized reminders are waiting for more history.</strong>{' '}
-                {outlookProgress(outlook)}
-              </>
+      ) : setupRecord !== undefined && (
+        <section className="section" aria-labelledby="reminders-heading">
+          <h2 className="group-title" id="reminders-heading" tabIndex={-1}>Reminders</h2>
+          <p className="section-note">Turn on only what you want. They all start off.</p>
+          <div className="controls">
+            <label className="choice">
+              Remind me after{' '}
+              <select value={settings.timeReminderMinutes}
+                onChange={(e) => changeReminder({ timeReminderMinutes: Number(e.target.value) })}>
+                <option value={0}>Off — just track</option>
+                {[1, 5, 10, 15, 30, 60].map((minutes) =>
+                  <option key={minutes} value={minutes}>{minutes} minute{minutes === 1 ? '' : 's'}</option>)}
+              </select>
+            </label>
+            <label className="choice">
+              Remind me once I reach{' '}
+              <select value={settings.reelReminderCount}
+                onChange={(e) => changeReminder({ reelReminderCount: Number(e.target.value) })}>
+                <option value={0}>No Reel limit</option>
+                {COUNT_CHOICES.map((count) => <option key={count} value={count}>{count} Reels</option>)}
+              </select>
+            </label>
+            <label className="toggle">
+              <input type="checkbox" checked={settings.repetitionEnabled}
+                disabled={settings.collectionMode === 'minimal' && !settings.repetitionEnabled}
+                onChange={(e) => changeReminder({ repetitionEnabled: e.target.checked })} />
+              <span className="switch" />
+              <span className="toggle-text">
+                Flag repeated wording in this session
+                <span className="fine">
+                  {settings.collectionMode === 'minimal'
+                    ? 'Not available with minimal collection, because no text is kept.'
+                    : 'When five of your last six Reels use similar wording.'}
+                </span>
+              </span>
+            </label>
+            <label className="toggle">
+              <input
+                type="checkbox"
+                checked={settings.interventionEnabled}
+                disabled={!baselineReady && !settings.interventionEnabled}
+                aria-describedby={baselineReady ? undefined : 'personalized-wait'}
+                onChange={(e) => changeReminder({ interventionEnabled: e.target.checked })}
+              />
+              <span className="switch" />
+              <span className="toggle-text">
+                Allow Doomscroll to interrupt me
+                <span className="fine">
+                  When sad, breakup, anxious or angry Reels run well above your own usual mix. Can include
+                  full-screen prompts.
+                </span>
+              </span>
+            </label>
+            {!baselineReady && (
+              <div className="gate" id="personalized-wait">
+                {outlookNote ? (
+                  <>
+                    <strong>The personalized reminder may never start for you.</strong> {outlookNote}{' '}
+                    {outlookAdvice(settings.timeReminderMinutes > 0 || settings.reelReminderCount > 0)}
+                  </>
+                ) : (
+                  <>
+                    <strong>Personalized reminders are waiting for more history.</strong>{' '}
+                    {outlookProgress(outlook)}
+                  </>
+                )}
+              </div>
+            )}
+            <label className="choice">
+              Show reminders{' '}
+              <select
+                value={settings.reminderChannel}
+                onChange={(event) => {
+                  const channel = event.target.value === 'desktop' ? 'desktop' : 'page';
+                  if (channel === 'desktop') void requestNotifications().catch(() => setCanNotify(false));
+                  void patch({ reminderChannel: channel });
+                }}
+              >
+                <option value="page">On the Instagram page</option>
+                <option value="desktop">As desktop notifications</option>
+              </select>
+            </label>
+            {settings.reminderChannel === 'desktop' && !canNotify && (
+              <p className="section-note">
+                Desktop notifications need permission. Use the test below to try again. Until then,
+                reminders appear on the Instagram page.
+              </p>
             )}
           </div>
-        )}
-
-        <label className="toggle">
-          <input
-            type="checkbox"
-            checked={settings.interventionEnabled}
-            disabled={!baselineReady && !settings.interventionEnabled}
-            onChange={(e) => void enableInterventions(e.target.checked)}
+          <details className="why-box">
+            <summary>How reminders work</summary>
+            <ul className="why">
+              <li>
+                Time counts only while a Reel is visible in the window you are using. The Reel limit
+                counts every view saved in the session since you set it, so going back to a Reel counts again.
+              </li>
+              <li>
+                Each limit reminds you once per session. You can snooze it for five more minutes or
+                ten more Reels.
+              </li>
+              <li>
+                Repeated wording and personalized reminders share one gentle prompt per session.
+              </li>
+              <li>
+                Your computer’s Focus or Do Not Disturb setting can hide a desktop notification. If
+                Chrome refuses one, it is shown on the Instagram page instead.
+              </li>
+            </ul>
+          </details>
+          <NotificationHealthPanel
+            settings={settings}
+            outlook={outlook}
+            latest={log[0] ?? null}
+            canNotify={canNotify}
+            requestNotifications={requestNotifications}
           />
-          <span className="switch" />
-          <span className="toggle-text">
-            Allow Doomscroll to interrupt me
-            {settings.interventionEnabled && settings.reminderChannel === 'desktop' && !canNotify && (
+          <button className="link" type="button" onClick={() => { swapped.current = true; setSetupOpen(true); }}>
+            Walk me through choosing reminders
+          </button>
+        </section>
+      )}
+
+      <section className="section" aria-labelledby="data-heading">
+        <h2 className="group-title" id="data-heading">Tracking and your data</h2>
+        <p className="section-note">
+          After an extension update, refresh open Instagram tabs before tracking more Reels.
+        </p>
+        <div className="controls">
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={settings.trackingEnabled}
+              disabled={notice !== null}
+              onChange={(e) => void patch({ trackingEnabled: e.target.checked })}
+            />
+            <span className="switch" />
+            <span className="toggle-text">
+              Record the reels I watch
               <span className="fine">
-                Desktop notifications need permission. Use the test below to try again.
-                Until then, reminders appear on the Instagram page.
+                When off, nothing is observed or recorded. Your existing history is kept.
               </span>
-            )}
-          </span>
-        </label>
-        <button
-          className="action"
-          type="button"
-          disabled={testingNotification}
-          onClick={() => void testNotification()}
-        >
-          Test desktop notification
-        </button>
-        <p className="section-note" role="status">
-          {notificationResult
-            ? notificationFeedback[notificationResult]
-            : 'Sends one sample without changing automatic reminders or viewing history.'}
-        </p>
-      </section>
-
-      <section className="section">
-        <h2 className="section-label">Categories worth flagging</h2>
-        <p className="section-note">
-          Only these can trigger a personalized intervention. Being shown a lot of joyful content is not a
-          problem worth interrupting.
-        </p>
-        <div className="chips">
-          {CHARGED_CATEGORIES.map((category) => {
-            const on = settings.watchedCategories.includes(category);
-            return (
-              <label className={`chip${on ? ' on' : ''}`} key={category}>
-                <input
-                  type="checkbox"
-                  checked={on}
-                  onChange={(e) =>
-                    void patch({
-                      watchedCategories: e.target.checked
-                        ? [...settings.watchedCategories, category]
-                        : settings.watchedCategories.filter((c) => c !== category),
-                    })
-                  }
-                />
-                <span className="swatch" style={{ background: colorForCategory(category) }} />
-                {category}
-              </label>
-            );
-          })}
+            </span>
+          </label>
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={settings.collectionMode === 'minimal'}
+              onChange={(e) => void patch({ collectionMode: e.target.checked ? 'minimal' : 'standard' })}
+            />
+            <span className="switch" />
+            <span className="toggle-text">
+              Minimal collection: keep only categories and timings
+              <span className="fine">
+                New Reels are saved without caption, on-screen text, hashtags, audio name or creator,
+                and under a keyed pseudonym so repeats can be counted. You cannot review them or see
+                their creators. Already-saved history is not changed.
+              </span>
+            </span>
+          </label>
+          <label className="choice">
+            Keep reel history for{' '}
+            <select
+              aria-describedby="retention-note"
+              value={settings.retentionDays}
+              onChange={(e) => {
+                const next = Number(e.target.value) as UserSettings['retentionDays'];
+                if (
+                  next < settings.retentionDays &&
+                  !confirm(`Delete reel history older than ${next} days now? This cannot be undone.`)
+                ) {
+                  return;
+                }
+                void patch({ retentionDays: next });
+              }}
+            >
+              <option value={7}>7 days</option>
+              <option value={30}>30 days</option>
+              <option value={90}>90 days</option>
+            </select>
+          </label>
         </div>
+        <p className="section-note" id="retention-note">
+          Older Reels are deleted automatically. Daily totals stay until you delete your history. All
+          of it is stored only in this browser; a file you export is yours to look after.
+        </p>
+        <div className="row">
+          <button
+            className="action"
+            disabled={exporting !== null}
+            onClick={() => void exportCsv('reels')}
+          >
+            {exporting === 'reels' ? 'Building\u2026' : 'Export reels'}
+          </button>
+          <button
+            className="action danger"
+            onClick={() => {
+              if (!confirm('Delete all tracked history? Settings are kept.')) return;
+              // Reported rather than swallowed: this is the one button whose
+              // silent failure leaves someone believing their history is gone.
+              void send('CLEAR_DATA', {})
+                .then(() => load())
+                .catch((err: unknown) => {
+                  setActionError(`Your history was not deleted. ${String(err)}`);
+                });
+            }}
+          >
+            Delete history
+          </button>
+          {saved && <span className="saved">Saved</span>}
+        </div>
+        {actionError && <p className="action-error">{actionError}</p>}
       </section>
 
-
-
-      <section className="section" aria-labelledby="labels-heading">
-        <h2 className="section-label" id="labels-heading">Labels and creators</h2>
+      <section className="section" aria-labelledby="watched-heading">
+        <h2 className="group-title" id="watched-heading">What you watched</h2>
         <p className="section-note">
-          Reads your saved history on this device to show why some Reels have no label and which
-          creators you watch most.
+          Some Reels stay “Unknown”: their words did not show a clear topic or tone, and Doomscroll
+          leaves them unlabelled rather than guess.
         </p>
         <button className="action" type="button" aria-disabled={reportsBusy}
           onClick={() => { if (!reportsBusy) void loadReports(); }}>
@@ -627,48 +634,40 @@ export function Options() {
                 {whyNoLabel(coverage).map((line) => <li key={line}>{line}</li>)}
               </ul>
               <p className="section-note">
-                Doomscroll leaves a Reel unlabelled rather than guess. Open a session below to
-                correct a label yourself. Full counts are under Advanced.
+                Open a session below to correct a label yourself. Full counts are under Advanced.
               </p>
             </>
           )}
         </div>
         {reportsError && <p className="action-error" role="alert">Couldn’t read your history. {reportsError}</p>}
-      </section>
 
-      {daily.length >= 3 && (
-        <section className="section">
-          <h2 className="section-label">What each day was made of</h2>
-          <p className="section-note">
-            One bar per day, scaled to the same height so the mix is comparable — a day you
-            barely opened Instagram is dimmed, since three reels should not read as confidently
-            as three hundred. The thirteen topic categories are pooled into one band: they are
-            context, not the finding, and twenty-one colours in a bar this size is a texture
-            rather than a chart. Hover a bar for the counts.
-          </p>
-          <DayStacks days={stackByDay(daily)} />
-        </section>
-      )}
+        {daily.length >= 3 && (
+          <div className="part">
+            <h3 className="section-label">What each day was made of</h3>
+            <p className="section-note">
+              One bar per day, all the same height so the mix can be compared. Days with few Reels
+              are dimmed. The topic categories share one band. Hover a bar for the counts.
+            </p>
+            <DayStacks days={stackByDay(daily)} />
+          </div>
+        )}
 
-      {sessions.length > 0 && (
-        <section className="section">
-          <h2 className="section-label">Sessions</h2>
-          <p className="section-note">
-            Each continuous stretch of scrolling. Open one to see the reels in the order they
-            arrived — a run of one category shows up as a block of one colour, which is the
-            thing detection acts on and the one thing no summary can show you.
-          </p>
-          <Sessions sessions={sessions} />
-        </section>
-      )}
+        {sessions.length > 0 && (
+          <div className="part">
+            <h3 className="section-label">Sessions</h3>
+            <p className="section-note">
+              Each stretch of scrolling. Open one to see its Reels in order and correct a label.
+            </p>
+            <Sessions sessions={sessions} />
+          </div>
+        )}
 
-      {authors && authors.authors.length > 0 && (
-        <section className="section">
-          <h2 className="section-label">Who you watch most</h2>
-          <p className="section-note">
-            By time spent, not reel count — thirty seconds on one creator says more than five
-            reels flicked past in as many seconds. The share is how much of that creator&rsquo;s
-            readable content carried an emotional register.
+        {authors && authors.authors.length > 0 && (
+          <div className="part">
+            <h3 className="section-label">Who you watch most</h3>
+            <p className="section-note">
+              By time, not Reel count. “Charged” is the share of a creator’s readable Reels that
+              carried an emotional tone.
             {authors.unattributed > 0 && (
               <>
                 {' '}
@@ -679,7 +678,7 @@ export function Options() {
                 understated here.
               </>
             )}
-          </p>
+            </p>
           <table className="log">
             <thead>
               <tr>
@@ -704,101 +703,8 @@ export function Options() {
               ))}
             </tbody>
           </table>
-        </section>
-      )}
-
-      <section className="section">
-        <h2 className="section-label">Your data</h2>
-        <p className="section-note">
-          Reel history is kept for {settings.retentionDays} days (change it below). Daily
-          summaries remain until you delete your data.
-        </p>
-        <div className="row">
-          <button
-            className="action"
-            disabled={exporting !== null}
-            onClick={() => void exportCsv('reels')}
-          >
-            {exporting === 'reels' ? 'Building\u2026' : 'Export reels'}
-          </button>
-          <button
-            className="action"
-            disabled={exporting !== null}
-            onClick={() => void exportCsv('detection')}
-          >
-            {exporting === 'detection' ? 'Building\u2026' : 'Export detection log'}
-          </button>
-          {interventions.length > 0 && (
-            <button
-              className="action"
-              disabled={exporting !== null}
-              onClick={() => void exportCsv('interventions')}
-            >
-              {exporting === 'interventions' ? 'Building\u2026' : 'Export interruptions'}
-            </button>
-          )}
-          <button
-            className="action danger"
-            onClick={() => {
-              if (!confirm('Delete all tracked history? Settings are kept.')) return;
-              // Reported rather than swallowed: this is the one button whose
-              // silent failure leaves someone believing their history is gone.
-              void send('CLEAR_DATA', {})
-                .then(() => load())
-                .catch((err: unknown) => {
-                  setActionError(`Your history was not deleted. ${String(err)}`);
-                });
-            }}
-          >
-            Delete history
-          </button>
-          {saved && <span className="saved">Saved</span>}
-        </div>
-        {actionError && <p className="action-error">{actionError}</p>}
-        <label className="toggle retention">
-          <input
-            type="checkbox"
-            checked={settings.collectionMode === 'minimal'}
-            onChange={(e) => void patch({ collectionMode: e.target.checked ? 'minimal' : 'standard' })}
-          />
-          <span className="switch" />
-          <span className="toggle-text">
-            Minimal collection: keep only categories and timings
-            <span className="fine">
-              New reels are classified on this device, then saved without their caption,
-              hashtags, audio name or creator; the reel itself is stored as a keyed pseudonym so
-              repeats can be counted. Reviews, creator statistics and text in exports are
-              unavailable for those reels. Already-saved history is not changed.
-            </span>
-          </span>
-        </label>
-        <label className="retention">
-          Keep reel history for{' '}
-          <select
-            aria-describedby="retention-note"
-            value={settings.retentionDays}
-            onChange={(e) => {
-              const next = Number(e.target.value) as UserSettings['retentionDays'];
-              if (
-                next < settings.retentionDays &&
-                !confirm(`Delete reel history older than ${next} days now? This cannot be undone.`)
-              ) {
-                return;
-              }
-              void patch({ retentionDays: next });
-            }}
-          >
-            <option value={7}>7 days</option>
-            <option value={30}>30 days</option>
-            <option value={90}>90 days</option>
-          </select>
-        </label>
-        <p className="section-note" id="retention-note">
-          Reel history means captions, hashtags, audio names, creator handles, timings and
-          content labels, stored only in this browser. Older reels are removed automatically;
-          daily summaries (counts per category) are kept until you delete history. Exported
-          CSV files are outside the extension&apos;s control once downloaded.
-        </p>
+          </div>
+        )}
       </section>
 
       <details className="advanced">
@@ -807,6 +713,35 @@ export function Options() {
           Tuning, technical details and checks. You do not need anything here for tracking or
           reminders to work.
         </p>
+        <section className="section">
+          <h2 className="section-label">Categories worth flagging</h2>
+          <p className="section-note">
+            Only these can trigger a personalized reminder. Being shown a lot of joyful content is
+            not a problem worth interrupting.
+          </p>
+        <div className="chips">
+          {CHARGED_CATEGORIES.map((category) => {
+            const on = settings.watchedCategories.includes(category);
+            return (
+              <label className={`chip${on ? ' on' : ''}`} key={category}>
+                <input
+                  type="checkbox"
+                  checked={on}
+                  onChange={(e) =>
+                    void patch({
+                      watchedCategories: e.target.checked
+                        ? [...settings.watchedCategories, category]
+                        : settings.watchedCategories.filter((c) => c !== category),
+                    })
+                  }
+                />
+                <span className="swatch" style={{ background: colorForCategory(category) }} />
+                {category}
+              </label>
+            );
+          })}
+        </div>
+        </section>
         <section className="section">
           <h2 className="section-label">Diagnostic panel</h2>
           <label className="toggle">
@@ -1008,6 +943,24 @@ export function Options() {
         <CoveragePanel coverage={coverage} />
         <TuningPanel tuning={tuning} />
         <DetectionLogPanel log={log} />
+        <div className="row">
+          <button
+            className="action"
+            disabled={exporting !== null}
+            onClick={() => void exportCsv('detection')}
+          >
+            {exporting === 'detection' ? 'Building\u2026' : 'Export detection log'}
+          </button>
+          {interventions.length > 0 && (
+            <button
+              className="action"
+              disabled={exporting !== null}
+              onClick={() => void exportCsv('interventions')}
+            >
+              {exporting === 'interventions' ? 'Building\u2026' : 'Export interruptions'}
+            </button>
+          )}
+        </div>
       </details>
     </main>
   );

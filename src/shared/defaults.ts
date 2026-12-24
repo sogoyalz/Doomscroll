@@ -31,7 +31,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   retentionDays: 30,
 
   // Standard keeps text so reviews, creator stats and exports work. Minimal is
-  // one switch away in Settings → Privacy and data.
+  // one switch away in Settings → Tracking and your data.
   collectionMode: 'standard',
 
   mediaAnalysis: false,

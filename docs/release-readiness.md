@@ -58,7 +58,8 @@ release archive.
 
 ### Desktop reminder checks for the next release
 
-1. On a fresh install, use **Settings → Interventions → Test desktop notification**.
+1. On a fresh install, set **Settings → Reminders → Show reminders** to desktop
+   notifications and use **Test desktop notification**.
    The sample should work with permission before a viewing baseline exists. Declining
    permission should leave automatic reminders, history and cooldowns alone.
 2. With a valid baseline and reminders enabled, verify that a qualifying run reaches

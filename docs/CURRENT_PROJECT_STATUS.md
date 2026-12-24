@@ -1,5 +1,7 @@
 # Current project status
 
+> **Newer verdict:** [final strategic assessment](DOOMSCROLL_FINAL_STRATEGIC_ASSESSMENT.md), later the same day. Where they differ, that page is right. Correction: this page calls 1.3.0 the public version; the store has **1.1.0**.
+
 Independent check of 23 December 2026. Code tested: `integration/next-build` at `4639ef7620cb412fb8201fe3e79d207361e25a8d`, from fresh clones. No application code was changed. This page replaces earlier status reports; the list of work is in the [tracker](TRACKER.md).
 
 Words used here: **works** = checked by running it; **made-up** = pages, captions or feeds written for testing, which never prove accuracy on Instagram; **unknown** = nobody has measured it.
