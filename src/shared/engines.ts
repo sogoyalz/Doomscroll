@@ -46,11 +46,12 @@ export const ENGINES = {
     tone: null,
   },
   // The same model with a smaller vocabulary (docs/research/SMALL_TEXT_MODEL.md).
+  // The id stayed when its files were made anew from the original model: every number is the same.
   'e5-mini': {
     id: 'e5-mini-q8-describe-v1',
     name: 'E5 Mini',
-    folder: 'multilingual-e5-small-en-hi',
-    revision: '761b726dd34fb83930e26aab4e9ac3899aa1fa78+en-hi-75000',
+    folder: 'multilingual-e5-small-en-hi-original',
+    revision: '614241f622f53c4eeff9890bdc4f31cfecc418b3+en-hi-75000',
     reads: 'english-hindi',
     topic: { least: 0.6, lead: 0.15 },
     tone: null,

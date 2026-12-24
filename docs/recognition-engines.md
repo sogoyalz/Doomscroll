@@ -32,7 +32,7 @@ That build has its own file name and build ID, so a tab from one build is refuse
 
 **There is no accuracy result.** The checks show that it runs on the device, sends nothing, and is saved under its own name. An [earlier comparison](doomscroll-2/25_SEMANTIC_MODEL_FEASIBILITY.md) on developer-written captions found this method worse than the word lists in English. Choosing an engine waits for human labels (B12, B14).
 
-Do not share the E5 build. The converted copy of the model states no licence of its own, and it needs about [1 GB of memory](research/TEXT_MODELS.md) at peak.
+Do not share the full E5 build. The converted copy of the model states no licence of its own, and it needs about [1 GB of memory](research/TEXT_MODELS.md) at peak.
 
 ## Adding another
 

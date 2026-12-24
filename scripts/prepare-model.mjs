@@ -43,7 +43,7 @@ for (const { folder: model, ...metadata } of [textModel(engine), { folder: 'whis
     let bytes = await readFile(target).catch(() => null);
     if (!bytes || hash(bytes) !== expected) {
       if (!metadata.repository)
-        throw new Error(`${model}/${file} is missing or not the pinned version. It is not published: make it with ${metadata.madeWith} and put it in .dev/model-cache (docs/research/SMALL_TEXT_MODEL.md).`);
+        throw new Error(`${model}/${file} is missing or not the pinned version. It is not published. Make it once (Python 3.11, 1.5 GB, a few minutes):\n  sh ${metadata.madeWith} .dev/small-model && mkdir -p .dev/model-cache && mv .dev/small-model/${model} .dev/model-cache/`);
       const response = await fetch(
         `https://huggingface.co/${metadata.repository}/resolve/${metadata.revision}/${file}`,
       );

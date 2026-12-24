@@ -58,7 +58,7 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | 12 | P2 | Hindi tone words are few | Needs labels, because tones start reminders |
 | 12a | P2 | A confident model can never correct a wrong word-list label (test builds) | The lab says: do not let it overrule. Test silence when they disagree, with labels |
 | 12c | P3 | Five automatic update requests are open on GitHub. Two are covered here, one partly; React 19 is a large step nobody needs yet | Owner closes them after the merge into `main`, or says so |
-| 12e | P2 | The E5 Mini test build cannot be made from a clean copy: its shrunk model is not published | Publish it with a licence, or drop it |
+| 12e | P3 | The E5 Mini test build is now made from the original MIT files with one command, and tested. That repository has no licence text with a copyright line | Settle which notice to ship before sharing such a build |
 | 12f | P2 | Two issue registers and 105 documents; a wrong public version went unnoticed in them | `chore/fewer-docs` |
 | 13 | P3 | A page can tell that the extension is installed | Accepted for now |
 | 14 | P3 | `main` has no branch protection | Owner, in GitHub settings |

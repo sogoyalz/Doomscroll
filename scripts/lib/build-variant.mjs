@@ -30,7 +30,7 @@ export const ENGINE_FLAG = 'DOOMSCROLL_ENGINE';
 export const TEXT_MODELS = {
   nli: { folder: 'nli-deberta-v3-xsmall', assets: 'model-assets.json', budgetMiB: 150 },
   e5: { folder: 'multilingual-e5-small', assets: 'encoder-models.json', budgetMiB: 200 },
-  'e5-mini': { folder: 'multilingual-e5-small-en-hi', assets: 'small-encoder.json', budgetMiB: 150 },
+  'e5-mini': { folder: 'multilingual-e5-small-en-hi-original', assets: 'small-encoder.json', budgetMiB: 150 },
 };
 
 export function engineOf(env = process.env) {

@@ -57,16 +57,18 @@ With image and sound switched on, speech recognition decides the memory (about 2
 - An ordinary 8 GB laptop. Not measured.
 - Other languages. Text mostly in another script is refused and left to the word lists. French or Turkish in Latin letters is read badly.
 
-It never names a tone, like the full E5. The base model is MIT; the converted copy it was made from states no licence, so do not share this build either.
+It never names a tone, like the full E5. Its files now come straight from the original repository, whose card says MIT. That repository holds no licence text with a copyright line, so settle the notice to ship before sharing the build.
 
 ## Making it
 
-The file is not published anywhere, so GitHub does not build it.
+The file is not published anywhere, so GitHub does not build it. The script needs Python 3.11 and 1.5 GB, downloads the pinned original from its own repository, and stops if any file differs.
+
+**Update, 23 December 2026.** The numbers above were measured on a copy made from another person's conversion, which stated no licence. The new files give the same vector for each of 120 made-up captions, to the last digit, as that copy. Against the full model, on 600 made-up captions, the first topic is the same for 597: English 244 of 244, Hindi 151 of 151, Hinglish 202 of 205. Rule 4 passes.
 
 ```sh
-python3 -m venv .venv && .venv/bin/pip install onnx numpy
-.venv/bin/python scripts/shrink-encoder.py FOLDER/multilingual-e5-small .dev/model-cache/multilingual-e5-small-en-hi
+sh research/multilingual/make-small-encoder.sh .dev/small-model
+mkdir -p .dev/model-cache && mv .dev/small-model/multilingual-e5-small-en-hi-original .dev/model-cache/
 DOOMSCROLL_MODEL=1 DOOMSCROLL_ENGINE=e5-mini npm run package
 ```
 
-The result is the same file every time; its hashes are pinned in `scripts/small-encoder.json`. Compare it again with `scripts/compare-encoders.mjs`, and time it with `scripts/bench-encoder.mjs --model multilingual-e5-small-en-hi`.
+The result is the same file every time; its hashes are pinned in `scripts/small-encoder.json`. Compare it again with `scripts/compare-encoders.mjs`, and time it with `scripts/bench-encoder.mjs --model multilingual-e5-small-en-hi-original`.
