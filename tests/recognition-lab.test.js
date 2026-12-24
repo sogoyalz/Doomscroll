@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { CANDIDATES, register, toLabels } from '../research/lab/lib/candidates.mjs';
 import { contextFor, loadSource, withText } from '../research/lab/lib/context.mjs';
 import { lockOf, madeUp, parseCaptions, withGroups } from '../research/lab/lib/data.mjs';
@@ -196,7 +196,8 @@ describe('rules against model', () => {
 describe('on a labelled dataset', () => {
   let dir;
   const lab = (...args) => spawnSync(process.execPath, ['research/lab/run.mjs', ...args], { encoding: 'utf8' });
-  beforeAll(() => {
+  // Its own folder for each test: they write into it and list it.
+  beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'lab-'));
     const blank = Array.from({ length: 8 }, (_, i) => ({ id: `blank-${i}`, input: { captionText: '', hashtags: [] }, gold: { topic: 'food', secondary: [], tone: 'none-evident', format: 'unknown', language: 'none', ambiguous: false } }));
     const kept = [...madeUp().filter((s) => ['food', 'travel', 'finance'].includes(s.gold.topic)), ...blank];
@@ -206,7 +207,7 @@ describe('on a labelled dataset', () => {
     write('gold.json', { schema: 1, synthetic: true, gold: kept.map((s) => ({ id: s.id, ...s.gold, neededSignal: ['caption'], confidence: 'high', status: 'single-annotator' })), splits });
     write('key.private.json', { schema: 1, samples: kept.map((s) => ({ id: s.id, group: `g-${s.id}` })) });
   });
-  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
   const refused = 'This is the held-out half';
 
   it('writes predictions the evaluation command accepts, keeps vectors off the disk, and prints no caption', () => {

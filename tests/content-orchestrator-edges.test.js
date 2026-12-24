@@ -119,11 +119,6 @@ beforeAll(async () => {
   feed = document.createElement('div');
   Object.defineProperty(feed, 'clientHeight', { configurable: true, get: () => H });
   Object.defineProperty(feed, 'scrollHeight', { configurable: true, get: () => H * 10 });
-  feed.append(
-    reel(0, 'AAAAAAAAAAA', 'crying again tonight #sad'),
-    reel(1, 'BBBBBBBBBBB', 'dal in ten minutes #food'),
-    reel(2, 'CCCCCCCCCCC', 'leg day #fitness'),
-  );
   document.body.append(feed);
   await import('../src/content/index.ts');
   await tick(1100);
@@ -134,9 +129,28 @@ afterAll(() => {
   window.dispatchEvent(new Event('pagehide'));
   vi.useRealTimers();
 });
-beforeEach(() => {
+beforeEach(async () => {
+  // Every test starts on a fresh page. Leaving and restoring it is the script's
+  // own way to drop its state: the open view, prompts, timers and break.
+  window.dispatchEvent(new Event('pagehide'));
+  history.replaceState({}, '', '/reels/start/');
+  for (const key of Object.keys(storage)) delete storage[key];
+  storage['doomscroll:settings'] = { trackingEnabled: true };
   focused = true;
+  failSettingsReads = 0;
+  failPendingWrites = false;
+  activeIndex = 0;
+  document.querySelectorAll('body > video').forEach((stray) => stray.remove());
+  feed.replaceChildren(
+    reel(0, 'AAAAAAAAAAA', 'crying again tonight #sad'),
+    reel(1, 'BBBBBBBBBBB', 'dal in ten minutes #food'),
+    reel(2, 'CCCCCCCCCCC', 'leg day #fitness'),
+  );
+  window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
   window.dispatchEvent(new Event('wheel')); // not idle
+  await tick(1100);
+  sent.length = 0;
+  navigations.length = 0;
 });
 
 describe('messages from outside the extension', () => {
@@ -298,6 +312,7 @@ describe('time limit', () => {
   });
 
   it('flushes the partial sample on blur and stops sampling while unfocused', async () => {
+    await setSettings({ timeReminderMinutes: 30 });
     await tick(2000);
     const before = sentOfType('TIME_TICK').length;
     focused = false;
@@ -311,6 +326,7 @@ describe('time limit', () => {
   });
 
   it('says once why the clock stopped, and once that it runs again', async () => {
+    await setSettings({ timeReminderMinutes: 30 });
     await tick(2000);
     const before = sentOfType('TIMER_STATE').length;
     focused = false;
@@ -323,7 +339,7 @@ describe('time limit', () => {
   });
 
   it('answers the readiness probe and shows the reminder; snooze is reported', async () => {
-    await tick(1100);
+    await setSettings({ timeReminderMinutes: 30 });
     expect(dispatch({ type: 'TIME_REMINDER_READY' })).toEqual([true]);
     expect(dispatch({ type: 'SHOW_TIME_REMINDER', id: 'tr-1', minutes: 30 })).toEqual([true]);
     expect(overlayRoot().textContent).toContain('Time for your Reels break?');
@@ -333,13 +349,17 @@ describe('time limit', () => {
     expect(overlayRoot()).toBeNull();
   });
 
-  it('confirms a reminder it already showed instead of showing it twice', () => {
-    expect(dispatch({ type: 'SHOW_TIME_REMINDER', id: 'tr-1', minutes: 30 })).toEqual([true]);
+  it('confirms a reminder it already showed instead of showing it twice', async () => {
+    await setSettings({ timeReminderMinutes: 30 });
+    expect(dispatch({ type: 'SHOW_TIME_REMINDER', id: 'tr-again', minutes: 30 })).toEqual([true]);
+    clickButton('Snooze 5 minutes');
+    await tick(50);
+    expect(dispatch({ type: 'SHOW_TIME_REMINDER', id: 'tr-again', minutes: 30 })).toEqual([true]);
     expect(overlayRoot()).toBeNull();
   });
 
   it('accepting the time reminder reports a break and leaves the feed', async () => {
-    await tick(1100);
+    await setSettings({ timeReminderMinutes: 30 });
     expect(dispatch({ type: 'SHOW_TIME_REMINDER', id: 'tr-accept', minutes: 30 })).toEqual([true]);
     const before = navigations.length;
     clickButton('Take a break');
@@ -350,6 +370,7 @@ describe('time limit', () => {
   });
 
   it('a reminder replaced in another tab closes here', async () => {
+    await setSettings({ timeReminderMinutes: 30 });
     expect(dispatch({ type: 'SHOW_TIME_REMINDER', id: 'tr-2', minutes: 30 })).toEqual([true]);
     await chrome.storage.local.set({ 'doomscroll:timeReminder': { reminderId: 'tr-other', minutes: 30, usedMs: 0, day: '2026-12-13' } });
     await tick(50);
@@ -378,7 +399,7 @@ describe('the daily limit', () => {
   });
 
   it('warns with a card that leaves the Reel running, and the dialog replaces it', async () => {
-    await tick(1100);
+    await setSettings({ dailyMinutes: 30 });
     expect(show('d-2', { warning: true }, 27)).toEqual([true]);
     expect(card().textContent).toContain('27 of 30 minutes of Reels today.');
     expect(overlayRoot()).toBeNull();
@@ -389,9 +410,11 @@ describe('the daily limit', () => {
   });
 
   it('stays while the day keeps counting, and closes once it is answered elsewhere', async () => {
+    await setSettings({ dailyMinutes: 30 });
+    expect(show('d-6')).toEqual([true]);
     const saved = (reminderId) => chrome.storage.local.set({ 'doomscroll:dailyLimit': { days: [{ date: '2026-10-14', reels: 1, spentMs: 5, lastEnd: 1,
       time: { limit: 1, target: 1, reminderId, delivered: false, warningId: null, warned: false } }] } });
-    await saved('d-3');
+    await saved('d-6');
     await tick(50);
     expect(overlayRoot()).not.toBeNull();
     await saved(null);
@@ -400,7 +423,7 @@ describe('the daily limit', () => {
   });
 
   it('made harder to pass: ten seconds before it can be closed, and it says that it will ask again', async () => {
-    await tick(1100);
+    await setSettings({ dailyMinutes: 30 });
     expect(show('d-4', { firm: true })).toEqual([true]);
     const buttons = () => [...overlayRoot().querySelectorAll('button')].map((b) => [b.textContent, b.disabled]);
     expect(buttons()).toEqual([['Take a break', false], ['Keep scrolling (10)', true]]);
@@ -412,7 +435,7 @@ describe('the daily limit', () => {
   });
 
   it('is withdrawn when the daily limit is switched off', async () => {
-    await tick(1100);
+    await setSettings({ dailyMinutes: 30 });
     expect(show('d-5')).toEqual([true]);
     await setSettings({ dailyMinutes: 0 });
     await tick(50);
@@ -437,7 +460,7 @@ describe('the Reel limit dialog', () => {
   });
 
   it('is closed by its own progress changing elsewhere, not by the time reminder', async () => {
-    await tick(1100);
+    await setSettings({ reelReminderCount: 25 });
     expect(show('c-2')).toEqual([true]);
     await chrome.storage.local.set({ 'doomscroll:timeReminder': { reminderId: 'other' } });
     await tick(50);
@@ -448,7 +471,7 @@ describe('the Reel limit dialog', () => {
   });
 
   it('is withdrawn when the limit is switched off', async () => {
-    await tick(1100);
+    await setSettings({ reelReminderCount: 25 });
     expect(show('c-3')).toEqual([true]);
     await setSettings({ reelReminderCount: 0 });
     await tick(50);

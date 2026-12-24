@@ -5,7 +5,7 @@
 // no coverage — and that the gap was hiding a real defect: it published the
 // React-rename signal for a container that had simply not hydrated yet.
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { afterAll, describe, it, expect, beforeEach } from 'vitest';
 import {
   BRIDGE_STATUS_ATTR,
   CAPTION_REQUEST,
@@ -59,6 +59,13 @@ beforeEach(() => {
   document.documentElement.removeAttribute(BRIDGE_STATUS_ATTR);
   document.documentElement.setAttribute(TRACKING_ATTR, 'on');
   window.innerHeight = 800;
+});
+
+afterAll(async () => {
+  // Switching tracking off unbinds the page observer, which otherwise runs
+  // once more after the page is gone.
+  document.documentElement.setAttribute(TRACKING_ATTR, 'off');
+  await new Promise((done) => setTimeout(done, 0));
 });
 
 const status = () => document.documentElement.getAttribute(BRIDGE_STATUS_ATTR);
