@@ -1,0 +1,251 @@
+## education
+en: Three ways I stopped forgetting everything the night before a paper {talking-head}
+en: POV the invigilator says five minutes left and you are on question two {humorous sketch}
+en: My handwriting in week one versus week ten of the semester {humorous}
+en: Colour-coded flashcards actually changed how I revise biology {+science}
+en: Mr Fernandes explains fractions with a chocolate bar and now I finally get it {tutorial +food}
+en: Which board did you do your twelfth from? Comment below
+en: Small village classroom, forty kids, one blackboard, one brilliant teacher {uplifting}
+en: Dissertation due in nine days and my introduction is still one sentence {anxious}
+en: Learn ten Spanish verbs while you wait for the bus {tutorial +travel}
+en: He failed algebra twice. Today he teaches it. {uplifting}
+en: The library at 2am during finals week hits different
+en: Active recall, spaced repetition, past papers. That is the whole secret {talking-head}
+en: Why does nobody tell freshers that lectures are recorded
+en: Our kindergarten graduation parade was chaos and I loved it {uplifting +family}
+en: They cancelled the scholarship list without a word. Thousands of us are waiting {angry +news}
+en: Grammar mistake even native speakers make: fewer or less {tutorial}
+hi: बोर्ड परीक्षा में बस बीस दिन बचे हैं और आधा सिलेबस बाकी है {anxious}
+hi: गणित से डर लगता है? यह तरीका एक बार आज़माकर देखो {tutorial}
+hi: हमारे मास्टर जी बिना डाँटे इतिहास ऐसे पढ़ाते थे कि सब याद हो जाता था
+hi: गाँव की पहली लड़की जिसने पीएचडी पूरी की {uplifting}
+hi: पहाड़े याद कराने का सबसे आसान खेल, बच्चों के साथ करके देखें {tutorial +family}
+hi: रिजल्ट आने से एक रात पहले का हाल {humorous}
+hi: संधि और समास में फर्क सिर्फ एक मिनट में समझो {tutorial}
+hi: स्कूल की आखिरी घंटी, आखिरी दिन, और हम सब चुप थे {sad}
+hi: अंग्रेज़ी बोलने की झिझक कैसे दूर करें {talking-head}
+hi: होस्टल का कमरा, टूटी मेज और एनसीईआरटी की किताबें
+hl: Boards ke baad wali chhutti ka plan sabse pehle ban jaata hai {humorous}
+hl: Backbenchers ka attendance system samajhna mushkil hai {humorous +everyday-humour}
+hl: Bas ek formula yaad rakho, trigonometry ka darr khatam {tutorial}
+hl: Maa ne gehne girvi rakh ke meri fees bhari thi {sad +family}
+hl: Kota mein pehla din, akela kamra aur itni saari kitaabein {anxious}
+hl: Notes banane ka sahi tareeka kisi ne bataya hi nahi {talking-head}
+hl: Physics wale sir ka woh ek dialogue aaj bhi yaad hai
+hl: Teesri baar mein paper nikla, haar mat maanna doston {uplifting}
+hl: Class mein sabse aage baithne walon ko salute {humorous}
+hl: Spoken English roz sirf das minute, mirror ke saamne {tutorial}
+hl: Paper leak ho gaya aur mehnat hum sabki gayi {angry +news}
+hl: Chhote bhai ka project raat ke 11 baje yaad aata hai {humorous +family}
+hl: History ko kahani ki tarah padho, ratna band karo {talking-head}
+hl: Hostel mess se library tak ka safar, final year edition {vlog}
+
+## careers
+en: What I would change about my CV if I were starting again {talking-head}
+en: They ghosted me after round four. Four rounds. {angry}
+en: First day at the new office, wearing the only blazer I own {vlog +fashion}
+en: Ask this question before you accept any offer letter {talking-head}
+en: From delivery rider to warehouse manager in three years {uplifting}
+en: How I negotiated an extra 12 percent without being awkward {tutorial +finance}
+en: Laid off on a Tuesday by a calendar invite {sad}
+en: Things recruiters notice in the first ten seconds {talking-head}
+en: My boss said we are a family here. I left. {humorous}
+en: Portfolio review: this designer has two mistakes on page one {tutorial +art}
+en: We are looking for two baristas and a weekend supervisor, message us {advertisement}
+en: Remote or hybrid? I tried both for a year
+en: Résumé gap of three years and I still got in, here is what I told them {uplifting}
+en: A day as an air traffic controller trainee {vlog}
+en: The cover letter opening line that got me six callbacks {tutorial}
+en: Networking for people who hate networking {podcast-clip}
+hi: पहली तनख्वाह से माँ के लिए साड़ी ली {uplifting +family}
+hi: रिज्यूमे में यह गलती तुरंत सुधार लो {tutorial}
+hi: पाँच साल की तैयारी के बाद आज नियुक्ति पत्र हाथ में है {uplifting}
+hi: साक्षात्कार में अपना परिचय कैसे दें {tutorial}
+hi: बॉस की छुट्टी और पूरा दफ्तर अचानक खुश {humorous}
+hi: नोटिस पीरियड में काम का मन किसका करता है {humorous}
+hi: सरकारी भर्ती का फॉर्म भरने से पहले ये बातें जान लो {talking-head +news}
+hi: कंपनी ने बिना बताए निकाल दिया, घर पर क्या कहूँ {sad}
+hi: सिलाई सीखकर अपना छोटा काम शुरू किया, आज दस लोग साथ हैं {uplifting}
+hi: फ्रीलांस काम में पहला ग्राहक कैसे ढूँढें {tutorial}
+hl: HR ne bola we will get back to you, woh din aur aaj ka din {humorous}
+hl: Fresher ho aur experience maang rahe hain, kahan se laayein {angry}
+hl: Appraisal wali meeting se pehle ka mera chehra {humorous meme}
+hl: LinkedIn profile mein yeh teen cheezein aaj hi badlo {tutorial}
+hl: Naukri chhodi, chai ka stall khola, ab chaar outlet hain {uplifting +food}
+hl: Interview mein weakness poochhein toh yeh mat bolna {talking-head}
+hl: Monday subah 9 baje ki standup meeting {humorous sketch}
+hl: Campus placement mein reject hua tha, wahi company ab client hai {uplifting}
+hl: Notice period 90 din ka kyun hota hai koi samjhao {angry}
+hl: Office ka pehla din, ID card aur bahut saari ghabrahat {anxious vlog}
+hl: Job switch karne ka sahi time kaunsa hai {podcast-clip}
+hl: Humein ek video editor chahiye, Pune office, details bio mein {advertisement}
+hl: Intern se team lead tak, chaar saal ka safar {uplifting}
+hl: Salary slip padhna seekho warna nuksaan hoga {tutorial +finance}
+
+## technology
+en: This keyboard shortcut saves me an hour a week {tutorial}
+en: I rebuilt my grandfather's radio with a tiny computer inside {+art}
+en: Deleted the production database on my second day {humorous +careers}
+en: Is the new folding phone worth it after six months of use {talking-head}
+en: My smart bulb went offline so I live in darkness now {humorous +home}
+en: Writing a tiny web server from scratch, part 4 {tutorial}
+en: Turn off this setting, your apps are listening for no reason {talking-head}
+en: The bug was a missing comma. Eleven hours. {humorous}
+en: Unboxing the cheapest noise cancelling earbuds I could find
+en: Robot arm I printed at home finally picks up an egg
+en: Explaining what an API does using a restaurant waiter {tutorial}
+en: Your laptop is slow because of this one folder {tutorial}
+en: Old monitor, new life: magic mirror build
+en: They pushed an update that broke every printer in the building {angry}
+en: Side by side camera test, midrange vs flagship
+en: Spreadsheet formula that feels illegal to know {tutorial}
+hi: फोन की बैटरी जल्दी खत्म होती है तो यह बंद कर दो {tutorial}
+hi: कोड चल गया लेकिन क्यों चला पता नहीं {humorous}
+hi: दस हजार के अंदर सबसे अच्छा लैपटॉप कौन सा है {talking-head}
+hi: ओटीपी माँगने वाले ठग का तरीका समझिए {talking-head +finance}
+hi: गाँव के लड़के ने कबाड़ से ड्रोन बना दिया {uplifting}
+hi: व्हाट्सऐप का यह छुपा हुआ फीचर देखा क्या {tutorial}
+hi: कंप्यूटर हैंग हो जाए तो सबसे पहले क्या करें {tutorial}
+hi: वाईफाई का पासवर्ड बदलते ही पूरे मोहल्ले में सन्नाटा {humorous}
+hi: वेबसाइट बनाना सीखो बिना एक रुपया खर्च किए {tutorial}
+hi: नया टैबलेट लिया, पहला अनुभव कैमरे पर
+hl: Bhai ne purane phone se CCTV bana diya {tutorial}
+hl: Python seekhne mein kitna time lagta hai, sach sun lo {talking-head +education}
+hl: Server down hai aur sab mujhe dekh rahe hain {humorous +careers}
+hl: 15 hazaar ke andar best gaming ke bina wala phone {talking-head}
+hl: Data backup nahi liya tha, saari photos chali gayi {sad}
+hl: Yeh app permission turant band karo {tutorial}
+hl: Laptop ka fan plane jaisa awaaz kar raha hai {humorous}
+hl: Ghar ka purana TV smart banao 5 minute mein {tutorial +home}
+hl: Excel mein yeh trick office walon ko pata nahi {tutorial +careers}
+hl: Charger original hai ya nakli aise pehchano {tutorial}
+hl: AI se photo edit ki aur dada ji pehchaan nahi paaye {humorous +family}
+hl: Router ko restart karna hi asli engineering hai {humorous}
+hl: Pehla app Play Store pe live ho gaya doston {uplifting}
+hl: Screen toot gayi, repair wale ne naye phone ka daam bata diya {angry}
+
+## science
+en: This fungus glows in the dark and nobody knows exactly why
+en: What would happen if the moon came ten percent closer {animation}
+en: Dropping a feather and a hammer in a vacuum chamber
+en: Scientists drilled two miles into the ice and found old air
+en: Your bones are replacing themselves right now {+health}
+en: Vinegar, baking soda and a very surprised toddler {humorous +family}
+en: Why the sky turns green before some storms {talking-head +pets-nature}
+en: Saturn through my backyard telescope last night
+en: A drop of pond water under the microscope
+en: The octopus has three hearts and two of them stop when it swims {+pets-nature}
+en: Making ice in the middle of the desert, the old Persian way {+culture-religion}
+en: How fast are you moving while sitting still? {animation}
+en: This metal melts in your palm
+en: Glass is not a liquid and I will die on this hill {humorous talking-head}
+en: A rocket landed itself standing up and I teared up {uplifting +technology}
+en: We extinct-ed this bird in 1914, now a lab wants it back {podcast-clip}
+hi: अंतरिक्ष में आँसू गिरते क्यों नहीं {talking-head}
+hi: चुंबक को गर्म करने पर क्या होता है, देखिए प्रयोग {tutorial}
+hi: ब्लैक होल के अंदर समय कैसे बदलता है {animation}
+hi: बिजली गिरने पर पेड़ फट क्यों जाता है
+hi: चाँद पर पानी मिलने का मतलब क्या है {+news}
+hi: नमक के पानी में अंडा तैरता है, वजह बताओ {tutorial}
+hi: डायनासोर के अंडे का जीवाश्म हमारे ही देश में मिला
+hi: हमारा दिमाग सोते समय भी क्यों काम करता है {+health}
+hi: समुद्र के सबसे गहरे हिस्से में कौन रहता है {+pets-nature}
+hi: न्यूटन का तीसरा नियम एक गुब्बारे से {tutorial +education}
+hl: Prithvi ghoomna band kar de toh kya hoga {animation}
+hl: Paani ko bina aag ke ubaalna possible hai, dekho kaise {tutorial}
+hl: Aasman neela kyun hai, 90% log galat batate hain {talking-head}
+hl: Space mein khana kaise khaate hain log {+food}
+hl: Yeh keeda khud ko pathar bana leta hai {+pets-nature}
+hl: Suraj ek din phool ke Earth ko nigal jayega {animation}
+hl: DNA ko nangi aankhon se dekho, kele se nikala {tutorial}
+hl: Bachpan mein suna tha chewing gum pet mein saat saal rehti hai, jhooth hai {talking-head +health}
+hl: Rocket ka countdown ulta hi kyun hota hai
+hl: School lab mein acid gira aur sir bhaage {humorous +education}
+hl: Do sheeshe aamne saamne rakho aur infinity dekho {tutorial}
+hl: Machhar tumhe hi kyun kaat-ta hai, blood group ka chakkar {talking-head +health}
+hl: Telescope se pehli baar Jupiter ke chaand dekhe, rongte khade ho gaye {uplifting}
+hl: Kya hum simulation mein jee rahe hain {podcast-clip}
+
+## finance
+en: I tracked every rupee for a month and the snacks column scared me {humorous}
+en: Pay off the smallest loan first or the costliest one? {talking-head}
+en: The emergency fund rule nobody follows {talking-head}
+en: Our wedding cost less than my cousin's cake {+culture-religion}
+en: Rent went up again. I did the maths. I should not have {anxious}
+en: Compound growth shown with grains of rice {animation}
+en: Three subscriptions you forgot you are paying for {tutorial}
+en: Bought my first share at nineteen, here is how it went
+en: Tax season and my shoebox full of receipts {humorous}
+en: What a credit score actually looks at {tutorial}
+en: No-spend January, day 17, I miss coffee {humorous vlog +food}
+en: He retired at 41 and drives a twenty-year-old hatchback
+en: This is how much a freelancer should set aside each quarter {tutorial +careers}
+en: Gold or fixed deposit for a five year goal? {talking-head}
+en: The scheme promised to double it in 90 days. My uncle believed them. {angry}
+en: Open a zero balance account from your phone today, terms apply {advertisement}
+hi: महीने की कमाई कहाँ उड़ जाती है, यह तरीका अपनाओ {tutorial}
+hi: घर का लोन लें या किराए पर रहें {talking-head +home}
+hi: पचास रुपये रोज़ बचाकर क्या होगा, हिसाब देखो {tutorial}
+hi: शेयर गिरा और चाचा जी चुप हो गए {humorous}
+hi: बीमा लेते समय यह एक पंक्ति जरूर पढ़ना {talking-head}
+hi: क्रेडिट कार्ड का न्यूनतम भुगतान एक जाल है {talking-head}
+hi: पापा की पेंशन अटकी हुई है, दफ्तर के चक्कर काट रहे हैं {angry +family}
+hi: म्यूचुअल फंड पहली बार ले रहे हो तो सुनो {tutorial}
+hi: महीने की 25 तारीख और बटुए में सत्तर रुपये {humorous}
+hi: बिटिया के नाम कौन सी योजना अच्छी रहेगी {+family}
+hl: Salary aayi, EMI gayi, main wahin ka wahin {humorous}
+hl: Kiraya, bijli, ration, aur bachat zero {anxious}
+hl: Udhaar diya dost bhi gaya aur paisa bhi {humorous +relationships}
+hl: SIP kab band karni chahiye, seedha jawab {talking-head}
+hl: Budget banane ka 50 30 20 wala tareeka India mein chalega kya {tutorial}
+hl: Papa ne scooter bech ke FD karwayi thi {+family}
+hl: Loan app walon ne contacts tak phone kar diya {angry +technology}
+hl: Pehle saal ka portfolio dikhata hoon, hasna mat {humorous}
+hl: Share market mein pehla nuksaan, seekh badi mili
+hl: Kharcha likhna shuru karo, bas itna hi kehna tha {talking-head}
+hl: Tax bachane ke chakkar mein galat policy le li {angry}
+hl: Dukaan ka hisaab ek hi notebook mein, dada ji ka system {+family}
+hl: 30 ki umar tak kitni savings honi chahiye {podcast-clip}
+hl: UPI fraud se bachne ke do rule {tutorial +technology}
+
+## news
+en: Floodwater reaches the second floor in the old town, boats sent in
+en: Voting begins at 7am tomorrow, carry a photo ID
+en: Bridge that opened in March is already closed {angry}
+en: Ministers walk out of climate talks after two days
+en: What we know so far about the power cut across the state
+en: Farmers block the highway for a fifth day
+en: The court has ruled and this changes how landlords can evict {talking-head}
+en: Explained: why onion prices doubled in a month {animation +finance}
+en: Two trains, one signal failure. Here is the timeline {animation}
+en: Curfew lifted this morning, shops reopening slowly
+en: Mayor resigns over parking contract
+en: Rescue teams reach the trapped miners after 60 hours {uplifting}
+en: Nobody is talking about the water crisis two hours from here {angry talking-head}
+en: Tonight's headlines in under a minute {talking-head}
+en: Parliament passed it at midnight. Read what is in it.
+en: Local reporter caught in the storm mid broadcast {humorous}
+hi: शहर में कल से पानी की सप्लाई बंद रहेगी
+hi: मतगणना शुरू, पहले रुझान आने लगे
+hi: भूकंप के झटके, लोग घरों से बाहर निकले
+hi: सरकार ने नया नियम लागू किया, जानिए किस पर असर {talking-head}
+hi: पुल टूटने के बाद भी कोई जवाब देने को तैयार नहीं {angry}
+hi: आज की पाँच बड़ी बातें एक मिनट में {talking-head}
+hi: तूफान तट से टकराया, हजारों लोग सुरक्षित जगह भेजे गए
+hi: ट्रेन हादसे में बचाव कार्य जारी
+hi: अस्पताल में आग, जाँच के आदेश
+hi: संसद में आज फिर हंगामा, कार्यवाही स्थगित
+hl: Sheher mein baarish ne record tod diya, schools band
+hl: Petrol phir mehenga, kal raat se naye daam {+finance}
+hl: Chunav ki date aa gayi, dekho kis state mein kab
+hl: Metro ki nayi line kab khulegi, officials ne bataya
+hl: Sadak par gaddhe, tax phir bhi poora {angry}
+hl: Dharna chauthe din bhi jaari, baat-cheet fail
+hl: Is gaon mein 3 mahine se bijli nahi aayi, koi dikhata nahi {angry}
+hl: Supreme Court ka faisla aasan bhasha mein {talking-head}
+hl: Airport par lambi line, system crash hua
+hl: Border par halaat ab kaise hain, ground report
+hl: Building girne se pehle ka video saamne aaya
+hl: Kal bharat bandh hai ya nahi, sach jaan lo {talking-head}
+hl: Naye traffic rules, challan ab double {+vehicles}
+hl: Reporter live tha aur peeche bandar aa gaya {humorous}
