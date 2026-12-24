@@ -10,3 +10,7 @@ Set: `captions.json`, 46 made-up items, half for development and half for the ch
 
 A text cleaning step is worth keeping only if it gains at least 3 points in the mean of *same topic kept* and *order right* on development, and does not lose on the check half.
 None of this is accuracy on real Reels.
+
+## Chosen on development, before the check half was cleaned
+
+*Split hashtags by counted words, then write Hindi words in Devanagari*: +21.3 points for E5 Mini, +8.1 for `indic-e5-small`. Dropped: spelling folding (+3.2 and −2.3), Devanagari to Latin (0), hashtags cut by tokenizer pieces (+0.2 and +1.0). Every variant is still measured on the check half.
