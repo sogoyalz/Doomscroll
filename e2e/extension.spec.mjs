@@ -1122,6 +1122,47 @@ test('a Reel limit reminds on the page after that many saved Reels, and snoozes'
   })).toEqual([false, 10]);
 });
 
+test('two open tabs save each Reel once, share one reminder, and a tab closed on a Reel loses nothing', async () => {
+  await showReminderControls();
+  await options.getByLabel('Remind me once I reach').selectOption('10');
+  const count = () => options.evaluate(async () => (await chrome.storage.local.get('doomscroll:reelCount'))['doomscroll:reelCount']);
+  await expect.poll(async () => (await count())?.target).toBe(10);
+  const codes = async () => (await events()).map((row) => row.reelShortcode).sort();
+  const first = await feed();
+  await first.waitForTimeout(700);
+  await advance(first, 1);
+  await expect.poll(codes).toEqual(['SYNTHETIC00']);
+  await expect.poll(async () => (await count()).seen).toBe(1);
+  // The smallest choice is ten. Lower this session's target instead.
+  await options.evaluate(async () => {
+    const key = 'doomscroll:reelCount';
+    const { [key]: state } = await chrome.storage.local.get(key);
+    await chrome.storage.local.set({ [key]: { ...state, target: 3 } });
+  });
+  await first.waitForTimeout(700);
+  const second = await context.newPage();
+  await second.goto('https://www.instagram.com/reels/synthetic/');
+  await second.bringToFront();
+  await advance(second, 3);
+  // The first tab closes with its second Reel still on screen.
+  await first.close();
+  await expect.poll(async () => (await codes()).filter((code) => code === 'SYNTHETIC01')).toHaveLength(1);
+  await second.waitForTimeout(700);
+  await advance(second, 4);
+  await expect.poll(async () => (await codes()).filter((code) => code === 'SYNTHETIC03')).toHaveLength(1);
+  const dialog = second.getByRole('dialog', { name: 'Time for your Reels break?' });
+  await expect(dialog).toContainText('You reached 3 Reels.');
+  await dialog.getByRole('button', { name: 'Keep scrolling' }).click();
+  const third = await feed();
+  await third.bringToFront();
+  await third.waitForTimeout(700);
+  await advance(third, 1);
+  await expect.poll(async () => (await count()).seen).toBeGreaterThanOrEqual(4);
+  for (const page of [second, third]) await expect(page.getByRole('dialog')).toHaveCount(0);
+  const ids = (await events()).map((row) => row.id);
+  expect(new Set(ids).size).toBe(ids.length);
+});
+
 test('a saved shorter retention policy resumes cleanup after browser restart', async () => {
   for (const age of [20, 1]) {
     const startedAt = Date.now() - age * 86400000;
@@ -1297,6 +1338,23 @@ test('an update from the public 1.1.0 records nothing until the person has seen 
     await old.evaluate(() => new Promise((done) => setTimeout(done, 1000)));
     // Version 1.1.0 tracked by default and stored no choice about it.
     await old.evaluate(() => chrome.storage.local.set({ 'doomscroll:settings': { retentionDays: 30 } }));
+    // A view in its own database, as version 1.1.0 leaves it (schema 5).
+    await old.evaluate((startedAt) => new Promise((done, fail) => {
+      const open = indexedDB.open('doomscroll', 5);
+      open.onerror = () => fail(open.error);
+      open.onupgradeneeded = () => {
+        const store = open.result.createObjectStore('reelEvents', { keyPath: 'id' });
+        store.createIndex('by-startedAt', 'startedAt');
+        store.createIndex('by-session', 'sessionId');
+      };
+      open.onsuccess = () => {
+        const tx = open.result.transaction('reelEvents', 'readwrite');
+        tx.objectStore('reelEvents').put({ id: 'from-1.1.0', reelShortcode: 'FROM110', sessionId: 'old', startedAt, endedAt: startedAt + 4000,
+          watchDurationMs: 4000, captionText: 'an old caption', hashtags: [], audioName: null, authorHandle: null, category: null, confidence: null });
+        tx.oncomplete = () => { open.result.close(); done(); };
+        tx.onerror = () => fail(tx.error);
+      };
+    }), Date.now() - 86400000);
     await rm(extension, { recursive: true });
     await cp(next, extension, { recursive: true });
     const updated = context.waitForEvent('serviceworker');
@@ -1315,7 +1373,8 @@ test('an update from the public 1.1.0 records nothing until the person has seen 
   await page.goto('https://www.instagram.com/reels/synthetic/');
   for (const i of [1, 2, 3]) { await page.waitForTimeout(700); await advance(page, i); }
   await page.waitForTimeout(1500);
-  expect(await events()).toHaveLength(0);
+  const views = async () => (await events()).map((row) => row.id);
+  expect(await views()).toEqual(['from-1.1.0']);
   await expect(page.locator('[data-reel-code]')).toHaveCount(0);
 
   const popup = await context.newPage();
@@ -1340,7 +1399,9 @@ test('an update from the public 1.1.0 records nothing until the person has seen 
   await expect(page.locator('[data-reel-code]').first()).toBeAttached();
   await page.waitForTimeout(1500);
   await advance(page, 4);
-  await expect.poll(async () => (await events()).length).toBe(1);
+  await expect.poll(async () => (await views()).filter((id) => id !== 'from-1.1.0').length).toBe(1);
+  expect(await views()).toContain('from-1.1.0');
+  expect((await send('EXPORT_DATA', { which: 'reels' })).csv).toContain('FROM110');
   await options.reload();
   await expect(options.getByLabel('Record the reels I watch')).toBeEnabled();
   await expect(card).toHaveCount(0);

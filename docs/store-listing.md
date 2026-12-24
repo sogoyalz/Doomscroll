@@ -7,9 +7,13 @@ most common cause of rejection.
 
 ## Single purpose
 
-> Doomscroll tracks which Instagram Reels the user watches and, when they ask
-> for it, reminds them about their own time or Reel limit, or when recent Reels
-> repeat similar wording.
+> Doomscroll shows the user which Instagram Reels they watched, for how long and
+> what those Reels were about, and, when they ask for it, reminds them about
+> their own time or Reel limit, or when recent Reels repeat similar wording.
+
+Since 1 August 2026 everything saved must be strictly necessary for this
+purpose, so it names the content labels: they are why captions, tags, sound names
+and creators are kept.
 
 Reviewers reject listings whose stated purpose is broader than the code. This
 one is narrow and matches: one site, one behaviour, no secondary features.
@@ -37,6 +41,11 @@ developers to disclose data handled on the device as well. [User Data FAQ](https
 | Web history | The sequence of Instagram Reels viewed, identified by reel ID and timestamp. |
 | User activity | Time spent on each reel, viewing sessions and responses to break reminders. |
 | Website content | Reel captions, hashtags, audio attribution and page-provided on-screen text read from the page. |
+
+Google announced on 16 December 2026 that this form changes in January, with a
+four-week transition: a data category or “I do not collect any user data” must be
+selected, and a policy URL is always required. Never select that box: local data
+counts. [Announcement](https://developer.chrome.com/blog/cws-updates-dec-2026)
 
 Verify the current disclosures and certifications before submitting. Data stays on the
 device and is used only for the extension's stated purpose.
