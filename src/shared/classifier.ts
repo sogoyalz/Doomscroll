@@ -9,7 +9,7 @@
 // What this produces is a claim about the CONTENT the feed showed, never
 // about how the viewer feels. Copy built on top of it has to preserve that.
 
-import { AFTER_TONE, EVERYDAY_HINDI, LEXICON, ROMANISED_HINDI, TIE_BREAK_ORDER, type ClassifiableCategory } from './lexicon.js';
+import { AFTER_TONE, EVERYDAY_HINDI, LEXICON, ROMANISED_HINDI, TIE_BREAK_ORDER, type CategoryLexicon, type ClassifiableCategory } from './lexicon.js';
 import {
   collapseElongation,
   elongationVariants,
@@ -185,9 +185,24 @@ export function isCommercial(captionText: string | null, hashtags: readonly stri
   return COMMERCIAL_MARKERS.some((marker) => text.includes(` ${marker} `));
 }
 
-function normalize(text: string): string {
-  return matchText(text);
+/**
+ * Every category reads the same few texts, so each is prepared once. Bounded:
+ * only the Reel being read needs it.
+ */
+function remember<T>(prepare: (text: string) => T): (text: string) => T {
+  const seen = new Map<string, T>();
+  return (text) => {
+    let value = seen.get(text);
+    if (value === undefined) {
+      value = prepare(text);
+      if (seen.size >= 64) seen.clear();
+      seen.set(text, value);
+    }
+    return value;
+  };
 }
+
+const normalize = remember(matchText);
 
 function tokenList(normalized: string): string[] {
   // \p{M} keeps combining marks attached. In Devanagari, Arabic, Thai and
@@ -245,6 +260,9 @@ interface MatchForms {
   tokens: Set<string>;
   padded: string[];
   folded: string;
+  /** Space-separated words of `padded` and of `folded`: where a phrase can begin. */
+  starts: Set<string>;
+  foldedStarts: Set<string>;
 }
 
 const formsCache = new Map<string, MatchForms>();
@@ -271,7 +289,8 @@ function matchForms(normalized: string): MatchForms {
   const plain = ` ${normalized.replace(/[^\p{L}\p{N}\p{M}']+/gu, ' ').trim()} `;
   const padded = [...new Set([plain, collapseElongation(plain, 1), collapseElongation(plain, 2)])];
   const folded = ` ${list.map((t) => (FOLD_EXCLUDED.has(t) ? t : foldRomanised(t))).join(' ')} `;
-  const forms = { tokens, padded, folded };
+  const forms = { tokens, padded, folded,
+    starts: new Set(padded.flatMap((text) => text.split(' '))), foldedStarts: new Set(folded.split(' ')) };
   if (formsCache.size > 512) formsCache.clear();
   formsCache.set(normalized, forms);
   return forms;
@@ -287,13 +306,50 @@ function foldPhrase(phrase: string): string {
   return folded;
 }
 
-/** Splits a compound tag only into known vocabulary, at least one part a lexicon word. */
-function hashtagParts(tag: string): string[] | null {
-  const { words } = vocab();
-  if (words.has(tag)) return null;
-  const parts = segmentHashtag(tag, (part) => words.has(part) || TAG_FILLERS.has(part));
-  return parts && parts.some((part) => words.has(part)) ? parts : null;
+/** Where each term sits in its list, so a text's few words are looked up instead of trying every term. */
+interface TermIndex {
+  words: Map<string, number[]>;
+  /** Phrases by first word, as written and (romanised ones) as folded. */
+  phrases: Map<string, number[]>;
+  foldedPhrases: Map<string, number[]>;
 }
+
+const termIndexes = new Map<CategoryLexicon, TermIndex>();
+
+function termIndex(lexicon: CategoryLexicon): TermIndex {
+  let index = termIndexes.get(lexicon);
+  if (index) return index;
+  index = { words: new Map(), phrases: new Map(), foldedPhrases: new Map() };
+  const add = (to: Map<string, number[]>, key: string, position: number) => {
+    const positions = to.get(key);
+    if (positions) positions.push(position);
+    else to.set(key, [position]);
+  };
+  for (const [i, word] of lexicon.words.entries()) add(index.words, word, i);
+  for (const [i, phrase] of lexicon.phrases.entries()) {
+    add(index.phrases, phrase.split(' ')[0]!, i);
+    if (ROMANISED_HINDI.has(phrase)) add(index.foldedPhrases, foldPhrase(phrase).split(' ')[1]!, i);
+  }
+  termIndexes.set(lexicon, index);
+  return index;
+}
+
+/** Terms of `list` that some key points at, in list order. */
+function termsAt(list: string[], found: [Map<string, number[]>, Set<string>][]): string[] {
+  const positions = new Set<number>();
+  for (const [index, keys] of found) {
+    for (const key of keys) for (const position of index.get(key) ?? []) positions.add(position);
+  }
+  return [...positions].sort((a, b) => a - b).map((position) => list[position]!);
+}
+
+/** The text an uncurated tag is read as: its parts when every part is known vocabulary, at least one a lexicon word. */
+const hashtagText = remember((tag) => {
+  const { words } = vocab();
+  if (words.has(tag)) return tag;
+  const parts = segmentHashtag(tag, (part) => words.has(part) || TAG_FILLERS.has(part));
+  return parts && parts.some((part) => words.has(part)) ? parts.join(' ') : tag;
+});
 
 interface Score {
   score: number;
@@ -348,9 +404,9 @@ function scoreText(
   };
 
   const forms = matchForms(normalized);
-  const tokens = forms.tokens;
-  for (const word of lexicon.words) {
-    if (tokens.has(word) && !(source === 'screen' && into.matched.has(word))) {
+  const index = termIndex(lexicon);
+  for (const word of termsAt(lexicon.words, [[index.words, forms.tokens]])) {
+    if (!(source === 'screen' && into.matched.has(word))) {
       const points = WEIGHT_WORD * weightFactor;
       into.score += points;
       if (authored) into.lexical += points;
@@ -365,7 +421,10 @@ function scoreText(
   // relying on \b, which behaves poorly outside ASCII. Elongated text
   // ("sooo sad") is tried collapsed as well, and a romanised phrase is also
   // matched on folded spelling ("dil tut gaya").
-  for (const phrase of lexicon.phrases) {
+  for (const phrase of termsAt(lexicon.phrases, [
+    [index.phrases, forms.starts],
+    [index.foldedPhrases, forms.foldedStarts],
+  ])) {
     const hit =
       forms.padded.some((padded) => padded.includes(` ${phrase} `)) ||
       (ROMANISED_HINDI.has(phrase) && forms.folded.includes(foldPhrase(phrase)));
@@ -407,11 +466,14 @@ function scoreEmojiOnly(
   }
 }
 
+const romanticText = remember((text) => maskNegated(maskLovedThings(normalize(text))));
+const watchedText = remember((text) => maskNegated(maskLiteralIdioms(normalize(text))));
+const otherText = remember((text) => maskNegated(normalize(text)));
+
 /** Text a charged category is scored on: negated terms and literal idioms removed. */
 function chargedText(category: ClassifiableCategory, text: string): string {
-  const normalized = normalize(text);
-  if (category === 'romantic') return maskNegated(maskLovedThings(normalized));
-  return maskNegated(isWatchedTone(category) ? maskLiteralIdioms(normalized) : normalized);
+  if (category === 'romantic') return romanticText(text);
+  return isWatchedTone(category) ? watchedText(text) : otherText(text);
 }
 
 /**
@@ -508,11 +570,10 @@ function scoreCategory(category: ClassifiableCategory, input: ClassifierInput): 
   // sad, and compound tags like `#sadstatus` are not worth that risk.
   //
   // A compound tag nobody curated ("#mealprep", "#sadstatus") is read as its
-  // parts when every part is known vocabulary (see hashtagParts).
+  // parts when every part is known vocabulary (see hashtagText).
   for (const tag of tags) {
     if (curated.has(tag)) continue;
-    const parts = hashtagParts(tag);
-    scoreText(lexicon, parts ? parts.join(' ') : tag, 1, true, result, false, 'hashtags', late);
+    scoreText(lexicon, hashtagText(tag), 1, true, result, false, 'hashtags', late);
   }
 
   return result;
