@@ -9,7 +9,7 @@ Prepared 23 December 2026. **Not released, not approved, not submitted.** The ve
 - The dashboard, exports and deletion.
 - Topics and tones from captions and hashtags, called guesses in the popup and Settings, with honest unknowns.
 - A repeated wording reminder, off by default.
-- The personalized reminder, folded away under **Experimental: personalized reminder**. It opens by itself only for people who already use it. The popup mentions it only when it is on.
+- Personalized detection is confined to experimental model builds. The release ignores old opt-ins and retains earlier logs for export or deletion.
 
 Not in it: any AI model, on-screen text reading, speech, or the new insights page. Do not advertise AI or an accuracy figure.
 
@@ -17,7 +17,7 @@ Not in it: any AI model, on-screen text reading, speech, or the new insights pag
 
 | | Public 1.1.0 | This build |
 |---|---|---|
-| Size | 77 MB, with an old language model | 159 KB, no model |
+| Size | 77 MB, with an old language model | 163 KB, no model |
 | Before the first click | Records | Records nothing |
 | Permissions | `storage`, `alarms`, `offscreen`; all of `*.instagram.com` | `storage`, `alarms`; only `www.instagram.com` |
 | After the update | – | History kept, tracking paused until they answer once |
@@ -26,9 +26,9 @@ Not in it: any AI model, on-screen text reading, speech, or the new insights pag
 
 | | |
 |---|---|
-| Source ID | `1.9.2/rules/capture-2/5203b539f035` |
-| ZIP | `doomscroll-1.9.2.zip`, 158,563 bytes |
-| SHA-256 | `48b2452dd9db96f6b89b230234ff7b51983468e3447a58121c6a91872443d5a7` |
+| Source ID | `1.9.2/rules/capture-2/fb0d09438e89` |
+| ZIP | `doomscroll-1.9.2.zip`, 162,764 bytes |
+| SHA-256 | `666f4f0b2dd291b0afeeb1405b6573a4924c4f59a9275133d7b503f56e5b88d2` |
 | Classifier | word list 25 |
 | Permissions | `storage`, `alarms`; `notifications` only if chosen; `https://www.instagram.com/*`. Unchanged from 1.9.2 |
 | Network requests | None. The package check refuses source that makes one |
@@ -41,14 +41,14 @@ All on one Apple M5 Mac with made-up pages.
 
 | Check | Result |
 |---|---|
-| Unit tests | 1,875 of 1,875 |
-| Browser tests on the packaged ZIP, with the accessibility scan | 37 passed, 3 skipped (they need an experimental build) |
-| The same on Chrome 116.0.5845.96, the oldest supported | 34 passed, 4 skipped: the three above, and the update test, which that Chrome cannot run. The 2 accessibility scans were not run there |
+| Unit tests | 2,069 of 2,069 |
+| Browser tests on the packaged ZIP, with the accessibility scan | 38 passed, 10 experimental checks skipped. Those passed separately on the NLI (9) and E5 Mini (1) builds |
+| The same on Chrome 116.0.5845.96, the oldest supported | 35 passed, 11 skipped: the ten above, and the update test, which that Chrome cannot run. The 2 accessibility scans were not run there |
 | Update from a build of the real 1.1.0 source | Pass |
-| Types, lint, private-data scan, dependency advisories | Pass, 0 advisories |
-| Two independent builds are identical | Pass |
+| Types, lint, private-data scan | Pass |
+| Reproducibility | Two builds and a fresh offline lockfile install produced identical ZIPs |
 | Spreadsheet formulas in exports, hostile page text, forged messages, minimal mode on disk, old database versions | Covered by the unit tests above |
-| 50,000 saved views | Full history reports 0.48 s, on the build before this one |
+| Worker recovery | All 1,000 synthetic views saved and counted with 893 pending at interruption |
 
 **Not done:** a review by someone other than the author, a real screen reader, an ordinary 8 GB laptop, other operating systems.
 
@@ -144,7 +144,7 @@ This is an engineer's reading, not legal advice.
 
 ## If something goes wrong after a release
 
-- Every reminder and the experimental parts are switches, so a faulty one can be turned off in Settings.
+- All reminders have switches, so a faulty one can be turned off in Settings.
 - Chrome does not install a lower version. To go back, publish the older code under a **higher** version number. It must still open the current database, so never lower the database version.
 - Pause the listing while a fix is prepared if counting, deletion or privacy is affected.
 
@@ -153,5 +153,5 @@ This is an engineer's reading, not legal advice.
 - Labels come from captions and hashtags and are often unknown. Real accuracy has never been measured.
 - Hindi and Hinglish topics are recognised by common words only; tones hardly at all.
 - A daily limit can only add up what was recorded in this Chrome profile. Another browser or the phone is not included.
-- The experimental personalized reminder can be wrong. In simulations up to 5.0% of sessions without a real change still got one, above the 3.5% limit set beforehand. It is off until chosen, and on the owner's history it could never start.
+- The experimental personalized reminder can be wrong. In simulations up to 5.0% of sessions without a real change still got one, above the 3.5% limit set beforehand. It is excluded from the release.
 - Instagram can change its page and stop the counting until an update.
