@@ -257,7 +257,7 @@ describe('choosing the next batch', () => {
 
 describe('command line', () => {
   let dir;
-  beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'pilot-')); });
+  beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'pilot-test-')); });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
   // Downloads is looked at by name only, so tests get an empty home.
   const run = (script, ...args) => spawnSync(process.execPath, [`scripts/${script}.mjs`, ...args], { encoding: 'utf8', env: { ...process.env, HOME: dir } });
