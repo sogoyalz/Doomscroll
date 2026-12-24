@@ -1,6 +1,6 @@
 # Tracker
 
-The one list of roadmap work and open problems. Where to continue: [handoff](HANDOFF.md). Honest summary: [strategic assessment](DOOMSCROLL_FINAL_STRATEGIC_ASSESSMENT.md); older detail: [current status](CURRENT_PROJECT_STATUS.md). Update this file at each merge. Last updated 23 December 2026.
+The one list of roadmap work and open problems. Where to continue: [handoff](HANDOFF.md). Which page to read: [index](README.md). Update this file at each merge. Last updated 24 December 2026.
 
 **Nothing is merged into `main` and nothing is released.** Tests ran on made-up pages, apart from one [short check](release-candidate.md#first-check-on-real-instagram-without-an-account) on real Instagram as a visitor. "In the extension" means the rules build that would be released; "experimental" means a separate build or a research tool.
 
@@ -12,7 +12,7 @@ The local follow-up `engineering/retention-performance` retries interrupted rete
 |---|---|---|---|---|---|
 | B01 Baseline | Completed and verified | In the extension | [baseline](v1.9.2.md) | – | Yes |
 | B02 Dependencies | Completed and verified | In the extension | [audit](dependency-audit.md), 0 advisories | – | Yes |
-| B03 Reminders | Implemented but not independently verified | In the extension | [delivery](reminder-visibility.md), [false reminders](reminder-reliability.md) | Live check; 7 of 160 no-change cases above 3.5%; the personalized reminder [cannot act on the owner's history](CURRENT_PROJECT_STATUS.md#11-notification-reliability) | Time and Reel limits after the live check. Personalized reminders excluded from production after the missed target |
+| B03 Reminders | Implemented but not independently verified | In the extension | [delivery](reminder-visibility.md), [false reminders](reminder-reliability.md) | Live check; 7 of 160 no-change cases above 3.5%; the personalized reminder [cannot act on the owner's history](DOOMSCROLL_FINAL_STRATEGIC_ASSESSMENT.md#11-notifications) | Time and Reel limits after the live check. Personalized reminders excluded from production after the missed target |
 | B04 Tone | Implemented but not independently verified | In the extension | [results](tone-precision.md) | Real accuracy (labels) | Yes, described as suggestions |
 | B05 Capture | Implemented but not independently verified | In the extension | [results](capture-resilience.md) | 30-Reel live check | After the live check |
 | B06 Records | Completed and verified | In the extension | [description](analysis-provenance.md) | – | Yes |
@@ -59,18 +59,20 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | 12a | P2 | A confident model can never correct a wrong word-list label (test builds) | The lab says: do not let it overrule. Test silence when they disagree, with labels |
 | 12c | P3 | Five automatic update requests are open on GitHub. Two are covered here, one partly; React 19 is a large step nobody needs yet | Owner closes them after the merge into `main`, or says so |
 | 12e | P3 | The E5 Mini test build is now made from the original MIT files with one command, and tested. That repository has no licence text with a copyright line | Settle which notice to ship before sharing such a build |
-| 12f | P2 | Two issue registers and 105 documents; a wrong public version went unnoticed in them | `chore/fewer-docs` |
+| 12f | P2 | About 45 old reports are still in `docs/`. This list now holds every open item of the older registers | Owner approves the removal list; everything stays in the Git history |
+| 12i | P3 | No test plays a page that writes a false Reel code into its own markup. Only the shape of the code is checked | Add a test; the worst case is wrong entries in the viewer's own history |
+| 12j | P3 | Test files are plain JavaScript, so types in them are not checked | Accepted for now |
 | 12g | P3 | Four listed English phrases ("never give up", "no excuses", "not okay", "still not over") can never match, because "never", "no" and "not" cancel them | Decide with labels: they are tones |
 | 12h | P3 | "खुशी के आँसू" (tears of joy) and "आँसू गैस" (tear gas) now read as weakly sad, as "khushi ke aansu" and "aansu gas" already did. One such word alone scores below the bar for reminders | Decide with labels |
 | 13 | P3 | A page can tell that the extension is installed | Accepted for now |
 | 14 | P3 | `main` has no branch protection | Owner, in GitHub settings |
-| 15 | – | Licence of the project, its name, Instagram's terms, retention wording | [Owner decisions](implementation/14_BLOCKERS_AND_DECISIONS.md) |
+| 15 | – | Licence of the project, its name, Instagram's terms, retention wording, a personal email address in old public commits | [Owner decisions](implementation/14_BLOCKERS_AND_DECISIONS.md) |
 
 Closed on 24 December: 18 Hindi terms that could never match (`fix/hindi-spelling`).
 
 Closed in the sprint of 23 December: words hidden by invisible characters (`fix/invisible-characters`); [slow update scans and repeated classification work](research/PERFORMANCE.md), personalized reminders included despite failing their target, no daily limit (`feature/daily-limit`); a pilot form with too many choices (`research/annotation-and-evaluation`); deletions and recounts that a stopped worker left half done, and tracking, breaks or reminders blocked for days after a clock correction (`engineering/reliability-hardening`).
 
-Closed before: three faults the unit tests did not notice, two tests that failed by chance, a release page that named an old build (`release/limits-first`); Settings long, with reminders shown twice during setup (`feature/simple-settings`, [what moved](simple-settings.md)); "waiting for more history" shown to people whose history will never be enough (`feature/honest-reminder-status`); seven old reports in the main folder, a benchmark that stopped on E5 builds and an unclear script message (`chore/cleanup`); common student subjects unknown and one everyday Hindi word naming a topic (`feature/student-topics`); a Reel watched back and forth counted as many Reels for the personalized reminder (`fix/duplicate-evidence`); people who update from a version before 1.9.2 are now told what is newly saved, and tracking waits for their choice (`fix/update-notice`, tried in Chrome from the real 1.3.0); sleep counted as watch time; the time reminder held back ten minutes when a Reel limit was also set; reminders lost after an automatic one or a stopped worker; false reminders from repeated runs (12 → 3 cases over the limit); wrong text saying corrections do not affect reminders; topics missing in Hindi; words on solid boxes not read; labelling choices lost on Back. Older numbered issues: [register](implementation/ISSUE_REGISTER.md).
+Closed before: three faults the unit tests did not notice, two tests that failed by chance, a release page that named an old build (`release/limits-first`); Settings long, with reminders shown twice during setup (`feature/simple-settings`, [what moved](simple-settings.md)); "waiting for more history" shown to people whose history will never be enough (`feature/honest-reminder-status`); seven old reports in the main folder, a benchmark that stopped on E5 builds and an unclear script message (`chore/cleanup`); common student subjects unknown and one everyday Hindi word naming a topic (`feature/student-topics`); a Reel watched back and forth counted as many Reels for the personalized reminder (`fix/duplicate-evidence`); people who update from a version before 1.9.2 are now told what is newly saved, and tracking waits for their choice (`fix/update-notice`, tried in Chrome from the real 1.3.0); sleep counted as watch time; the time reminder held back ten minutes when a Reel limit was also set; reminders lost after an automatic one or a stopped worker; false reminders from repeated runs (12 → 3 cases over the limit); wrong text saying corrections do not affect reminders; topics missing in Hindi; words on solid boxes not read; labelling choices lost on Back.
 
 ## What unblocks the most
 

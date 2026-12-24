@@ -409,7 +409,7 @@ behavior for those inputs, not compatibility with every live layout.
 | Old behavior after an update         | Rebuild, reload the extension, and refresh open Instagram tabs.                                                                                             |
 | Browser tests cannot launch          | Install Playwright Chromium and its system dependencies, then rebuild the release ZIP.                                                                      |
 
-Use the [manual Instagram validation protocol](docs/doomscroll-2/16_LIVE_VALIDATION_PROTOCOL.md) for a structured
+Use the [live session protocol](docs/live-session-protocol.md) for a structured
 manual check. Report reproducible issues with browser/extension versions and
 sanitized steps; do not attach private exports, credentials, or feed captures.
 
@@ -441,7 +441,7 @@ acceptance, a multi-user beta, and public-release gates remain open.
 
 - [Architecture](docs/architecture.md) and [implementation internals](docs/INTERNALS.md)
 - [DOM extraction notes](docs/dom-notes.md)
-- [Current status](docs/CURRENT_PROJECT_STATUS.md), [older reports](docs/archive/README.md) and [browser compatibility](docs/browser-compatibility.md)
+- [All documents](docs/README.md), the [tracker](docs/TRACKER.md) and [browser compatibility](docs/browser-compatibility.md)
 - [Beta tester guide](docs/beta-tester-guide.md) and [acceptance criteria](docs/beta-acceptance.md)
 - [Research background](docs/PAPER.md)
 - [Privacy policy](PRIVACY.md) and [security safeguards](docs/security.md)

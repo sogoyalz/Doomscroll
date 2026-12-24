@@ -58,7 +58,7 @@ It compares recent Reels with the previous 14 days, and needs reliable labels on
 | Too few days | Two weeks of history with Reels on fewer than 7 days | The same, and that there is no reason to watch more |
 | Ready | Both numbers reached | What it still needs: 5 clearly emotional Reels among the latest 30, and how many the last check found |
 
-Days whose labels are still being read again after an update are not judged. Nothing about when the reminder fires has changed, and the bar was not lowered: that would let single-word mistakes in ([why](CURRENT_PROJECT_STATUS.md#11-notification-reliability)).
+Days whose labels are still being read again after an update are not judged. Nothing about when the reminder fires has changed, and the bar was not lowered: that would let single-word mistakes in ([why](DOOMSCROLL_FINAL_STRATEGIC_ASSESSMENT.md#11-notifications)).
 
 Replayed on the owner's older history (826 views on 26 days, counts only), the message would have changed from "learning" to "may never start" on day 9 and stayed there.
 
