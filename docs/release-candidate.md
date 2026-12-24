@@ -89,6 +89,22 @@ Thirty Reels check that it works. They do not measure accuracy.
 
 **This is not the full live test.** Only three different Reels were seen, the signed-in page can be laid out differently, and a script does not scroll like a person. Still open: 30 different Reels while signed in, the Reel limit, pause, export and delete on Instagram.
 
+### Second check on real Instagram, without an account
+
+24 December 2026, on this exact build `7f701ad8ef81`, at the owner's request, in the same way: a script, a visitor, nobody signed in, only counts kept. At most five different Reels were seen.
+
+| Check | Result |
+|---|---|
+| Before **Start tracking** | 4 moves, nothing saved |
+| Views by the address bar / saved / in the popup | 30 / 30 / 30, none missing, none extra, all with the real Reel ID |
+| Watched time | 114 s of a 118 s run |
+| 1-minute reminder | Appeared once, after 62 s. Snooze worked |
+| Limit of 10 Reels | Appeared once, at 10 saved Reels. Snooze worked |
+| Pause | 4 moves, count unchanged |
+| Export and delete, with the buttons | Every Reel ID in the file; nothing left after deleting |
+
+Still open: 30 different Reels while signed in, both limits together, the daily limit, desktop reminders, and a person scrolling.
+
 ### Rehearsal on a made-up page
 
 23 December 2026, the build before the sleep fix, real Chromium, a script instead of a person. **This is not the live test:** the page was drawn by us, so it says nothing about Instagram's real layout.
