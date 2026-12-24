@@ -1,0 +1,53 @@
+{
+ "candidate": "letters",
+ "encoder": {
+  "id": "multilingual-e5-small",
+  "version": "69eefe8e0770"
+ },
+ "captions": 600,
+ "answers": 600,
+ "right": 0.0614,
+ "rightInterval": [
+  0.0404,
+  0.0799
+ ],
+ "precision": 0.0646,
+ "precisionInterval": [
+  0.0426,
+  0.0832
+ ],
+ "answered": 0.9033,
+ "macroF1": 0.0591,
+ "macroF1Interval": [
+  0.0383,
+  0.0756
+ ],
+ "group": 0.2298,
+ "silentWhenNone": 0.4,
+ "rightOnOldTopics": 0.0684,
+ "anyTopic": {
+  "precision": 0.0923,
+  "recall": 0.0725
+ },
+ "languages": {
+  "en": 0.0693,
+  "hi-deva": 0.0563,
+  "hi-latn": 0.0558
+ },
+ "tone": {
+  "macroF1": 0,
+  "watched": {
+   "k": 0,
+   "n": 0,
+   "value": null,
+   "ci": null
+  },
+  "right": null,
+  "answered": 0
+ },
+ "format": {
+  "macroF1": 0,
+  "right": null,
+  "n": 243
+ }
+}

@@ -1,0 +1,54 @@
+{
+ "candidate": "describe",
+ "about": "one sentence per topic, as in the E5 test build",
+ "encoder": {
+  "id": "multilingual-e5-small",
+  "version": "69eefe8e0770"
+ },
+ "captions": 600,
+ "answers": 1800,
+ "right": 0.3368,
+ "rightInterval": [
+  0.2972,
+  0.3754
+ ],
+ "precision": 0.3497,
+ "precisionInterval": [
+  0.3083,
+  0.3869
+ ],
+ "answered": 0.915,
+ "macroF1": 0.3485,
+ "macroF1Interval": [
+  0.3039,
+  0.3825
+ ],
+ "group": 0.4877,
+ "silentWhenNone": 0.2,
+ "rightOnOldTopics": 0.3439,
+ "anyTopic": {
+  "precision": 0.3934,
+  "recall": 0.3263
+ },
+ "languages": {
+  "en": 0.3593,
+  "hi-deva": 0.3357,
+  "hi-latn": 0.3112
+ },
+ "tone": {
+  "macroF1": 0,
+  "watched": {
+   "k": 0,
+   "n": 0,
+   "value": null,
+   "ci": null
+  },
+  "right": null,
+  "answered": 0
+ },
+ "format": {
+  "macroF1": 0,
+  "right": null,
+  "n": 741
+ }
+}

@@ -1,0 +1,54 @@
+{
+ "candidate": "two-steps",
+ "about": "group first, then topic inside it",
+ "encoder": {
+  "id": "multilingual-e5-small",
+  "version": "69eefe8e0770"
+ },
+ "captions": 600,
+ "answers": 1800,
+ "right": 0.3719,
+ "rightInterval": [
+  0.3363,
+  0.4114
+ ],
+ "precision": 0.373,
+ "precisionInterval": [
+  0.3384,
+  0.413
+ ],
+ "answered": 0.9472,
+ "macroF1": 0.3749,
+ "macroF1Interval": [
+  0.3378,
+  0.4054
+ ],
+ "group": 0.5439,
+ "silentWhenNone": 0.9222,
+ "rightOnOldTopics": 0.3848,
+ "anyTopic": {
+  "precision": 0.4135,
+  "recall": 0.355
+ },
+ "languages": {
+  "en": 0.3896,
+  "hi-deva": 0.4522,
+  "hi-latn": 0.2925
+ },
+ "tone": {
+  "macroF1": 0,
+  "watched": {
+   "k": 0,
+   "n": 0,
+   "value": null,
+   "ci": null
+  },
+  "right": null,
+  "answered": 0
+ },
+ "format": {
+  "macroF1": 0,
+  "right": null,
+  "n": 741
+ }
+}

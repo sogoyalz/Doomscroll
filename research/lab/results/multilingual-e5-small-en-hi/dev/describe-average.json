@@ -1,0 +1,54 @@
+{
+ "candidate": "describe-average",
+ "about": "the same, but the four sentences are averaged",
+ "encoder": {
+  "id": "multilingual-e5-small-en-hi",
+  "version": "ad1290abc576"
+ },
+ "captions": 600,
+ "answers": 1800,
+ "right": 0.4655,
+ "rightInterval": [
+  0.4275,
+  0.5065
+ ],
+ "precision": 0.4663,
+ "precisionInterval": [
+  0.4267,
+  0.5063
+ ],
+ "answered": 0.9483,
+ "macroF1": 0.4555,
+ "macroF1Interval": [
+  0.4121,
+  0.4877
+ ],
+ "group": 0.5854,
+ "silentWhenNone": 0.2,
+ "rightOnOldTopics": 0.4743,
+ "anyTopic": {
+  "precision": 0.519,
+  "recall": 0.4461
+ },
+ "languages": {
+  "en": 0.4978,
+  "hi-deva": 0.5058,
+  "hi-latn": 0.398
+ },
+ "tone": {
+  "macroF1": 0,
+  "watched": {
+   "k": 0,
+   "n": 0,
+   "value": null,
+   "ci": null
+  },
+  "right": null,
+  "answered": 0
+ },
+ "format": {
+  "macroF1": 0,
+  "right": null,
+  "n": 741
+ }
+}

@@ -1,0 +1,293 @@
+## film-tv
+en: That final scene in the lighthouse still gives me chills
+en: Season two ruined everything season one built {angry talking-head}
+en: Every villain entrance ranked by drama
+en: He was dead the whole time and we all missed the clues {talking-head}
+en: Behind the camera: how they shot the rooftop chase in one take
+en: Bring popcorn, the remake is out on Friday {advertisement}
+en: Characters who deserved a better ending {edit sad}
+en: POV you are the best friend in every romantic comedy {humorous sketch +everyday-humour}
+en: Three subtitled thrillers for a rainy weekend {talking-head}
+en: The director hid the same red umbrella in all five movies
+en: I made my dad watch the anime and now he will not stop {humorous +family}
+en: Her stare in episode six deserved an award {edit}
+en: Unpopular opinion, the book was worse
+en: Casting mistakes that somehow worked {podcast-clip}
+en: Teaser drop. Watch till the title card.
+en: Old black and white cinema had better dialogue, fight me
+hi: वह आखिरी सीन देखकर पूरा हॉल रो पड़ा {sad}
+hi: इस वेब सीरीज का दूसरा भाग कब आएगा
+hi: पुरानी फिल्मों के संवाद आज भी जुबान पर हैं
+hi: खलनायक की एंट्री पर सीटियाँ बज गईं
+hi: टीवी पर रविवार वाला धारावाहिक किसे याद है
+hi: पहला दिन पहला शो, टिकट मिल गई {uplifting}
+hi: हीरो ने एक मुक्का मारा और दस गाड़ियाँ उड़ गईं {humorous}
+hi: निर्देशक ने यह दृश्य असली बारिश में शूट किया था
+hi: ट्रेलर देखा क्या, रोंगटे खड़े हो गए
+hi: इंटरवल तक तो ठीक थी, फिर कहानी भटक गई {talking-head}
+hl: Climax mein jo twist aaya na, dimaag hil gaya
+hl: South ki remake thi, original dekh lo {talking-head}
+hl: Hero ki entry par poora theatre khada ho gaya
+hl: Daily soap mein bahu teesri baar zinda ho gayi {humorous}
+hl: Interval ke baad so gaya tha main {humorous}
+hl: Us villain ke liye bura kyun laga mujhe {edit}
+hl: Paanch underrated movies jo OTT pe chhupi hain {talking-head}
+hl: Yeh scene ek hi take mein shoot hua tha
+hl: Cartoon jo humne school se bhaag ke dekha
+hl: Trailer mein hi poori story bata di {angry}
+hl: Side character jisne poori film kha li {edit}
+hl: Web series ka last episode dekhne ke baad khaali khaali lag raha {sad}
+hl: Set par yeh galti camera mein pakdi gayi {humorous}
+hl: Kal release hai, booking khul gayi {advertisement}
+
+## celebrity
+en: She arrived at the premiere barefoot and nobody dared ask {+fashion}
+en: Lead singer spotted buying onions at a street market {humorous +music}
+en: The actor finally answers the feud rumours {podcast-clip}
+en: Red carpet interview goes wrong in four seconds {humorous}
+en: They followed each other again, fans are losing it
+en: Then and now: child stars of the nineties {montage}
+en: Superstar stops the car to hug an elderly fan {uplifting}
+en: Is the power couple over? Here is the timeline {+relationships}
+en: Paparazzi asked, she sang the reply {humorous}
+en: His bodyguard has his own fan club now
+en: Inside the billionaire heiress's birthday bash
+en: What the host whispered before the cameras cut
+en: The apology video, reviewed by a body language nerd {talking-head}
+en: Famous twins swapped seats at the awards night {humorous}
+en: Everyone missed who was sitting behind him at the match {+sports}
+en: Leaked chat? Her team says it is fake
+hi: अभिनेत्री ने हवाई अड्डे पर बच्चे को दी अपनी टोपी {uplifting}
+hi: सुपरस्टार के बंगले के बाहर हजारों की भीड़
+hi: दोनों सितारों की सगाई की खबर सच है या अफवाह {+relationships}
+hi: बेटे के साथ पहली बार नजर आए अभिनेता {+family}
+hi: इंटरव्यू में गायक ने माँगी माफी {+music}
+hi: मशहूर जोड़ी फिर साथ दिखी, फैंस खुश
+hi: पार्टी में किसने किसको नजरअंदाज किया
+hi: एक फोटो के लिए सुबह चार बजे से खड़े थे प्रशंसक
+hi: हीरोइन की सादगी देखकर लोग हैरान
+hi: पुराने जमाने के सुपरस्टार आज कहाँ हैं {montage}
+hl: Airport look par itna drama kyun {+fashion}
+hl: Bade star ne paparazzi ko chai pila di {uplifting}
+hl: Dono ne ek doosre ko unfollow kar diya, kya chal raha hai
+hl: Uske bodyguard ki salary sunke hosh ud gaye {+finance}
+hl: Star kid ka pehla interview viral ho gaya
+hl: Shaadi mein kaun kaun aaya, guest list dekho
+hl: Selfie maangi toh sir ne poora vlog bana diya {humorous}
+hl: Yeh wahi actor hai jo pehle bus conductor tha {uplifting +careers}
+hl: Fans ne birthday par poora road jaam kar diya
+hl: Award show mein uska reaction dekha kya {humorous}
+hl: Badi heroine ne pehli baar divorce par baat ki {podcast-clip +relationships}
+hl: Influencer ki exposed video ka sach {talking-head}
+hl: Bina makeup ke pehchaan paaye kya {+beauty}
+hl: Superstar ka ghar andar se kaisa hai {+home}
+
+## music
+en: Looping my voice eight times until it sounds like a choir {performance}
+en: This bassline took four minutes to write and four years to mix
+en: Busker in the underpass, wait for the high note {performance}
+en: Tuning a sitar for the first time {+culture-religion}
+en: New single out Friday, artwork by my sister {advertisement +art}
+en: The chord that makes every sad song sad {tutorial}
+en: Songs that sound like driving home alone at midnight {sad}
+en: My neighbour plays trumpet at 6am so I joined in on drums {humorous performance}
+en: From voice memo to finished track {montage}
+en: Vinyl or streaming, honest answers only
+en: Soundcheck to encore in thirty seconds {montage}
+en: Learning the harmonica at 64 {uplifting}
+en: Beatbox battle final round {performance}
+en: What a producer actually does all day {vlog +careers}
+en: This lyric broke me on the train {sad}
+en: She rewrote the chorus the night before recording {podcast-clip}
+hi: इस धुन को सुनते ही बचपन लौट आता है
+hi: बाँसुरी पर राग यमन, शाम के समय {performance}
+hi: दादाजी का हारमोनियम आज भी सुर में है {+family}
+hi: रियाज़ का पहला घंटा सबसे मुश्किल होता है
+hi: बिना ऑटोट्यून के गाकर दिखाओ {performance}
+hi: ढोलक की थाप सुनकर पैर अपने आप थिरकते हैं
+hi: सुर नहीं लगता तो यह अभ्यास करो {tutorial}
+hi: कव्वाली की वह रात कभी नहीं भूलूँगा
+hi: मेरा लिखा पहला गीत, राय जरूर देना {performance}
+hi: गिटार के तीन तार और पाँच पुराने नगमे {performance}
+hl: Yeh wala antara sunke aankhein band ho jaati hain
+hl: Tabla seekhte hue teesra mahina, ungliyaan soojh gayi {humorous}
+hl: Purane gaane naye beat pe, headphones laga lo {performance}
+hl: Kaunsa singer sabse underrated hai, comment karo
+hl: Local train mein baba ne jo gaaya na, sab chup {performance uplifting}
+hl: Studio mein raat ke 3 baje jo bana woh sun lo
+hl: Is song ka asli matlab kisi ne samjha hi nahi {talking-head}
+hl: Chhat par unplugged session, chai aur guitar {performance}
+hl: Rap likhna aasan lagta hai? Try karo {tutorial}
+hl: Hook step nahi, hook line pe dhyan do
+hl: Papa ki cassette collection mil gayi {+family}
+hl: Playlist for baarish wali shaam
+hl: Mic check karte karte poora gaana ga diya {performance humorous}
+hl: Mera naya track aaj raat 8 baje {advertisement}
+
+## dance
+en: Learned this footwork in my kitchen socks {humorous}
+en: Eight counts, slow then full speed {tutorial}
+en: Our crew has rehearsed this for six weeks {performance}
+en: Grandma stole the floor at the reception {uplifting +family}
+en: Salsa partner cancelled so I used a broom {humorous}
+en: Ballet shoes after one season versus brand new
+en: The freeze at the end took forty attempts {performance}
+en: Beginner hip hop routine, no mirror needed {tutorial}
+en: Street battle, watch the guy in yellow {performance}
+en: When the choreographer says one last time {humorous}
+en: Tap duet on a wooden bridge {performance}
+en: Popping and locking explained by joints {tutorial}
+en: Flash mob at the railway station {performance uplifting}
+en: She choreographed this for her late father {sad performance +family}
+en: Can you keep up with the second half? {performance}
+en: Studio class combo from Saturday
+hi: संगीत की रात के लिए आसान स्टेप्स {tutorial +culture-religion}
+hi: कथक के चक्कर बिना गिरे कैसे लें {tutorial}
+hi: भाई की बारात में नागिन वाला स्टेप {humorous +culture-religion}
+hi: घुँघरू बाँधते ही सब भूल जाती हूँ
+hi: पचपन की उम्र में पहली बार मंच पर ठुमके लगाए {uplifting}
+hi: स्कूल के वार्षिकोत्सव में हमारी टोली {performance +education}
+hi: यह स्टेप तीन दिन में सीखा, आप भी कोशिश करो {tutorial}
+hi: भरतनाट्यम की मुद्राएँ और उनके अर्थ {tutorial +culture-religion}
+hi: पूरा मोहल्ला गरबा में झूम उठा {performance +culture-religion}
+hi: कमर में दर्द है पर स्टेज नहीं छोड़ूँगी
+hl: Sangeet ke liye 5 easy steps, behnon ke saath {tutorial +culture-religion}
+hl: Reel wala step live karke dikhaya {performance}
+hl: Bhangra workout samajh ke aaye the, saans phool gayi {humorous +fitness}
+hl: Dulhan ne khud entry pe thumka lagaya {performance uplifting}
+hl: Choreography meri, galtiyan bhi meri {humorous}
+hl: Chhote sheher ka ladka, bada stage {performance uplifting}
+hl: Lungi step challenge, dosto ko tag karo {humorous}
+hl: Classical seekh rahi hoon 8 saal se, yeh pehla solo {performance}
+hl: Do left feet waale log idhar aao {humorous}
+hl: Rehearsal vs final performance {montage}
+hl: Mummy ne bhi step kar diya ek hi baar mein {uplifting +family}
+hl: Is beat pe pair ruk hi nahi rahe
+hl: Freestyle karte karte chappal ud gayi {humorous}
+hl: Group mein ek banda hamesha ulta ghoomta hai {humorous}
+
+## gaming
+en: One health point left and the boss sneezed me off the cliff {humorous}
+en: I built a working calculator out of redstone {+technology}
+en: This speedrun skip was discovered by accident
+en: Teaching my girlfriend chess openings {+relationships}
+en: Lag killed me, not him {angry}
+en: Hidden room behind the waterfall in level nine
+en: Cosy farm sim with zero stress, day 1 {vlog}
+en: Squad wipe with a frying pan {edit}
+en: Which character do you main and why is it always the healer
+en: My save file corrupted after ninety hours {sad}
+en: Retro console found at a flea market for five bucks
+en: How to aim better without buying a new mouse {tutorial}
+en: Speedcuber solves it while the level loads {humorous}
+en: The patch nerfed my favourite weapon {angry}
+en: Couch co-op destroyed our friendship again {humorous}
+en: Tournament grand finals, last round, everybody standing
+hi: आखिरी जोन में अकेला बचा था, फिर देखो क्या हुआ {edit}
+hi: मम्मी ने राउटर बंद किया और टीम हार गई {humorous +family}
+hi: लूडो में दीदी ने फिर बेईमानी की {humorous +family}
+hi: इस मिशन को पार करने का आसान तरीका {tutorial}
+hi: कैरम का वह शॉट जो किसी को समझ नहीं आया
+hi: पुराने वीडियो गेम पार्लर की यादें
+hi: रैंक गिर गई, अब दो दिन सोना नहीं {humorous}
+hi: नया नक्शा आ गया, छुपने की बेहतरीन जगहें {tutorial}
+hi: लाइव खेलते हुए पंखा गिर गया {humorous}
+hi: शतरंज में चार चाल में मात {tutorial}
+hl: Bhai ne bina scope ke headshot maara {edit}
+hl: Ping 300 hai phir bhi khel raha hoon {humorous}
+hl: Teammate ne loot utha ke bhaag gaya {angry}
+hl: Controller settings copy kar lo {tutorial}
+hl: Ek aur match bolke subah ke 5 baj gaye {humorous}
+hl: Free mein skin milne wala trick asli hai kya {talking-head}
+hl: Boss fight 47th try, haath kaanp rahe the
+hl: Cousin ke saath split screen wale din {+family}
+hl: Noob se conqueror tak ka safar {montage uplifting}
+hl: Update ke baad game hi nahi khul raha {angry}
+hl: Stream pe pehle sau viewers, shukriya {uplifting}
+hl: Uno mein +4 pe rishte toot jaate hain {humorous}
+hl: Yeh gaadi wala mission sabse mushkil tha
+hl: Last ball pe chhakka, console wali cricket {+sports}
+
+## art
+en: Forty hours of cross-hatching in one minute {montage}
+en: I only used coffee to make this portrait {montage +food}
+en: Glaze reveal, please do not crack {anxious}
+en: Turning a dead tree stump into an owl {montage}
+en: Your shadows look muddy because of this {tutorial}
+en: Sketchbook tour, the ugly pages included {talking-head}
+en: Mural done, my shoulders are not {humorous}
+en: Resin poured, now we wait three days
+en: She paints with her feet and sells out every show {uplifting}
+en: Crochet frog army progress update {humorous}
+en: Origami dragon, 212 folds {montage}
+en: The commission that made me quit commissions {humorous +careers}
+en: Perspective in three lines {tutorial}
+en: Letters carved by hand on slate
+en: Drawing strangers on the bus and giving them the page {uplifting}
+en: From doodle to tattoo {montage +beauty}
+hi: मिट्टी से गणेश जी बनाना, शुरू से अंत तक {tutorial +culture-religion}
+hi: पुराने अखबार से टोकरी बना डाली {tutorial}
+hi: रंग सूखने से पहले की घबराहट {anxious}
+hi: बच्चे ने दीवार को कैनवास समझ लिया {humorous +family}
+hi: मधुबनी शैली में मछली का चित्र {montage +culture-religion}
+hi: पेंसिल से बना यह चेहरा असली लगता है ना
+hi: चाक पर घूमती मिट्टी और मेरे हाथ
+hi: कढ़ाई वाला रुमाल दादी से सीखा {tutorial +family}
+hi: सूखे पत्तों पर बारीक नक्काशी {montage}
+hi: एक ही रंग से पूरा पहाड़ बनाया {montage}
+hl: Aankhein banana sabse mushkil hai, yeh dekho {tutorial}
+hl: Ek line mein poora chehra, pen uthaye bina {performance}
+hl: Rangoli ke liye ruler use karna cheating hai kya {humorous +culture-religion}
+hl: Purani bottle ko lamp bana diya {tutorial +home}
+hl: Client bola thoda aur pop chahiye {humorous +careers}
+hl: Charcoal se haath kaale, dil khush {uplifting}
+hl: Yeh painting bikne wali nahi thi, phir bhi bik gayi
+hl: Paper cutting ka kamaal, ek hi kagaz {montage}
+hl: Clay earrings ghar pe banao {tutorial +fashion}
+hl: Sketch adhura chhod diya, tum bolo complete karun ya nahi
+hl: Truck ke peeche wali kala, asli artist se mile {+vehicles}
+hl: Brush saaf nahi kiya toh yeh hota hai {humorous}
+hl: Digital vs kagaz, dono pe same drawing {montage}
+hl: Dadi ki photo ko canvas pe utaara, woh ro padi {uplifting +family}
+
+## everyday-humour
+en: When you wave back at someone who was not waving at you {humorous sketch}
+en: Me pretending to read the menu when I know my order {humorous}
+en: The WhatsApp group when one person says let us plan a trip {humorous meme}
+en: Nobody: my mum at 6am with the vacuum {humorous meme +family}
+en: That one friend who is five minutes away for an hour {humorous sketch}
+en: Trying to leave a party without saying bye {humorous sketch}
+en: Types of people in a lift {humorous sketch}
+en: My brain at 3am replaying what I said in 2014 {humorous meme}
+en: Pushing the door that clearly says pull {humorous}
+en: When the shopkeeper says it will look better after one wash {humorous}
+en: Sneezing during a moment of silence {humorous sketch}
+en: POV you clicked reply all {humorous sketch}
+en: Adults when the microwave beeps once {humorous meme}
+en: How I act when the waiter brings food to the next table {humorous sketch}
+en: Me explaining why I need a fourth water bottle {humorous}
+en: Dogs have owners, cats have staff, I have deadlines {humorous amb}
+hi: जब मेहमान कहें बस अब निकलते हैं और एक घंटा दरवाजे पर {humorous sketch}
+hi: रिश्तेदार पूछें बेटा कितना कमाते हो {humorous sketch}
+hi: ऑटो वाले से मोलभाव में मेरी हार {humorous}
+hi: जब बिजली चली जाए और पूरा मोहल्ला बाहर {humorous}
+hi: पंखा एक नंबर पर या पाँच पर, घर की जंग {humorous}
+hi: नहाने के बाद तौलिया भूल जाना {humorous}
+hi: गलती से वीडियो कॉल लग गया {humorous}
+hi: जब दोस्त उधार वापस माँगने पर नाराज हो जाए {humorous}
+hi: सब्जी वाले से धनिया मुफ्त लेने की कला {humorous}
+hi: पड़ोसन की नजर हमारे पार्सल पर {humorous sketch}
+hl: Jab mummy bole main kuch nahi bol rahi {humorous sketch +family}
+hl: Remote dhoondhne mein aadha match nikal gaya {humorous}
+hl: Shaadi mein sirf khaane ke liye jaane wale {humorous +food}
+hl: Alarm band karke wapas so jaane ka talent {humorous}
+hl: Dost ka birthday bhool gaye toh yeh bahana {humorous}
+hl: Doorbell baji aur sab statue ban gaye {humorous sketch}
+hl: Aunty ji ka sawaal, beta shaadi kab {humorous}
+hl: Steel ke dabbe mein biscuit dhoondha, silai ka saaman mila {humorous}
+hl: Jab online order ka size alag nikle {humorous}
+hl: Paanch minute ka kaam bolke poora din {humorous}
+hl: Lift mein ajnabi ke saath 12 floor {humorous sketch}
+hl: Group photo mein main hamesha aankh band {humorous}
+hl: Naya joota pehna aur usi din baarish {humorous}
+hl: Main diet pe hoon, bas aaj ke liye nahi {humorous +food}

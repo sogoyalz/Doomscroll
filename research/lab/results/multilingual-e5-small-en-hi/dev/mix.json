@@ -1,0 +1,54 @@
+{
+ "candidate": "mix",
+ "about": "description and examples averaged, balance learned",
+ "encoder": {
+  "id": "multilingual-e5-small-en-hi",
+  "version": "ad1290abc576"
+ },
+ "captions": 600,
+ "answers": 1800,
+ "right": 0.4994,
+ "rightInterval": [
+  0.4601,
+  0.5401
+ ],
+ "precision": 0.5068,
+ "precisionInterval": [
+  0.467,
+  0.5461
+ ],
+ "answered": 0.9361,
+ "macroF1": 0.4974,
+ "macroF1Interval": [
+  0.4509,
+  0.5305
+ ],
+ "group": 0.6117,
+ "silentWhenNone": 0.9333,
+ "rightOnOldTopics": 0.5099,
+ "anyTopic": {
+  "precision": 0.5608,
+  "recall": 0.4758
+ },
+ "languages": {
+  "en": 0.5368,
+  "hi-deva": 0.5594,
+  "hi-latn": 0.4116
+ },
+ "tone": {
+  "macroF1": 0,
+  "watched": {
+   "k": 0,
+   "n": 0,
+   "value": null,
+   "ci": null
+  },
+  "right": null,
+  "answered": 0
+ },
+ "format": {
+  "macroF1": 0,
+  "right": null,
+  "n": 741
+ }
+}

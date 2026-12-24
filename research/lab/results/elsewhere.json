@@ -1,0 +1,2314 @@
+{
+ "overlap": {
+  "made-up dev": {
+   "captions": 540,
+   "wordOfRightTopic": 0.1796,
+   "wordOfAnyTopic": 0.2944
+  },
+  "fixtures, tuned": {
+   "captions": 132,
+   "wordOfRightTopic": 0.9015,
+   "wordOfAnyTopic": 0.9242
+  },
+  "fixtures, once": {
+   "captions": 108,
+   "wordOfRightTopic": 0.8889,
+   "wordOfAnyTopic": 0.9074
+  },
+  "fixtures, both": {
+   "captions": 240,
+   "wordOfRightTopic": 0.8958,
+   "wordOfAnyTopic": 0.9167
+  }
+ },
+ "fixtures": {
+  "tuned": {
+   "describe-average": {
+    "whoIsRight": {
+     "captions": 201,
+     "all": {
+      "named": 129,
+      "ruleRight": 122,
+      "modelRight": 90,
+      "conflicts": 35,
+      "onlyRule": 31,
+      "onlyModel": 1,
+      "neither": 2
+     },
+     "byEvidence": {
+      "one word (1 point)": {
+       "named": 52,
+       "ruleRight": 45,
+       "modelRight": 29,
+       "conflicts": 20,
+       "onlyRule": 16,
+       "onlyModel": 1,
+       "neither": 2
+      },
+      "phrase or two words (2 points)": {
+       "named": 22,
+       "ruleRight": 22,
+       "modelRight": 12,
+       "conflicts": 9,
+       "onlyRule": 9,
+       "onlyModel": 0,
+       "neither": 0
+      },
+      "hashtag or more (3+ points)": {
+       "named": 55,
+       "ruleRight": 55,
+       "modelRight": 49,
+       "conflicts": 6,
+       "onlyRule": 6,
+       "onlyModel": 0,
+       "neither": 0
+      },
+      "nothing else matched": {
+       "named": 113,
+       "ruleRight": 109,
+       "modelRight": 80,
+       "conflicts": 31,
+       "onlyRule": 28,
+       "onlyModel": 1,
+       "neither": 1
+      },
+      "another label matched too": {
+       "named": 16,
+       "ruleRight": 13,
+       "modelRight": 10,
+       "conflicts": 4,
+       "onlyRule": 3,
+       "onlyModel": 0,
+       "neither": 1
+      }
+     },
+     "comedyOnAJoke": 0
+    },
+    "policies": {
+     "rules only": {
+      "right": 0.9167,
+      "precision": 0.9457,
+      "answered": 0.6418,
+      "count": 122,
+      "interval": {
+       "right": [
+        0.8696,
+        0.9643
+       ],
+       "precision": [
+        0.904,
+        0.9836
+       ]
+      },
+      "settings": [
+       {}
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 0,
+       "repaired": 0,
+       "stopped": 0
+      }
+     },
+     "model only": {
+      "right": 0.4394,
+      "precision": 0.8286,
+      "answered": 0.3483,
+      "count": 58,
+      "interval": {
+       "right": [
+        0.3577,
+        0.5211
+       ],
+       "precision": [
+        0.7297,
+        0.9054
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.6
+       }
+      ],
+      "flips": {
+       "harmful": 2,
+       "silenced": 66,
+       "repaired": 0,
+       "stopped": 6
+      }
+     },
+     "rule wins (today)": {
+      "right": 0.9545,
+      "precision": 0.8819,
+      "answered": 0.7164,
+      "count": 127,
+      "interval": {
+       "right": [
+        0.9147,
+        0.9859
+       ],
+       "precision": [
+        0.8264,
+        0.9291
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.5
+       }
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 0,
+       "repaired": 0,
+       "stopped": 0
+      }
+     },
+     "model wins above a margin": {
+      "right": 0.9091,
+      "precision": 0.8403,
+      "answered": 0.7164,
+      "count": 121,
+      "interval": {
+       "right": [
+        0.8583,
+        0.96
+       ],
+       "precision": [
+        0.7708,
+        0.8994
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.5,
+        "m": 0.2
+       }
+      ],
+      "flips": {
+       "harmful": 6,
+       "silenced": 0,
+       "repaired": 0,
+       "stopped": 0
+      }
+     },
+     "weighted sum": {
+      "right": 0.6515,
+      "precision": 0.8515,
+      "answered": 0.5025,
+      "count": 86,
+      "interval": {
+       "right": [
+        0.5635,
+        0.7266
+       ],
+       "precision": [
+        0.7759,
+        0.9176
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.6,
+        "w": 0.5
+       }
+      ],
+      "flips": {
+       "harmful": 2,
+       "silenced": 38,
+       "repaired": 0,
+       "stopped": 3
+      }
+     },
+     "rule as prior": {
+      "right": 0.6894,
+      "precision": 0.8585,
+      "answered": 0.5274,
+      "count": 91,
+      "interval": {
+       "right": [
+        0.6066,
+        0.7626
+       ],
+       "precision": [
+        0.7845,
+        0.9223
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.6,
+        "b": 3
+       }
+      ],
+      "flips": {
+       "harmful": 2,
+       "silenced": 33,
+       "repaired": 0,
+       "stopped": 3
+      }
+     },
+     "silent when they disagree": {
+      "right": 0.7197,
+      "precision": 0.8716,
+      "answered": 0.5423,
+      "count": 95,
+      "interval": {
+       "right": [
+        0.6412,
+        0.7984
+       ],
+       "precision": [
+        0.8036,
+        0.9298
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.5
+       }
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 32,
+       "repaired": 0,
+       "stopped": 3
+      }
+     },
+     "only when they agree": {
+      "right": 0.6667,
+      "precision": 0.9565,
+      "answered": 0.4577,
+      "count": 88,
+      "interval": {
+       "right": [
+        0.5847,
+        0.7463
+       ],
+       "precision": [
+        0.9082,
+        0.9899
+       ]
+      },
+      "settings": [
+       {}
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 34,
+       "repaired": 0,
+       "stopped": 3
+      }
+     },
+     "learned arbiter": {
+      "right": 0.553,
+      "precision": 0.9241,
+      "answered": 0.393,
+      "count": 73,
+      "interval": {
+       "right": [
+        0.4672,
+        0.6408
+       ],
+       "precision": [
+        0.8611,
+        0.973
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.7
+       }
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 52,
+       "repaired": 0,
+       "stopped": 6
+      }
+     },
+     "scripts/decide.mjs": {
+      "right": 0.5909,
+      "precision": 0.907,
+      "answered": 0.4279,
+      "count": 78,
+      "interval": {
+       "right": [
+        0.5037,
+        0.6719
+       ],
+       "precision": [
+        0.8431,
+        0.9634
+       ]
+      },
+      "settings": [],
+      "flips": {
+       "harmful": 0,
+       "silenced": 48,
+       "repaired": 0,
+       "stopped": 5
+      }
+     }
+    }
+   },
+   "mix": {
+    "whoIsRight": {
+     "captions": 201,
+     "all": {
+      "named": 129,
+      "ruleRight": 122,
+      "modelRight": 94,
+      "conflicts": 34,
+      "onlyRule": 29,
+      "onlyModel": 2,
+      "neither": 2
+     },
+     "byEvidence": {
+      "one word (1 point)": {
+       "named": 52,
+       "ruleRight": 45,
+       "modelRight": 32,
+       "conflicts": 20,
+       "onlyRule": 15,
+       "onlyModel": 2,
+       "neither": 2
+      },
+      "phrase or two words (2 points)": {
+       "named": 22,
+       "ruleRight": 22,
+       "modelRight": 12,
+       "conflicts": 9,
+       "onlyRule": 9,
+       "onlyModel": 0,
+       "neither": 0
+      },
+      "hashtag or more (3+ points)": {
+       "named": 55,
+       "ruleRight": 55,
+       "modelRight": 50,
+       "conflicts": 5,
+       "onlyRule": 5,
+       "onlyModel": 0,
+       "neither": 0
+      },
+      "nothing else matched": {
+       "named": 113,
+       "ruleRight": 109,
+       "modelRight": 83,
+       "conflicts": 31,
+       "onlyRule": 27,
+       "onlyModel": 2,
+       "neither": 1
+      },
+      "another label matched too": {
+       "named": 16,
+       "ruleRight": 13,
+       "modelRight": 11,
+       "conflicts": 3,
+       "onlyRule": 2,
+       "onlyModel": 0,
+       "neither": 1
+      }
+     },
+     "comedyOnAJoke": 0
+    },
+    "policies": {
+     "rules only": {
+      "right": 0.9167,
+      "precision": 0.9457,
+      "answered": 0.6418,
+      "count": 122,
+      "interval": {
+       "right": [
+        0.8696,
+        0.9643
+       ],
+       "precision": [
+        0.904,
+        0.9836
+       ]
+      },
+      "settings": [
+       {}
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 0,
+       "repaired": 0,
+       "stopped": 0
+      }
+     },
+     "model only": {
+      "right": 0.4697,
+      "precision": 0.8267,
+      "answered": 0.3731,
+      "count": 62,
+      "interval": {
+       "right": [
+        0.3884,
+        0.5597
+       ],
+       "precision": [
+        0.7349,
+        0.9012
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.6
+       }
+      ],
+      "flips": {
+       "harmful": 1,
+       "silenced": 63,
+       "repaired": 0,
+       "stopped": 5
+      }
+     },
+     "rule wins (today)": {
+      "right": 0.947,
+      "precision": 0.8811,
+      "answered": 0.7114,
+      "count": 126,
+      "interval": {
+       "right": [
+        0.907,
+        0.9851
+       ],
+       "precision": [
+        0.8188,
+        0.932
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.5
+       }
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 0,
+       "repaired": 0,
+       "stopped": 0
+      }
+     },
+     "model wins above a margin": {
+      "right": 0.8788,
+      "precision": 0.8406,
+      "answered": 0.6866,
+      "count": 116,
+      "interval": {
+       "right": [
+        0.8201,
+        0.9328
+       ],
+       "precision": [
+        0.774,
+        0.8971
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.7,
+        "m": 0.1
+       }
+      ],
+      "flips": {
+       "harmful": 10,
+       "silenced": 0,
+       "repaired": 1,
+       "stopped": 0
+      }
+     },
+     "weighted sum": {
+      "right": 0.6667,
+      "precision": 0.8627,
+      "answered": 0.5075,
+      "count": 88,
+      "interval": {
+       "right": [
+        0.5841,
+        0.7438
+       ],
+       "precision": [
+        0.7838,
+        0.9237
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.6,
+        "w": 0.5
+       }
+      ],
+      "flips": {
+       "harmful": 1,
+       "silenced": 37,
+       "repaired": 0,
+       "stopped": 4
+      }
+     },
+     "rule as prior": {
+      "right": 0.7197,
+      "precision": 0.8716,
+      "answered": 0.5423,
+      "count": 95,
+      "interval": {
+       "right": [
+        0.6336,
+        0.7934
+       ],
+       "precision": [
+        0.7982,
+        0.9268
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.6,
+        "b": 3
+       }
+      ],
+      "flips": {
+       "harmful": 1,
+       "silenced": 30,
+       "repaired": 0,
+       "stopped": 4
+      }
+     },
+     "silent when they disagree": {
+      "right": 0.7273,
+      "precision": 0.8807,
+      "answered": 0.5423,
+      "count": 96,
+      "interval": {
+       "right": [
+        0.6484,
+        0.8058
+       ],
+       "precision": [
+        0.8077,
+        0.9391
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.5
+       }
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 30,
+       "repaired": 0,
+       "stopped": 4
+      }
+     },
+     "only when they agree": {
+      "right": 0.6894,
+      "precision": 0.9785,
+      "answered": 0.4627,
+      "count": 91,
+      "interval": {
+       "right": [
+        0.6047,
+        0.7714
+       ],
+       "precision": [
+        0.9405,
+        1
+       ]
+      },
+      "settings": [
+       {}
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 31,
+       "repaired": 0,
+       "stopped": 5
+      }
+     },
+     "learned arbiter": {
+      "right": 0.6591,
+      "precision": 0.8969,
+      "answered": 0.4826,
+      "count": 87,
+      "interval": {
+       "right": [
+        0.5827,
+        0.7422
+       ],
+       "precision": [
+        0.8298,
+        0.9505
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.6
+       }
+      ],
+      "flips": {
+       "harmful": 1,
+       "silenced": 38,
+       "repaired": 0,
+       "stopped": 6
+      }
+     },
+     "scripts/decide.mjs": {
+      "right": 0.6818,
+      "precision": 0.9,
+      "answered": 0.4975,
+      "count": 90,
+      "interval": {
+       "right": [
+        0.5985,
+        0.7638
+       ],
+       "precision": [
+        0.8317,
+        0.9537
+       ]
+      },
+      "settings": [],
+      "flips": {
+       "harmful": 0,
+       "silenced": 35,
+       "repaired": 0,
+       "stopped": 4
+      }
+     }
+    }
+   }
+  },
+  "once": {
+   "describe-average": {
+    "whoIsRight": {
+     "captions": 140,
+     "all": {
+      "named": 102,
+      "ruleRight": 94,
+      "modelRight": 79,
+      "conflicts": 20,
+      "onlyRule": 17,
+      "onlyModel": 2,
+      "neither": 1
+     },
+     "byEvidence": {
+      "one word (1 point)": {
+       "named": 51,
+       "ruleRight": 46,
+       "modelRight": 40,
+       "conflicts": 9,
+       "onlyRule": 7,
+       "onlyModel": 1,
+       "neither": 1
+      },
+      "phrase or two words (2 points)": {
+       "named": 26,
+       "ruleRight": 25,
+       "modelRight": 19,
+       "conflicts": 6,
+       "onlyRule": 6,
+       "onlyModel": 0,
+       "neither": 0
+      },
+      "hashtag or more (3+ points)": {
+       "named": 25,
+       "ruleRight": 23,
+       "modelRight": 20,
+       "conflicts": 5,
+       "onlyRule": 4,
+       "onlyModel": 1,
+       "neither": 0
+      },
+      "nothing else matched": {
+       "named": 84,
+       "ruleRight": 81,
+       "modelRight": 70,
+       "conflicts": 13,
+       "onlyRule": 12,
+       "onlyModel": 1,
+       "neither": 0
+      },
+      "another label matched too": {
+       "named": 18,
+       "ruleRight": 13,
+       "modelRight": 9,
+       "conflicts": 7,
+       "onlyRule": 5,
+       "onlyModel": 1,
+       "neither": 1
+      }
+     },
+     "comedyOnAJoke": 0
+    },
+    "policies": {
+     "rules only": {
+      "right": 0.8611,
+      "precision": 0.9216,
+      "answered": 0.7286,
+      "count": 94,
+      "interval": {
+       "right": [
+        0.7921,
+        0.92
+       ],
+       "precision": [
+        0.8641,
+        0.9694
+       ]
+      },
+      "settings": [
+       {}
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 0,
+       "repaired": 0,
+       "stopped": 0
+      }
+     },
+     "model only": {
+      "right": 0.4907,
+      "precision": 0.8852,
+      "answered": 0.4357,
+      "count": 54,
+      "interval": {
+       "right": [
+        0.3874,
+        0.578
+       ],
+       "precision": [
+        0.7963,
+        0.9623
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.6
+       }
+      ],
+      "flips": {
+       "harmful": 2,
+       "silenced": 41,
+       "repaired": 1,
+       "stopped": 5
+      }
+     },
+     "rule wins (today)": {
+      "right": 0.8889,
+      "precision": 0.8818,
+      "answered": 0.7857,
+      "count": 97,
+      "interval": {
+       "right": [
+        0.8273,
+        0.9459
+       ],
+       "precision": [
+        0.8165,
+        0.9386
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.5
+       }
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 0,
+       "repaired": 0,
+       "stopped": 0
+      }
+     },
+     "model wins above a margin": {
+      "right": 0.8611,
+      "precision": 0.8636,
+      "answered": 0.7857,
+      "count": 95,
+      "interval": {
+       "right": [
+        0.7895,
+        0.9216
+       ],
+       "precision": [
+        0.7934,
+        0.9238
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.5,
+        "m": 0.2
+       }
+      ],
+      "flips": {
+       "harmful": 3,
+       "silenced": 0,
+       "repaired": 1,
+       "stopped": 0
+      }
+     },
+     "weighted sum": {
+      "right": 0.6296,
+      "precision": 0.8846,
+      "answered": 0.5571,
+      "count": 69,
+      "interval": {
+       "right": [
+        0.5351,
+        0.713
+       ],
+       "precision": [
+        0.8,
+        0.9494
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.6,
+        "w": 0.5
+       }
+      ],
+      "flips": {
+       "harmful": 2,
+       "silenced": 26,
+       "repaired": 1,
+       "stopped": 3
+      }
+     },
+     "rule as prior": {
+      "right": 0.6574,
+      "precision": 0.8889,
+      "answered": 0.5786,
+      "count": 72,
+      "interval": {
+       "right": [
+        0.5701,
+        0.7391
+       ],
+       "precision": [
+        0.8133,
+        0.9506
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.6,
+        "b": 3
+       }
+      ],
+      "flips": {
+       "harmful": 1,
+       "silenced": 24,
+       "repaired": 1,
+       "stopped": 2
+      }
+     },
+     "silent when they disagree": {
+      "right": 0.7315,
+      "precision": 0.8889,
+      "answered": 0.6429,
+      "count": 80,
+      "interval": {
+       "right": [
+        0.641,
+        0.8113
+       ],
+       "precision": [
+        0.8111,
+        0.9512
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.5
+       }
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 17,
+       "repaired": 0,
+       "stopped": 3
+      }
+     },
+     "only when they agree": {
+      "right": 0.7037,
+      "precision": 0.939,
+      "answered": 0.5857,
+      "count": 77,
+      "interval": {
+       "right": [
+        0.6071,
+        0.787
+       ],
+       "precision": [
+        0.8764,
+        0.9868
+       ]
+      },
+      "settings": [
+       {}
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 17,
+       "repaired": 0,
+       "stopped": 3
+      }
+     },
+     "learned arbiter": {
+      "right": 0.5648,
+      "precision": 0.9683,
+      "answered": 0.45,
+      "count": 61,
+      "interval": {
+       "right": [
+        0.4685,
+        0.6509
+       ],
+       "precision": [
+        0.9153,
+        1
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.7
+       }
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 35,
+       "repaired": 0,
+       "stopped": 6
+      }
+     },
+     "scripts/decide.mjs": {
+      "right": 0.5741,
+      "precision": 0.9538,
+      "answered": 0.4643,
+      "count": 62,
+      "interval": {
+       "right": [
+        0.4762,
+        0.6581
+       ],
+       "precision": [
+        0.8906,
+        1
+       ]
+      },
+      "settings": [],
+      "flips": {
+       "harmful": 0,
+       "silenced": 34,
+       "repaired": 0,
+       "stopped": 5
+      }
+     }
+    }
+   },
+   "mix": {
+    "whoIsRight": {
+     "captions": 140,
+     "all": {
+      "named": 102,
+      "ruleRight": 94,
+      "modelRight": 76,
+      "conflicts": 22,
+      "onlyRule": 18,
+      "onlyModel": 2,
+      "neither": 2
+     },
+     "byEvidence": {
+      "one word (1 point)": {
+       "named": 51,
+       "ruleRight": 46,
+       "modelRight": 39,
+       "conflicts": 10,
+       "onlyRule": 7,
+       "onlyModel": 1,
+       "neither": 2
+      },
+      "phrase or two words (2 points)": {
+       "named": 26,
+       "ruleRight": 25,
+       "modelRight": 19,
+       "conflicts": 5,
+       "onlyRule": 5,
+       "onlyModel": 0,
+       "neither": 0
+      },
+      "hashtag or more (3+ points)": {
+       "named": 25,
+       "ruleRight": 23,
+       "modelRight": 18,
+       "conflicts": 7,
+       "onlyRule": 6,
+       "onlyModel": 1,
+       "neither": 0
+      },
+      "nothing else matched": {
+       "named": 84,
+       "ruleRight": 81,
+       "modelRight": 67,
+       "conflicts": 15,
+       "onlyRule": 13,
+       "onlyModel": 1,
+       "neither": 1
+      },
+      "another label matched too": {
+       "named": 18,
+       "ruleRight": 13,
+       "modelRight": 9,
+       "conflicts": 7,
+       "onlyRule": 5,
+       "onlyModel": 1,
+       "neither": 1
+      }
+     },
+     "comedyOnAJoke": 0
+    },
+    "policies": {
+     "rules only": {
+      "right": 0.8611,
+      "precision": 0.9216,
+      "answered": 0.7286,
+      "count": 94,
+      "interval": {
+       "right": [
+        0.7921,
+        0.92
+       ],
+       "precision": [
+        0.8641,
+        0.9694
+       ]
+      },
+      "settings": [
+       {}
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 0,
+       "repaired": 0,
+       "stopped": 0
+      }
+     },
+     "model only": {
+      "right": 0.5278,
+      "precision": 0.9206,
+      "answered": 0.45,
+      "count": 58,
+      "interval": {
+       "right": [
+        0.4286,
+        0.6122
+       ],
+       "precision": [
+        0.8448,
+        0.9839
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.6
+       }
+      ],
+      "flips": {
+       "harmful": 1,
+       "silenced": 39,
+       "repaired": 1,
+       "stopped": 5
+      }
+     },
+     "rule wins (today)": {
+      "right": 0.9167,
+      "precision": 0.8772,
+      "answered": 0.8143,
+      "count": 100,
+      "interval": {
+       "right": [
+        0.8596,
+        0.9658
+       ],
+       "precision": [
+        0.8108,
+        0.934
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.5
+       }
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 0,
+       "repaired": 0,
+       "stopped": 0
+      }
+     },
+     "model wins above a margin": {
+      "right": 0.8333,
+      "precision": 0.8846,
+      "answered": 0.7429,
+      "count": 92,
+      "interval": {
+       "right": [
+        0.7619,
+        0.906
+       ],
+       "precision": [
+        0.8165,
+        0.9423
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.7,
+        "m": 0.1
+       }
+      ],
+      "flips": {
+       "harmful": 6,
+       "silenced": 0,
+       "repaired": 2,
+       "stopped": 0
+      }
+     },
+     "weighted sum": {
+      "right": 0.6667,
+      "precision": 0.9241,
+      "answered": 0.5643,
+      "count": 73,
+      "interval": {
+       "right": [
+        0.5794,
+        0.7477
+       ],
+       "precision": [
+        0.8551,
+        0.9762
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.6,
+        "w": 0.5
+       }
+      ],
+      "flips": {
+       "harmful": 1,
+       "silenced": 24,
+       "repaired": 1,
+       "stopped": 4
+      }
+     },
+     "rule as prior": {
+      "right": 0.713,
+      "precision": 0.907,
+      "answered": 0.6143,
+      "count": 78,
+      "interval": {
+       "right": [
+        0.6261,
+        0.7895
+       ],
+       "precision": [
+        0.8415,
+        0.9634
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.6,
+        "b": 3
+       }
+      ],
+      "flips": {
+       "harmful": 1,
+       "silenced": 19,
+       "repaired": 1,
+       "stopped": 2
+      }
+     },
+     "silent when they disagree": {
+      "right": 0.75,
+      "precision": 0.8913,
+      "answered": 0.6571,
+      "count": 82,
+      "interval": {
+       "right": [
+        0.6607,
+        0.8333
+       ],
+       "precision": [
+        0.8191,
+        0.9468
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.5
+       }
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 18,
+       "repaired": 0,
+       "stopped": 4
+      }
+     },
+     "only when they agree": {
+      "right": 0.6759,
+      "precision": 0.9487,
+      "answered": 0.5571,
+      "count": 74,
+      "interval": {
+       "right": [
+        0.578,
+        0.7642
+       ],
+       "precision": [
+        0.8902,
+        0.988
+       ]
+      },
+      "settings": [
+       {}
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 20,
+       "repaired": 0,
+       "stopped": 4
+      }
+     },
+     "learned arbiter": {
+      "right": 0.7037,
+      "precision": 0.9506,
+      "answered": 0.5786,
+      "count": 77,
+      "interval": {
+       "right": [
+        0.6154,
+        0.7949
+       ],
+       "precision": [
+        0.8933,
+        0.9882
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.6
+       }
+      ],
+      "flips": {
+       "harmful": 1,
+       "silenced": 21,
+       "repaired": 0,
+       "stopped": 5
+      }
+     },
+     "scripts/decide.mjs": {
+      "right": 0.6852,
+      "precision": 0.9494,
+      "answered": 0.5643,
+      "count": 75,
+      "interval": {
+       "right": [
+        0.5909,
+        0.7685
+       ],
+       "precision": [
+        0.8916,
+        0.988
+       ]
+      },
+      "settings": [],
+      "flips": {
+       "harmful": 0,
+       "silenced": 21,
+       "repaired": 0,
+       "stopped": 4
+      }
+     }
+    }
+   }
+  },
+  "both": {
+   "describe-average": {
+    "whoIsRight": {
+     "captions": 341,
+     "all": {
+      "named": 231,
+      "ruleRight": 216,
+      "modelRight": 169,
+      "conflicts": 55,
+      "onlyRule": 48,
+      "onlyModel": 3,
+      "neither": 3
+     },
+     "byEvidence": {
+      "one word (1 point)": {
+       "named": 103,
+       "ruleRight": 91,
+       "modelRight": 69,
+       "conflicts": 29,
+       "onlyRule": 23,
+       "onlyModel": 2,
+       "neither": 3
+      },
+      "phrase or two words (2 points)": {
+       "named": 48,
+       "ruleRight": 47,
+       "modelRight": 31,
+       "conflicts": 15,
+       "onlyRule": 15,
+       "onlyModel": 0,
+       "neither": 0
+      },
+      "hashtag or more (3+ points)": {
+       "named": 80,
+       "ruleRight": 78,
+       "modelRight": 69,
+       "conflicts": 11,
+       "onlyRule": 10,
+       "onlyModel": 1,
+       "neither": 0
+      },
+      "nothing else matched": {
+       "named": 197,
+       "ruleRight": 190,
+       "modelRight": 150,
+       "conflicts": 44,
+       "onlyRule": 40,
+       "onlyModel": 2,
+       "neither": 1
+      },
+      "another label matched too": {
+       "named": 34,
+       "ruleRight": 26,
+       "modelRight": 19,
+       "conflicts": 11,
+       "onlyRule": 8,
+       "onlyModel": 1,
+       "neither": 2
+      }
+     },
+     "comedyOnAJoke": 0
+    },
+    "policies": {
+     "rules only": {
+      "right": 0.8917,
+      "precision": 0.9351,
+      "answered": 0.6774,
+      "count": 216,
+      "interval": {
+       "right": [
+        0.852,
+        0.9289
+       ],
+       "precision": [
+        0.905,
+        0.9654
+       ]
+      },
+      "settings": [
+       {}
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 0,
+       "repaired": 0,
+       "stopped": 0
+      }
+     },
+     "model only": {
+      "right": 0.4625,
+      "precision": 0.855,
+      "answered": 0.3842,
+      "count": 112,
+      "interval": {
+       "right": [
+        0.4033,
+        0.5306
+       ],
+       "precision": [
+        0.7941,
+        0.9137
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.6
+       }
+      ],
+      "flips": {
+       "harmful": 4,
+       "silenced": 107,
+       "repaired": 1,
+       "stopped": 11
+      }
+     },
+     "rule wins (today)": {
+      "right": 0.925,
+      "precision": 0.8819,
+      "answered": 0.7449,
+      "count": 224,
+      "interval": {
+       "right": [
+        0.8908,
+        0.9565
+       ],
+       "precision": [
+        0.8402,
+        0.9189
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.5
+       }
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 0,
+       "repaired": 0,
+       "stopped": 0
+      }
+     },
+     "model wins above a margin": {
+      "right": 0.8875,
+      "precision": 0.8504,
+      "answered": 0.7449,
+      "count": 216,
+      "interval": {
+       "right": [
+        0.8452,
+        0.924
+       ],
+       "precision": [
+        0.8066,
+        0.8934
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.5,
+        "m": 0.2
+       }
+      ],
+      "flips": {
+       "harmful": 9,
+       "silenced": 0,
+       "repaired": 1,
+       "stopped": 0
+      }
+     },
+     "weighted sum": {
+      "right": 0.6417,
+      "precision": 0.8659,
+      "answered": 0.5249,
+      "count": 155,
+      "interval": {
+       "right": [
+        0.5726,
+        0.7083
+       ],
+       "precision": [
+        0.8118,
+        0.9176
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.6,
+        "w": 0.5
+       }
+      ],
+      "flips": {
+       "harmful": 4,
+       "silenced": 64,
+       "repaired": 1,
+       "stopped": 6
+      }
+     },
+     "rule as prior": {
+      "right": 0.675,
+      "precision": 0.8717,
+      "answered": 0.5484,
+      "count": 163,
+      "interval": {
+       "right": [
+        0.6147,
+        0.7415
+       ],
+       "precision": [
+        0.8201,
+        0.9198
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.6,
+        "b": 3
+       }
+      ],
+      "flips": {
+       "harmful": 3,
+       "silenced": 57,
+       "repaired": 1,
+       "stopped": 5
+      }
+     },
+     "silent when they disagree": {
+      "right": 0.725,
+      "precision": 0.8794,
+      "answered": 0.5836,
+      "count": 175,
+      "interval": {
+       "right": [
+        0.668,
+        0.7833
+       ],
+       "precision": [
+        0.8301,
+        0.9231
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.5
+       }
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 49,
+       "repaired": 0,
+       "stopped": 6
+      }
+     },
+     "only when they agree": {
+      "right": 0.6833,
+      "precision": 0.9483,
+      "answered": 0.5103,
+      "count": 165,
+      "interval": {
+       "right": [
+        0.6234,
+        0.7426
+       ],
+       "precision": [
+        0.9146,
+        0.9792
+       ]
+      },
+      "settings": [
+       {}
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 51,
+       "repaired": 0,
+       "stopped": 6
+      }
+     },
+     "learned arbiter": {
+      "right": 0.5583,
+      "precision": 0.9437,
+      "answered": 0.4164,
+      "count": 134,
+      "interval": {
+       "right": [
+        0.498,
+        0.6208
+       ],
+       "precision": [
+        0.8978,
+        0.9783
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.7
+       }
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 87,
+       "repaired": 0,
+       "stopped": 12
+      }
+     },
+     "scripts/decide.mjs": {
+      "right": 0.5833,
+      "precision": 0.9272,
+      "answered": 0.4428,
+      "count": 140,
+      "interval": {
+       "right": [
+        0.5257,
+        0.6456
+       ],
+       "precision": [
+        0.8824,
+        0.9664
+       ]
+      },
+      "settings": [],
+      "flips": {
+       "harmful": 0,
+       "silenced": 82,
+       "repaired": 0,
+       "stopped": 10
+      }
+     }
+    }
+   },
+   "mix": {
+    "whoIsRight": {
+     "captions": 341,
+     "all": {
+      "named": 231,
+      "ruleRight": 216,
+      "modelRight": 170,
+      "conflicts": 56,
+      "onlyRule": 47,
+      "onlyModel": 4,
+      "neither": 4
+     },
+     "byEvidence": {
+      "one word (1 point)": {
+       "named": 103,
+       "ruleRight": 91,
+       "modelRight": 71,
+       "conflicts": 30,
+       "onlyRule": 22,
+       "onlyModel": 3,
+       "neither": 4
+      },
+      "phrase or two words (2 points)": {
+       "named": 48,
+       "ruleRight": 47,
+       "modelRight": 31,
+       "conflicts": 14,
+       "onlyRule": 14,
+       "onlyModel": 0,
+       "neither": 0
+      },
+      "hashtag or more (3+ points)": {
+       "named": 80,
+       "ruleRight": 78,
+       "modelRight": 68,
+       "conflicts": 12,
+       "onlyRule": 11,
+       "onlyModel": 1,
+       "neither": 0
+      },
+      "nothing else matched": {
+       "named": 197,
+       "ruleRight": 190,
+       "modelRight": 150,
+       "conflicts": 46,
+       "onlyRule": 40,
+       "onlyModel": 3,
+       "neither": 2
+      },
+      "another label matched too": {
+       "named": 34,
+       "ruleRight": 26,
+       "modelRight": 20,
+       "conflicts": 10,
+       "onlyRule": 7,
+       "onlyModel": 1,
+       "neither": 2
+      }
+     },
+     "comedyOnAJoke": 0
+    },
+    "policies": {
+     "rules only": {
+      "right": 0.8917,
+      "precision": 0.9351,
+      "answered": 0.6774,
+      "count": 216,
+      "interval": {
+       "right": [
+        0.852,
+        0.9289
+       ],
+       "precision": [
+        0.905,
+        0.9654
+       ]
+      },
+      "settings": [
+       {}
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 0,
+       "repaired": 0,
+       "stopped": 0
+      }
+     },
+     "model only": {
+      "right": 0.4958,
+      "precision": 0.8696,
+      "answered": 0.4047,
+      "count": 120,
+      "interval": {
+       "right": [
+        0.4375,
+        0.5614
+       ],
+       "precision": [
+        0.8112,
+        0.9231
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.6
+       }
+      ],
+      "flips": {
+       "harmful": 2,
+       "silenced": 102,
+       "repaired": 1,
+       "stopped": 10
+      }
+     },
+     "rule wins (today)": {
+      "right": 0.9333,
+      "precision": 0.8794,
+      "answered": 0.7537,
+      "count": 226,
+      "interval": {
+       "right": [
+        0.9004,
+        0.9619
+       ],
+       "precision": [
+        0.8405,
+        0.9189
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.5
+       }
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 0,
+       "repaired": 0,
+       "stopped": 0
+      }
+     },
+     "model wins above a margin": {
+      "right": 0.8583,
+      "precision": 0.8595,
+      "answered": 0.7097,
+      "count": 208,
+      "interval": {
+       "right": [
+        0.8097,
+        0.9004
+       ],
+       "precision": [
+        0.8147,
+        0.9009
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.7,
+        "m": 0.1
+       }
+      ],
+      "flips": {
+       "harmful": 16,
+       "silenced": 0,
+       "repaired": 3,
+       "stopped": 0
+      }
+     },
+     "weighted sum": {
+      "right": 0.6667,
+      "precision": 0.8895,
+      "answered": 0.5308,
+      "count": 161,
+      "interval": {
+       "right": [
+        0.6111,
+        0.7295
+       ],
+       "precision": [
+        0.8477,
+        0.9351
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.6,
+        "w": 0.5
+       }
+      ],
+      "flips": {
+       "harmful": 2,
+       "silenced": 61,
+       "repaired": 1,
+       "stopped": 8
+      }
+     },
+     "rule as prior": {
+      "right": 0.7167,
+      "precision": 0.8872,
+      "answered": 0.5718,
+      "count": 173,
+      "interval": {
+       "right": [
+        0.6597,
+        0.7773
+       ],
+       "precision": [
+        0.8413,
+        0.933
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.6,
+        "b": 3
+       }
+      ],
+      "flips": {
+       "harmful": 2,
+       "silenced": 49,
+       "repaired": 1,
+       "stopped": 6
+      }
+     },
+     "silent when they disagree": {
+      "right": 0.7375,
+      "precision": 0.8856,
+      "answered": 0.5894,
+      "count": 178,
+      "interval": {
+       "right": [
+        0.6807,
+        0.7913
+       ],
+       "precision": [
+        0.8418,
+        0.9316
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.5
+       }
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 48,
+       "repaired": 0,
+       "stopped": 8
+      }
+     },
+     "only when they agree": {
+      "right": 0.6833,
+      "precision": 0.9649,
+      "answered": 0.5015,
+      "count": 165,
+      "interval": {
+       "right": [
+        0.625,
+        0.7409
+       ],
+       "precision": [
+        0.9325,
+        0.989
+       ]
+      },
+      "settings": [
+       {}
+      ],
+      "flips": {
+       "harmful": 0,
+       "silenced": 51,
+       "repaired": 0,
+       "stopped": 9
+      }
+     },
+     "learned arbiter": {
+      "right": 0.6792,
+      "precision": 0.9213,
+      "answered": 0.522,
+      "count": 164,
+      "interval": {
+       "right": [
+        0.6239,
+        0.7368
+       ],
+       "precision": [
+        0.8802,
+        0.9591
+       ]
+      },
+      "settings": [
+       {
+        "t": 0.6
+       }
+      ],
+      "flips": {
+       "harmful": 2,
+       "silenced": 59,
+       "repaired": 0,
+       "stopped": 11
+      }
+     },
+     "scripts/decide.mjs": {
+      "right": 0.6833,
+      "precision": 0.9218,
+      "answered": 0.5249,
+      "count": 165,
+      "interval": {
+       "right": [
+        0.6266,
+        0.7445
+       ],
+       "precision": [
+        0.8786,
+        0.9595
+       ]
+      },
+      "settings": [],
+      "flips": {
+       "harmful": 0,
+       "silenced": 56,
+       "repaired": 0,
+       "stopped": 8
+      }
+     }
+    }
+   }
+  }
+ },
+ "sib": {
+  "asTheyAre": {
+   "rules": {
+    "eng_Latn": {
+     "n": 921,
+     "right": 0.2085,
+     "interval": [
+      0.1824,
+      0.2345
+     ]
+    },
+    "hin_Deva": {
+     "n": 921,
+     "right": 0.164,
+     "interval": [
+      0.1433,
+      0.1889
+     ]
+    }
+   },
+   "describe": {
+    "eng_Latn": {
+     "n": 921,
+     "right": 0.7752,
+     "interval": [
+      0.7503,
+      0.8002
+     ]
+    },
+    "hin_Deva": {
+     "n": 921,
+     "right": 0.7068,
+     "interval": [
+      0.6797,
+      0.7351
+     ]
+    }
+   },
+   "describe-centred": {
+    "eng_Latn": {
+     "n": 921,
+     "right": 0.6667,
+     "interval": [
+      0.6374,
+      0.6982
+     ]
+    },
+    "hin_Deva": {
+     "n": 921,
+     "right": 0.6004,
+     "interval": [
+      0.5689,
+      0.633
+     ]
+    }
+   },
+   "describe-average": {
+    "eng_Latn": {
+     "n": 921,
+     "right": 0.7611,
+     "interval": [
+      0.7307,
+      0.785
+     ]
+    },
+    "hin_Deva": {
+     "n": 921,
+     "right": 0.6982,
+     "interval": [
+      0.6667,
+      0.7275
+     ]
+    }
+   },
+   "mix": {
+    "eng_Latn": {
+     "n": 921,
+     "right": 0.7709,
+     "interval": [
+      0.7427,
+      0.797
+     ]
+    },
+    "hin_Deva": {
+     "n": 921,
+     "right": 0.734,
+     "interval": [
+      0.7047,
+      0.76
+     ]
+    }
+   },
+   "ridge": {
+    "eng_Latn": {
+     "n": 921,
+     "right": 0.6482,
+     "interval": [
+      0.6178,
+      0.6808
+     ]
+    },
+    "hin_Deva": {
+     "n": 921,
+     "right": 0.5071,
+     "interval": [
+      0.4756,
+      0.5429
+     ]
+    }
+   }
+  },
+  "trainedThere": {
+   "words-letters": {
+    "English to English": {
+     "n": 204,
+     "right": 0.6716,
+     "interval": [
+      0.6127,
+      0.7353
+     ]
+    },
+    "English to Hindi": {
+     "n": 204,
+     "right": 0.25,
+     "interval": [
+      0.1912,
+      0.3137
+     ]
+    },
+    "both to Hindi": {
+     "n": 204,
+     "right": 0.5637,
+     "interval": [
+      0.5049,
+      0.6275
+     ]
+    }
+   },
+   "centroid": {
+    "English to English": {
+     "n": 204,
+     "right": 0.8775,
+     "interval": [
+      0.8284,
+      0.9216
+     ]
+    },
+    "English to Hindi": {
+     "n": 204,
+     "right": 0.8186,
+     "interval": [
+      0.7647,
+      0.8676
+     ]
+    },
+    "both to Hindi": {
+     "n": 204,
+     "right": 0.8333,
+     "interval": [
+      0.7794,
+      0.8775
+     ]
+    }
+   },
+   "neighbours": {
+    "English to English": {
+     "n": 204,
+     "right": 0.8922,
+     "interval": [
+      0.848,
+      0.9314
+     ]
+    },
+    "English to Hindi": {
+     "n": 204,
+     "right": 0.8382,
+     "interval": [
+      0.7892,
+      0.8824
+     ]
+    },
+    "both to Hindi": {
+     "n": 204,
+     "right": 0.8578,
+     "interval": [
+      0.8039,
+      0.9069
+     ]
+    }
+   },
+   "ridge": {
+    "English to English": {
+     "n": 204,
+     "right": 0.8971,
+     "interval": [
+      0.8578,
+      0.9363
+     ]
+    },
+    "English to Hindi": {
+     "n": 204,
+     "right": 0.8725,
+     "interval": [
+      0.8235,
+      0.9118
+     ]
+    },
+    "both to Hindi": {
+     "n": 204,
+     "right": 0.8627,
+     "interval": [
+      0.8186,
+      0.9069
+     ]
+    }
+   },
+   "softmax": {
+    "English to English": {
+     "n": 204,
+     "right": 0.8971,
+     "interval": [
+      0.8578,
+      0.9363
+     ]
+    },
+    "English to Hindi": {
+     "n": 204,
+     "right": 0.8578,
+     "interval": [
+      0.8088,
+      0.902
+     ]
+    },
+    "both to Hindi": {
+     "n": 204,
+     "right": 0.8725,
+     "interval": [
+      0.8235,
+      0.9118
+     ]
+    }
+   }
+  },
+  "fewThere": {
+   "words-letters": {
+    "1": 0.2392,
+    "5": 0.3441,
+    "20": 0.5294
+   },
+   "centroid": {
+    "1": 0.4382,
+    "5": 0.6873,
+    "20": 0.8206
+   },
+   "neighbours": {
+    "1": 0.4382,
+    "5": 0.6618,
+    "20": 0.7637
+   },
+   "ridge": {
+    "1": 0.4392,
+    "5": 0.6627,
+    "20": 0.8127
+   },
+   "softmax": {
+    "1": 0.4382,
+    "5": 0.6853,
+    "20": 0.8382
+   }
+  }
+ },
+ "massive": {
+  "describe-average": {
+   "limit": 0.5208,
+   "unrelated": {
+    "n": 720,
+    "named": 0.2556
+   },
+   "related": {
+    "n": 80,
+    "named": 0.5875,
+    "right": 0.9574
+   }
+  },
+  "mix": {
+   "limit": 0.5688,
+   "unrelated": {
+    "n": 720,
+    "named": 0.2306
+   },
+   "related": {
+    "n": 80,
+    "named": 0.5,
+    "right": 1
+   }
+  },
+  "rules": {
+   "unrelated": {
+    "n": 720,
+    "named": 0.1375
+   },
+   "related": {
+    "n": 80,
+    "named": 0.4625,
+    "right": 0.9189
+   }
+  }
+ }
+}
