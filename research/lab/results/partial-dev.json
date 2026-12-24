@@ -1,0 +1,459 @@
+{
+ "encoder": "multilingual-e5-small",
+ "version": "69eefe8e0770",
+ "classifier": 27,
+ "sets": [
+  {
+   "name": "lab dev",
+   "captions": 600,
+   "limits": [
+    [
+     0.5865,
+     0.4826
+    ],
+    [
+     0.4944,
+     0.4749
+    ]
+   ],
+   "rows": [
+    {
+     "id": "now",
+     "share": 25,
+     "answered": 47,
+     "right": 14,
+     "wrong": 33,
+     "silentRightly": 60,
+     "withoutTopic": 60
+    },
+    {
+     "id": "now",
+     "share": 50,
+     "answered": 65,
+     "right": 18,
+     "wrong": 47,
+     "silentRightly": 59,
+     "withoutTopic": 60
+    },
+    {
+     "id": "now",
+     "share": 75,
+     "answered": 79,
+     "right": 23,
+     "wrong": 56,
+     "silentRightly": 58,
+     "withoutTopic": 60
+    },
+    {
+     "id": "now",
+     "share": 100,
+     "answered": 153,
+     "right": 61,
+     "wrong": 92,
+     "silentRightly": 57,
+     "withoutTopic": 60
+    },
+    {
+     "id": "uncautious",
+     "share": 25,
+     "answered": 95,
+     "right": 42,
+     "wrong": 53,
+     "silentRightly": 60,
+     "withoutTopic": 60
+    },
+    {
+     "id": "uncautious",
+     "share": 50,
+     "answered": 121,
+     "right": 51,
+     "wrong": 70,
+     "silentRightly": 59,
+     "withoutTopic": 60
+    },
+    {
+     "id": "uncautious",
+     "share": 75,
+     "answered": 140,
+     "right": 56,
+     "wrong": 84,
+     "silentRightly": 58,
+     "withoutTopic": 60
+    },
+    {
+     "id": "uncautious",
+     "share": 100,
+     "answered": 153,
+     "right": 61,
+     "wrong": 92,
+     "silentRightly": 57,
+     "withoutTopic": 60
+    },
+    {
+     "id": "phrase",
+     "share": 25,
+     "answered": 54,
+     "right": 19,
+     "wrong": 35,
+     "silentRightly": 60,
+     "withoutTopic": 60
+    },
+    {
+     "id": "phrase",
+     "share": 50,
+     "answered": 74,
+     "right": 25,
+     "wrong": 49,
+     "silentRightly": 59,
+     "withoutTopic": 60
+    },
+    {
+     "id": "phrase",
+     "share": 75,
+     "answered": 87,
+     "right": 29,
+     "wrong": 58,
+     "silentRightly": 58,
+     "withoutTopic": 60
+    },
+    {
+     "id": "phrase",
+     "share": 100,
+     "answered": 153,
+     "right": 61,
+     "wrong": 92,
+     "silentRightly": 57,
+     "withoutTopic": 60
+    },
+    {
+     "id": "meaning",
+     "share": 25,
+     "answered": 103,
+     "right": 73,
+     "wrong": 30,
+     "silentRightly": 58,
+     "withoutTopic": 60
+    },
+    {
+     "id": "meaning",
+     "share": 50,
+     "answered": 123,
+     "right": 84,
+     "wrong": 39,
+     "silentRightly": 57,
+     "withoutTopic": 60
+    },
+    {
+     "id": "meaning",
+     "share": 75,
+     "answered": 137,
+     "right": 101,
+     "wrong": 36,
+     "silentRightly": 58,
+     "withoutTopic": 60
+    },
+    {
+     "id": "meaning",
+     "share": 100,
+     "answered": 134,
+     "right": 102,
+     "wrong": 32,
+     "silentRightly": 59,
+     "withoutTopic": 60
+    },
+    {
+     "id": "parent",
+     "share": 25,
+     "answered": 254,
+     "right": 174,
+     "wrong": 80,
+     "silentRightly": 46,
+     "withoutTopic": 60
+    },
+    {
+     "id": "parent",
+     "share": 50,
+     "answered": 280,
+     "right": 192,
+     "wrong": 88,
+     "silentRightly": 43,
+     "withoutTopic": 60
+    },
+    {
+     "id": "parent",
+     "share": 75,
+     "answered": 309,
+     "right": 218,
+     "wrong": 91,
+     "silentRightly": 48,
+     "withoutTopic": 60
+    },
+    {
+     "id": "parent",
+     "share": 100,
+     "answered": 329,
+     "right": 248,
+     "wrong": 81,
+     "silentRightly": 46,
+     "withoutTopic": 60
+    }
+   ],
+   "tones": [
+    {
+     "share": 25,
+     "now": 0,
+     "nowChanged": 0,
+     "uncautious": 1,
+     "uncautiousChanged": 0
+    },
+    {
+     "share": 50,
+     "now": 1,
+     "nowChanged": 0,
+     "uncautious": 4,
+     "uncautiousChanged": 0
+    },
+    {
+     "share": 75,
+     "now": 1,
+     "nowChanged": 0,
+     "uncautious": 6,
+     "uncautiousChanged": 1
+    },
+    {
+     "share": 100,
+     "now": 8,
+     "nowChanged": 0,
+     "uncautious": 8,
+     "uncautiousChanged": 0
+    }
+   ]
+  },
+  {
+   "name": "older fixtures",
+   "captions": 201,
+   "limits": [
+    [
+     0.7824,
+     0.8225
+    ],
+    [
+     0.8142,
+     0.8848
+    ]
+   ],
+   "rows": [
+    {
+     "id": "now",
+     "share": 25,
+     "answered": 28,
+     "right": 27,
+     "wrong": 1,
+     "silentRightly": 62,
+     "withoutTopic": 62
+    },
+    {
+     "id": "now",
+     "share": 50,
+     "answered": 44,
+     "right": 39,
+     "wrong": 5,
+     "silentRightly": 60,
+     "withoutTopic": 62
+    },
+    {
+     "id": "now",
+     "share": 75,
+     "answered": 60,
+     "right": 52,
+     "wrong": 8,
+     "silentRightly": 58,
+     "withoutTopic": 62
+    },
+    {
+     "id": "now",
+     "share": 100,
+     "answered": 130,
+     "right": 123,
+     "wrong": 7,
+     "silentRightly": 57,
+     "withoutTopic": 62
+    },
+    {
+     "id": "uncautious",
+     "share": 25,
+     "answered": 61,
+     "right": 56,
+     "wrong": 5,
+     "silentRightly": 60,
+     "withoutTopic": 62
+    },
+    {
+     "id": "uncautious",
+     "share": 50,
+     "answered": 86,
+     "right": 77,
+     "wrong": 9,
+     "silentRightly": 58,
+     "withoutTopic": 62
+    },
+    {
+     "id": "uncautious",
+     "share": 75,
+     "answered": 103,
+     "right": 93,
+     "wrong": 10,
+     "silentRightly": 57,
+     "withoutTopic": 62
+    },
+    {
+     "id": "uncautious",
+     "share": 100,
+     "answered": 130,
+     "right": 123,
+     "wrong": 7,
+     "silentRightly": 57,
+     "withoutTopic": 62
+    },
+    {
+     "id": "phrase",
+     "share": 25,
+     "answered": 39,
+     "right": 38,
+     "wrong": 1,
+     "silentRightly": 62,
+     "withoutTopic": 62
+    },
+    {
+     "id": "phrase",
+     "share": 50,
+     "answered": 64,
+     "right": 59,
+     "wrong": 5,
+     "silentRightly": 60,
+     "withoutTopic": 62
+    },
+    {
+     "id": "phrase",
+     "share": 75,
+     "answered": 83,
+     "right": 75,
+     "wrong": 8,
+     "silentRightly": 58,
+     "withoutTopic": 62
+    },
+    {
+     "id": "phrase",
+     "share": 100,
+     "answered": 130,
+     "right": 123,
+     "wrong": 7,
+     "silentRightly": 57,
+     "withoutTopic": 62
+    },
+    {
+     "id": "meaning",
+     "share": 25,
+     "answered": 18,
+     "right": 8,
+     "wrong": 10,
+     "silentRightly": 61,
+     "withoutTopic": 62
+    },
+    {
+     "id": "meaning",
+     "share": 50,
+     "answered": 20,
+     "right": 13,
+     "wrong": 7,
+     "silentRightly": 59,
+     "withoutTopic": 62
+    },
+    {
+     "id": "meaning",
+     "share": 75,
+     "answered": 28,
+     "right": 20,
+     "wrong": 8,
+     "silentRightly": 60,
+     "withoutTopic": 62
+    },
+    {
+     "id": "meaning",
+     "share": 100,
+     "answered": 36,
+     "right": 27,
+     "wrong": 9,
+     "silentRightly": 62,
+     "withoutTopic": 62
+    },
+    {
+     "id": "parent",
+     "share": 25,
+     "answered": 17,
+     "right": 11,
+     "wrong": 6,
+     "silentRightly": 62,
+     "withoutTopic": 62
+    },
+    {
+     "id": "parent",
+     "share": 50,
+     "answered": 25,
+     "right": 16,
+     "wrong": 9,
+     "silentRightly": 60,
+     "withoutTopic": 62
+    },
+    {
+     "id": "parent",
+     "share": 75,
+     "answered": 32,
+     "right": 23,
+     "wrong": 9,
+     "silentRightly": 61,
+     "withoutTopic": 62
+    },
+    {
+     "id": "parent",
+     "share": 100,
+     "answered": 44,
+     "right": 31,
+     "wrong": 13,
+     "silentRightly": 61,
+     "withoutTopic": 62
+    }
+   ],
+   "tones": [
+    {
+     "share": 25,
+     "now": 3,
+     "nowChanged": 0,
+     "uncautious": 7,
+     "uncautiousChanged": 0
+    },
+    {
+     "share": 50,
+     "now": 3,
+     "nowChanged": 0,
+     "uncautious": 9,
+     "uncautiousChanged": 0
+    },
+    {
+     "share": 75,
+     "now": 4,
+     "nowChanged": 0,
+     "uncautious": 12,
+     "uncautiousChanged": 0
+    },
+    {
+     "share": 100,
+     "now": 23,
+     "nowChanged": 0,
+     "uncautious": 23,
+     "uncautiousChanged": 0
+    }
+   ]
+  }
+ ]
+}
