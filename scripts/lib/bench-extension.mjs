@@ -47,6 +47,9 @@ function add() {
 for (let i = 0; i < 9; i++) add();
 window.current = 0;
 window.advance = () => {
+  // After recycling starts, scrollTop stays fixed. Model the interaction
+  // behind each advance so the idle clock still sees a viewer.
+  feed.dispatchEvent(new WheelEvent('wheel', { deltaY: innerHeight, bubbles: true }));
   current++;
   if (current > 4) { feed.firstChild.remove(); current--; add(); }
   feed.scrollTop = innerHeight * current;
