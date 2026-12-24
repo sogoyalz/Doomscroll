@@ -20,10 +20,10 @@ export const BUDGETS = [1, 3];
 
 /** Two frames are duplicates when both numbers are below 1. Settings chosen on the training clips. */
 export const SELECT = {
-  scene: 12, // mean brightness change per grid cell (0 to 255) that makes another scene
-  ink: 0.5, // share of lettering that must differ to be another text
-  settled: 0.6, // a look this unlike the one before it is still moving, and waits
-  patience: 4, // looks in a row that may wait
+  scene: 24, // mean brightness change per grid cell (0 to 255) that makes another scene
+  ink: 0.2, // share of lettering that must differ to be another text
+  settled: 1, // a look this unlike the one before it is still moving, and waits
+  patience: 2, // looks in a row that may wait
 };
 
 /** Same text read twice: similarity of the letters from 0 to 1. */

@@ -18,9 +18,13 @@ export function framesOf(file) {
   });
 }
 
-/** Every clip of a set, one after another so that only one is in memory. */
+/** Every clip of a set, three at a time so that memory stays small. */
 export async function loadClips(set, work) {
-  for (const clip of JSON.parse(readFileSync(`.dev/visual/clips/${set}.json`, 'utf8'))) await work(clip, `.dev/visual/clips/${clip.id}.webm`);
+  const clips = JSON.parse(readFileSync(`.dev/visual/clips/${set}.json`, 'utf8'));
+  let next = 0;
+  await Promise.all(Array.from({ length: 3 }, async () => {
+    while (next < clips.length) { const clip = clips[next++]; await work(clip, `.dev/visual/clips/${clip.id}.webm`); }
+  }));
 }
 
 export function report(result) {

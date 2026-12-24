@@ -2,12 +2,11 @@
 // Runs in a browser page or in Node: it only needs RGBA pixels.
 
 export const REGION = {
-  step: 45, // brightness change that counts as the edge of a letter
   cell: 8, // side of a cell, in half-size pixels
-  minEdges: 0.1, // share of a cell's pixels that must be edges
-  minCells: 3, // cells side by side that make a line
-  maxHeight: 0.14, // a "line" taller than this part of the frame is texture
-  ink: 0.12, // share of the box in its brightest or darkest solid colour
+  contrast: 120, // brightness between the lightest and darkest pixel of a cell with a letter in it
+  twoTone: 0.5, // share of a cell's pixels near its lightest or darkest: letters have two tones, leaves have many
+  minCells: 4, // cells side by side that make a line
+  maxHeight: 0.14, // taller than this part of the frame is texture, not a few lines of text
 };
 
 /** Brightness at half size, by reading one pixel of every four. */
@@ -21,60 +20,49 @@ export function halfGray(pixels, width, height) {
 }
 
 /** Boxes that look like lines of text, in full-size pixels, best first. */
-export function findRegions(half, set = REGION) {
-  const { gray, w, h } = half;
-  const { cell, step } = set;
-  const cols = Math.floor(w / cell), rows = Math.floor(h / cell);
-  const texty = new Uint8Array(cols * rows);
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    let up = 0, down = 0;
-    for (let y = r * cell; y < (r + 1) * cell; y++) {
-      const from = Math.max(1, c * cell), to = Math.min(w - 1, (c + 1) * cell);
-      for (let i = y * w + from; i < y * w + to; i++) {
-        const d = gray[i + 1] - gray[i - 1];
-        if (d > step) up++; else if (d < -step) down++;
+export function findRegions({ gray, w, h }, set = REGION) {
+  const { cell } = set, cols = Math.floor(w / cell), rows = Math.floor(h / cell);
+  const lines = [];
+  for (let r = 0; r < rows; r++) {
+    let from = -1, last = -1, hits = 0;
+    for (let c = 0; c <= cols + 1; c++) {
+      if (c < cols && lettered(gray, w, c * cell, r * cell, set)) {
+        if (from < 0) { from = c; hits = 0; }
+        last = c; hits++;
+      } else if (from >= 0 && c - last > 1) { // One empty cell is a gap between words.
+        if (hits >= set.minCells) lines.push({ x0: from, x1: last, y0: r, y1: r, hits });
+        from = -1;
       }
     }
-    // A letter has a left and a right side, so both directions must appear.
-    if (up + down >= set.minEdges * cell * cell && Math.min(up, down) * 4 >= Math.max(up, down)) texty[r * cols + c] = 1;
   }
-  // Close one-cell gaps between words, then join touching cells.
-  for (let r = 0; r < rows; r++) for (let c = 1; c < cols - 1; c++) {
-    const i = r * cols + c;
-    if (!texty[i] && texty[i - 1] === 1 && texty[i + 1] === 1) texty[i] = 2;
+  // Rows of cells above each other that share most of their width are one piece of text.
+  const boxes = [];
+  for (const line of lines) {
+    const above = boxes.find((b) => line.y0 - b.y1 <= 1 && line.y0 > b.y1 && Math.min(b.x1, line.x1) - Math.max(b.x0, line.x0) + 1 >= 0.6 * Math.min(b.x1 - b.x0 + 1, line.x1 - line.x0 + 1));
+    if (!above) { boxes.push({ ...line }); continue; }
+    above.x0 = Math.min(above.x0, line.x0); above.x1 = Math.max(above.x1, line.x1); above.y1 = line.y1; above.hits += line.hits;
   }
-  const boxes = [], seen = new Uint8Array(cols * rows);
-  for (let start = 0; start < texty.length; start++) {
-    if (!texty[start] || seen[start]) continue;
-    const queue = [start]; seen[start] = 1;
-    let x0 = cols, x1 = 0, y0 = rows, y1 = 0, cells = 0;
-    while (queue.length) {
-      const i = queue.pop(), c = i % cols, r = (i - c) / cols;
-      cells++; x0 = Math.min(x0, c); x1 = Math.max(x1, c); y0 = Math.min(y0, r); y1 = Math.max(y1, r);
-      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-        const cc = c + dc, rr = r + dr, j = rr * cols + cc;
-        if (cc >= 0 && rr >= 0 && cc < cols && rr < rows && texty[j] && !seen[j]) { seen[j] = 1; queue.push(j); }
-      }
-    }
-    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
-    if (bw < set.minCells || bw < bh || bh * cell > set.maxHeight * h || cells < 0.4 * bw * bh) continue;
-    const solid = solidInk(gray, w, x0 * cell, y0 * cell, bw * cell, bh * cell);
-    if (solid < set.ink) continue;
-    boxes.push({ x: x0 * cell * 2, y: y0 * cell * 2, w: bw * cell * 2, h: bh * cell * 2, score: cells * solid });
-  }
-  return boxes.sort((a, b) => b.score - a.score);
+  const size = cell * 2;
+  return boxes.filter((b) => (b.y1 - b.y0 + 1) * cell <= set.maxHeight * h)
+    .map((b) => ({ x: b.x0 * size, y: b.y0 * size, w: (b.x1 - b.x0 + 1) * size, h: (b.y1 - b.y0 + 1) * size, score: b.hits }))
+    .sort((p, q) => q.score - p.score);
 }
 
-/** Share of the box in the solid colour at one end of its brightness range. Letters have one colour; leaves do not. */
-function solidInk(gray, w, x, y, bw, bh) {
-  const count = new Uint32Array(256);
-  for (let r = y; r < y + bh; r++) for (let i = r * w + x; i < r * w + x + bw; i++) count[gray[i]]++;
-  const total = bw * bh;
-  let low = 0, high = 255, sum = 0;
-  while (sum + count[low] < total * 0.02) sum += count[low++];
-  sum = 0;
-  while (sum + count[high] < total * 0.02) sum += count[high--];
-  let dark = 0, light = 0;
-  for (let i = 0; i <= 14; i++) { dark += count[Math.min(255, low + i)]; light += count[Math.max(0, high - i)]; }
-  return Math.max(dark, light) / total;
+/** Two solid tones far apart, with light and dark taking turns along a row. */
+function lettered(gray, w, x, y, { cell, contrast, twoTone }) {
+  let low = 255, high = 0;
+  for (let r = y; r < y + cell; r++) for (let i = r * w + x; i < r * w + x + cell; i++) { if (gray[i] < low) low = gray[i]; if (gray[i] > high) high = gray[i]; }
+  if (high - low < contrast) return false;
+  const near = (high - low) * 0.2;
+  let light = 0, dark = 0, turns = 0;
+  for (let r = y; r < y + cell; r++) {
+    let tone = 0;
+    for (let i = r * w + x; i < r * w + x + cell; i++) {
+      const now = gray[i] >= high - near ? 1 : gray[i] <= low + near ? -1 : 0;
+      if (now > 0) light++; else if (now < 0) dark++;
+      if (now && tone && now !== tone) turns++;
+      if (now) tone = now;
+    }
+  }
+  return light >= 5 && dark >= 5 && light + dark >= twoTone * cell * cell && turns >= 5;
 }

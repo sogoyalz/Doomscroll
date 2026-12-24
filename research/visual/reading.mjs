@@ -43,8 +43,11 @@ export async function samples(set) {
 const jpeg = (pixels) => raw(pixels).jpeg({ quality: 87 }).toBuffer();
 const nearWhite = (pixels) => { const copy = Uint8ClampedArray.from(pixels); keepNearWhite(copy); return raw(copy).png().toBuffer(); };
 
-/** The text regions, enlarged and stacked in one picture, or null. `ink` also turns light letters into black on white. */
-export async function stack(pixels, { ink, most = 6, pad = 10 } = {}) {
+/**
+ * The text regions, enlarged and stacked in one picture, or null. `ink` also
+ * turns light letters into black on white. `strips` says where each came from.
+ */
+export async function stack(pixels, { ink, most = 6, pad = 10, yellow = false } = {}) {
   const boxes = findRegions(halfGray(pixels, W, H)).slice(0, most).sort((a, b) => a.y - b.y);
   if (!boxes.length) return null;
   const strips = [];
@@ -54,7 +57,8 @@ export async function stack(pixels, { ink, most = 6, pad = 10 } = {}) {
     const gray = new Uint8Array(width * height), count = new Uint32Array(256);
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
       const p = ((top + y) * W + left + x) * 4;
-      count[(gray[y * width + x] = (pixels[p] * 3 + pixels[p + 1] * 6 + pixels[p + 2]) / 10)]++;
+      // The stronger of red and green is full for yellow letters as well as white ones.
+      count[(gray[y * width + x] = yellow ? Math.max(pixels[p], pixels[p + 1]) : (pixels[p] * 3 + pixels[p + 1] * 6 + pixels[p + 2]) / 10)]++;
     }
     if (ink) {
       let high = 255, sum = 0;
@@ -69,10 +73,11 @@ export async function stack(pixels, { ink, most = 6, pad = 10 } = {}) {
   const width = Math.max(...strips.map((s) => s.info.width)) + 40;
   let top = 20;
   const parts = strips.map((s) => { const at = { input: s.data, left: 20, top }; top += s.info.height + 24; return at; });
-  return sharp({ create: { width, height: top, channels: 3, background: 'white' } }).composite(parts).png().toBuffer();
+  const image = await sharp({ create: { width, height: top, channels: 3, background: 'white' } }).composite(parts).png().toBuffer();
+  return { image, strips: boxes.map((b, i) => ({ y: (b.y + b.h / 2) / H, from: parts[i].top - 12, to: parts[i].top + strips[i].info.height + 12 })) };
 }
 
-const regionsOnly = (ink) => async (read, pixels) => { const image = await stack(pixels, { ink }); return image ? confidentText(await read(image, '6'), 'blocks') : ''; };
+const regionsOnly = (ink, mode = '6', more = {}) => async (read, pixels) => { const found = await stack(pixels, { ink, ...more }); return found ? confidentText(await read(found.image, mode), 'blocks') : ''; };
 const asToday = async (read, pixels) => shipped(read, await jpeg(pixels), () => nearWhite(pixels));
 export const WAYS = {
   today: asToday,
@@ -80,7 +85,10 @@ export const WAYS = {
   contrast: async (read, pixels) => shipped(read, await raw(pixels).removeAlpha().greyscale().normalise().sharpen({ sigma: 1.2 }).png().toBuffer(), () => nearWhite(pixels)),
   regions: regionsOnly(false),
   'regions, ink': regionsOnly(true),
-  'regions, ink, then today': async (read, pixels) => (await regionsOnly(true)(read, pixels)) || asToday(read, pixels),
+  'regions, ink, mode 11': regionsOnly(true, '11'),
+  // Chosen on the training clips. A frame without a region is not read at all.
+  chosen: regionsOnly(true, '11', { yellow: true }),
+  'chosen, then today if empty': async (read, pixels) => (await WAYS.chosen(read, pixels)) || (findRegions(halfGray(pixels, W, H)).length ? asToday(read, pixels) : ''),
 };
 
 /** Letters wrong per letter shown, against the best-fitting stretch of what was read. Never above 1. */
