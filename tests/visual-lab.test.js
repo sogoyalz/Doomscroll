@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { SAME_TEXT, SELECT } from '../research/visual/choices.mjs';
+import pictures from '../research/visual/pictures.json';
+import { planClips } from '../research/visual/clips.mjs';
+import { SAME_TEXT, SELECT, SEEDS } from '../research/visual/choices.mjs';
 import { alike, edits, isInterface, joinLines } from '../research/visual/lines.mjs';
 import { findRegions, halfGray } from '../research/visual/regions.mjs';
 import { chooser, lookAt } from '../research/visual/select.mjs';
@@ -62,5 +64,30 @@ describe('lines from several frames', () => {
   it('lose only what an app puts there', () => {
     for (const own of ['Follow', 'Liked by moss_and_fern and others', '1,204', '@quiet.lane', 'Send message']) expect(isInterface(own)).toBe(true);
     for (const real of ['Follow your own path', 'Share your lunch', 'घर का खाना', '']) expect(isInterface(real)).toBe(false);
+  });
+});
+
+describe('controlled visual fixtures', () => {
+  it('keeps original photographs and their derivatives in one split', () => {
+    for (const key of ['sha1OfOriginal', 'sha256', 'file']) {
+      expect(new Set(pictures.map((p) => p[key])).size).toBe(pictures.length);
+    }
+    for (const p of pictures) {
+      expect(p.half in SEEDS).toBe(true);
+      if (p.background) expect(p.background).toBe(p.half);
+    }
+  });
+
+  it('uses available backgrounds and unique clip identifiers for every seed', () => {
+    const ids = new Set();
+    for (const [split, seeds] of Object.entries(SEEDS)) {
+      const files = pictures.filter((p) => p.background === split).map((p) => p.file);
+      expect(files.length).toBeGreaterThan(0);
+      for (const seed of seeds) for (const clip of planClips(split, seed, files)) {
+        expect(ids.has(clip.id)).toBe(false);
+        ids.add(clip.id);
+        for (const scene of clip.scenes) expect(files).toContain(scene.photo);
+      }
+    }
   });
 });

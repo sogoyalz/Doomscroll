@@ -68,7 +68,6 @@ const server = createServer((request, response) => {
 });
 await new Promise((done) => server.listen(0, '127.0.0.1', done));
 const origin = `http://127.0.0.1:${server.address().port}`;
-const browser = await chromium.launch({ channel: 'chromium', headless: true, args: gpu ? ['--enable-unsafe-webgpu', '--use-angle=metal'] : [] });
 /** Resident memory of this browser's own processes, in MB. Counts shared memory more than once. */
 const memory = () => {
   const rows = execFileSync('ps', ['-axo', 'pid=,ppid=,rss='], { encoding: 'utf8' }).split('\n').map((l) => l.trim().split(/\s+/));
@@ -77,14 +76,15 @@ const memory = () => {
   own.delete(String(process.pid));
   return Math.round(rows.filter(([pid]) => own.has(pid)).reduce((s, r) => s + Number(r[2]), 0) / 1000);
 };
-let result;
+let result, browser, timer;
 try {
+  browser = await chromium.launch({ channel: 'chromium', headless: true, args: gpu ? ['--enable-unsafe-webgpu', '--use-angle=metal'] : [] });
   const page = await browser.newPage();
   await page.route('**/*', (route) => (route.request().url().startsWith(origin) ? route.continue() : route.abort()));
   await page.goto(origin);
   const before = memory();
   let peak = before;
-  const timer = setInterval(() => { peak = Math.max(peak, memory()); }, 250);
+  timer = setInterval(() => { peak = Math.max(peak, memory()); }, 250);
   const loaded = await page.evaluate(async ({ gpu }) => {
     if (gpu && !(await navigator.gpu?.requestAdapter())) return { error: 'no WebGPU adapter' };
     const ort = await import(gpu ? '/ort.webgpu.min.mjs' : '/ort.wasm.min.mjs');
@@ -111,10 +111,13 @@ try {
     const order = names.map((n, i) => [n, soft[i] / all]).sort((a, b) => b[1] - a[1]);
     answers.push({ file: p.file, group: p.group, look, first: order[0][0], share: order[0][1], second: order[1][0] });
   }
-  clearInterval(timer);
   const first = times.shift(); times.sort((a, b) => a - b);
   result = { fileMB: +(statSync(join(folder, file)).size / 1e6).toFixed(1), loadMs: Math.round(loaded.loadMs), firstMs: Math.round(first), medianMs: Math.round(times[times.length >> 1]), p95Ms: Math.round(times[Math.floor(times.length * 0.95)]), memoryMB: { before, peak, added: peak - before }, answers };
-} finally { await browser.close(); server.close(); }
+} finally {
+  clearInterval(timer);
+  server.close();
+  await browser?.close();
+}
 
 const table = {};
 for (const a of result.answers) for (const key of ['all', a.group]) {

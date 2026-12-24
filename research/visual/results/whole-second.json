@@ -1,0 +1,313 @@
+{
+ "experiment": "whole",
+ "set": "second",
+ "lines": {
+  "lines": 143,
+  "repeats": 72,
+  "repeatsLeft": 2,
+  "texts": 71,
+  "joinedWrongly": 0,
+  "buttons": 95,
+  "buttonsLeft": 5,
+  "real": 143,
+  "realDropped": 0,
+  "subtitles": 27,
+  "subtitlesRight": 27,
+  "statics": 6,
+  "staticsRight": 6
+ },
+ "whole": {
+  "today: 1 frame": {
+   "all": {
+    "clips": 54,
+    "texts": 126,
+    "found": 26,
+    "foundPct": 20.6,
+    "framesPerClip": 1,
+    "medianMs": 190,
+    "totalMs": 18219
+   },
+   "en": {
+    "clips": 16,
+    "texts": 42,
+    "found": 9,
+    "foundPct": 21.4,
+    "framesPerClip": 1,
+    "medianMs": 305,
+    "totalMs": 6958
+   },
+   "kind pan": {
+    "clips": 6,
+    "texts": 6,
+    "found": 4,
+    "foundPct": 66.7,
+    "framesPerClip": 1,
+    "medianMs": 185,
+    "totalMs": 2320
+   },
+   "kind cuts": {
+    "clips": 6,
+    "texts": 24,
+    "found": 2,
+    "foundPct": 8.3,
+    "framesPerClip": 1,
+    "medianMs": 206,
+    "totalMs": 2525
+   },
+   "kind still": {
+    "clips": 6,
+    "texts": 6,
+    "found": 2,
+    "foundPct": 33.3,
+    "framesPerClip": 1,
+    "medianMs": 495,
+    "totalMs": 2085
+   },
+   "kind subtitles": {
+    "clips": 6,
+    "texts": 36,
+    "found": 9,
+    "foundPct": 25,
+    "framesPerClip": 1,
+    "medianMs": 135,
+    "totalMs": 911
+   },
+   "kind fade": {
+    "clips": 6,
+    "texts": 18,
+    "found": 3,
+    "foundPct": 16.7,
+    "framesPerClip": 1,
+    "medianMs": 319,
+    "totalMs": 2847
+   },
+   "kind moving": {
+    "clips": 6,
+    "texts": 12,
+    "found": 2,
+    "foundPct": 16.7,
+    "framesPerClip": 1,
+    "medianMs": 226,
+    "totalMs": 1992
+   },
+   "kind hard": {
+    "clips": 6,
+    "texts": 18,
+    "found": 3,
+    "foundPct": 16.7,
+    "framesPerClip": 1,
+    "medianMs": 162,
+    "totalMs": 2085
+   },
+   "hi": {
+    "clips": 16,
+    "texts": 42,
+    "found": 7,
+    "foundPct": 16.7,
+    "framesPerClip": 1,
+    "medianMs": 198,
+    "totalMs": 7016
+   },
+   "kind app": {
+    "clips": 6,
+    "texts": 6,
+    "found": 1,
+    "foundPct": 16.7,
+    "framesPerClip": 1,
+    "medianMs": 458,
+    "totalMs": 2556
+   },
+   "hinglish": {
+    "clips": 16,
+    "texts": 42,
+    "found": 10,
+    "foundPct": 23.8,
+    "framesPerClip": 1,
+    "medianMs": 156,
+    "totalMs": 3346
+   },
+   "none": {
+    "clips": 6,
+    "texts": 0,
+    "found": 0,
+    "foundPct": null,
+    "framesPerClip": 1,
+    "medianMs": 190,
+    "totalMs": 899
+   },
+   "kind blank-still": {
+    "clips": 2,
+    "texts": 0,
+    "found": 0,
+    "foundPct": null,
+    "framesPerClip": 1,
+    "medianMs": 130,
+    "totalMs": 253
+   },
+   "kind blank-pan": {
+    "clips": 2,
+    "texts": 0,
+    "found": 0,
+    "foundPct": null,
+    "framesPerClip": 1,
+    "medianMs": 191,
+    "totalMs": 264
+   },
+   "kind blank-cuts": {
+    "clips": 2,
+    "texts": 0,
+    "found": 0,
+    "foundPct": null,
+    "framesPerClip": 1,
+    "medianMs": 191,
+    "totalMs": 381
+   }
+  },
+  "new: up to 3 frames": {
+   "all": {
+    "clips": 54,
+    "texts": 126,
+    "found": 65,
+    "foundPct": 51.6,
+    "framesPerClip": 2.41,
+    "medianMs": 272,
+    "totalMs": 17674
+   },
+   "en": {
+    "clips": 16,
+    "texts": 42,
+    "found": 24,
+    "foundPct": 57.1,
+    "framesPerClip": 2.5,
+    "medianMs": 291,
+    "totalMs": 6577
+   },
+   "kind pan": {
+    "clips": 6,
+    "texts": 6,
+    "found": 4,
+    "foundPct": 66.7,
+    "framesPerClip": 2.33,
+    "medianMs": 249,
+    "totalMs": 2598
+   },
+   "kind cuts": {
+    "clips": 6,
+    "texts": 24,
+    "found": 11,
+    "foundPct": 45.8,
+    "framesPerClip": 3,
+    "medianMs": 532,
+    "totalMs": 3477
+   },
+   "kind still": {
+    "clips": 6,
+    "texts": 6,
+    "found": 2,
+    "foundPct": 33.3,
+    "framesPerClip": 1,
+    "medianMs": 102,
+    "totalMs": 527
+   },
+   "kind subtitles": {
+    "clips": 6,
+    "texts": 36,
+    "found": 23,
+    "foundPct": 63.9,
+    "framesPerClip": 3,
+    "medianMs": 557,
+    "totalMs": 3070
+   },
+   "kind fade": {
+    "clips": 6,
+    "texts": 18,
+    "found": 10,
+    "foundPct": 55.6,
+    "framesPerClip": 3,
+    "medianMs": 420,
+    "totalMs": 2456
+   },
+   "kind moving": {
+    "clips": 6,
+    "texts": 12,
+    "found": 5,
+    "foundPct": 41.7,
+    "framesPerClip": 3,
+    "medianMs": 374,
+    "totalMs": 2180
+   },
+   "kind hard": {
+    "clips": 6,
+    "texts": 18,
+    "found": 5,
+    "foundPct": 27.8,
+    "framesPerClip": 3,
+    "medianMs": 297,
+    "totalMs": 1837
+   },
+   "hi": {
+    "clips": 16,
+    "texts": 42,
+    "found": 17,
+    "foundPct": 40.5,
+    "framesPerClip": 2.38,
+    "medianMs": 272,
+    "totalMs": 5430
+   },
+   "kind app": {
+    "clips": 6,
+    "texts": 6,
+    "found": 5,
+    "foundPct": 83.3,
+    "framesPerClip": 1,
+    "medianMs": 242,
+    "totalMs": 1192
+   },
+   "hinglish": {
+    "clips": 16,
+    "texts": 42,
+    "found": 24,
+    "foundPct": 57.1,
+    "framesPerClip": 2.38,
+    "medianMs": 310,
+    "totalMs": 5329
+   },
+   "none": {
+    "clips": 6,
+    "texts": 0,
+    "found": 0,
+    "foundPct": null,
+    "framesPerClip": 2.33,
+    "medianMs": 3,
+    "totalMs": 338
+   },
+   "kind blank-still": {
+    "clips": 2,
+    "texts": 0,
+    "found": 0,
+    "foundPct": null,
+    "framesPerClip": 1,
+    "medianMs": 1,
+    "totalMs": 3
+   },
+   "kind blank-pan": {
+    "clips": 2,
+    "texts": 0,
+    "found": 0,
+    "foundPct": null,
+    "framesPerClip": 3,
+    "medianMs": 6,
+    "totalMs": 10
+   },
+   "kind blank-cuts": {
+    "clips": 2,
+    "texts": 0,
+    "found": 0,
+    "foundPct": null,
+    "framesPerClip": 3,
+    "medianMs": 322,
+    "totalMs": 325
+   }
+  }
+ }
+}

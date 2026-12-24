@@ -24,8 +24,11 @@ export async function withReaders(jobs, work, count = 3) {
       await worker.setParameters({ tessedit_pageseg_mode: mode });
       return (await worker.recognize(image, {}, { text: true, blocks: true })).data;
     };
-    while (next < jobs.length) await work(read, jobs[next++]);
-    await worker.terminate();
+    try {
+      while (next < jobs.length) await work(read, jobs[next++]);
+    } finally {
+      await worker.terminate();
+    }
   }));
 }
 

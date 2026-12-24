@@ -8,12 +8,15 @@ export function framesOf(file) {
   const size = CLIP.width * CLIP.height * 4;
   return new Promise((ok, bad) => {
     const run = spawn('ffmpeg', ['-loglevel', 'error', '-threads', '1', '-i', file, '-f', 'rawvideo', '-pix_fmt', 'rgba', '-'], { stdio: ['ignore', 'pipe', 'inherit'] });
+    run.once('error', bad);
     const parts = [];
     run.stdout.on('data', (d) => parts.push(d));
     run.on('close', (code) => {
       if (code) return bad(new Error(`ffmpeg ${code}`));
       const all = Buffer.concat(parts);
-      ok(Array.from({ length: Math.floor(all.length / size) }, (_, n) => new Uint8ClampedArray(all.buffer, all.byteOffset + n * size, size)));
+      const count = CLIP.seconds * CLIP.fps;
+      if (all.length !== size * count) return bad(new Error(`${file}: expected ${count} complete frames`));
+      ok(Array.from({ length: count }, (_, n) => new Uint8ClampedArray(all.buffer, all.byteOffset + n * size, size)));
     });
   });
 }
