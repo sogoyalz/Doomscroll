@@ -99,7 +99,7 @@ it('popup: a pause can still be ended there', async () => {
 });
 
 it('the listed data matches the privacy policy', () => {
-  const policy = readFileSync('docs/privacy-1.9.2.md', 'utf8');
+  const policy = readFileSync('PRIVACY.md', 'utf8');
   for (const kind of ['Caption text, hashtags, audio track name', 'On-screen text', 'Focused watch duration', 'Creator handle']) expect(policy).toContain(kind);
   expect(policy).toMatch(/nothing is recorded until you\s+press \*\*Start tracking\*\*/i);
 });

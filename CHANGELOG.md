@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The package now carries the licence notices of the open-source software inside it, and a build without them is refused.
+- A reminder chosen in the setup card is harder to lose: **Save** stays in view until you press it or put the choice back.
+- After deleting history, Settings says that it is deleted and whether your limits stay on. It used to say that reminders were off even when a limit was on.
+- An opened Reel has a button that shows its label and the reason. A review saved after that is marked `shown-prediction` in exports, so it is not counted as an independent judgement.
+- The Start tracking card also names the guessed topic and tone, the caption text behind "more", and the reminder record. The text on minimal collection says what is still saved.
+- The link to a Reel is readable on the dark page, and saving reminders no longer loses the keyboard position.
 - Captions that Instagram cuts off at "more" are completed when the page already holds the rest, or when you open them yourself. Nothing is clicked or requested for you, and a caption that cannot be completed stays marked as cut off. Not yet confirmed on a signed-in page. See [what changed](docs/dom-notes.md#december-2026-captions-cut-at-the-first-line).
 - Opened sessions and the inspector no longer list picture, speech and model results that the normal build never makes. Results saved by an earlier experimental build are still shown.
 - Settings no longer offers an empty detection log. The normal build stopped running that check, but still said "Scroll some reels and come back". Entries from an earlier build can still be read and exported.

@@ -2,8 +2,9 @@ Copyright © 2026 Sourav Goyal. All rights reserved.
 
 Doomscroll, including its source code, documentation, and packaged extension,
 is owned by Sourav Goyal, except for third-party components, which retain
-their own licenses. The bundled model license and attribution are provided
-in public/MODEL-LICENSE.txt (MODEL-LICENSE.txt in the packaged extension).
+their own licenses. The packaged extension carries their notices in
+THIRD-PARTY-NOTICES.txt. An experimental build with a bundled model also
+carries public/MODEL-LICENSE.txt as MODEL-LICENSE.txt.
 
 You may install and run a copy that Sourav Goyal has offered to you, including
 a copy you install from the Chrome Web Store, for your own personal use of

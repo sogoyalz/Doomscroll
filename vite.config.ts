@@ -7,19 +7,21 @@ import baseManifest from './manifest.json';
 import { engineOf, modelEnabled, variantManifest } from './scripts/lib/build-variant.mjs';
 // @ts-expect-error — plain ESM helper shared with the packaging scripts.
 import { sourceId } from './scripts/lib/build-id.mjs';
+// @ts-expect-error — plain ESM helper shared with the packaging scripts.
+import { thirdPartyNotices } from './scripts/lib/notices.mjs';
 
 // DOOMSCROLL_MODEL=1 builds the experimental zero-shot model variant. The
 // default build is rules-only and never touches model weights or WASM.
 const model: boolean = modelEnabled();
 const manifest = variantManifest(baseManifest, model);
-
+const notices = thirdPartyNotices(model ? ['tesseract.js', 'tesseract.js-core'] : []);
 
 export default defineConfig({
-  worker: { format: 'es', rollupOptions: { output: {
+  worker: { format: 'es', plugins: () => [notices.worker], rollupOptions: { output: {
     assetFileNames: asset => asset.names.includes('ort-wasm-simd-threaded.wasm')
       ? 'runtime/ort-wasm-simd-threaded.wasm' : 'assets/[name]-[hash][extname]',
   } } },
-  plugins: [react(), crx({ manifest })],
+  plugins: [react(), crx({ manifest }), notices.main],
   // public/ holds only model weights, the ONNX runtime and the model licence.
   publicDir: model ? 'public' : false,
   define: {

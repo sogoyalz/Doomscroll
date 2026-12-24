@@ -1,7 +1,8 @@
 # Store screenshots
 
-`dashboard-demo.png` and `settings-demo.png` are 1280×800 captures of the
-actual packaged extension. The visible banner explicitly identifies the
+`reminder-demo.png`, `dashboard-demo.png` and `settings-demo.png` are 1280×800
+captures of the actual packaged extension. The page behind the reminder is made
+up, not Instagram. The visible banner explicitly identifies the
 data as synthetic. No Instagram account or private viewing history is used.
 
 Regenerate after UI changes with:

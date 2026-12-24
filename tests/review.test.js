@@ -64,3 +64,11 @@ describe('human feedback', () => {
     expect(() => validateReview(input('outfit'), review)).toThrow();
   });
 });
+
+it('marks a review made with the label on screen, so it is not counted as independent', () => {
+  const input = { captionText: 'crying again tonight', hashtags: [], audioName: null };
+  const answer = { topic: null, tone: 'sad' };
+  expect(validateReview(input, answer).method).toBe('hidden-prediction');
+  expect(validateReview(input, { ...answer, labelShown: true }).method).toBe('shown-prediction');
+  expect(validateReview(input, { ...answer, labelShown: 'yes' }).method).toBe('hidden-prediction');
+});

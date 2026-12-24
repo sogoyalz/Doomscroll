@@ -24,7 +24,7 @@ export function validateReview(
   const observed = (input as Partial<ReelEvent>).audit;
   const predicted = observed ?? input.classificationDetails ?? classifyDimensions(input);
   return {
-    method: input.review ? 'correction' : 'hidden-prediction',
+    method: input.review ? 'correction' : (payload as { labelShown?: unknown }).labelShown === true ? 'shown-prediction' : 'hidden-prediction',
     topicAbstention: topic === null ? abstention(reasons.topicAbstention) : undefined,
     toneAbstention: tone === null ? abstention(reasons.toneAbstention) : undefined,
     topic: topic as string | null,

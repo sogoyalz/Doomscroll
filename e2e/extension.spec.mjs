@@ -26,6 +26,12 @@ const test = base.extend({
 });
 
 let context, worker, options, extensionId, profile;
+const axe = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
+/** Automatic accessibility rules on the whole page. They find only part of the possible problems. */
+async function audit(page) {
+  await page.evaluate(axe);
+  expect(await page.evaluate(async () => (await window.axe.run()).violations.map((v) => [v.id, v.nodes.map((n) => n.target)]))).toEqual([]);
+}
 const fixture = `<!doctype html><html><head><meta charset="utf-8"><style>
 html,body{margin:0}#feed{height:100vh;overflow-y:auto}section{height:100vh;position:relative}
 .zero-wrap{height:0}[aria-label="Video player"]{position:absolute;height:70vh}video{width:200px;height:100px}
@@ -214,6 +220,48 @@ test('reminder setup turns on only what is chosen, and "not now" changes nothing
   expect(after.timeReminderMinutes).toBe(15);
   expect(after.interventionEnabled).toBe(false);
   expect(after.reminderChannel).toBe('page');
+});
+
+test('a reminder chosen on a small screen keeps Save in view, and saving moves the keyboard on', async () => {
+  await options.setViewportSize({ width: 1000, height: 600 });
+  const card = options.getByRole('region', { name: 'Choose your reminders' });
+  await card.getByLabel('Remind me in a session after').selectOption('15');
+  const save = card.getByRole('button', { name: 'Save my reminders' });
+  // Not scrolled to: it must already be there.
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await expect(card.getByText('Not saved yet.')).toBeInViewport({ ratio: 1 });
+  // The bar covers no control reached with Tab.
+  await card.getByLabel('Remind me in a session after').focus();
+  for (let i = 0; i < 8; i++) {
+    await options.keyboard.press('Tab');
+    expect(await options.evaluate(() => {
+      const control = document.activeElement.getBoundingClientRect();
+      const bar = document.querySelector('.setup-footer');
+      return bar.contains(document.activeElement) || control.bottom <= bar.getBoundingClientRect().top;
+    })).toBe(true);
+  }
+  await save.focus();
+  await options.keyboard.press('Enter');
+  await expect(card).toHaveCount(0);
+  await expect(options.getByRole('heading', { name: 'Reminders', exact: true })).toBeFocused();
+  expect((await send('GET_SETTINGS')).timeReminderMinutes).toBe(15);
+});
+
+test('deleting history says so, and says that a limit stays on', async () => {
+  await send('UPDATE_SETTINGS', { dailyMinutes: 30 });
+  await options.reload();
+  options.on('dialog', (dialog) => void dialog.accept());
+  await options.getByRole('button', { name: 'Delete history' }).click();
+  const message = options.locator('#deleted');
+  await expect(message).toBeFocused();
+  await expect(message).toContainText('Your history is deleted.');
+  await expect(message).toContainText('Your limits and reminders stay on');
+  await expect(options.locator('body')).not.toContainText('Reminders are off until you choose them');
+  await audit(options);
+  await options.reload();
+  await expect(options.locator('#welcome')).toContainText('Your limits and reminders are on.');
+  await expect(options.locator('body')).not.toContainText('Reminders are off until you choose them');
+  expect((await send('GET_SETTINGS')).dailyMinutes).toBe(30);
 });
 
 test('production ignores an old personalized opt-in and saves views without running the detector', async () => {
@@ -489,10 +537,7 @@ test('a history with too few clear labels is told that the personalized reminder
   await expect(popup.locator('.strip-note')).toContainText(`${said} Labels Doomscroll is not sure of do not count. ${advice}`);
   await expect(popup.locator('.ticks')).toHaveCount(0);
   for (const page of [options, popup]) {
-    if (process.env.DOOMSCROLL_AXE) {
-      await page.evaluate(readFileSync(process.env.DOOMSCROLL_AXE, 'utf8'));
-      expect(await page.evaluate(async () => (await window.axe.run()).violations.map((v) => [v.id, v.nodes.map((n) => n.target)]))).toEqual([]);
-    }
+    await audit(page);
   }
   if (process.env.DOOMSCROLL_OUTLOOK_SHOT) {
     await popup.screenshot({ path: `${process.env.DOOMSCROLL_OUTLOOK_SHOT}-popup.png`, fullPage: true });
@@ -768,6 +813,7 @@ test('exports recorded views and deletion removes the persisted data', async () 
 });
 
 test('browser restart recovers pending views exactly once and restores missing alarms', async () => {
+  test.setTimeout(120_000);
   const page = await feed();
   await page.waitForTimeout(400);
   await advance(page, 1);
@@ -776,7 +822,9 @@ test('browser restart recovers pending views exactly once and restores missing a
   // Wait for that, or a slow computer adds it later and the counts below differ.
   await page.waitForTimeout(700);
   await page.close();
-  await expect.poll(async () => (await events()).length).toBe(2);
+  // Chrome 116 often stops the page before the view arrives. Its durable copy
+  // is then saved by the retry, which runs a minute later.
+  await expect.poll(async () => (await events()).length, { timeout: 75_000 }).toBe(2);
   // Pending writes contain only the capture fields, never worker decisions.
   const saved = (await events()).find((event) => event.reelShortcode === 'SYNTHETIC00');
   const original = Object.fromEntries(Object.entries(saved).filter(([k]) =>
@@ -913,6 +961,7 @@ test('human topic and tone reviews persist through reload and appear in export',
   await options.locator('.reel-review summary').first().click();
   const review = options.locator('.reel-review').first();
   await expect(review).not.toContainText('Suggested tone:');
+  await audit(options);
   await review.getByLabel('Correct topic').selectOption('music');
   await review.getByLabel('Correct tone').selectOption('romantic');
   await review.getByRole('button', { name: 'Save review' }).click();
@@ -926,6 +975,24 @@ test('human topic and tone reviews persist through reload and appear in export',
   expect((await send('EXPORT_DATA', { which: 'reels' })).csv).toContain(
     '"music","romantic","","sad"',
   );
+});
+
+test('a Reel shows its label and the reason on request, and a review made after that is marked', async () => {
+  const page = await feed();
+  await page.waitForTimeout(400);
+  await advance(page, 1);
+  await expect.poll(async () => (await events()).length).toBe(1);
+  await options.reload();
+  await options.locator('.session-head').first().click();
+  await options.locator('.reel-review summary').first().click();
+  const review = options.locator('.reel-review').first();
+  await review.getByRole('button', { name: 'Show Doomscroll’s label and why' }).press('Enter');
+  await expect(review.getByText('Suggested tone: sad')).toBeFocused();
+  await expect(review.locator('p:focus .analysis-note')).not.toBeEmpty();
+  await audit(options);
+  await review.getByRole('button', { name: 'Save review' }).click();
+  await expect(review.getByRole('status')).toHaveText('Saved review');
+  expect((await events()).find((event) => event.review).review.method).toBe('shown-prediction');
 });
 
 test('bundled experimental model classifies new views without a network service', async () => {
@@ -1127,6 +1194,7 @@ test('a Reel limit reminds on the page after that many saved Reels, and snoozes'
 });
 
 test('two open tabs save each Reel once, share one reminder, and a tab closed on a Reel loses nothing', async () => {
+  test.setTimeout(120_000);
   await showReminderControls();
   await options.getByLabel('Remind me once I reach').selectOption('10');
   const count = () => options.evaluate(async () => (await chrome.storage.local.get('doomscroll:reelCount'))['doomscroll:reelCount']);
@@ -1150,7 +1218,8 @@ test('two open tabs save each Reel once, share one reminder, and a tab closed on
   await advance(second, 3);
   // The first tab closes with its second Reel still on screen.
   await first.close();
-  await expect.poll(async () => (await codes()).filter((code) => code === 'SYNTHETIC01')).toHaveLength(1);
+  // Up to a minute on Chrome 116: see the browser restart test.
+  await expect.poll(async () => (await codes()).filter((code) => code === 'SYNTHETIC01'), { timeout: 75_000 }).toHaveLength(1);
   await second.waitForTimeout(700);
   await advance(second, 4);
   await expect.poll(async () => (await codes()).filter((code) => code === 'SYNTHETIC03')).toHaveLength(1);
@@ -1386,12 +1455,7 @@ test('an update from the public 1.1.0 records nothing until the person has seen 
   await popup.goto('chrome-extension://' + extensionId + '/src/popup/index.html');
   await expect(popup.getByText('Doomscroll now saves more than before')).toBeVisible();
   await expect(popup.getByRole('button', { name: 'Resume tracking' })).toHaveCount(0);
-  if (process.env.DOOMSCROLL_AXE) {
-    for (const shown of [options, popup]) {
-      await shown.evaluate(readFileSync(process.env.DOOMSCROLL_AXE, 'utf8'));
-      expect(await shown.evaluate(async () => (await window.axe.run()).violations.map((v) => [v.id, v.nodes.map((n) => n.target)]))).toEqual([]);
-    }
-  }
+  for (const shown of [options, popup]) await audit(shown);
   await expect(send('UPDATE_SETTINGS', { trackingEnabled: true })).rejects.toThrow('Answer the notice');
   await popup.close();
 
@@ -1442,46 +1506,37 @@ test.describe('a new install', () => {
 });
 
 // Optional independent accessibility audit. Never bundle the test library.
-if (process.env.DOOMSCROLL_AXE) {
-  test.describe('before tracking', () => {
-    test.use({ trackingStarted: false });
-    test('accessibility audit of the first page and popup', async () => {
-      const popup = await context.newPage();
-      await popup.goto('chrome-extension://' + extensionId + '/src/popup/index.html');
-      await expect(popup.getByText('Nothing is recorded until you start.')).toBeVisible();
-      for (const page of [options, popup]) {
-        await page.evaluate(readFileSync(process.env.DOOMSCROLL_AXE, 'utf8'));
-        expect(await page.evaluate(async () => (await window.axe.run()).violations.map((v) => [v.id, v.nodes.map((n) => n.target)]))).toEqual([]);
-      }
-    });
-  });
-  test('accessibility audit of setup, settings and popup', async () => {
-    const audit = async page => {
-      await page.evaluate(readFileSync(process.env.DOOMSCROLL_AXE, 'utf8'));
-      const issues = await page.evaluate(async () => (await window.axe.run()).violations.map(
-        v => [v.id, v.nodes.map(n => n.target)]));
-      expect(issues).toEqual([]);
-    };
-    await audit(options);
-    await options.getByRole('button', { name: 'Not now' }).click();
-    await audit(options);
-    for (const part of ['Why no reminder\\?', 'Full status', 'Advanced']) await openPart(part);
-    await audit(options);
+test.describe('before tracking', () => {
+  test.use({ trackingStarted: false });
+  test('accessibility audit of the first page and popup', async () => {
     const popup = await context.newPage();
     await popup.goto('chrome-extension://' + extensionId + '/src/popup/index.html');
-    await expect(popup.getByText('You can set a time or Reel limit in Settings.')).toBeVisible();
-    await expect(popup.getByText('Personalized patterns')).toHaveCount(0);
-    await audit(popup);
-    await send('UPDATE_SETTINGS', { interventionEnabled: true, dailyMinutes: 30, dailyReels: 50 });
-    await popup.reload();
-    await expect(popup.getByText('Personalized patterns')).toHaveCount(packagedManifest().permissions.includes('offscreen') ? 1 : 0);
-    await expect(popup.getByText('0 of 50 Reels · 50 left')).toBeVisible();
-    await audit(popup);
-    await options.reload();
-    await expect(options.getByLabel('Make the daily limit harder to pass')).toBeVisible();
-    await audit(options);
+    await expect(popup.getByText('Nothing is recorded until you start.')).toBeVisible();
+    for (const page of [options, popup]) {
+      await audit(page);
+    }
   });
-}
+});
+test('accessibility audit of setup, settings and popup', async () => {
+  await audit(options);
+  await options.getByRole('button', { name: 'Not now' }).click();
+  await audit(options);
+  for (const part of ['Why no reminder\\?', 'Full status', 'Advanced']) await openPart(part);
+  await audit(options);
+  const popup = await context.newPage();
+  await popup.goto('chrome-extension://' + extensionId + '/src/popup/index.html');
+  await expect(popup.getByText('You can set a time or Reel limit in Settings.')).toBeVisible();
+  await expect(popup.getByText('Personalized patterns')).toHaveCount(0);
+  await audit(popup);
+  await send('UPDATE_SETTINGS', { interventionEnabled: true, dailyMinutes: 30, dailyReels: 50 });
+  await popup.reload();
+  await expect(popup.getByText('Personalized patterns')).toHaveCount(packagedManifest().permissions.includes('offscreen') ? 1 : 0);
+  await expect(popup.getByText('0 of 50 Reels · 50 left')).toBeVisible();
+  await audit(popup);
+  await options.reload();
+  await expect(options.getByLabel('Make the daily limit harder to pass')).toBeVisible();
+  await audit(options);
+});
 
 test('local media reads a synthetic player and keeps raw samples out of history', async () => {
   test.skip(!model, 'model build only');
