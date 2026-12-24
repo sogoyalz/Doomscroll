@@ -1,0 +1,64 @@
+# Performance on synthetic history, 23 December 2026
+
+On this Apple M5 (16 GB), the biggest gain came from looking up days with missing
+summaries before loading their views. Relabelling also uses an index of words and
+defers unfinished days across chunks. These measurements compare the rules builds
+from `142b075` (`5203b539f035`) and `f4d23d0` (`e30392c55409`), before daily limits
+and reliability changes. Chromium ran locally with synthetic data and varying
+background load. Treat the ranges as observations on one computer.
+
+| Views | Update wait before → after, ms | Relabel before → after, seconds |
+| ---: | ---: | ---: |
+| 10,000 | 61–76 → 6–8 | 4.1–6.5 → 2.5–3.1 |
+| 50,000 | 335–349 → 6–11 | 23.3–27.3 → 17.1–17.6 |
+| 100,000 | 736–1,147 → 9–12 | 59.8–80.3 → 21.3–38.3 |
+
+Each range spans three runs per build at 10,000 and two at each larger size.
+Update wait is the median of five requests made just after simulated update events
+with summaries already present. Relabelling includes 20 concurrent incoming saves.
+At 100,000, dashboard opening varied from 73–76 to 60–104 ms, and rebuilding all
+summaries from 0.78–0.86 to 0.85–1.71 s. Neither shows a clear improvement.
+Retaining 30 days removed 65,156 views on both builds. A separate comparison
+on 6,000 rows including legacy records found only the relabelling timestamps
+differed after relabelling, rebuilding and pruning.
+
+A separate Node 22.20.0 check found identical detailed classifications and
+analysis on 27,062 inputs from fixtures, lexicon entries and generated variations.
+On seven rotating synthetic English, Hindi and Hinglish captions with numbered
+suffixes, median classification time across five batches of 3,000 fell from
+733 to 218 microseconds per input. This isolated timing excludes storage and
+browser messaging. It measures throughput on those captions only.
+
+## Sustained load
+
+- Both builds saved all 1,000 sequential messages plus five warmups twice, leaving
+  zero pending. Median save latency went from 5.1–5.3 to 5.6–11.5 ms. Worker
+  JavaScript heap after collection grew from 1.73 to 1.91–1.92 MiB at the end.
+- Across six runs per build, bursts at ten messages per second per tab saved
+  all 200 and 500 views from two and five tabs respectively. Five-tab p95 reached
+  2.69 s before and 3.01 s after under load. Queue delay remains a risk.
+- Stopping the worker during batches of 100 and 1,000 left the correct stored
+  counts and summary totals on both builds. Recovery of 1,000 took 4.6–6.8 s
+  before and 5.2–8.9 s after. This simulates worker termination only.
+- A separate foreground test advanced the synthetic feed 100 times at 400 ms
+  intervals and recorded 100 views with no observed long tasks. The earlier
+  extended scrolling run stalled at three saved views. Discard its memory
+  results. The harness now simulates wheel input even when recycled DOM keeps
+  scroll position fixed, disables the count reminder for sustained scrolling
+  and fails if a whole segment has no new saves.
+
+## Reproduce
+
+Build each revision with `npm ci && npm run build` and keep each resulting
+`dist` directory separately. With the project Chromium installed, run from
+the checkout containing the benchmark, substituting each build directory.
+
+```sh
+node scripts/bench-performance.mjs --dist /path/to/dist --parts history --sizes 100000
+node scripts/bench-performance.mjs --dist /path/to/dist --parts views,recovery --views 1000
+node scripts/bench-performance.mjs --dist /path/to/dist --parts page --reels 100
+```
+
+Repeat history with 10000 and 50000. Add `--json output.json` for raw results.
+The views test injects messages through the content script. Only the page test
+exercises DOM detection. Repeat with `--reels 1000` for a longer memory check.

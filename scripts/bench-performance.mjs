@@ -275,7 +275,14 @@ async function page() {
     }
     report(name, cost);
   }
+  // Start the sustained run independently of the rapid-scroll and consent toggles.
+  // A count reminder is capped at 500 and would pause a 1,000-Reel run.
+  await ask('UPDATE_SETTINGS', { reelReminderCount: 0 });
   await clear();
+  await tab.page.reload();
+  await tab.page.bringToFront();
+  await tab.page.evaluate(() => window.churn(30));
+  await tab.page.waitForTimeout(1200);
   const measure = async () => {
     const heap = await bench.heap('instagram.com');
     const m = await metrics();
@@ -283,17 +290,19 @@ async function page() {
       settingsBytes: await storage(() => chrome.storage.local.getBytesInUse()), storageKeys: await storage(async () => Object.keys(await chrome.storage.local.get(null)).length) };
   };
   await tab.page.bringToFront();
-  await scroll(10, 330);
+  await scroll(10, 400);
   const growth = [await measure()];
   for (let done = 0; done < reels; done += Math.max(1, reels / 4)) {
     await tab.page.bringToFront();
-    await scroll(Math.max(1, reels / 4), 330);
+    await scroll(Math.max(1, reels / 4), 400);
     // Leave the feed and come back, as people do.
     await tab.page.evaluate(() => history.pushState({}, '', '/direct/inbox/'));
     await tab.page.waitForTimeout(1200);
     await tab.page.evaluate(() => history.pushState({}, '', '/reels/'));
     await tab.page.waitForTimeout(1200);
-    growth.push(await measure());
+    const next = await measure();
+    if (next.views <= growth.at(-1).views) throw new Error(`Feed stalled at ${next.views} saved views`);
+    growth.push(next);
   }
   report('long session', { growth, longTasks: await tab.page.evaluate(() => window.long.map(Math.round)) });
   await tab.page.close();
