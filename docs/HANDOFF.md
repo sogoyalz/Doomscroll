@@ -1,10 +1,6 @@
 # Sprint handoff · 23 December 2026
 
-The sprint and the retention work are merged into `integration/next-build` (pushed, pull request open). The newest work is one step further: branch `fix/invisible-characters` in `~/Desktop/doomscroll-model`, local only. It holds, on top of `dff79db`:
-
-- `fix/small-model-source`: the E5 Mini test build is made from the original MIT files with one command. Every number it gives is unchanged.
-- Words with invisible characters are read (classifier version 26, word lists unchanged).
-- The last multilingual and visual research results.
+The sprint, the retention work and `fix/invisible-characters` are merged into `integration/next-build` (`d42b44a`, pushed, pull request open). The newest work is one step further: branch `fix/hindi-spelling` in `~/Desktop/doomscroll-model`, local only. It makes 18 Hindi terms match (classifier version 27, no term added). Of 2,324 stored test captions, 2 made-up ones changed and none of the owner's.
 
 The original Desktop/Doomscroll folder has separate owner edits, and `dist/` in `doomscroll-next` is the owner's earlier tested build. Leave both untouched. The [release candidate](release-candidate.md) identifies the tested ZIP and its checks.
 

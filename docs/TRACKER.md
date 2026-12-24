@@ -60,10 +60,13 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | 12c | P3 | Five automatic update requests are open on GitHub. Two are covered here, one partly; React 19 is a large step nobody needs yet | Owner closes them after the merge into `main`, or says so |
 | 12e | P3 | The E5 Mini test build is now made from the original MIT files with one command, and tested. That repository has no licence text with a copyright line | Settle which notice to ship before sharing such a build |
 | 12f | P2 | Two issue registers and 105 documents; a wrong public version went unnoticed in them | `chore/fewer-docs` |
-| 12g | P2 | 22 of the 1,501 listed words and phrases can never match. 18 Hindi terms with a nukta or chandrabindu (साड़ी, पढ़ाई, आँसू) are compared with cleaned captions but are not cleaned themselves. Four English phrases ("never give up", "no excuses", "not okay", "still not over") are cancelled as negations | Owner decides: the fix changes labels, some of which count toward reminders, so it needs a new classifier version, new reminder simulations and a before/after label count |
+| 12g | P3 | Four listed English phrases ("never give up", "no excuses", "not okay", "still not over") can never match, because "never", "no" and "not" cancel them | Decide with labels: they are tones |
+| 12h | P3 | "खुशी के आँसू" (tears of joy) and "आँसू गैस" (tear gas) now read as weakly sad, as "khushi ke aansu" and "aansu gas" already did. One such word alone scores below the bar for reminders | Decide with labels |
 | 13 | P3 | A page can tell that the extension is installed | Accepted for now |
 | 14 | P3 | `main` has no branch protection | Owner, in GitHub settings |
 | 15 | – | Licence of the project, its name, Instagram's terms, retention wording | [Owner decisions](implementation/14_BLOCKERS_AND_DECISIONS.md) |
+
+Closed on 24 December: 18 Hindi terms that could never match (`fix/hindi-spelling`).
 
 Closed in the sprint of 23 December: words hidden by invisible characters (`fix/invisible-characters`); [slow update scans and repeated classification work](research/PERFORMANCE.md), personalized reminders included despite failing their target, no daily limit (`feature/daily-limit`); a pilot form with too many choices (`research/annotation-and-evaluation`); deletions and recounts that a stopped worker left half done, and tracking, breaks or reminders blocked for days after a clock correction (`engineering/reliability-hardening`).
 

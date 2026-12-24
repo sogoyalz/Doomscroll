@@ -94,7 +94,7 @@ What is left for this gate is better labels.
 
 ## Update, 24 December 2026: classifier version 27
 
-18 Hindi terms that could never match now do. The simulators draw their own labels and never call the classifier, so they can only show that nothing else changed. Seed 27182845, written down before use.
+18 Hindi terms that could never match now do. The simulators draw their own labels and never call the classifier, so they can only show that nothing else changed. Seed 27182845, written down before use. `simulate-detector.mjs`, 1,000 sessions in each of 31 cases: every percentage and delay is the same before and after. The long reliability run was not repeated.
 
 ## Delivery
 
