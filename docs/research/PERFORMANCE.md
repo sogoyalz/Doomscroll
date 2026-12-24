@@ -75,3 +75,19 @@ node scripts/bench-performance.mjs --dist /path/to/dist --parts page --reels 100
 Repeat history with 10000 and 50000. Add `--json output.json` for raw results.
 The views test injects messages through the content script. Only the page test
 exercises DOM detection. Repeat with `--reels 1000` for a longer memory check.
+
+## Shortening retention during a save
+
+Run `node scripts/bench-performance.mjs --parts retention --sizes 10000,100000`
+with each build. The test switches from 90 to 30 days and starts a view save
+100 ms later. It checks the incoming ID, remaining count and expired count.
+
+On this Mac, the earlier build `fb0d09438e89` took 7.79–8.17 s to remove 65,156
+of 100,000 synthetic views. The final branch build `844b3bb36c08` took 5.51 s
+in one run, with the incoming save waiting 5.41 s. Both operations still
+share the history queue. Restarting each batch from the beginning took 15.25 s
+and was discarded. The chosen approach advances the lower timestamp inclusively.
+
+At 10,000 views two alternating runs each took 669–684 ms before and 362–363 ms
+after. One additional new-build run during the full suite took 925 ms.
+These are observations under variable load, not guaranteed latency bounds.
