@@ -7,7 +7,7 @@
 // thread, in a worker. Made-up captions; the page reaches only this script's
 // server. `time` takes the models in turn, because other work on the computer
 // changes the numbers. `break` spoils one file, tries, repairs it and tries
-// again in the same worker, as the extension does with the next Reel.
+// again in the same worker, then in a replacement worker on the same page.
 import { chromium } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -89,15 +89,20 @@ async function page(work) {
     tab.on('console', (m) => { if (m.type() === 'error') console.error(m.text()); });
     tab.on('requestfailed', (r) => console.error(r.url(), r.failure()));
     await tab.goto(origin);
-    await tab.evaluate(() => { window.worker = new Worker('/worker.js', { type: 'module' });
+    const restart = () => tab.evaluate(() => {
+      window.worker?.terminate();
+      window.failure = window.report = undefined;
+      window.loaded = false;
+      window.worker = new Worker('/worker.js', { type: 'module' });
       window.worker.onerror = (e) => { window.failure = { error: e.message || 'Worker module could not start', afterMs: 0 }; window.report?.(window.failure); }; });
+    await restart();
     const ask = (message) => tab.evaluate((m) => Promise.race([new Promise((done) => {
       window.report = done;
       if (window.failure) return done(window.failure);
       window.worker.onmessage = ({ data }) => { if (data.loaded) window.loaded = true; else done(data); };
       window.worker.postMessage(m);
     }), new Promise((done) => setTimeout(() => done({ hung: true }), 30000))]), message);
-    return { ...await work(ask, tab), browser: browser.version(), blockedOutsideRequests: outside.length };
+    return { ...await work(ask, tab, restart), browser: browser.version(), blockedOutsideRequests: outside.length };
   } finally { await browser.close(); }
 }
 const at = (list, q) => { const s = [...list].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * q))]; };
@@ -130,11 +135,14 @@ const COMMANDS = {
     const tell = (r) => (r.hung ? 'hangs' : r.error ? `error after ${Math.round(r.afterMs)} ms: ${r.error.split(origin).join('').slice(0, 110)}` : `answers, cosine ${same(r)} to the right vector`);
     const results = {};
     for (const [name, path, how] of cases) {
-      results[name] = await page(async (ask) => {
+      results[name] = await page(async (ask, _tab, restart) => {
         spoil = path && { path, how };
         const first = await ask({ ...message(id, [captions[1]]), simd: Boolean(path) });
         spoil = null;
-        return { broken: tell(first), repaired: tell(await ask(message(id, [captions[1]]))) };
+        const repaired = await ask(message(id, [captions[1]]));
+        await restart();
+        const fresh = await ask(message(id, [captions[1]]));
+        return { broken: tell(first), repaired: tell(repaired), replacement: tell(fresh) };
       });
       delete results[name].browser; delete results[name].blockedOutsideRequests;
     }

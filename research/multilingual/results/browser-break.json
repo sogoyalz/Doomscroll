@@ -3,40 +3,49 @@
  "browser": "160.0.8195.19",
  "results": {
   "model file missing": {
-   "broken": "error after 63 ms: `local_files_only=true` or `env.allowRemoteModels=false` and file was not found locally at \"/models/multilingu",
-   "repaired": "answers, cosine 1 to the right vector"
+   "broken": "error after 68 ms: `local_files_only=true` or `env.allowRemoteModels=false` and file was not found locally at \"/models/multilingu",
+   "repaired": "answers, cosine 1 to the right vector",
+   "replacement": "answers, cosine 1 to the right vector"
   },
   "words file missing": {
-   "broken": "error after 5 ms: `local_files_only=true` or `env.allowRemoteModels=false` and file was not found locally at \"/models/multilingu",
-   "repaired": "answers, cosine 1 to the right vector"
+   "broken": "error after 6 ms: `local_files_only=true` or `env.allowRemoteModels=false` and file was not found locally at \"/models/multilingu",
+   "repaired": "answers, cosine 1 to the right vector",
+   "replacement": "answers, cosine 1 to the right vector"
   },
   "model file cut in half": {
-   "broken": "error after 251 ms: Can't create a session. ERROR_CODE: 7, ERROR_MESSAGE: Failed to load model because protobuf parsing failed.",
-   "repaired": "error after 156 ms: Can't create a session. ERROR_CODE: 7, ERROR_MESSAGE: Failed to load model because protobuf parsing failed."
+   "broken": "error after 142 ms: Can't create a session. ERROR_CODE: 7, ERROR_MESSAGE: Failed to load model because protobuf parsing failed.",
+   "repaired": "error after 85 ms: Can't create a session. ERROR_CODE: 7, ERROR_MESSAGE: Failed to load model because protobuf parsing failed.",
+   "replacement": "answers, cosine 1 to the right vector"
   },
   "words file cut in half": {
-   "broken": "error after 21 ms: Unexpected end of JSON input",
-   "repaired": "answers, cosine 1 to the right vector"
+   "broken": "error after 16 ms: Unexpected end of JSON input",
+   "repaired": "answers, cosine 1 to the right vector",
+   "replacement": "answers, cosine 1 to the right vector"
   },
   "connection lost halfway": {
-   "broken": "error after 224 ms: Failed to fetch",
-   "repaired": "answers, cosine 1 to the right vector"
+   "broken": "error after 216 ms: Failed to fetch",
+   "repaired": "answers, cosine 1 to the right vector",
+   "replacement": "answers, cosine 1 to the right vector"
   },
   "2,000 bytes changed": {
    "broken": "answers, cosine 1 to the right vector",
-   "repaired": "answers, cosine 1 to the right vector"
+   "repaired": "answers, cosine 1 to the right vector",
+   "replacement": "answers, cosine 1 to the right vector"
   },
   "runtime file missing": {
-   "broken": "error after 150 ms: no available backend found. ERR: [wasm] RuntimeError: Aborted(CompileError: WebAssembly.instantiate(): BufferS",
-   "repaired": "error after 98 ms: no available backend found. ERR: [wasm] RuntimeError: Aborted(CompileError: WebAssembly.instantiate(): BufferS"
+   "broken": "error after 103 ms: no available backend found. ERR: [wasm] RuntimeError: Aborted(CompileError: WebAssembly.instantiate(): BufferS",
+   "repaired": "error after 85 ms: no available backend found. ERR: [wasm] RuntimeError: Aborted(CompileError: WebAssembly.instantiate(): BufferS",
+   "replacement": "answers, cosine 1 to the right vector"
   },
   "runtime cut in half": {
-   "broken": "error after 139 ms: no available backend found. ERR: [wasm] RuntimeError: Aborted(CompileError: WebAssembly.instantiate(): section",
-   "repaired": "error after 89 ms: no available backend found. ERR: [wasm] RuntimeError: Aborted(CompileError: WebAssembly.instantiate(): section"
+   "broken": "error after 118 ms: no available backend found. ERR: [wasm] RuntimeError: Aborted(CompileError: WebAssembly.instantiate(): section",
+   "repaired": "error after 89 ms: no available backend found. ERR: [wasm] RuntimeError: Aborted(CompileError: WebAssembly.instantiate(): section",
+   "replacement": "answers, cosine 1 to the right vector"
   },
   "no SIMD (simulated)": {
-   "broken": "error after 120 ms: no available backend found. ERR: [wasm] Error: WebAssembly SIMD is not supported in the current environment.",
-   "repaired": "error after 95 ms: no available backend found. ERR: [wasm] Error: WebAssembly SIMD is not supported in the current environment."
+   "broken": "error after 89 ms: no available backend found. ERR: [wasm] Error: WebAssembly SIMD is not supported in the current environment.",
+   "repaired": "error after 90 ms: no available backend found. ERR: [wasm] Error: WebAssembly SIMD is not supported in the current environment.",
+   "replacement": "answers, cosine 1 to the right vector"
   }
  }
 }

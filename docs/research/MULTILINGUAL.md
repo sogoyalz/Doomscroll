@@ -17,7 +17,7 @@ The cleaning chosen on development raised Indic stability to 59.8% but reduced r
 
 Chromium 160 on an Apple M5 with 16 GB, two fresh browsers per model, 30 synthetic inputs each, single-thread WASM. These are ranges on a busy machine. Peak RSS sums browser processes sampled every 150 ms, which can double-count shared memory or miss peaks. Final deltas sometimes went negative as memory was reclaimed. [Raw results](../../research/multilingual/results/browser-time.json) include p95.
 
-[Failure tests](../../research/multilingual/results/browser-break.json) found that the same worker still failed after restoring a truncated model, missing or truncated WASM, or simulated missing SIMD. Recreate the worker after initialization errors and fall back to rules if unsupported. Altering 2,000 model bytes produced no error on one input. Keep file checks before loading.
+[Failure tests](../../research/multilingual/results/browser-break.json) found that the same worker still failed after restoring a truncated model, missing or truncated WASM, or simulated missing SIMD. After the fault was removed, replacing the worker on the same page returned the reference vector in all nine cases (cosine 1.0000 to four decimals). This includes restoring simulated SIMD support. A new worker cannot add SIMD to unsupported hardware. Fall back to rules there. Altering 2,000 model bytes produced no error on one input. Keep file checks before loading.
 
 ## Reproduction
 
