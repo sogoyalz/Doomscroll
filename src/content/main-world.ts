@@ -26,7 +26,8 @@ import {
   TRACKING_ATTR,
   VIDEO_PLAYER_SELECTOR,
 } from './dom.js';
-import { extractAuthorHandle, extractVideoBasename } from './extractor.js';
+import { captionCompleteness, cleanCaption } from '@shared/caption.js';
+import { captionElement, extendsCaption, extractAuthorHandle, extractVideoBasename } from './extractor.js';
 
 const published = new WeakMap<HTMLElement, { author: string | null; video: string | null }>();
 
@@ -53,7 +54,12 @@ export function shortcodeFromMediaId(value: unknown): string | null {
 
 interface FiberNode {
   return: FiberNode | null;
+  /** The other of the two versions React keeps: just replaced, or not shown yet. */
+  alternate?: FiberNode | null;
+  stateNode?: unknown;
   memoizedProps?: {
+    text?: unknown;
+    description?: unknown;
     mediaId?: unknown;
     media?: { code?: unknown; caption?: { text?: unknown } | string };
   };
@@ -220,6 +226,42 @@ function syncObserver(): void {
   observer.observe(document.body, { childList: true, subtree: true });
 }
 
+// The component that draws a caption was six levels above its element when
+// looked at signed out in December 2026. Its neighbours describe other things.
+const CAPTION_WALK_LIMIT = 15;
+
+/**
+ * The whole text behind a cut-off caption, from the component drawing it.
+ *
+ * Since November 2026 `media` is only a reference, so the caption is no longer
+ * on it. The component that shortens the text still holds all of it. Nothing
+ * is requested or clicked. Refuses whenever the owner could be in doubt:
+ * - only ancestors of this caption element, inside this Reel, are read;
+ * - the text must begin with every word already visible;
+ * - containers are reused, so React may still hold the previous Reel's text.
+ *   Two different texts that both fit mean no answer.
+ */
+function captionFromComponent(container: HTMLElement): string | null {
+  const el = captionElement(container);
+  const raw = el?.innerText ?? el?.textContent ?? null;
+  if (!el || captionCompleteness(raw) !== 'truncated') return null;
+  const visible = cleanCaption(raw);
+  let only: string | null = null;
+  let node = fiberOf(el);
+  for (let depth = 0; depth < CAPTION_WALK_LIMIT && node; depth++, node = node.return) {
+    if (node.stateNode === container ||
+        (node.stateNode instanceof HTMLElement && !container.contains(node.stateNode))) break;
+    for (const props of [node.memoizedProps, node.alternate?.memoizedProps]) {
+      for (const text of [props?.text, props?.description]) {
+        if (typeof text !== 'string' || !extendsCaption(visible, text)) continue;
+        if (only !== null && only !== text) return null;
+        only = text;
+      }
+    }
+  }
+  return only;
+}
+
 // Resolve only an already-rendered Reel with matching identity. Keep the
 // caption off DOM attributes, and never request data from Instagram.
 function answerCaption(event: Event): void {
@@ -241,6 +283,10 @@ function answerCaption(event: Event): void {
       }
     }
   }
+  // A reused container can carry the last Reel's code until the next retag.
+  if (readFiber(target).code !== code) return;
+  const whole = captionFromComponent(target);
+  if (whole) target.dispatchEvent(new CustomEvent(CAPTION_RESPONSE, { detail: whole }));
 }
 
 function start(): void {

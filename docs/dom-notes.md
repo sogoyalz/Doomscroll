@@ -295,3 +295,29 @@ as test fixtures.
 
 Regression coverage uses synthetic IDs in unit tests and the packaged-extension
 browser suite, preserving compatibility with the original `media.code` layout.
+
+### December 2026: captions cut at the first line
+
+In the owner's signed-in check on 24 December, 21 of 31 captions were saved cut off and none was completed. Two days earlier, 4 of 61 were. Every cut one ended at its first line break, so they were rightly marked as cut off: the page had changed, not the check.
+
+**Why none was completed.** The bridge looked for the whole caption only in `media.caption`. Since November `media` is a reference without a caption, so that could never succeed.
+
+**What a visitor's page shows** (checked signed out, shapes only, nothing clicked or saved): the whole text is in the page and only clamped to three lines by CSS. The component that draws it holds the whole text as `text`, next to `isExpanded` and `onExpand`. The signed-in page cuts the drawn text itself. **Whether its component also holds the whole text has not been seen.**
+
+**What is read now**, for a cut-off caption only:
+
+1. The `text` or `description` of the components that draw this caption element, never above the Reel's own container. It must begin with the words on screen. Two different candidates count as none.
+2. What appears when the person presses "more" themselves. The active Reel is watched only while its caption is cut off.
+
+Both are checked against the Reel's ID and video. Nothing is clicked, requested or intercepted, and no permission is added. If neither holds the text, the caption stays marked as cut off.
+
+These are undocumented parts of Instagram's page, like the Reel ID that is read the same way, and can change without notice.
+
+| Made-up feed, 12 Reels each | Whole captions before | After | Wrong text |
+|---|---|---|---|
+| Whole text drawn | 12 | 12 | 0 |
+| Cut, component holds the text | 0 | 12 | 0 |
+| Cut, person opens it for 0.3 s | 3 | 12 | 0 |
+| Cut, text is nowhere | 0 | 0 | 0 |
+
+Topics named on the same Reels: 11 → 11, 0 → 11, 2 → 11, 0 → 0. That is how many got an answer, not how many were right.

@@ -307,6 +307,7 @@ function syncActiveReel(now: number = Date.now(), refresh = false): void {
 
   const active = activeReelContainer(containers);
   if (active && !snapshots.has(active)) snapshots.set(active, extractReel(active));
+  watchCutCaption(active);
 
   const previous = tracker.currentTarget();
   tracker.setActive(active, now);
@@ -318,6 +319,34 @@ function syncActiveReel(now: number = Date.now(), refresh = false): void {
   // the previous reel's text. Completed views have already removed their own
   // entry, so this only cleans up the dropped ones.
   if (previous && previous !== active) snapshots.delete(previous);
+}
+
+/**
+ * Rereads a cut-off caption the moment the page changes it, instead of at the
+ * next heartbeat: someone who opens a caption may swipe on within a second.
+ * Bound to the Reel on screen, and only while its caption is cut off.
+ */
+let cutCaption: { target: HTMLElement; observer: MutationObserver } | null = null;
+
+function watchCutCaption(active: HTMLElement | null): void {
+  const target = active && snapshots.get(active)?.captionCompleteness === 'truncated' ? active : null;
+  if (cutCaption?.target === target) return;
+  cutCaption?.observer.disconnect();
+  cutCaption = null;
+  if (!target) return;
+  let queued = false;
+  const observer = new MutationObserver(() => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      if (!observing || document.hidden || cutCaption?.target !== target || tracker.currentTarget() !== target) return;
+      reconcileActiveReel(Date.now());
+      watchCutCaption(tracker.currentTarget());
+    });
+  });
+  observer.observe(target, { childList: true, characterData: true, subtree: true });
+  cutCaption = { target, observer };
 }
 
 /**
@@ -522,6 +551,7 @@ function stopObserving(): void {
   scrollContainer?.removeEventListener('scroll', scheduleSync);
   scrollContainer = null;
   containerList = null;
+  watchCutCaption(null);
   // Resuming should re-bind immediately rather than sit out the backoff.
   lastScrollScanAt = 0;
   observed.clear();
