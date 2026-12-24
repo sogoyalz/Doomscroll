@@ -17,6 +17,7 @@ import type { UserSettings } from './types.js';
 
 /** Exported so listeners can tell a settings change from any other write. */
 export const SETTINGS_KEY = 'doomscroll:settings';
+export const RETENTION_PENDING_KEY = 'doomscroll:retentionPending';
 
 /** Year 2100: a ceiling for stored timestamps, so junk cannot pause reminders forever. */
 const MAX_EPOCH_MS = 4_102_444_800_000;
@@ -60,8 +61,13 @@ const serializeUpdate = createSerialQueue();
 
 export function updateSettings(patch: Partial<UserSettings>): Promise<UserSettings> {
   return serializeUpdate(async () => {
-    const next = mergeSettings(await readSettings(), patch);
-    await chrome.storage.local.set({ [SETTINGS_KEY]: next });
+    const previous = await readSettings();
+    const next = mergeSettings(previous, patch);
+    // Persist the obligation alongside the shorter policy before starting IndexedDB work.
+    await chrome.storage.local.set({
+      [SETTINGS_KEY]: next,
+      ...(next.retentionDays < previous.retentionDays && { [RETENTION_PENDING_KEY]: true }),
+    });
     return next;
   });
 }

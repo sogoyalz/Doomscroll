@@ -1061,6 +1061,28 @@ test('a Reel limit reminds on the page after that many saved Reels, and snoozes'
   })).toEqual([false, 10]);
 });
 
+test('a saved shorter retention policy resumes cleanup after browser restart', async () => {
+  for (const age of [20, 1]) {
+    const startedAt = Date.now() - age * 86400000;
+    await send('REEL_VIEW_LOGGED', {
+      id: `age-${age}`, reelShortcode: `age-${age}`, sessionId: `session-${age}`,
+      startedAt, endedAt: startedAt + 1000, watchDurationMs: 1000,
+      captionText: null, hashtags: [], audioName: null, authorHandle: null,
+    });
+  }
+  expect(await events()).toHaveLength(2);
+  await options.evaluate(async () => {
+    const key = 'doomscroll:settings';
+    const current = (await chrome.storage.local.get(key))[key];
+    await chrome.storage.local.set({ [key]: { ...current, retentionDays: 7 }, 'doomscroll:retentionPending': true });
+  });
+  await context.close();
+  await launchProfile();
+  await send('GET_SESSIONS');
+  expect((await events()).map(row => row.id)).toEqual(['age-1']);
+  expect(await options.evaluate(() => chrome.storage.local.get('doomscroll:retentionPending'))).toEqual({});
+});
+
 test('a deletion cut off halfway is finished when the browser starts again, and new views are kept', async () => {
   const now = Date.now();
   const save = (id, startedAt) => send('REEL_VIEW_LOGGED', {

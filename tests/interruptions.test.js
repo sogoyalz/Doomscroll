@@ -21,7 +21,8 @@ async function startWorker() {
   await db?.closeDB();
   vi.resetModules();
   db = await import('../src/background/db.ts');
-  await import('../src/background/index.ts');
+  const { startupRecovery } = await import('../src/background/index.ts');
+  await startupRecovery;
   await call('GET_SESSIONS', {});
 }
 const call = (type, payload, sender = dashboard) =>
@@ -108,6 +109,29 @@ describe('work cut off halfway is finished by the next worker', () => {
     await startWorker();
     expect(await longest()).toBeGreaterThan(before);
   });
+
+  for (const recovery of ['worker restart', 'later extension of retention']) {
+    it(`finishes a failed retention change on ${recovery}`, async () => {
+      const old = view({ startedAt: now - 20 * DAY });
+      await save(old);
+      await save(view());
+      const remove = IDBObjectStore.prototype.delete;
+      const fault = vi.spyOn(IDBObjectStore.prototype, 'delete').mockImplementation(function (key) {
+        if (this.name === 'reelEvents') throw new Error('storage interrupted');
+        return remove.call(this, key);
+      });
+      expect((await call('UPDATE_SETTINGS', { retentionDays: 7 })).ok).toBe(false);
+      fault.mockRestore();
+      expect(store[SETTINGS_KEY].retentionDays).toBe(7);
+      expect(await db.getAllReelEvents()).toHaveLength(2);
+      if (recovery === 'worker restart') await startWorker();
+      else expect((await call('UPDATE_SETTINGS', { retentionDays: 90 })).ok).toBe(true);
+      expect((await db.getAllReelEvents()).map((e) => e.id)).toEqual(['view-2']);
+      expect(store['doomscroll:retentionPending']).toBeUndefined();
+      const day = localDateKey(old.startedAt);
+      expect((await db.getDailyAggregates(day, day))[0].totalReels).toBe(1);
+    });
+  }
 
   it('deletes old history soon after Chrome lost the daily alarm, not a day later', async () => {
     onAlarm({ name: 'doomscroll:prune' });

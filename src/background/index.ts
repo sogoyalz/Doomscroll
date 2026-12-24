@@ -48,7 +48,7 @@ import { classifyReel } from './classify.js';
 import { runDetection } from './detect.js';
 import { beginBreak, endBreak, endReminder, maybeIntervene, recordOutcome, settleInterventions } from './intervene.js';
 import { reclassifyIfLexiconChanged, RECLASSIFY_PROGRESS_KEY } from './reclassify.js';
-import { getSettings, initializeSettings, readPruneSettings, readSettings, SETTINGS_KEY, trackingUndecided, updateSettings } from '@shared/settings.js';
+import { getSettings, initializeSettings, readPruneSettings, readSettings, RETENTION_PENDING_KEY, SETTINGS_KEY, trackingUndecided, updateSettings } from '@shared/settings.js';
 import { DATA_NOTICE_KEY, DATA_NOTICE_SETTINGS, readDataNotice } from '@shared/data-notice.js';
 import { noteStorageFailure, noteStorageWorking, STORAGE_RECOVERY_KEY } from '@shared/storage-health.js';
 import { recordExtraction } from '@shared/health.js';
@@ -540,6 +540,8 @@ const handlers: HandlerMap = {
     await ensureSettingsInitialized();
     if (payload.trackingEnabled && (await readDataNotice())) throw new Error('Answer the notice in Settings first');
     const before = await readSettings();
+    // Never supersede a committed shorter policy while its cleanup is pending.
+    if (payload.retentionDays !== undefined) await finishRetentionChange();
     const unfinishedRebuild = await isMarked(REBUILD_KEY);
     // Marked before the new gap is stored, so no worker can stop in between unnoticed.
     if (payload.sessionGapThresholdMs !== undefined) await mark(REBUILD_KEY);
@@ -574,6 +576,7 @@ const handlers: HandlerMap = {
     if (after.retentionDays < before.retentionDays) {
       await flushDirtyDays(after.sessionGapThresholdMs);
       await deleteOldHistory(after.retentionDays);
+      await unmark(RETENTION_PENDING_KEY);
     }
 
     // The session gap is not only a query parameter: it is baked into every
@@ -742,6 +745,7 @@ const handlers: HandlerMap = {
       // created after the wipe be matched to exports made before it.
       PSEUDONYM_KEY,
       REBUILD_KEY,
+      RETENTION_PENDING_KEY,
     ]);
     await clearAllData();
     await unmark(CLEARING_KEY);
@@ -868,10 +872,19 @@ async function deleteOldHistory(retentionDays: number): Promise<void> {
   await chrome.storage.local.set({ [LAST_PRUNE_KEY]: Date.now() });
 }
 
+async function finishRetentionChange(): Promise<void> {
+  if (!(await isMarked(RETENTION_PENDING_KEY))) return;
+  const { sessionGapThresholdMs, retentionDays } = await readPruneSettings();
+  await flushDirtyDays(sessionGapThresholdMs);
+  await deleteOldHistory(retentionDays);
+  await unmark(RETENTION_PENDING_KEY);
+}
+
 /** Completes what a stopped worker had begun. Queued before anything else, so nothing new is deleted with the old. */
 async function finishInterrupted(): Promise<void> {
   if (await isMarked(CLEARING_KEY)) await handlers.CLEAR_DATA!({}, {}, Date.now());
   if (await isMarked(REBUILD_KEY)) await rebuildDays((await getSettings()).sessionGapThresholdMs);
+  await finishRetentionChange();
 }
 
 async function flushPending(): Promise<void> {
@@ -972,7 +985,8 @@ async function ensureMaintenanceAlarms(): Promise<void> {
 const interrupted = serializeHistory(finishInterrupted).catch((err: unknown) => {
   console.error('Doomscroll: unfinished work could not be completed; will retry', err);
 });
-void (async () => {
+// Tests that restart the worker must wait for all database users to finish.
+export const startupRecovery = (async () => {
   await interrupted;
   await ensureMaintenanceAlarms();
   await retryPendingViews();

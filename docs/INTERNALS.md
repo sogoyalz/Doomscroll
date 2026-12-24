@@ -338,6 +338,7 @@ it would be offering a setting that does nothing.
 | `doomscroll:discardViewsBefore` | Views that began before this are not saved | Yes: it is the time of the deletion |
 | `doomscroll:dataNotice`, `doomscroll:reminderSetup` | A question not answered yet; whether the setup card was closed | Yes |
 | `doomscroll:lexiconVersionWithEvidence` | Last-seen classifier fingerprint | Yes |
+| `doomscroll:retentionPending` | Shorter retention saved, cleanup still due. Retry on worker start or before the next retention change | No |
 | `doomscroll:lastPrune` | When history past its retention was last deleted | Yes |
 | `doomscroll:clearing`, `doomscroll:rebuildDays` | A deletion or recount in progress, finished by the next worker (`maintenance.ts`) | No |
 | everything else | Session, limits, breaks, cooldowns, queues, health counters | No |
