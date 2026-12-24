@@ -45,8 +45,9 @@ import { CHARGED_CATEGORIES, TOPIC_CATEGORIES, type Category } from './taxonomy.
  * v25 adds study, work, coding and film-edit terms (STUDENT_TOPICS), read only
  * after the emotional decision, and one everyday Hindi word such as "khana"
  * no longer names a topic by itself (EVERYDAY_HINDI).
+ * v26 reads words that contain invisible characters. The word lists are unchanged.
  */
-export const LEXICON_VERSION = 25;
+export const LEXICON_VERSION = 26;
 
 export type ClassifiableCategory = Exclude<Category, 'neutral'>;
 

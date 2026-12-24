@@ -1,3 +1,5 @@
+import { dropInvisible } from './text-normalize.js';
+
 // Caption cleanup shared by the page extractor and both classifiers.
 // Kept separate so the content script does not bundle the word lists.
 
@@ -56,8 +58,8 @@ export const DISCOVERY_TAGS = new Set([
 
 /** The text and distinct subject tags used by both classification engines. */
 export function captionSignals(caption: string | null, hashtags: string[]) {
-  const tags = new Set(hashtags.map((tag) => tag.replace(/^#/, '').toLowerCase()));
-  const prose = (cleanCaption(caption) ?? '')
+  const tags = new Set(hashtags.map((tag) => dropInvisible(tag).replace(/^#/, '').toLowerCase()));
+  const prose = dropInvisible(cleanCaption(caption) ?? '')
     .replace(/https?:\/\/\S+|@[\w.]+/giu, ' ')
     .replace(/#([\p{L}\p{N}\p{M}_]+)/gu, (_, tag: string) => {
       tags.add(tag.toLowerCase());

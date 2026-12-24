@@ -25,6 +25,33 @@ describe('unifyForms', () => {
   });
 });
 
+describe('characters nobody can see', () => {
+  const inside = (word, ch) => [...word].join(ch);
+  it.each([
+    ['soft hyphen', '\u00ad'], ['zero-width space', '\u200b'], ['non-joiner', '\u200c'], ['joiner', '\u200d'],
+    ['left-to-right mark', '\u200e'], ['word joiner', '\u2060'], ['byte-order mark', '\ufeff'], ['direction isolate', '\u2068'],
+  ])('a %s does not hide a word, in a caption or a hashtag', (_, ch) => {
+    for (const word of ['cat', 'बिल्ली']) {
+      expect(label(`my ${word} is asleep`)).toBe('pets');
+      expect(label(`my ${inside(word, ch)} is asleep`)).toBe('pets');
+      expect(label(`my ${word}${ch} is asleep`)).toBe('pets');
+    }
+    expect(label('look', [inside('cat', ch)])).toBe('pets');
+    expect(label(`look #${inside('cat', ch)}`)).toBe('pets');
+  });
+  it('keep holding an emoji together', () => {
+    for (const emoji of ['👩\u200d🍳', '❤\ufe0f\u200d🔥', '👨\u200d👩\u200d👧', '🏳\ufe0f\u200d🌈']) expect(matchText(`dinner ${emoji}`)).toBe(`dinner ${emoji}`);
+  });
+  it('are removed in one pass, however many there are', () => {
+    const started = performance.now();
+    expect(matchText(`क${'ि\u200d'.repeat(15_000)}`)).toHaveLength(15_001);
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+  it('do not join two words that have a space', () => {
+    expect(matchText('sad \u200b song')).toBe('sad song');
+  });
+});
+
 describe('elongation', () => {
   it('collapses runs of three or more letters to one and two', () => {
     expect(elongationVariants('saaad')).toEqual(['sad', 'saad']);

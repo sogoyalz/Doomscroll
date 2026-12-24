@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A word with an invisible character inside, which some Hindi keyboards add, is read like any other word. The word lists are unchanged. Classifier version 26; stored labels are re-read where their text is still available. No label changed in 2,324 captions tried.
 - Add a daily limit in minutes, in Reels, or both. It adds up every session of the day, so coming back later does not start it again. Optional: a warning at 50, 75 or 90%, and a harder-to-pass dialog. The popup shows what is used and left today. Off by default. See [limits](docs/reel-limit.md).
 - After the computer's clock was set back, viewing time was not counted until it caught up. Fixed for every limit.
 - If Chrome stops the extension in the middle of deleting everything, or of recounting past days after a session-gap change, the work is finished the next time it starts. Old history is also deleted on time when Chrome loses its daily alarm.

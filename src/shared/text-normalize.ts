@@ -7,7 +7,8 @@
 // the lexicon unmaintainable. This module generalises the matching instead.
 //
 // Every expansion here is conservative and one-directional:
-//   - Unicode forms are unified (NFC, nukta, chandrabindu, curly quotes).
+//   - Unicode forms are unified (NFC, nukta, chandrabindu, curly quotes) and
+//     characters nobody can see are dropped.
 //   - Letter runs of three or more are collapsed. English never repeats a
 //     letter three times, so this cannot merge two real English words.
 //   - Inflection is folded only when the stem is itself a lexicon word, and
@@ -21,10 +22,23 @@
 // None of this adds vocabulary. It changes which written forms reach the
 // vocabulary that already exists.
 
+/** Soft hyphen, zero-width space, word joiner, byte-order mark and direction marks: never part of a word. */
+const INVISIBLE = /[\u00ad\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g;
+/**
+ * A letter with its vowel signs and joiners, which some Hindi keyboards add. The joiners
+ * inside an emoji (👩‍🍳) follow a picture, not a letter, and hold it together.
+ */
+const LETTER_WITH_JOINERS = /\p{L}[\u0300-\u036f\u0900-\u0903\u093a-\u094f\u200c\u200d]+/gu;
+
+/** Text without the characters nobody can see. Runs before words or hashtags are cut out. */
+export function dropInvisible(text: string): string {
+  return text.replace(INVISIBLE, '').replace(LETTER_WITH_JOINERS, (part) => part.replace(/[\u200c\u200d]/g, ''));
+}
+
 /** Unicode forms that must compare equal before anything else runs. */
 export function unifyForms(text: string): string {
   return (
-    text
+    dropInvisible(text)
       .normalize('NFC')
       // Nukta: क़ and क are spelled interchangeably in practice.
       .replace(/़/g, '')

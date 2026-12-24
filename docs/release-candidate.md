@@ -26,10 +26,10 @@ Not in it: any AI model, on-screen text reading, speech, or the new insights pag
 
 | | |
 |---|---|
-| Source ID | `1.9.2/rules/capture-2/fb0d09438e89` |
-| ZIP | `doomscroll-1.9.2.zip`, 162,764 bytes |
-| SHA-256 | `666f4f0b2dd291b0afeeb1405b6573a4924c4f59a9275133d7b503f56e5b88d2` |
-| Classifier | word list 25 |
+| Source ID | `1.9.2/rules/capture-2/4ae925bd2acd` |
+| ZIP | `doomscroll-1.9.2.zip`, 163,594 bytes |
+| SHA-256 | `a82a666657f119629fc4c8a43bdd98dd8d0a767b46bbf544957d78388a57e06d` |
+| Classifier | word lists of version 25, read as version 26 (hidden characters) |
 | Permissions | `storage`, `alarms`; `notifications` only if chosen; `https://www.instagram.com/*`. Unchanged from 1.9.2 |
 | Network requests | None. The package check refuses source that makes one |
 
@@ -41,14 +41,14 @@ All on one Apple M5 Mac with made-up pages.
 
 | Check | Result |
 |---|---|
-| Unit tests | 2,069 of 2,069 |
-| Browser tests on the packaged ZIP, with the accessibility scan | 38 passed, 10 experimental checks skipped. Those passed separately on the NLI (9) and E5 Mini (1) builds |
-| The same on Chrome 116.0.5845.96, the oldest supported | 35 passed, 11 skipped: the ten above, and the update test, which that Chrome cannot run. The 2 accessibility scans were not run there |
+| Unit tests | 2,088 of 2,088 |
+| Browser tests on the packaged ZIP, with the accessibility scan | 39 passed, 10 experimental checks skipped. Those passed on earlier builds with NLI (9), and on the E5 Mini build of the commit before this one (1) |
+| The same on Chrome 116.0.5845.96, the oldest supported | 31 extension tests passed, 11 skipped: the ten above, and the update test, which that Chrome cannot run. The 2 accessibility scans were not run there |
 | Update from a build of the real 1.1.0 source | Pass |
 | Types, lint, private-data scan | Pass |
-| Reproducibility | Two builds and a fresh offline lockfile install produced identical ZIPs |
+| Reproducibility | Two builds are identical. A fresh offline install gave the same ZIP on the build before this one |
 | Spreadsheet formulas in exports, hostile page text, forged messages, minimal mode on disk, old database versions | Covered by the unit tests above |
-| Worker recovery | All 1,000 synthetic views saved and counted with 893 pending at interruption |
+| Worker recovery | On the build before this one: all 1,000 synthetic views saved and counted with 893 pending at interruption |
 
 **Not done:** a review by someone other than the author, a real screen reader, an ordinary 8 GB laptop, other operating systems.
 
