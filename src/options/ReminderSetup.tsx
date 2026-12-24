@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { COUNT_CHOICES } from '@shared/count-reminder.js';
 import { showDesktopNotification } from '@shared/desktop-notification.js';
 import type { UserSettings } from '@shared/types.js';
+import { Experimental } from './Experimental.js';
 import { PAGE_TEST_FEEDBACK, requestPageTest, type PageTestResult } from './NotificationHealthPanel.js';
 
 /** Whether the person has already made, or declined, the choice. */
@@ -186,59 +187,6 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone, r
         </label>
       </fieldset>
       <fieldset>
-        <legend>Personalized content reminder</legend>
-        <p className="fine">
-          A reminder when your recent Reels lean toward sad, breakup, anxious or angry content far
-          more than your own usual mix. It describes the content, never you. It needs about a week
-          of your viewing to learn your usual mix, so it cannot appear before then. If few of your
-          Reels have words that show a clear tone, it may never start. A time or Reel limit always
-          works.
-        </p>
-        {reason && <p className="setup-warning"><strong>This may never start for you.</strong> {reason}</p>}
-        <label className="toggle">
-          <input type="checkbox" checked={pattern} onChange={(e) => change({ interventionEnabled: e.target.checked })} />
-          <span className="switch" />
-          <span className="toggle-text">Turn on once there is enough history</span>
-        </label>
-        {pattern && (
-          <>
-            <label>
-              How soon{' '}
-              <select
-                value={sensitivity}
-                onChange={(e) => {
-                  setSensitivity(e.target.value as Sensitivity);
-                  setLadderTouched(true);
-                }}
-              >
-                <option value="standard">After 5 similar Reels (standard)</option>
-                <option value="fewer">After 8 similar Reels (fewer reminders)</option>
-              </select>
-            </label>
-            <label className="toggle">
-              <input
-                type="checkbox"
-                checked={gentleOnly}
-                onChange={(e) => {
-                  setGentleOnly(e.target.checked);
-                  setLadderTouched(true);
-                }}
-              />
-              <span className="switch" />
-              <span className="toggle-text">
-                Hold back full-screen prompts
-                <span className="fine">
-                  A small card in the corner. Full-screen prompts are pushed back to 100 similar
-                  Reels in a row, the most the settings allow. Turn this off to allow them sooner
-                  when the pattern keeps going.
-                </span>
-              </span>
-            </label>
-          </>
-        )}
-      </fieldset>
-
-      <fieldset>
         <legend>Where reminders appear</legend>
         <label>
           <input type="radio" name="setup-channel" checked={channel === 'page'} onChange={() => change({ reminderChannel: 'page' })} /> On
@@ -260,6 +208,61 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone, r
           {preview ?? 'The preview is not recorded as a view, a reminder or a cooldown.'}
         </p>
       </fieldset>
+
+      <Experimental on={settings.interventionEnabled}>
+        <fieldset>
+          <legend>Personalized content reminder</legend>
+          <p className="fine">
+            A reminder when your recent Reels lean toward sad, breakup, anxious or angry content far
+            more than your own usual mix. It describes the content, never you. It needs about a week
+            of your viewing to learn your usual mix, so it cannot appear before then. If few of your
+            Reels have words that show a clear tone, it may never start. A time or Reel limit always
+            works.
+          </p>
+          {reason && <p className="setup-warning"><strong>This may never start for you.</strong> {reason}</p>}
+          <label className="toggle">
+            <input type="checkbox" checked={pattern} onChange={(e) => change({ interventionEnabled: e.target.checked })} />
+            <span className="switch" />
+            <span className="toggle-text">Turn on once there is enough history</span>
+          </label>
+          {pattern && (
+            <>
+              <label>
+                How soon{' '}
+                <select
+                  value={sensitivity}
+                  onChange={(e) => {
+                    setSensitivity(e.target.value as Sensitivity);
+                    setLadderTouched(true);
+                  }}
+                >
+                  <option value="standard">After 5 similar Reels (standard)</option>
+                  <option value="fewer">After 8 similar Reels (fewer reminders)</option>
+                </select>
+              </label>
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={gentleOnly}
+                  onChange={(e) => {
+                    setGentleOnly(e.target.checked);
+                    setLadderTouched(true);
+                  }}
+                />
+                <span className="switch" />
+                <span className="toggle-text">
+                  Hold back full-screen prompts
+                  <span className="fine">
+                    A small card in the corner. Full-screen prompts are pushed back to 100 similar
+                    Reels in a row, the most the settings allow. Turn this off to allow them sooner
+                    when the pattern keeps going.
+                  </span>
+                </span>
+              </label>
+            </>
+          )}
+        </fieldset>
+      </Experimental>
 
       <p className="fine">
         You can change or turn off any reminder at any time here in Settings.

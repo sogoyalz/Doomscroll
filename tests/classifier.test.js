@@ -159,6 +159,11 @@ describe('signal weighting', () => {
     expect(viaAudio.confidence).toBeLessThan(viaCaption.confidence);
   });
 
+  it('counts two words of a sound title for one of the caption', () => {
+    const title = classify(input({ audioName: 'heartbreak breakup' }));
+    expect(title.confidence).toBeCloseTo(classify(input({ captionText: 'heartbreak' })).confidence);
+  });
+
   it('will not classify on a single half-weight audio hit alone', () => {
     // Song titles routinely mismatch the content they play over — a sad track
     // on a comedy skit is a genre. One audio term is not enough.

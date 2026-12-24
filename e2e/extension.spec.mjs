@@ -617,6 +617,7 @@ test.describe('with desktop notification permission', () => {
     await seedBaselineAndSession(now);
     await options.reload();
     await chooseDesktopChannel();
+    await openPart('Experimental: personalized reminder');
     await options.locator('label.toggle').filter({ hasText: 'Allow Doomscroll to interrupt me' }).click();
     await expect.poll(async () => (await send('GET_SETTINGS')).interventionEnabled).toBe(true);
     await seedSadRun(now, 0, 7);
@@ -1076,7 +1077,7 @@ test('first-day repetition uses the real page, no baseline, and one gentle slot'
 
 // Replacing the files in place is what makes Chrome report an update; a relaunch
 // reports a new install. DOOMSCROLL_OLD_BUILD can name a real older build folder.
-test('an update from 1.3.0 records nothing until the person has seen what is new', async () => {
+test('an update from the public 1.1.0 records nothing until the person has seen what is new', async () => {
   await context.close();
   const extension = join(profile, 'packaged-extension');
   const next = join(profile, 'next');
@@ -1090,7 +1091,7 @@ test('an update from 1.3.0 records nothing until the person has seen what is new
       await rm(extension, { recursive: true });
       await cp(process.env.DOOMSCROLL_OLD_BUILD, extension, { recursive: true });
     } else {
-      await writeFile(join(extension, 'manifest.json'), JSON.stringify({ ...packagedManifest(), version: '1.3.0' }));
+      await writeFile(join(extension, 'manifest.json'), JSON.stringify({ ...packagedManifest(), version: '1.1.0' }));
     }
     const started = context.waitForEvent('serviceworker');
     started.catch(() => {});
@@ -1100,9 +1101,9 @@ test('an update from 1.3.0 records nothing until the person has seen what is new
       throw error;
     });
     const old = await started;
-    expect(await old.evaluate(() => chrome.runtime.getManifest().version)).toBe('1.3.0');
+    expect(await old.evaluate(() => chrome.runtime.getManifest().version)).toBe('1.1.0');
     await old.evaluate(() => new Promise((done) => setTimeout(done, 1000)));
-    // Version 1.3.0 tracked by default and stored no choice about it.
+    // Version 1.1.0 tracked by default and stored no choice about it.
     await old.evaluate(() => chrome.storage.local.set({ 'doomscroll:settings': { retentionDays: 30 } }));
     await rm(extension, { recursive: true });
     await cp(next, extension, { recursive: true });
@@ -1206,10 +1207,15 @@ if (process.env.DOOMSCROLL_AXE) {
     await audit(options);
     await options.getByRole('button', { name: 'Not now' }).click();
     await audit(options);
-    for (const part of ['Why no reminder\\?', 'Full status', 'Advanced']) await openPart(part);
+    for (const part of ['Experimental: personalized reminder', 'Why no reminder\\?', 'Full status', 'Advanced']) await openPart(part);
     await audit(options);
     const popup = await context.newPage();
     await popup.goto('chrome-extension://' + extensionId + '/src/popup/index.html');
+    await expect(popup.getByText('You can set a time or Reel limit in Settings.')).toBeVisible();
+    await expect(popup.getByText('Personalized patterns')).toHaveCount(0);
+    await audit(popup);
+    await send('UPDATE_SETTINGS', { interventionEnabled: true });
+    await popup.reload();
     await expect(popup.getByText('Personalized patterns')).toBeVisible();
     await audit(popup);
   });

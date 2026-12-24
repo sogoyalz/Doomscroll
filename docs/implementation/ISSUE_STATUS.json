@@ -255,7 +255,7 @@
     "title": "Chrome Web Store serves 1.1.0, which records from install without asking",
     "status": "OPEN",
     "evidence": "Public listing read 2026-12-23; trackingEnabled default in 1.1.0 source",
-    "next": "Owner decision; release/limits-first"
+    "next": "Replacement prepared in release/limits-first; owner live test and submission"
    },
    {
     "id": "SA-02",
@@ -277,9 +277,9 @@
     "id": "SA-04",
     "severity": "P0",
     "title": "Public privacy page and release page do not match the build",
-    "status": "OPEN",
+    "status": "PARTLY_FIXED",
     "evidence": "docs/release-candidate.md",
-    "next": "release/limits-first"
+    "next": "Release page and texts updated; owner publishes the privacy page with the release"
    },
    {
     "id": "SA-05",
@@ -311,7 +311,7 @@
     "title": "Personalized reminder cannot act on the owner's history",
     "status": "CONFIRMED",
     "evidence": "At most 3 strong labels in 30 Reels, needs 5",
-    "next": "Hide in first release"
+    "next": "Folded away as experimental in release/limits-first"
    },
    {
     "id": "SA-09",
@@ -333,17 +333,17 @@
     "id": "SA-11",
     "severity": "P2",
     "title": "Three injected faults of 18 not caught by unit tests",
-    "status": "OPEN",
+    "status": "FIXED",
     "evidence": "Report section 5",
-    "next": "Add tests"
+    "next": "release/limits-first, not merged"
    },
    {
     "id": "SA-12",
     "severity": "P2",
     "title": "tests/pipeline.test.js can fail on a busy computer",
-    "status": "OPEN",
+    "status": "FIXED",
     "evidence": "One failure under load, passes alone",
-    "next": "Longer waits, same assertions"
+    "next": "release/limits-first, not merged"
    },
    {
     "id": "SA-13",

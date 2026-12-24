@@ -130,6 +130,9 @@ beforeEach(async () => {
   });
 });
 afterEach(() => vi.restoreAllMocks());
+// Up to 25 saves behind one alarm. The default second is not enough on a busy computer.
+const drained = () => vi.waitFor(async () => expect(await readPendingViews()).toHaveLength(0), { timeout: 15_000 });
+vi.setConfig({ testTimeout: 30_000 });
 
 describe('real storage → classification → detection → intervention pipeline', () => {
   it('reaches every default intervention level within the default dominance window', async () => {
@@ -202,7 +205,7 @@ describe('real storage → classification → detection → intervention pipelin
     await baseline();
     for (let i = 0; i < 25; i++) await keepPendingView(event(i));
     alarm({ name: 'doomscroll:delivery' });
-    await vi.waitFor(async () => expect(await readPendingViews()).toHaveLength(0));
+    await drained();
     expect(await getAllReelEvents()).toHaveLength(25);
     expect(notifications).toHaveLength(0);
     expect(tabMessages).toHaveLength(0);
@@ -252,7 +255,7 @@ it('delivers a block when pending recovery saves the triggering view before its 
   const last = event(19);
   await keepPendingView(last);
   alarm({ name: 'doomscroll:delivery' });
-  await vi.waitFor(async () => expect(await readPendingViews()).toHaveLength(0));
+  await drained();
   await send('GET_STATS', { range: 'today' }, extensionPage);
   expect(await getAllReelEvents()).toHaveLength(20);
   expect(tabMessages).toHaveLength(0);

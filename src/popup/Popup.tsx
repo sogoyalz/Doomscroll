@@ -500,6 +500,7 @@ export function Popup() {
                 );
               })}
             </div>
+            <p className="trend-note">Labels are guesses from captions and hashtags.</p>
           </section>
 
           {trendPlan.drawable && trendLatest && (
@@ -528,48 +529,60 @@ export function Popup() {
           </p>
         </section>
       )}
-      <section className="strip">
-        <div className="strip-head">
-          <span className="strip-label">Personalized patterns</span>
-          <span className="strip-value">
-            {!tracking
-              ? 'paused'
-              : degraded
-                ? 'needs attention'
-                : baselineReady
-                  ? 'watching'
-                  : !waiting
-                    ? 'may never start'
-                    : readyDays < MIN_BASELINE_DAYS
-                      ? `${readyDays}/${MIN_BASELINE_DAYS} days`
-                      : `${readiness.sample}/${MIN_BASELINE_SAMPLE} Reels`}
-          </span>
-        </div>
-
-        {!baselineReady && waiting && !degraded && (
-          <div className="ticks" aria-hidden="true">
-            {Array.from({ length: MIN_BASELINE_DAYS }, (_, i) => (
-              <span key={i} className={`tick${i < readyDays ? ' on' : ''}`} />
-            ))}
+      {/* The experimental reminder takes space only for people who switched it on. */}
+      {remindersEnabled ? (
+        <section className="strip">
+          <div className="strip-head">
+            <span className="strip-label">Personalized patterns</span>
+            <span className="strip-value">
+              {!tracking
+                ? 'paused'
+                : degraded
+                  ? 'needs attention'
+                  : baselineReady
+                    ? 'watching'
+                    : !waiting
+                      ? 'may never start'
+                      : readyDays < MIN_BASELINE_DAYS
+                        ? `${readyDays}/${MIN_BASELINE_DAYS} days`
+                        : `${readiness.sample}/${MIN_BASELINE_SAMPLE} Reels`}
+            </span>
           </div>
-        )}
 
-        <p className={`strip-note${degraded ? ' warn' : ''}`}>
-          {!tracking
-            ? 'Automatic reminders are paused while tracking is off.'
-            : degraded
+          {!baselineReady && waiting && !degraded && (
+            <div className="ticks" aria-hidden="true">
+              {Array.from({ length: MIN_BASELINE_DAYS }, (_, i) => (
+                <span key={i} className={`tick${i < readyDays ? ' on' : ''}`} />
+              ))}
+            </div>
+          )}
+
+          <p className={`strip-note${degraded ? ' warn' : ''}`}>
+            {!tracking
+              ? 'Automatic reminders are paused while tracking is off.'
+              : degraded
+                ? 'Instagram’s layout may have changed — these numbers are unreliable. See Settings.'
+                : reminderNote({
+                    baselineReady,
+                    personalized: remindersEnabled,
+                    others: repeat || limit > 0 || countLimit > 0,
+                    days: readiness.days,
+                    sample: readiness.sample,
+                    reason: outlookReason(readiness),
+                    hasLimit: limit > 0 || countLimit > 0,
+                  })}
+          </p>
+        </section>
+      ) : tracking && (degraded || !(repeat || limit > 0 || countLimit > 0)) && (
+        <section className="strip">
+          <span className="strip-label">{degraded ? 'Needs attention' : 'Reminders'}</span>
+          <p className={`strip-note${degraded ? ' warn' : ''}`}>
+            {degraded
               ? 'Instagram’s layout may have changed — these numbers are unreliable. See Settings.'
-              : reminderNote({
-                  baselineReady,
-                  personalized: remindersEnabled,
-                  others: repeat || limit > 0 || countLimit > 0,
-                  days: readiness.days,
-                  sample: readiness.sample,
-                  reason: outlookReason(readiness),
-                  hasLimit: limit > 0 || countLimit > 0,
-                })}
-        </p>
-      </section>
+              : 'Automatic reminders are off. You can set a time or Reel limit in Settings.'}
+          </p>
+        </section>
+      )}
 
       {actionError && <p className="action-error">{actionError}</p>}
       </main>

@@ -35,6 +35,7 @@ import { DetectionLogPanel } from './DetectionLogPanel.js';
 import { ExtractionHealthPanel } from './ExtractionHealthPanel.js';
 import { readPipelineHealth, type PipelineHealth } from '@shared/pipeline-health.js';
 import { TuningPanel } from './TuningPanel.js';
+import { Experimental } from './Experimental.js';
 import { NotificationHealthPanel } from './NotificationHealthPanel.js';
 import {
   needsReminderSetup,
@@ -359,7 +360,7 @@ export function Options() {
       <header className="masthead">
         <h1>Doomscroll</h1>
         <p>
-          Catches when the feed locks onto one kind of content and keeps serving it.
+          Counts the Reels you watch and reminds you at a limit you choose.
           <span className="fine">
             Everything stays on this machine. No account, no server, nothing sent anywhere.
           </span>
@@ -439,38 +440,6 @@ export function Options() {
                 </span>
               </span>
             </label>
-            <label className="toggle">
-              <input
-                type="checkbox"
-                checked={settings.interventionEnabled}
-                disabled={!baselineReady && !settings.interventionEnabled}
-                aria-describedby={baselineReady ? undefined : 'personalized-wait'}
-                onChange={(e) => changeReminder({ interventionEnabled: e.target.checked })}
-              />
-              <span className="switch" />
-              <span className="toggle-text">
-                Allow Doomscroll to interrupt me
-                <span className="fine">
-                  When sad, breakup, anxious or angry Reels run well above your own usual mix. Can include
-                  full-screen prompts.
-                </span>
-              </span>
-            </label>
-            {!baselineReady && (
-              <div className="gate" id="personalized-wait">
-                {outlookNote ? (
-                  <>
-                    <strong>The personalized reminder may never start for you.</strong> {outlookNote}{' '}
-                    {outlookAdvice(settings.timeReminderMinutes > 0 || settings.reelReminderCount > 0)}
-                  </>
-                ) : (
-                  <>
-                    <strong>Personalized reminders are waiting for more history.</strong>{' '}
-                    {outlookProgress(outlook)}
-                  </>
-                )}
-              </div>
-            )}
             <label className="choice">
               Show reminders{' '}
               <select
@@ -492,6 +461,42 @@ export function Options() {
               </p>
             )}
           </div>
+          <Experimental on={settings.interventionEnabled}>
+            <div className="controls">
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={settings.interventionEnabled}
+                  disabled={!baselineReady && !settings.interventionEnabled}
+                  aria-describedby={baselineReady ? undefined : 'personalized-wait'}
+                  onChange={(e) => changeReminder({ interventionEnabled: e.target.checked })}
+                />
+                <span className="switch" />
+                <span className="toggle-text">
+                  Allow Doomscroll to interrupt me
+                  <span className="fine">
+                    When sad, breakup, anxious or angry Reels run well above your own usual mix. Can include
+                    full-screen prompts.
+                  </span>
+                </span>
+              </label>
+              {!baselineReady && (
+                <div className="gate" id="personalized-wait">
+                  {outlookNote ? (
+                    <>
+                      <strong>The personalized reminder may never start for you.</strong> {outlookNote}{' '}
+                      {outlookAdvice(settings.timeReminderMinutes > 0 || settings.reelReminderCount > 0)}
+                    </>
+                  ) : (
+                    <>
+                      <strong>Personalized reminders are waiting for more history.</strong>{' '}
+                      {outlookProgress(outlook)}
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          </Experimental>
           <details className="why-box">
             <summary>How reminders work</summary>
             <ul className="why">
@@ -619,8 +624,8 @@ export function Options() {
       <section className="section" aria-labelledby="watched-heading">
         <h2 className="group-title" id="watched-heading">What you watched</h2>
         <p className="section-note">
-          Some Reels stay “Unknown”: their words did not show a clear topic or tone, and Doomscroll
-          leaves them unlabelled rather than guess.
+          Labels are guesses from a Reel’s words, not from the video. Some Reels stay “Unknown”:
+          their words did not show a clear topic or tone, and Doomscroll leaves them unlabelled.
         </p>
         <button className="action" type="button" aria-disabled={reportsBusy}
           onClick={() => { if (!reportsBusy) void loadReports(); }}>

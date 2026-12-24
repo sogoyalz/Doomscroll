@@ -797,6 +797,18 @@ it('saves reviews independently, preserves them on relabel, and deletes them wit
   ).toBe(false);
 });
 
+it('takes viewing time only from an Instagram page, not from one of its own', async () => {
+  store['doomscroll:settings'] = { trackingEnabled: true, timeReminderMinutes: 5 };
+  const tick = (url) => {
+    const end = Date.now();
+    return send({ type: 'TIME_TICK', payload: { start: end - 1000, end } }, { id: 'test', url, tab: { id: 7 } });
+  };
+  expect((await tick('chrome-extension://test/src/options/index.html')).data).toBe(false);
+  expect(store['doomscroll:timeReminder']).toBeUndefined();
+  await tick('https://www.instagram.com/reels/example/');
+  expect(store['doomscroll:timeReminder'].spentMs).toBe(1000);
+});
+
 it('stores an older first delivery without raising a desktop reminder', async () => {
   await send({ type: 'UPDATE_SETTINGS', payload: { interventionEnabled: true } });
   detect.runDetection.mockResolvedValueOnce({ detected: true, category: 'sad', streak: 8 });
@@ -1074,7 +1086,7 @@ describe('the Reel limit', () => {
 describe('the Reel limit across a pause', () => {
   it('does not count views saved before tracking was switched on again', async () => {
     chrome.tabs = { sendMessage: async () => true };
-    const view = (id) => send({ type: 'REEL_VIEW_LOGGED', payload: payload({ id, reelShortcode: id, startedAt: Date.now(), endedAt: Date.now() + 1, watchDurationMs: 1 }) }, feedSender);
+    const view = (id) => send({ type: 'REEL_VIEW_LOGGED', payload: payload({ id, reelShortcode: id, startedAt: Date.now() - 1, endedAt: Date.now(), watchDurationMs: 1 }) }, feedSender);
     await send({ type: 'UPDATE_SETTINGS', payload: { reelReminderCount: 10 } });
     await view('before-a'); await view('before-b');
     await send({ type: 'UPDATE_SETTINGS', payload: { trackingEnabled: false } });

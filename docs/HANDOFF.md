@@ -6,7 +6,7 @@ Written 23 December 2026. Start here, then see the [tracker](TRACKER.md) for all
 
 - Folder: `/Users/souravgoyal/Desktop/doomscroll-next`, branch `integration/next-build`, no uncommitted changes. The last code changes are `fix/tougher-practice` and `feature/small-text-model`.
 - The branch is on GitHub with an open pull request to `main`; its checks are shown there. `main` is untouched. Merging and releasing each need the owner's approval.
-- `dist/` is the rules build `1.9.2/rules/capture-2/3a4d5be1f091`.
+- `dist/` there is the older rules build the owner tested, `1.9.2/rules/capture-2/3a4d5be1f091`.
 - One folder per card is listed by `git worktree list`. Do not touch the original `Doomscroll` folder: it has the owner's own unsaved files.
 
 ## Done in the last sprint
@@ -23,6 +23,7 @@ Written 23 December 2026. Start here, then see the [tracker](TRACKER.md) for all
 | `fix/duplicate-evidence` | A Reel watched again counts once as reminder evidence. Counting similar wording once was tried and refused ([results](reminder-reliability.md#update-23-december-2026-the-same-reel-and-similar-wording)) |
 | `feature/student-topics` | Words for admissions, jobs, coding and film edits, word list 25; one everyday Hindi word names nothing alone. Almost no change on real Reels ([results](student-topics.md)) |
 | `feature/honest-reminder-status` | Says when the personalized reminder may never start, and suggests a limit ([details](reminder-visibility.md#whether-the-personalized-reminder-can-start)). When it fires is unchanged |
+| `release/limits-first` | Limits first in every text; the personalized reminder marked experimental; refreshed [release page](release-candidate.md) and screenshots; tests for three faults that went unnoticed |
 | `feature/simple-settings` | Shorter Settings: three groups, each reminder in one place ([what moved](simple-settings.md)) |
 | `chore/cleanup` | Old reports [archived](archive/README.md), developer tools updated, two research scripts repaired. The extension itself is unchanged |
 | `fix/tougher-practice` | Watch time no longer includes time the computer was asleep. Nine [harder situations](release-candidate.md#harder-situations) tried |
@@ -33,15 +34,15 @@ Written 23 December 2026. Start here, then see the [tracker](TRACKER.md) for all
 
 | Check | Result |
 |---|---|
-| Unit tests | 1,870 of 1,870 |
+| Unit tests | 1,875 of 1,875 |
 | Types, lint, private-data scan, dependency advisories | Pass, 0 advisories |
 | Browser, rules build, with accessibility scan | 37 passed, 3 skipped |
 | Browser, experimental build, with accessibility scan | 39 passed, 1 skipped |
 | Browser, E5 Mini build, with accessibility scan | 37 passed, 1 skipped |
-| Chrome 116, rules build | 33 passed, 3 skipped, 2 accessibility scans not run |
+| Chrome 116, rules build | 34 passed, 4 skipped, 2 accessibility scans not run |
 | Two separate builds | Identical |
 
-The E5 Mini and Chrome 116 rows are from before `fix/update-notice`. To run the browser tests in parts at the same time: `npx playwright test --fully-parallel --workers=1 --shard=1/4`, and so on.
+The two experimental rows are from before `release/limits-first`. To run the browser tests in parts at the same time: `npx playwright test --fully-parallel --workers=1 --shard=1/4`, and so on.
 
 Not run here: Instagram itself, a real screen reader, an ordinary laptop.
 

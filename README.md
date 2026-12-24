@@ -4,14 +4,14 @@
 
 # Doomscroll
 
-**See what your Instagram Reels feed keeps showing you—and make room for a break.**
+**Count the Instagram Reels you watch, and get a reminder at a limit you choose.**
 
 Doomscroll counts an **exposure** after 250 ms of focused time with a reel at the centre of the screen, and a **sustained exposure** at 3 s. Focused time stops after 90 s without any scroll, key, pointer or touch activity, so an unattended looping reel isn't counted as watching. None of this measures attention. A revisit in either scroll direction counts as a repeated encounter. Definitions: [`src/shared/measurement.ts`](src/shared/measurement.ts).
 
-Doomscroll is a local Chrome extension that records focused watch time, groups
-reels by text-derived categories, and flags when your feed becomes unusually
-repetitive compared with your own recent history. A compact dashboard makes
-viewing patterns easier to inspect; optional prompts help you step away.
+Doomscroll is a local Chrome extension that counts Reels and focused watch time,
+and reminds you at your own time or Reel limit. It also guesses topics and tones
+from captions and hashtags. A personalized reminder that compares your feed with
+your own recent history is included as an experiment and is off by default.
 
 All classification and storage run on your device. The extension has no backend,
 telemetry, cloud model, or separate account. Its labels describe the content
@@ -125,7 +125,7 @@ Choose any combination of four reminders in Settings.
 - A time limit works immediately, including in minimal collection mode.
 - A Reel limit counts saved views in the session, whatever they are about, and also works in minimal collection mode.
 - A gentle repetition reminder can appear when five distinct Reels among six recent views share meaningful wording in one document. It needs standard collection. Replaying one Reel or sharing hashtags alone cannot qualify. Templates can match, and different descriptions of the same subject can be missed.
-- Personalized reminders compare your current feed with your own history. They need clear labels on 7 of the last 14 days and 20 Reels with a clear emotional tone. Many Reels have no such label, so they may never start; the popup and Settings then say so.
+- Experimental: personalized reminders compare your current feed with your own history. They need clear labels on 7 of the last 14 days and 20 Reels with a clear emotional tone. Many Reels have no such label, so they may never start; the popup and Settings then say so.
 
 Different reminder types are spaced ten minutes apart, except that a time or Reel limit you set waits only one minute after an automatic reminder, and a time limit waits only one minute after a Reel limit. Both content reminders share a single gentle prompt per session. Only personalized patterns can escalate. A timer that comes due during a pause or cooldown waits for eligible activity.
 

@@ -2,8 +2,9 @@
 
 **Last updated:** 23 December 2026
 
-Doomscroll is a Chrome extension that tracks which Instagram Reels you watch
-and flags when the feed is serving you a repetitive stream of similar content.
+Doomscroll is a Chrome extension that counts the Instagram Reels you watch and,
+when you ask it to, reminds you at your own time or Reel limit, or when recent
+Reels repeat similar wording or differ from your usual mix.
 It is not affiliated with, endorsed by, or made by Instagram, Meta, or Google.
 
 ## The short version
@@ -153,10 +154,10 @@ Nothing is sold, shared, or transmitted. There is no backend and no third
 party.
 
 The data listed above is used only to show you your own Reels history and to
-decide, on your device, whether the feed has become unusually repetitive.
+decide, on your device, whether a reminder you switched on is due.
 This use complies with the Chrome Web Store User Data Policy, including the
 Limited Use requirements. The data is not sold. It is not used for advertising, credit, lending, or any
-purpose unrelated to that single feature. It is not transferred to anyone,
+purpose unrelated to that. It is not transferred to anyone,
 except for a CSV you choose to export onto your own computer.
 
 ## Changes

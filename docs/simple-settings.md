@@ -1,5 +1,7 @@
 # Simpler Settings
 
+> Later the same day the personalized reminder moved into a closed part, **Experimental: personalized reminder**, in both the setup box and the reminder controls.
+
 Done on 23 December 2026 in `feature/simple-settings`. Only the page changed: no setting was removed, none has a new default, and stored settings, reminder rules, permissions and saved data are as before.
 
 ## Counted

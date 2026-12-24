@@ -27,7 +27,7 @@ The one list of roadmap work and open problems. Where to continue: [handoff](HAN
 | B17 Speech and images | Partially implemented (English speech); images not started | Model build | [limits](media-benchmark.md) | Permission for reference sound and frames; proof that text is not enough | No |
 | B18 Insights page | Experimental | Prototype outside the extension | [prototype](content-insights.md) | B14; screen reader check | No |
 | B19 Limits | Partially implemented | Reel limit in the extension | [Reel limit](reel-limit.md) | Topic goals need B14 | Reel limit: yes |
-| B20 Release | Partially implemented | Prepared | [release candidate](release-candidate.md) | Refreshed build and page, live test, owner decisions | No |
+| B20 Release | Partially implemented | Prepared, limits first | [release candidate](release-candidate.md) | Live test on that build, owner decisions | No |
 
 Also joined, beyond the cards: a check of every source file, Start tracking on new installs, fixes from the first live test, separate corrections, [Hindi topics](hindi-topics.md), [study and work topics](student-topics.md).
 
@@ -36,13 +36,12 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | # | Priority | Problem | Next step |
 |---|---|---|---|
 | 1 | P0 | The owner's missed 1-minute reminder is not explained for certain. Several real faults were fixed, but none is known to fit that session. On the real page as a visitor it appeared after 64 s | Repeat while signed in, and export settings and reminder status at once if it is missing |
-| 1a | P0 | The Chrome Web Store has version **1.1.0**, not 1.3.0: 77 MB, old model inside, records from install without asking. Updating it to this build was tested and works | Owner: leave or unpublish until `release/limits-first` replaces it. Correct the version in the [release page](release-candidate.md) |
+| 1a | P0 | The Chrome Web Store has version **1.1.0**: 77 MB, old model inside, records from install without asking. Its [replacement](release-candidate.md) is prepared, and updating from 1.1.0 to it was tested | Owner: live test on that build, then submit. Until then, leave 1.1.0 or unpublish it |
 | 1b | P1 | Limits are per session, and two minutes away starts a new one. There is no daily limit | `feature/daily-limit` |
 | 1c | P1 | Nine versions of the word lists moved named Reels in the older history from 241 to 250 of 770 and in the live test from 36 to 33 of 59 | Freeze the lists until there are labels |
 | 1d | P1 | The pilot form asks for 28 topics, 9 tones, 12 formats and 6 languages: too much for 50 Reels | Topic group first, format left out, before labelling starts |
-| 2 | P0 | The public privacy page (24 November) does not match this build | Owner publishes the new text with the release |
+| 2 | P0 | The public privacy page (24 November) was written for 1.1.0 and does not match the prepared build | Owner publishes the new text on the day of the release |
 | 3 | P0 | Tried on real Instagram only as a visitor: 30 of 30 views counted, but of three Reels | 30 different Reels, signed in |
-| 3b | P1 | The release page names build `3a4d5be1f091`; the current source builds `633816cd7cc0`, with a shorter Settings page and other changes | `release/limits-first`, before the final live test |
 | 4 | P1 | Accuracy on real Reels has never been measured | Pilot labels |
 | 5 | P1 | Personalized reminders miss the 3.5% limit when false sad labels come in runs: 7 of 160 cases on two new seeds, up to 5.0% | Better labels. Counting similar wording once [was refused](reminder-reliability.md#update-23-december-2026-the-same-reel-and-similar-wording): it hid real shifts and would have changed nothing in the owner's data |
 | 5a | P1 | Personalized reminders cannot fire on the owner's history: at most 3 usable emotional labels in 30 Reels (needs 5) and 10 in 14 days (needs 20). The extension [now says so](reminder-visibility.md#whether-the-personalized-reminder-can-start) | Better labels. Do not lower the bar |
@@ -57,18 +56,17 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | 12 | P2 | Hindi tone words are few | Needs labels, because tones start reminders |
 | 12a | P2 | A confident model can never correct a wrong word-list label (test builds) | Decide with labels |
 | 12c | P3 | Five automatic update requests are open on GitHub. Two are covered here, one partly; React 19 is a large step nobody needs yet | Owner closes them after the merge into `main`, or says so |
-| 12d | P2 | Three injected faults were not noticed by the unit tests: a time limit staying due after it was shown, time reports from other extension pages, sound titles counting as full words. `tests/pipeline.test.js` can fail on a busy computer | Tests only, with the next branch |
 | 12e | P2 | The E5 Mini test build cannot be made from a clean copy: its shrunk model is not published | Publish it with a licence, or drop it |
 | 12f | P2 | Two issue registers and 105 documents; a wrong public version went unnoticed in them | `chore/fewer-docs` |
 | 13 | P3 | A page can tell that the extension is installed | Accepted for now |
 | 14 | P3 | `main` has no branch protection | Owner, in GitHub settings |
 | 15 | – | Licence of the project, its name, Instagram's terms, retention wording | [Owner decisions](implementation/14_BLOCKERS_AND_DECISIONS.md) |
 
-Closed today: Settings long, with reminders shown twice during setup (`feature/simple-settings`, [what moved](simple-settings.md)); "waiting for more history" shown to people whose history will never be enough (`feature/honest-reminder-status`); seven old reports in the main folder, a benchmark that stopped on E5 builds and an unclear script message (`chore/cleanup`); common student subjects unknown and one everyday Hindi word naming a topic (`feature/student-topics`); a Reel watched back and forth counted as many Reels for the personalized reminder (`fix/duplicate-evidence`); people who update from a version before 1.9.2 are now told what is newly saved, and tracking waits for their choice (`fix/update-notice`, tried in Chrome from the real 1.3.0); sleep counted as watch time; the time reminder held back ten minutes when a Reel limit was also set; reminders lost after an automatic one or a stopped worker; false reminders from repeated runs (12 → 3 cases over the limit); wrong text saying corrections do not affect reminders; topics missing in Hindi; words on solid boxes not read; labelling choices lost on Back. Older numbered issues: [register](implementation/ISSUE_REGISTER.md).
+Closed today: three faults the unit tests did not notice, two tests that failed by chance, a release page that named an old build (`release/limits-first`); Settings long, with reminders shown twice during setup (`feature/simple-settings`, [what moved](simple-settings.md)); "waiting for more history" shown to people whose history will never be enough (`feature/honest-reminder-status`); seven old reports in the main folder, a benchmark that stopped on E5 builds and an unclear script message (`chore/cleanup`); common student subjects unknown and one everyday Hindi word naming a topic (`feature/student-topics`); a Reel watched back and forth counted as many Reels for the personalized reminder (`fix/duplicate-evidence`); people who update from a version before 1.9.2 are now told what is newly saved, and tracking waits for their choice (`fix/update-notice`, tried in Chrome from the real 1.3.0); sleep counted as watch time; the time reminder held back ten minutes when a Reel limit was also set; reminders lost after an automatic one or a stopped worker; false reminders from repeated runs (12 → 3 cases over the limit); wrong text saying corrections do not affect reminders; topics missing in Hindi; words on solid boxes not read; labelling choices lost on Back. Older numbered issues: [register](implementation/ISSUE_REGISTER.md).
 
 ## What unblocks the most
 
-1. Signed-in live test (owner, 20 minutes), then `release/limits-first` replaces public 1.1.0.
+1. Signed-in live test of the [prepared build](release-candidate.md) (owner, 20 minutes), then it replaces public 1.1.0.
 2. `feature/daily-limit`.
 3. `research/first-labels`: a smaller form, then 50 labels, then 200 (owner).
 

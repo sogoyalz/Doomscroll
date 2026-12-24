@@ -34,6 +34,16 @@ it('retries a failed write and counts the interval once', async () => {
   expect(store[TIME_REMINDER_KEY].spentMs).toBe(1000);
 });
 
+it('is finished once it was shown: later time in the session asks the page nothing', async () => {
+  const end = Date.now();
+  store[TIME_REMINDER_KEY] = { limitMinutes: 1, spentMs: 60000, targetMs: 60000,
+    lastEnd: end - 1000, delivered: true, reminderId: 'shown' };
+  await tickBudget(1, end - 1000, end, end);
+  expect(store[TIME_REMINDER_KEY]).toMatchObject({ spentMs: 61000, delivered: true, reminderId: 'shown' });
+  expect(chrome.tabs.sendMessage).not.toHaveBeenCalled();
+  expect(store[NOTIFICATION_HEALTH_KEY]).toBeUndefined();
+});
+
 it('falls back to the page and applies a snooze only once', async () => {
   const end = Date.now();
   store[TIME_REMINDER_KEY] = { limitMinutes: 1, spentMs: 59000, targetMs: 60000,
