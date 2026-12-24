@@ -1,0 +1,310 @@
+{
+ "experiment": "regions",
+ "set": "second",
+ "table": {
+  "today's lettering score above 0": {
+   "all": {
+    "frames": 157,
+    "skipped": 17,
+    "words": 345,
+    "lostWords": 0,
+    "ms": 80925,
+    "savedMs": 2132,
+    "lostPct": 0,
+    "savedPct": 2.6
+   },
+   "with text": {
+    "frames": 120,
+    "skipped": 4,
+    "words": 345,
+    "lostWords": 0,
+    "ms": 55025,
+    "savedMs": 547,
+    "lostPct": 0,
+    "savedPct": 1
+   },
+   "kind still": {
+    "frames": 6,
+    "skipped": 0,
+    "words": 6,
+    "lostWords": 0,
+    "ms": 2754,
+    "savedMs": 0,
+    "lostPct": 0,
+    "savedPct": 0
+   },
+   "kind cuts": {
+    "frames": 24,
+    "skipped": 0,
+    "words": 45,
+    "lostWords": 0,
+    "ms": 12176,
+    "savedMs": 0,
+    "lostPct": 0,
+    "savedPct": 0
+   },
+   "kind pan": {
+    "frames": 6,
+    "skipped": 0,
+    "words": 25,
+    "lostWords": 0,
+    "ms": 8794,
+    "savedMs": 0,
+    "lostPct": 0,
+    "savedPct": 0
+   },
+   "kind fade": {
+    "frames": 18,
+    "skipped": 0,
+    "words": 42,
+    "lostWords": 0,
+    "ms": 7338,
+    "savedMs": 0,
+    "lostPct": 0,
+    "savedPct": 0
+   },
+   "kind subtitles": {
+    "frames": 30,
+    "skipped": 0,
+    "words": 182,
+    "lostWords": 0,
+    "ms": 4624,
+    "savedMs": 0,
+    "lostPct": 0,
+    "savedPct": 0
+   },
+   "kind moving": {
+    "frames": 12,
+    "skipped": 0,
+    "words": 20,
+    "lostWords": 0,
+    "ms": 6454,
+    "savedMs": 0,
+    "lostPct": 0,
+    "savedPct": 0
+   },
+   "kind hard": {
+    "frames": 18,
+    "skipped": 4,
+    "words": 20,
+    "lostWords": 0,
+    "ms": 10311,
+    "savedMs": 547,
+    "lostPct": 0,
+    "savedPct": 5.3
+   },
+   "kind app": {
+    "frames": 6,
+    "skipped": 0,
+    "words": 5,
+    "lostWords": 0,
+    "ms": 2575,
+    "savedMs": 0,
+    "lostPct": 0,
+    "savedPct": 0
+   },
+   "without text": {
+    "frames": 37,
+    "skipped": 13,
+    "words": 0,
+    "lostWords": 0,
+    "ms": 25900,
+    "savedMs": 1585,
+    "lostPct": null,
+    "savedPct": 6.1
+   },
+   "kind blank-still": {
+    "frames": 4,
+    "skipped": 2,
+    "words": 0,
+    "lostWords": 0,
+    "ms": 515,
+    "savedMs": 204,
+    "lostPct": null,
+    "savedPct": 39.5
+   },
+   "kind blank-pan": {
+    "frames": 4,
+    "skipped": 1,
+    "words": 0,
+    "lostWords": 0,
+    "ms": 394,
+    "savedMs": 126,
+    "lostPct": null,
+    "savedPct": 31.8
+   },
+   "kind blank-cuts": {
+    "frames": 4,
+    "skipped": 1,
+    "words": 0,
+    "lostWords": 0,
+    "ms": 615,
+    "savedMs": 77,
+    "lostPct": null,
+    "savedPct": 12.5
+   },
+   "kind photo": {
+    "frames": 25,
+    "skipped": 9,
+    "words": 0,
+    "lostWords": 0,
+    "ms": 24376,
+    "savedMs": 1178,
+    "lostPct": null,
+    "savedPct": 4.8
+   }
+  },
+  "new regions": {
+   "all": {
+    "frames": 157,
+    "skipped": 33,
+    "words": 345,
+    "lostWords": 6,
+    "ms": 80925,
+    "savedMs": 8385,
+    "lostPct": 1.7,
+    "savedPct": 10.4
+   },
+   "with text": {
+    "frames": 120,
+    "skipped": 2,
+    "words": 345,
+    "lostWords": 6,
+    "ms": 55025,
+    "savedMs": 494,
+    "lostPct": 1.7,
+    "savedPct": 0.9
+   },
+   "kind still": {
+    "frames": 6,
+    "skipped": 0,
+    "words": 6,
+    "lostWords": 0,
+    "ms": 2754,
+    "savedMs": 0,
+    "lostPct": 0,
+    "savedPct": 0
+   },
+   "kind cuts": {
+    "frames": 24,
+    "skipped": 0,
+    "words": 45,
+    "lostWords": 0,
+    "ms": 12176,
+    "savedMs": 0,
+    "lostPct": 0,
+    "savedPct": 0
+   },
+   "kind pan": {
+    "frames": 6,
+    "skipped": 0,
+    "words": 25,
+    "lostWords": 0,
+    "ms": 8794,
+    "savedMs": 0,
+    "lostPct": 0,
+    "savedPct": 0
+   },
+   "kind fade": {
+    "frames": 18,
+    "skipped": 0,
+    "words": 42,
+    "lostWords": 0,
+    "ms": 7338,
+    "savedMs": 0,
+    "lostPct": 0,
+    "savedPct": 0
+   },
+   "kind subtitles": {
+    "frames": 30,
+    "skipped": 0,
+    "words": 182,
+    "lostWords": 0,
+    "ms": 4624,
+    "savedMs": 0,
+    "lostPct": 0,
+    "savedPct": 0
+   },
+   "kind moving": {
+    "frames": 12,
+    "skipped": 0,
+    "words": 20,
+    "lostWords": 0,
+    "ms": 6454,
+    "savedMs": 0,
+    "lostPct": 0,
+    "savedPct": 0
+   },
+   "kind hard": {
+    "frames": 18,
+    "skipped": 2,
+    "words": 20,
+    "lostWords": 6,
+    "ms": 10311,
+    "savedMs": 494,
+    "lostPct": 30,
+    "savedPct": 4.8
+   },
+   "kind app": {
+    "frames": 6,
+    "skipped": 0,
+    "words": 5,
+    "lostWords": 0,
+    "ms": 2575,
+    "savedMs": 0,
+    "lostPct": 0,
+    "savedPct": 0
+   },
+   "without text": {
+    "frames": 37,
+    "skipped": 31,
+    "words": 0,
+    "lostWords": 0,
+    "ms": 25900,
+    "savedMs": 7891,
+    "lostPct": null,
+    "savedPct": 30.5
+   },
+   "kind blank-still": {
+    "frames": 4,
+    "skipped": 4,
+    "words": 0,
+    "lostWords": 0,
+    "ms": 515,
+    "savedMs": 515,
+    "lostPct": null,
+    "savedPct": 100
+   },
+   "kind blank-pan": {
+    "frames": 4,
+    "skipped": 4,
+    "words": 0,
+    "lostWords": 0,
+    "ms": 394,
+    "savedMs": 394,
+    "lostPct": null,
+    "savedPct": 100
+   },
+   "kind blank-cuts": {
+    "frames": 4,
+    "skipped": 4,
+    "words": 0,
+    "lostWords": 0,
+    "ms": 615,
+    "savedMs": 615,
+    "lostPct": null,
+    "savedPct": 100
+   },
+   "kind photo": {
+    "frames": 25,
+    "skipped": 19,
+    "words": 0,
+    "lostWords": 0,
+    "ms": 24376,
+    "savedMs": 6367,
+    "lostPct": null,
+    "savedPct": 26.1
+   }
+  }
+ }
+}

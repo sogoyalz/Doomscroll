@@ -1,0 +1,21 @@
+{
+ "experiment": "look-speed",
+ "browser": "160.0.8195.19",
+ "table": {
+  "copy": {
+   "looks": 180,
+   "medianMs": 2.2,
+   "p95Ms": 3.6
+  },
+  "today": {
+   "looks": 180,
+   "medianMs": 0.6,
+   "p95Ms": 1.1
+  },
+  "look": {
+   "looks": 180,
+   "medianMs": 1.1,
+   "p95Ms": 2
+  }
+ }
+}

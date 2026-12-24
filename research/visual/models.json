@@ -1,0 +1,31 @@
+{
+  "tinyclip": {
+    "repository": "onnx-community/TinyCLIP-ViT-8M-16-Text-3M-YFCC15M-ONNX",
+    "revision": "9463a9c508a344c837ffefe9d724f3827bf2dc79",
+    "licence": "MIT (stated by the conversion and by wkcn/TinyCLIP-ViT-8M-16-Text-3M-YFCC15M)",
+    "files": {
+      "onnx/model_quantized.onnx": "10921310ddef06557ec1598d1260470a0a4db53f70ffe0deb60b946dcad6d27a",
+      "onnx/model_fp16.onnx": "16c1359af7f557c3a0966f707f30f115c275972db8847eb7b20bfa2cb69f0d2d"
+    }
+  },
+  "clip-b32": {
+    "repository": "Xenova/clip-vit-base-patch32",
+    "revision": "6b7c523703ae26e39be4b03774966f8571c7f523",
+    "licence": "MIT (stated by the conversion; the original model page names no licence)",
+    "files": {
+      "onnx/vision_model_quantized.onnx": "583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299",
+      "onnx/vision_model_q4f16.onnx": "d238c4e0afe798c47c5991a046b923c5bcbeed19c2d75d7c0db845ba73bb7b87",
+      "onnx/text_model_quantized.onnx": "73baab855d406190da9faa498cfedf65f15cf309f4cc7385b7b032e6d08e5c3a"
+    }
+  },
+  "siglip2-b16": {
+    "repository": "onnx-community/siglip2-base-patch16-224-ONNX",
+    "revision": "dedd1e35000301332db9d8d769b3c0f9d5af72ad",
+    "licence": "Apache-2.0 (stated by the conversion and by google/siglip2-base-patch16-224)",
+    "files": {
+      "onnx/vision_model_quantized.onnx": "5f2b401c1a4fc095702a5d45348e17ad46c4f87064085365b43c6e8eaa5c0070",
+      "onnx/vision_model_q4f16.onnx": "a0740d409b91ba59c273efa530b238efcf603fd968c7940bf313f071a5de27ed",
+      "onnx/text_model_quantized.onnx": "3a0603d3a00c05a80a6ded4743c16aaac7b1e62cdcc7e362e7ce418659b96400"
+    }
+  }
+}

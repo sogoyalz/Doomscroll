@@ -1,0 +1,547 @@
+{
+ "experiment": "frames",
+ "set": "test",
+ "settings": {
+  "scene": 24,
+  "ink": 0.2,
+  "settled": 1,
+  "patience": 2
+ },
+ "table": {
+  "today, 1 frame": {
+   "all": {
+    "textsPct": 53.6,
+    "scenesPct": 66.4,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 162
+   },
+   "view 3 s": {
+    "textsPct": 80,
+    "scenesPct": 87.1,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 54
+   },
+   "still": {
+    "textsPct": 100,
+    "scenesPct": 100,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 18
+   },
+   "view 6 s": {
+    "textsPct": 51,
+    "scenesPct": 64.3,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 54
+   },
+   "view 10 s": {
+    "textsPct": 42.1,
+    "scenesPct": 55.1,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 54
+   },
+   "cuts": {
+    "textsPct": 30.9,
+    "scenesPct": 27.3,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 18
+   },
+   "pan": {
+    "textsPct": 100,
+    "scenesPct": 100,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 18
+   },
+   "fade": {
+    "textsPct": 41.7,
+    "scenesPct": 50,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 18
+   },
+   "subtitles": {
+    "textsPct": 42.9,
+    "scenesPct": 100,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 18
+   },
+   "moving": {
+    "textsPct": 60,
+    "scenesPct": 100,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 18
+   },
+   "hard": {
+    "textsPct": 50,
+    "scenesPct": 100,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 18
+   },
+   "app": {
+    "textsPct": 100,
+    "scenesPct": 100,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 18
+   },
+   "blank-still": {
+    "textsPct": null,
+    "scenesPct": 100,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 6
+   },
+   "blank-pan": {
+    "textsPct": null,
+    "scenesPct": 100,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 6
+   },
+   "blank-cuts": {
+    "textsPct": null,
+    "scenesPct": 27.3,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 6
+   }
+  },
+  "fixed looks, up to 3": {
+   "all": {
+    "textsPct": 66.1,
+    "scenesPct": 73,
+    "framesPerView": 2.67,
+    "repeatedPct": 49.1,
+    "views": 162
+   },
+   "view 3 s": {
+    "textsPct": 81.5,
+    "scenesPct": 87.1,
+    "framesPerView": 2,
+    "repeatedPct": 44.4,
+    "views": 54
+   },
+   "still": {
+    "textsPct": 100,
+    "scenesPct": 100,
+    "framesPerView": 2.67,
+    "repeatedPct": 62.5,
+    "views": 18
+   },
+   "view 6 s": {
+    "textsPct": 68.3,
+    "scenesPct": 73.8,
+    "framesPerView": 3,
+    "repeatedPct": 50.6,
+    "views": 54
+   },
+   "view 10 s": {
+    "textsPct": 56.3,
+    "scenesPct": 63.3,
+    "framesPerView": 3,
+    "repeatedPct": 50.6,
+    "views": 54
+   },
+   "cuts": {
+    "textsPct": 49.1,
+    "scenesPct": 45.5,
+    "framesPerView": 2.67,
+    "repeatedPct": 37.5,
+    "views": 18
+   },
+   "pan": {
+    "textsPct": 100,
+    "scenesPct": 100,
+    "framesPerView": 2.67,
+    "repeatedPct": 62.5,
+    "views": 18
+   },
+   "fade": {
+    "textsPct": 50,
+    "scenesPct": 50,
+    "framesPerView": 2.67,
+    "repeatedPct": 25,
+    "views": 18
+   },
+   "subtitles": {
+    "textsPct": 57.1,
+    "scenesPct": 100,
+    "framesPerView": 2.67,
+    "repeatedPct": 37.5,
+    "views": 18
+   },
+   "moving": {
+    "textsPct": 60,
+    "scenesPct": 100,
+    "framesPerView": 2.67,
+    "repeatedPct": 62.5,
+    "views": 18
+   },
+   "hard": {
+    "textsPct": 83.3,
+    "scenesPct": 100,
+    "framesPerView": 2.67,
+    "repeatedPct": 37.5,
+    "views": 18
+   },
+   "app": {
+    "textsPct": 100,
+    "scenesPct": 100,
+    "framesPerView": 2.67,
+    "repeatedPct": 62.5,
+    "views": 18
+   },
+   "blank-still": {
+    "textsPct": null,
+    "scenesPct": 100,
+    "framesPerView": 2.67,
+    "repeatedPct": 62.5,
+    "views": 6
+   },
+   "blank-pan": {
+    "textsPct": null,
+    "scenesPct": 100,
+    "framesPerView": 2.67,
+    "repeatedPct": 62.5,
+    "views": 6
+   },
+   "blank-cuts": {
+    "textsPct": null,
+    "scenesPct": 45.5,
+    "framesPerView": 2.67,
+    "repeatedPct": 37.5,
+    "views": 6
+   }
+  },
+  "even spread, 3 (view length known)": {
+   "all": {
+    "textsPct": 87.8,
+    "scenesPct": 90.2,
+    "framesPerView": 3,
+    "repeatedPct": 41.2,
+    "views": 162
+   },
+   "view 3 s": {
+    "textsPct": 100,
+    "scenesPct": 100,
+    "framesPerView": 3,
+    "repeatedPct": 54.3,
+    "views": 54
+   },
+   "still": {
+    "textsPct": 100,
+    "scenesPct": 100,
+    "framesPerView": 3,
+    "repeatedPct": 66.7,
+    "views": 18
+   },
+   "view 6 s": {
+    "textsPct": 85.6,
+    "scenesPct": 90.5,
+    "framesPerView": 3,
+    "repeatedPct": 38.3,
+    "views": 54
+   },
+   "view 10 s": {
+    "textsPct": 83.3,
+    "scenesPct": 83.7,
+    "framesPerView": 3,
+    "repeatedPct": 30.9,
+    "views": 54
+   },
+   "cuts": {
+    "textsPct": 78.2,
+    "scenesPct": 72.7,
+    "framesPerView": 3,
+    "repeatedPct": 11.1,
+    "views": 18
+   },
+   "pan": {
+    "textsPct": 100,
+    "scenesPct": 100,
+    "framesPerView": 3,
+    "repeatedPct": 66.7,
+    "views": 18
+   },
+   "fade": {
+    "textsPct": 83.3,
+    "scenesPct": 100,
+    "framesPerView": 3,
+    "repeatedPct": 22.2,
+    "views": 18
+   },
+   "subtitles": {
+    "textsPct": 78.6,
+    "scenesPct": 100,
+    "framesPerView": 3,
+    "repeatedPct": 11.1,
+    "views": 18
+   },
+   "moving": {
+    "textsPct": 100,
+    "scenesPct": 100,
+    "framesPerView": 3,
+    "repeatedPct": 44.4,
+    "views": 18
+   },
+   "hard": {
+    "textsPct": 100,
+    "scenesPct": 100,
+    "framesPerView": 3,
+    "repeatedPct": 33.3,
+    "views": 18
+   },
+   "app": {
+    "textsPct": 100,
+    "scenesPct": 100,
+    "framesPerView": 3,
+    "repeatedPct": 66.7,
+    "views": 18
+   },
+   "blank-still": {
+    "textsPct": null,
+    "scenesPct": 100,
+    "framesPerView": 3,
+    "repeatedPct": 66.7,
+    "views": 6
+   },
+   "blank-pan": {
+    "textsPct": null,
+    "scenesPct": 100,
+    "framesPerView": 3,
+    "repeatedPct": 66.7,
+    "views": 6
+   },
+   "blank-cuts": {
+    "textsPct": null,
+    "scenesPct": 72.7,
+    "framesPerView": 3,
+    "repeatedPct": 11.1,
+    "views": 6
+   }
+  },
+  "follows the picture, up to 1": {
+   "all": {
+    "textsPct": 53.9,
+    "scenesPct": 66.4,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 162
+   },
+   "view 3 s": {
+    "textsPct": 83.1,
+    "scenesPct": 87.1,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 54
+   },
+   "still": {
+    "textsPct": 100,
+    "scenesPct": 100,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 18
+   },
+   "view 6 s": {
+    "textsPct": 51,
+    "scenesPct": 64.3,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 54
+   },
+   "view 10 s": {
+    "textsPct": 41.3,
+    "scenesPct": 55.1,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 54
+   },
+   "cuts": {
+    "textsPct": 30.9,
+    "scenesPct": 27.3,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 18
+   },
+   "pan": {
+    "textsPct": 100,
+    "scenesPct": 100,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 18
+   },
+   "fade": {
+    "textsPct": 44.4,
+    "scenesPct": 50,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 18
+   },
+   "subtitles": {
+    "textsPct": 42.9,
+    "scenesPct": 100,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 18
+   },
+   "moving": {
+    "textsPct": 60,
+    "scenesPct": 100,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 18
+   },
+   "hard": {
+    "textsPct": 50,
+    "scenesPct": 100,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 18
+   },
+   "app": {
+    "textsPct": 100,
+    "scenesPct": 100,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 18
+   },
+   "blank-still": {
+    "textsPct": null,
+    "scenesPct": 100,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 6
+   },
+   "blank-pan": {
+    "textsPct": null,
+    "scenesPct": 100,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 6
+   },
+   "blank-cuts": {
+    "textsPct": null,
+    "scenesPct": 27.3,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 6
+   }
+  },
+  "follows the picture, up to 3": {
+   "all": {
+    "textsPct": 87.8,
+    "scenesPct": 88.5,
+    "framesPerView": 2.19,
+    "repeatedPct": 20.3,
+    "views": 162
+   },
+   "view 3 s": {
+    "textsPct": 100,
+    "scenesPct": 100,
+    "framesPerView": 1.83,
+    "repeatedPct": 25.3,
+    "views": 54
+   },
+   "still": {
+    "textsPct": 100,
+    "scenesPct": 100,
+    "framesPerView": 1.44,
+    "repeatedPct": 30.8,
+    "views": 18
+   },
+   "view 6 s": {
+    "textsPct": 89.4,
+    "scenesPct": 88.1,
+    "framesPerView": 2.3,
+    "repeatedPct": 17.7,
+    "views": 54
+   },
+   "view 10 s": {
+    "textsPct": 80.2,
+    "scenesPct": 81.6,
+    "framesPerView": 2.44,
+    "repeatedPct": 18.9,
+    "views": 54
+   },
+   "cuts": {
+    "textsPct": 81.8,
+    "scenesPct": 72.7,
+    "framesPerView": 2.72,
+    "repeatedPct": 2,
+    "views": 18
+   },
+   "pan": {
+    "textsPct": 100,
+    "scenesPct": 100,
+    "framesPerView": 1.83,
+    "repeatedPct": 45.5,
+    "views": 18
+   },
+   "fade": {
+    "textsPct": 91.7,
+    "scenesPct": 97.2,
+    "framesPerView": 2.67,
+    "repeatedPct": 2.1,
+    "views": 18
+   },
+   "subtitles": {
+    "textsPct": 78.6,
+    "scenesPct": 100,
+    "framesPerView": 2.67,
+    "repeatedPct": 0,
+    "views": 18
+   },
+   "moving": {
+    "textsPct": 100,
+    "scenesPct": 100,
+    "framesPerView": 3,
+    "repeatedPct": 44.4,
+    "views": 18
+   },
+   "hard": {
+    "textsPct": 86.1,
+    "scenesPct": 100,
+    "framesPerView": 2.06,
+    "repeatedPct": 16.2,
+    "views": 18
+   },
+   "app": {
+    "textsPct": 100,
+    "scenesPct": 100,
+    "framesPerView": 1,
+    "repeatedPct": 0,
+    "views": 18
+   },
+   "blank-still": {
+    "textsPct": null,
+    "scenesPct": 100,
+    "framesPerView": 1.5,
+    "repeatedPct": 33.3,
+    "views": 6
+   },
+   "blank-pan": {
+    "textsPct": null,
+    "scenesPct": 100,
+    "framesPerView": 2.67,
+    "repeatedPct": 62.5,
+    "views": 6
+   },
+   "blank-cuts": {
+    "textsPct": null,
+    "scenesPct": 59.1,
+    "framesPerView": 2.83,
+    "repeatedPct": 23.5,
+    "views": 6
+   }
+  }
+ }
+}
