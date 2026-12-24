@@ -92,6 +92,10 @@ It helps only if false labels share wording and real ones do not, and nothing sh
 
 What is left for this gate is better labels.
 
+## Update, 24 December 2026: classifier version 27
+
+18 Hindi terms that could never match now do. The simulators draw their own labels and never call the classifier, so they can only show that nothing else changed. Seed 27182845, written down before use.
+
 ## Delivery
 
 Existing tests already cover a refused desktop permission, a closed or busy tab, an interrupted worker, retries, expiry, two tabs, pause, snooze and test reminders that leave history alone. "Accepted by Chrome" is never recorded as seen. One gap was closed: a reminder already delivered is not repeated when the worker stops before saving its cooldown.

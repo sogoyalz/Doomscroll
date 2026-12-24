@@ -17,6 +17,7 @@
 // inside "example"); `phrases` match on word boundaries. Devanagari and other
 // non-Latin words are supported — the tokenizer keeps combining marks.
 
+import { matchText } from './text-normalize.js';
 import { CHARGED_CATEGORIES, TOPIC_CATEGORIES, type Category } from './taxonomy.js';
 
 /**
@@ -46,8 +47,10 @@ import { CHARGED_CATEGORIES, TOPIC_CATEGORIES, type Category } from './taxonomy.
  * after the emotional decision, and one everyday Hindi word such as "khana"
  * no longer names a topic by itself (EVERYDAY_HINDI).
  * v26 reads words that contain invisible characters. The word lists are unchanged.
+ * v27 cleans the terms the way captions are cleaned (asRead), so 18 Hindi terms
+ * with a nukta or chandrabindu can match. No term was added or removed.
  */
-export const LEXICON_VERSION = 26;
+export const LEXICON_VERSION = 27;
 
 export type ClassifiableCategory = Exclude<Category, 'neutral'>;
 
@@ -1589,16 +1592,30 @@ const EARLIER_TOPICS = withTerms(TOPICS, HINDI_TOPICS);
 export const AFTER_TONE: ReadonlyMap<string, ReadonlySet<string>> = new Map(
   (Object.keys(STUDENT_TOPICS) as (keyof typeof STUDENT_TOPICS)[]).map((key) => {
     const { words, phrases, hashtags } = EARLIER_TOPICS[key];
-    const before = new Set([...words, ...phrases, ...hashtags.map((tag) => `#${tag}`)]);
+    const before = new Set([...words.map(matchText), ...phrases.map(matchText), ...hashtags.map((tag) => `#${tag}`)]);
     const { words: w, phrases: p, hashtags: h } = STUDENT_TOPICS[key];
-    return [key, new Set([...w, ...p, ...h.map((tag) => `#${tag}`)].filter((term) => !before.has(term)))];
+    return [key, new Set([...w.map(matchText), ...p.map(matchText), ...h.map((tag) => `#${tag}`)].filter((term) => !before.has(term)))];
   }),
 );
 
-export const LEXICON: Record<ClassifiableCategory, CategoryLexicon> = {
+/**
+ * The tables above keep the usual spelling ("साड़ी"). Captions are compared
+ * after matchText, so the terms go through it too. Two spellings that become
+ * one count once.
+ */
+function asRead<K extends ClassifiableCategory>(tables: Record<K, CategoryLexicon>): Record<K, CategoryLexicon> {
+  const read = (terms: string[]) => [...new Set(terms.map(matchText))];
+  const cleaned = { ...tables };
+  for (const key of Object.keys(tables) as K[]) {
+    cleaned[key] = { ...tables[key], words: read(tables[key].words), phrases: read(tables[key].phrases) };
+  }
+  return cleaned;
+}
+
+export const LEXICON: Record<ClassifiableCategory, CategoryLexicon> = asRead({
   ...CHARGED,
   ...withTerms(EARLIER_TOPICS, STUDENT_TOPICS),
-};
+});
 
 /**
  * Tie-break order, most specific first, and — crucially — charged before

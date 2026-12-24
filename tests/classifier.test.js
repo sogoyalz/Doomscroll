@@ -526,15 +526,34 @@ describe('looking terms up by the words of a text', () => {
   const matched = (captionText, category) =>
     [...classifyDetailed(input({ captionText })).scores.find((score) => score.category === category).matched];
 
-  // Left out: terms that begin with a negation, which cancels them, and Hindi
-  // terms spelled with a nukta or chandrabindu, which captions lose on cleaning.
-  const unreachable = /\b(not|never|no)\b|[\u093c\u0901]/;
+  // Left out: terms that begin with a negation, which cancels them.
+  const unreachable = /\b(not|never|no)\b/;
 
   it('finds every reachable lexicon word and phrase written in a caption', () => {
     const missed = Object.entries(LEXICON).flatMap(([category, { words, phrases }]) =>
       [...words, ...phrases].filter((term) => !unreachable.test(term.normalize('NFD')) &&
         !matched(`so ${term} today`, category).includes(term)));
     expect(missed).toEqual([]);
+  });
+
+  it.each([
+    ['sad', 'आँसू', 'ग़म'], ['breakup', 'बेवफ़ा'], ['angry', 'नाराज़'], ['romantic', 'इश्क़'], ['comedy', 'मज़ाक'],
+    ['dance', 'भांगड़ा'], ['sports', 'खिलाड़ी'], ['fashion', 'साड़ी', 'कपड़े'], ['travel', 'पहाड़ों'],
+    ['entertainment', 'फ़िल्म'], ['learning', 'पढ़ाई'], ['news', 'बड़ी खबर'], ['family', 'माँ के हाथ'],
+    ['vehicles', 'नई गाड़ी', 'पुरानी गाड़ी', 'गाड़ी की सर्विस'],
+  ])('reads %s terms with and without their Hindi dots, once', (category, ...terms) => {
+    for (const term of terms) {
+      const plain = term.normalize('NFD').replace(/\u093c/g, '').replace(/\u0901/g, '\u0902').normalize('NFC');
+      for (const written of [term.normalize('NFC'), term.normalize('NFD'), plain]) {
+        expect(matched(`आज ${written} है`, category), written).toEqual([plain]);
+      }
+    }
+  });
+
+  it('reads a Hindi tag like the same word in a caption, and still respects "not"', () => {
+    expect(classify(input({ hashtags: ['साड़ी'] }))?.category).toBe('fashion');
+    expect(classify(input({ captionText: 'मैं नाराज़ हूँ' }))?.category).toBe('angry');
+    expect(classify(input({ captionText: 'नाराज़ मत हो' }))?.category).toBe('neutral');
   });
 
   it('finds phrases whose first word is stretched or spelled another way', () => {
