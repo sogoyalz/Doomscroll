@@ -19,7 +19,7 @@ Effect-size checks (≥60% dominance among charged, ≥1.5× baseline) are kept.
 - Chosen: **window 30, α 0.01, min charged 5** (`node scripts/simulate-detector.mjs --calibrate` / `--windows`).
 
 ## Final validation (held-out seed 9001, 1,000 sessions × 100 reels per scenario)
-`evidence/detector-new.txt` (shipped) vs `evidence/detector-legacy.txt` (old config, same seed). Values are sessions with ≥1 detection [95% Wilson CI].
+[detector-new.txt](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/docs/implementation/evidence/detector-new.txt) (shipped) vs [detector-legacy.txt](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/docs/implementation/evidence/detector-legacy.txt) (old config, same seed). Values are sessions with ≥1 detection [95% Wilson CI].
 
 | Scenario | Legacy | New | Reach notify (new) |
 |---|---|---|---|
@@ -78,9 +78,9 @@ To pass, two pre-existing test fixtures had been rewritten to interleave their r
 
 ### Results (held-out seed 9001, 1,000 sessions, shipped config: window 30, α 0.01, earlier session supplied)
 Sessions with ≥ 1 detection [95% Wilson CI]. Evidence:
-- `evidence/detector-new.txt` (1.3.0)
-- `evidence/detector-1.2.0.txt` (same scenarios, previous detector)
-- `evidence/detector-legacy.txt` (no significance gate)
+- [detector-new.txt](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/docs/implementation/evidence/detector-new.txt) (1.3.0)
+- [detector-1.2.0.txt](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/docs/implementation/evidence/detector-1.2.0.txt) (same scenarios, previous detector)
+- [detector-legacy.txt](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/docs/implementation/evidence/detector-legacy.txt) (no significance gate)
 
 | Scenario | No gate | 1.2.0 | 1.3.0 |
 |---|---|---|---|

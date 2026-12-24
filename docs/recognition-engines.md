@@ -30,7 +30,7 @@ That build has its own file name and build ID, so a tab from one build is refuse
 - It never names a tone, so it cannot start a reminder by itself. The word lists still can.
 - The score is a share between the topics, spread with the model's own training temperature. It is not a probability. The 0.60 and 0.15 limits are the ones of the other engine and were not fitted.
 
-**There is no accuracy result.** The checks show that it runs on the device, sends nothing, and is saved under its own name. An [earlier comparison](doomscroll-2/25_SEMANTIC_MODEL_FEASIBILITY.md) on developer-written captions found this method worse than the word lists in English. Choosing an engine waits for human labels (B12, B14).
+**There is no accuracy result.** The checks show that it runs on the device, sends nothing, and is saved under its own name. An [earlier comparison](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/docs/doomscroll-2/25_SEMANTIC_MODEL_FEASIBILITY.md) on developer-written captions found this method worse than the word lists in English. Choosing an engine waits for human labels (B12, B14).
 
 Do not share the full E5 build. The converted copy of the model states no licence of its own, and it needs about [1 GB of memory](research/TEXT_MODELS.md) at peak.
 

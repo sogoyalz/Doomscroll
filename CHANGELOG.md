@@ -31,14 +31,14 @@
 - A new install records nothing until you press **Start tracking**, beside a list of what will be saved. Updates keep tracking as it was.
 - Settings keeps tuning, diagnostics and logs under **Advanced**, and answers "Why no reminder?" and "Why no label?" in plain words. Switches in the reminder setup box no longer cover their text, and small headings have readable contrast.
 - Keep reminder cards in front of the diagnostic panel, and mark unsaved reminder choices more clearly. See [the 1-minute reminder](docs/reminder-visibility.md).
-- Update build and test tools to clear six high-severity advisories. Packages are byte-identical. See [dependency audit](docs/dependency-audit.md).
+- Update build and test tools to clear six high-severity advisories. Packages are byte-identical.
 - Words with everyday literal uses ("broken", "closure", "stress", "left me") no longer give a Reel an emotional label unless the caption is about feelings. Hindi "mat" now negates. Classifier version 22; stored labels are re-read where their text is still available. See [evidence and limits](docs/tone-precision.md).
 - Find Reels without relying on English interface labels, keep a view when one field cannot be read, and count cut-off, missing and unreadable captions separately. See [capture resilience](docs/capture-resilience.md).
 - One uncertain label no longer cancels a pattern reminder. Uncertain labels are left out of both the recent window and the history, and your own corrections count. See [results and limits](docs/reminder-reliability.md).
 - Exports show each saved analysis with the version that made it and never re-read old records. Builds carry a source ID, and Settings shows processing delay and the last problem. See [analysis provenance](docs/analysis-provenance.md).
 - Experimental build only: stop using Hindi speech as evidence and say why; repair the media benchmark. See [media safety and benchmark](docs/media-benchmark.md).
-- Stop reading 📈, 📉 and 🖤 as evidence, need a person after "in love with", and recognize breakup captions that borrow romance words. Classifier version 23. The reminder setup box offers 1 minute and says when choices are not saved. See [live test fixes](docs/live-test-label-fixes.md).
-- Experimental build only: save a view at once with the rules and improve its labels afterwards, so slow analysis no longer delays counting. See [save first](docs/save-first.md).
+- Stop reading 📈, 📉 and 🖤 as evidence, need a person after "in love with", and recognize breakup captions that borrow romance words. Classifier version 23. The reminder setup box offers 1 minute and says when choices are not saved.
+- Experimental build only: save a view at once with the rules and improve its labels afterwards, so slow analysis no longer delays counting.
 - Add an optional Reel limit per session, beside the time reminder. It counts saved views and does not depend on labels. Off by default. See [Reel limit](docs/reel-limit.md).
 - Experimental build only: look at the picture three times and read the one frame most likely to show words, instead of always the first. See [media schedule](docs/media-schedule.md#which-frame-is-read).
 - Experimental build only: read image and sound only when a view lasted long enough and its text says little, give up after a long wait, pause after repeated failures, and stop at once when switched off. See [media schedule](docs/media-schedule.md).
@@ -102,7 +102,7 @@ defaults to "not paused", and stored views are re-analysed once with lexicon v16
 
 ### Reminders
 - **Pause reminders** from the popup, for 1 hour or the rest of today, without pausing tracking. A time reminder that falls due during a pause waits until it ends. Reminder status shows the pause.
-- **Fresher pattern reminders.** "5 of the last 30" now also needs at least 2 of the last 5 classified reels to be in the category, so a reminder is not shown long after the pattern has stopped. In simulation, late reminders after a pattern ended fell from 181 to 98 (dev seeds) and 187 to 112 (validation seeds), median 8 → 5–6 reels late; sudden-shift sessions reminded fell by 1.4–2 points. A run of 5 in a row is unchanged. See docs/doomscroll-2/22_REMINDER_TRADEOFF.md §6.
+- **Fresher pattern reminders.** "5 of the last 30" now also needs at least 2 of the last 5 classified reels to be in the category, so a reminder is not shown long after the pattern has stopped. In simulation, late reminders after a pattern ended fell from 181 to 98 (dev seeds) and 187 to 112 (validation seeds), median 8 → 5–6 reels late; sudden-shift sessions reminded fell by 1.4–2 points. A run of 5 in a row is unchanged. See [the comparison](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/docs/doomscroll-2/22_REMINDER_TRADEOFF.md) §6.
 - **Multiple tabs:** dismissing a test reminder in one tab removes it from every tab; a test reminder replaced by a real one is recorded as cancelled, not as no response; taking a break from another tab withdraws an open pattern reminder.
 
 ### Classification (lexicon v16)
@@ -136,7 +136,7 @@ compatible (stored data is migrated in place), so it is not a major version.
 - A reminder is shown on one channel only; if Chrome refuses a desktop notification, the page card is shown instead and the record says why.
 - Reminder status in Settings reports each kind separately, in plain language.
 - New installs get a "Choose your reminders" card: both kinds explained, time limit, personalized reminders with a sensitivity, where reminders appear, a preview and how to turn them off. Nothing is enabled unless chosen; "Not now" changes no settings. It can be reopened from Settings and starts from the current settings.
-- The gentlest personalized reminder can be earned by 5 reels of the category in the 30-reel window once a pattern is detected, not only 5 in a row. In simulation with realistic session lengths it reaches about half of sudden-shift sessions (most of those with 50 or more reels after the shift); see docs/doomscroll-2/22_REMINDER_TRADEOFF.md.
+- The gentlest personalized reminder can be earned by 5 reels of the category in the 30-reel window once a pattern is detected, not only 5 in a row. In simulation with realistic session lengths it reaches about half of sudden-shift sessions (most of those with 50 or more reels after the shift); see [the comparison](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/docs/doomscroll-2/22_REMINDER_TRADEOFF.md).
 - A retried reminder records the evidence it was shown for.
 
 ### Classification (lexicon v15, taxonomy v2)
