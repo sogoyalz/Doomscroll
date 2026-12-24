@@ -12,7 +12,7 @@
 - If Chrome stops the extension in the middle of deleting everything, or of recounting past days after a session-gap change, the work is finished the next time it starts. Old history is also deleted on time when Chrome loses its daily alarm.
 - After the computer's clock was ahead and then corrected, tracking, a break, a cooldown or a limit reminder could stay blocked until the wrong date arrived. Fixed.
 - **Why no reminder?** now names what stopped the clock or held a due reminder back, and **Copy reminder report** gives the same as text: settings, counts and times only.
-- The [release candidate](docs/release-candidate.md) puts limits first and calls topic and tone labels guesses. Personalized detection missed its false-reminder target, so only experimental builds include it. Production ignores earlier opt-ins.
+- The release candidate puts limits first and calls topic and tone labels guesses. Personalized detection missed its false-reminder target, so only experimental builds include it. Production ignores earlier opt-ins.
 - [Performance](docs/research/PERFORMANCE.md) improvements reduce the wait after updates and speed up relabelling large histories.
 - Settings is shorter: three groups (**Reminders**, **Tracking and your data**, **What you watched**), with everything else under **Advanced**. The setup box now takes the place of the reminder controls instead of repeating them, one test button follows the place you chose, and the page says why some Reels stay "Unknown". No setting was removed or changed. See [what moved](docs/simple-settings.md).
 - Say plainly when the personalized reminder may never start: the popup, Settings, the setup box and **Why no reminder?** give the counts and suggest a time or Reel limit instead of "waiting for more history". When the reminder fires is unchanged. See [whether it can start](docs/reminder-visibility.md#whether-the-personalized-reminder-can-start).
@@ -21,8 +21,8 @@
 - People who update from a version before 1.9.2 are shown once what is newly saved. Tracking waits until they choose to continue, to save no text, or to stay off. This replaces "updates keep tracking as it was" for those versions.
 - Experimental builds only: English speech is read about 44% faster with the same answers, by encoding the sound once instead of twice. Smaller speech models were tried and were not good enough. See [results](docs/research/SMALL_SPEECH_MODEL.md).
 - Experimental builds only: a smaller runtime, and an optional smaller text model that answers like E5 Small with half the memory. See [results](docs/research/SMALL_TEXT_MODEL.md).
-- Watch time no longer includes time the computer was asleep with a Reel on screen. It could add up to ten minutes to that Reel. See [harder situations](docs/release-candidate.md#harder-situations).
-- With both limits set, the time reminder now comes at least one minute after the Reel reminder instead of ten. Found in a [30-Reel rehearsal](docs/release-candidate.md#rehearsal-on-a-made-up-page).
+- Watch time no longer includes time the computer was asleep with a Reel on screen. It could add up to ten minutes to that Reel.
+- With both limits set, the time reminder now comes at least one minute after the Reel reminder instead of ten.
 - A time or Reel limit you set is no longer held back ten minutes by an automatic reminder, or lost when Chrome stops the background worker at the wrong moment. The popup names the limit in force. See [the 1-minute reminder](docs/reminder-visibility.md).
 - Fewer false personalized reminders: a tone that always arrives in runs is no longer news. See [results and costs](docs/reminder-reliability.md#update-23-december-2026-repeated-runs).
 - Name topics in Hindi captions: every topic has everyday words in Hindi script and Hinglish. Tones are unchanged. Classifier version 24; stored labels are re-read where their text is still available. See [Hindi topics](docs/hindi-topics.md).

@@ -99,7 +99,7 @@ are rejected.
 1. Sign in to the [Developer Dashboard](https://chrome.google.com/webstore/devconsole).
    First-time publishers register and pay Google's one-time fee. Enable
    2-Step Verification on the publisher account. For a new listing, select
-   **New item**. Once the candidate passes the manual release gates, build with `npm run package` and select the rules ZIP named in the [release candidate](release-candidate.md). The separate model ZIP is experimental.
+   **New item**. Once the candidate passes the manual release gates, build with `npm run package` and select the rules ZIP it writes, `doomscroll-1.9.2.zip`. The separate model ZIP is experimental.
    Do not upload the repository folder or `dist/` by hand.
 2. Paste the single purpose, the permission justifications, and the listing
    copy from this file.
@@ -150,7 +150,7 @@ real account.
 
 ## Still yours to finish
 
-An archive is not approval. The [release candidate](release-candidate.md)
+An archive is not approval. The release
 still has open live and beta gates. Do not describe those as passed in the
 store form.
 
