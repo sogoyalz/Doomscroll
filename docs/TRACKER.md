@@ -18,7 +18,7 @@ The one list of roadmap work and open problems. Where to continue: [handoff](HAN
 | B08 Labelling | Blocked by human-labelled data | Tool | [workflow](research/ANNOTATION_WORKFLOW.md); about 6 key presses a Reel (was 67); one command compares everything | Pilot labels, a second person, ethics review | Not part of the extension |
 | B09 Label list | Partially implemented | Draft contract, used by the tools and prototype | [contract](taxonomy-contract.md) | Freeze after the pilot | No |
 | B10 Evaluation | Blocked by human-labelled data | Tool | [harness](research/EVALUATION_HARNESS.md); runs end to end | Labels | Not part of the extension |
-| B11 Baselines | Blocked by human-labelled data | Tool | [harness](research/EVALUATION_HARNESS.md#the-learned-baseline); runs end to end | Labels for any result | No |
+| B11 Baselines | Blocked by human-labelled data | Tool | [harness](research/EVALUATION_HARNESS.md#a-dataset-with-splits); runs end to end | Labels for any result | No |
 | B12 Language models | Experimental | Tool, and two engines in test builds | [candidates](research/TEXT_MODELS.md), [engines](recognition-engines.md), [small copy](research/SMALL_TEXT_MODEL.md) | Labels for any choice | No. The E5 copy states no licence |
 | B13 Confidence | Blocked by human-labelled data | Tool | [decisions](research/DECISIONS.md); runs end to end | Labels for any fit | No |
 | B14 New recognition engine | Partially implemented | One interface for engines, and [save first](save-first.md) | `tests/engines.test.js` | A candidate that passes the gate | No |
