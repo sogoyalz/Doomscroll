@@ -1342,9 +1342,10 @@ test('an update from the public 1.1.0 records nothing until the person has seen 
     await old.evaluate(() => new Promise((done) => setTimeout(done, 1000)));
     // Version 1.1.0 tracked by default and stored no choice about it.
     await old.evaluate(() => chrome.storage.local.set({ 'doomscroll:settings': { retentionDays: 30 } }));
-    // A view in its own database, as version 1.1.0 leaves it (schema 5).
-    await old.evaluate((startedAt) => new Promise((done, fail) => {
-      const open = indexedDB.open('doomscroll', 5);
+    // A view in its own database. The real 1.1.0 leaves schema 5; the stand-in used
+    // without that build is this version's own code and has already made its own.
+    await old.evaluate(({ startedAt, schema }) => new Promise((done, fail) => {
+      const open = indexedDB.open('doomscroll', schema);
       open.onerror = () => fail(open.error);
       open.onupgradeneeded = () => {
         const store = open.result.createObjectStore('reelEvents', { keyPath: 'id' });
@@ -1354,11 +1355,11 @@ test('an update from the public 1.1.0 records nothing until the person has seen 
       open.onsuccess = () => {
         const tx = open.result.transaction('reelEvents', 'readwrite');
         tx.objectStore('reelEvents').put({ id: 'from-1.1.0', reelShortcode: 'FROM110', sessionId: 'old', startedAt, endedAt: startedAt + 4000,
-          watchDurationMs: 4000, captionText: 'an old caption', hashtags: [], audioName: null, authorHandle: null, category: null, confidence: null });
+          watchDurationMs: 4000, captionText: 'an old caption', hashtags: [], audioName: null, authorHandle: null, category: null, categoryConfidence: null, subtags: [] });
         tx.oncomplete = () => { open.result.close(); done(); };
         tx.onerror = () => fail(tx.error);
       };
-    }), Date.now() - 86400000);
+    }), { startedAt: Date.now() - 86400000, schema: process.env.DOOMSCROLL_OLD_BUILD ? 5 : undefined });
     await rm(extension, { recursive: true });
     await cp(next, extension, { recursive: true });
     const updated = context.waitForEvent('serviceworker');
