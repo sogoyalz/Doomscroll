@@ -98,7 +98,12 @@ function intervene(payload = {}, sender = { id: 'doomscroll-test' }) {
 /** Lets the dismiss handler's promise chain settle. */
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
-beforeEach(() => {
+beforeEach(async () => {
+  // Deleting the history clears whatever an earlier test left on screen, silently.
+  sendMessage = vi.fn().mockResolvedValue({ ok: true });
+  for (const fn of changeListeners) fn({ 'doomscroll:discardViewsBefore': { newValue: Date.now() } }, 'local');
+  await settle();
+  await settle();
   vi.spyOn(document, 'hasFocus').mockReturnValue(true);
   dwell.currentTarget.mockReturnValue(document.body);
   store = { 'doomscroll:settings': { trackingEnabled: true } };
