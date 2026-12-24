@@ -124,6 +124,7 @@ export function Options() {
   const [panelsFailed, setPanelsFailed] = useState(0);
   const [panelsSettled, setPanelsSettled] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [deleted, setDeleted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Distinct from `error`, which means the page could not load at all. This
   // one is a button that did not do what it said, on a page that otherwise
@@ -212,6 +213,10 @@ export function Options() {
     swapped.current = false;
     document.getElementById(showSetup ? 'reminder-setup-heading' : 'reminders-heading')?.focus();
   }, [showSetup]);
+  // The message is at the top of the page, far from the button just used.
+  useEffect(() => {
+    if (deleted) document.getElementById('deleted')?.focus();
+  }, [deleted]);
   const justStarted = useRef(false);
   const tracking = settings?.trackingEnabled;
   useEffect(() => {
@@ -390,6 +395,8 @@ export function Options() {
       )}
       <Alerts
         brandNew={brandNew && settings.trackingEnabled}
+        deleted={deleted}
+        remindersOn={hasLimit(settings) || settings.repetitionEnabled || settings.interventionEnabled}
         writeFailure={writeFailure}
         health={health}
         drifting={drifting}
@@ -403,7 +410,11 @@ export function Options() {
       {showSetup ? (
         <ReminderSetup
           settings={settings}
-          patch={patch}
+          patch={(update) => {
+            // Saving a limit already closes the card, before onDone is reached.
+            swapped.current = true;
+            return patch(update);
+          }}
           requestNotifications={requestNotifications}
           onDone={finishSetup}
           reason={outlookNote}
@@ -595,10 +606,10 @@ export function Options() {
             />
             <span className="switch" />
             <span className="toggle-text">
-              Minimal collection: keep only categories and timings
+              Minimal collection: keep no captions or names
               <span className="fine">
-                New Reels are saved without caption, on-screen text, hashtags, audio name or creator,
-                and under a keyed pseudonym so repeats can be counted. You cannot review them or see
+                New Reels are saved with their guessed topic and tone and their timings, without
+                caption, on-screen text, hashtags, audio name or creator, and under a keyed pseudonym so repeats can be counted. You cannot review them or see
                 their creators. Already-saved history is not changed.
               </span>
             </span>
@@ -643,8 +654,11 @@ export function Options() {
               if (!confirm('Delete all tracked history? Settings are kept.')) return;
               // Reported rather than swallowed: this is the one button whose
               // silent failure leaves someone believing their history is gone.
+              setDeleted(false);
+              setActionError(null);
               void send('CLEAR_DATA', {})
                 .then(() => load())
+                .then(() => setDeleted(true))
                 .catch((err: unknown) => {
                   setActionError(`Your history was not deleted. ${String(err)}`);
                 });

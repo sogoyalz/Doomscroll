@@ -281,16 +281,18 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone, r
       <p className="fine">
         You can change or turn off any reminder at any time here in Settings.
       </p>
-      <p className="setup-unsaved" role="status">
-        {unsaved && `Not saved yet. Click “${saveLabel}” to use these choices.`}
-      </p>
-      <div className="setup-actions">
-        <button className="action" type="button" disabled={saving} onClick={() => void save()}>
-          {saveLabel}
-        </button>
-        <button className="link" type="button" disabled={saving} onClick={() => void onDone('skipped')}>
-          Not now
-        </button>
+      <div className={unsaved ? 'setup-footer is-unsaved' : 'setup-footer'}>
+        <p className="setup-unsaved" role="status">
+          {unsaved && `Not saved yet. Click “${saveLabel}” to use these choices.`}
+        </p>
+        <div className="setup-actions">
+          <button className="action" type="button" disabled={saving} onClick={() => void save()}>
+            {saveLabel}
+          </button>
+          <button className="link" type="button" disabled={saving} onClick={() => void onDone('skipped')}>
+            Not now
+          </button>
+        </div>
       </div>
     </section>
   );

@@ -447,6 +447,15 @@ describe('isIncomplete', () => {
   });
 });
 
+it('never completes a cut-off caption with one read from another video', () => {
+  const cut = { shortcode: null, identity: 'someone|abc.mp4', captionText: 'my morning', captionCompleteness: 'truncated',
+    videoBasename: 'abc.mp4', hashtags: [], audioName: null, authorHandle: 'someone' };
+  const full = { ...cut, captionText: 'my morning run by the river', captionCompleteness: 'complete' };
+  expect(fillMissingFields(cut, full).captionText).toBe('my morning run by the river');
+  expect(fillMissingFields(cut, { ...full, videoBasename: 'other.mp4' })).toMatchObject({
+    captionText: 'my morning', captionCompleteness: 'truncated' });
+});
+
 describe('fillMissingFields', () => {
   const snap = (over = {}) => ({
     shortcode: null,

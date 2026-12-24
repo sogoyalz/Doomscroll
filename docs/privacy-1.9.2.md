@@ -40,8 +40,9 @@ in Settings. New installs default to 30 days; installs updated from version
 category) are kept until you delete history.
 
 **Minimal collection mode.** Off by default (Settings → Tracking and your data). When
-on, each new reel is classified on your device and then saved with only its
-category, confidence, timings and session. The caption, on-screen text, hashtags, audio name,
+on, each new reel is classified on your device and then saved with its category
+(topic or tone), scores, timings, time zone and session, and how the label was made:
+the versions used, which kinds of text were present, and why there is no label. The caption, on-screen text, hashtags, audio name,
 creator handle and matched keywords are not saved. The reel itself is stored as
 a keyed pseudonym (HMAC-SHA-256 with a random secret kept in this browser), so
 repeat views can be counted without storing the reel's ID. This is
