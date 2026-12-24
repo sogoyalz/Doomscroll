@@ -1,0 +1,22 @@
+{
+  "indic-e5-small": {
+    "repository": "cidcodes/indic-e5-small", "revision": "ffd733c5a6bf7176ac423d683da51a1fae3462a8",
+    "base": "intfloat/multilingual-e5-small", "license": "MIT (its own card; training text CC-BY-4.0)", "prefix": "query: ",
+    "files": {
+      "config.json": "c6b210c09e1b9ead43ecd3774ff7f3acafeb27bd3811fa6537c88dda4f05893f",
+      "tokenizer.json": "a5934fca59a09169269b44df5fd61e6c6d6a219527c0355fa94fd34034aff432",
+      "tokenizer_config.json": "d8009523036e12966045fbddc5ec078f5015e6e36620287bda1bf2d1e1bcfee7",
+      "onnx/model_quantized.onnx": "d7bf1db6daf3fb3d14710cc6aff8e4746b748223b481aa59bac52138888783b1"
+    }
+  },
+  "hinglish-embed-small": {
+    "repository": "rahul27474/hinglish-embed-small", "revision": "7e35eeb6e6840a3a8aa65ed89598f2196b90e6a2",
+    "base": "intfloat/multilingual-e5-small", "license": "MIT (its own card; one training set has a disputed licence, see docs/research/MULTILINGUAL.md)", "prefix": "query: ",
+    "files": {
+      "config.json": "a45f1247f65edb31466a18d40c513cffc24b54e56af612d08a389e390119aaa9",
+      "tokenizer.json": "e511b365b641c467a6e10cdba480081fb0647974ba73dfeb7eb38c8c22f8f7f0",
+      "tokenizer_config.json": "c6676a293fdc05574d56f8c74f5a8c17d63abfc3439dd400cffed8f0c81a6645",
+      "onnx/model_quantized.onnx": "4b98d8e91eb42cb7cea0f100727712928f847ddfc34e9c1272155148d3aafa3d"
+    }
+  }
+}

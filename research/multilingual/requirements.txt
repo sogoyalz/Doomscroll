@@ -1,0 +1,12 @@
+# Only for make-small-encoder.sh. The versions matter: newer onnxruntime
+# scales the word table differently and gives another file.
+onnxruntime==1.17.3
+onnx==1.15.0
+numpy==1.26.4
+protobuf==4.25.8
+flatbuffers==24.3.25
+packaging==24.2
+sympy==1.13.3
+mpmath==1.3.0
+coloredlogs==15.0.1
+humanfriendly==10.0

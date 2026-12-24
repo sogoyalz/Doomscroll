@@ -1,0 +1,220 @@
+{
+ "language": {
+  "word lists": {
+   "learnedFrom": 80000,
+   "learnSeconds": 0.4,
+   "unseenListWords": {
+    "english": {
+     "uses": 4000,
+     "right": 92.2
+    },
+    "hinglish": {
+     "uses": 3550,
+     "right": 91.2
+    }
+   },
+   "taggedText": {
+    "english": {
+     "uses": 18003,
+     "right": 49.9
+    },
+    "hinglish": {
+     "uses": 10590,
+     "right": 91.8
+    }
+   },
+   "taggedTextUnseenWords": {
+    "english": {
+     "uses": 538,
+     "right": 59.3
+    },
+    "hinglish": {
+     "uses": 244,
+     "right": 91.8
+    }
+   },
+   "captions": {
+    "neighbours count 0": {
+     "english": {
+      "words": 348,
+      "right": 58.6
+     },
+     "hinglish": {
+      "words": 308,
+      "right": 93.5
+     },
+     "borrowed": {
+      "words": 43,
+      "right": 67.4
+     }
+    },
+    "neighbours count 0.5": {
+     "english": {
+      "words": 348,
+      "right": 64.1
+     },
+     "hinglish": {
+      "words": 308,
+      "right": 98.1
+     },
+     "borrowed": {
+      "words": 43,
+      "right": 32.6
+     }
+    }
+   }
+  },
+  "tagged words": {
+   "learnedFrom": 17412,
+   "learnSeconds": 0.1,
+   "unseenListWords": {
+    "english": {
+     "uses": 4000,
+     "right": 96.6
+    },
+    "hinglish": {
+     "uses": 3550,
+     "right": 68.9
+    }
+   },
+   "taggedText": {
+    "english": {
+     "uses": 18003,
+     "right": 89.3
+    },
+    "hinglish": {
+     "uses": 10590,
+     "right": 87.8
+    }
+   },
+   "taggedTextUnseenWords": {
+    "english": {
+     "uses": 538,
+     "right": 92.9
+    },
+    "hinglish": {
+     "uses": 244,
+     "right": 83.6
+    }
+   },
+   "captions": {
+    "neighbours count 0": {
+     "english": {
+      "words": 348,
+      "right": 83
+     },
+     "hinglish": {
+      "words": 308,
+      "right": 85.4
+     },
+     "borrowed": {
+      "words": 43,
+      "right": 95.3
+     }
+    },
+    "neighbours count 0.5": {
+     "english": {
+      "words": 348,
+      "right": 93.7
+     },
+     "hinglish": {
+      "words": 308,
+      "right": 89.6
+     },
+     "borrowed": {
+      "words": 43,
+      "right": 81.4
+     }
+    }
+   }
+  },
+  "both": {
+   "learnedFrom": 97412,
+   "learnSeconds": 0.5,
+   "unseenListWords": {
+    "english": {
+     "uses": 4000,
+     "right": 94.5
+    },
+    "hinglish": {
+     "uses": 3550,
+     "right": 88.7
+    }
+   },
+   "taggedText": {
+    "english": {
+     "uses": 18003,
+     "right": 77.1
+    },
+    "hinglish": {
+     "uses": 10590,
+     "right": 90
+    }
+   },
+   "taggedTextUnseenWords": {
+    "english": {
+     "uses": 538,
+     "right": 78.4
+    },
+    "hinglish": {
+     "uses": 244,
+     "right": 86.9
+    }
+   },
+   "captions": {
+    "neighbours count 0": {
+     "english": {
+      "words": 348,
+      "right": 81.9
+     },
+     "hinglish": {
+      "words": 308,
+      "right": 89.9
+     },
+     "borrowed": {
+      "words": 43,
+      "right": 90.7
+     }
+    },
+    "neighbours count 0.5": {
+     "english": {
+      "words": 348,
+      "right": 92.5
+     },
+     "hinglish": {
+      "words": 308,
+      "right": 95.8
+     },
+     "borrowed": {
+      "words": 43,
+      "right": 60.5
+     }
+    }
+   }
+  }
+ },
+ "letters": {
+  "validation": {
+   "words": 4240,
+   "toDevanagari": {
+    "exact": 22.5,
+    "wrongLetters": 27.7
+   },
+   "toLatin": {
+    "exact": 31.9,
+    "wrongLetters": 19.8
+   }
+  },
+  "test": {
+   "words": 3647,
+   "toDevanagari": {
+    "exact": 20.8,
+    "wrongLetters": 22.7
+   },
+   "toLatin": {
+    "exact": 23,
+    "wrongLetters": 18.8
+   }
+  }
+ }
+}
