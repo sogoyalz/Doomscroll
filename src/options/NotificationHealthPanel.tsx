@@ -6,6 +6,7 @@
 // the content watched is shown beyond what the detection log already shows.
 
 import { useCallback, useEffect, useState } from 'react';
+import { showDesktopNotification, type NotificationResult } from '@shared/desktop-notification.js';
 import { cooldownFor, LEVEL_LABELS } from '@shared/intervene.js';
 import { REASON_LABELS, formatDuration, formatTimestamp } from '@shared/format.js';
 import {
@@ -41,7 +42,15 @@ interface Props {
   outlook: ReminderOutlook;
   latest: DetectionLogEntry | null;
   canNotify: boolean;
+  requestNotifications: () => Promise<boolean>;
 }
+
+const DESKTOP_TEST_FEEDBACK: Record<NotificationResult, string> = {
+  accepted: 'Chrome accepted the test notification. If you missed it, check your system notification settings for Chrome and any active Focus or Do Not Disturb mode.',
+  'permission-required': 'Allow the notification permission when prompted, then try again.',
+  blocked: 'Chrome reports that notifications are blocked. Check your notification settings and try again.',
+  failed: 'Chrome could not send the test notification. Check your notification settings and try again.',
+};
 
 export type PageTestResult = 'shown' | 'busy' | 'no-answer';
 
@@ -106,13 +115,15 @@ function kindLine(decision: DecisionRecord | undefined, delivery: DeliveryRecord
   return parts.length ? parts.join(' ') : 'None yet.';
 }
 
-export function NotificationHealthPanel({ settings, outlook, latest, canNotify }: Props) {
+export function NotificationHealthPanel({ settings, outlook, latest, canNotify, requestNotifications }: Props) {
   const [health, setHealth] = useState<NotificationHealth | null>(null);
   const [budget, setBudget] = useState<TimeBudget | undefined>(undefined);
   const [count, setCount] = useState<ReelCount | undefined>(undefined);
   const [lastFired, setLastFired] = useState<Partial<Record<InterventionLevel, number>>>({});
   const [permission, setPermission] = useState<string>('unknown');
   const [pageTest, setPageTest] = useState<PageTestResult | null>(null);
+  const [desktopTest, setDesktopTest] = useState<NotificationResult | null>(null);
+  const [testing, setTesting] = useState(false);
 
   const refresh = useCallback(async () => {
     setHealth(await readNotificationHealth());
@@ -138,6 +149,22 @@ export function NotificationHealthPanel({ settings, outlook, latest, canNotify }
     // cooldowns, detection or viewing history.
     setPageTest(await requestPageTest().catch(() => 'no-answer' as const));
     await refresh();
+  }
+
+  async function testOnDesktop(): Promise<void> {
+    setTesting(true);
+    setDesktopTest(null);
+    try {
+      setDesktopTest(
+        (await requestNotifications())
+          ? await showDesktopNotification('Doomscroll notification test', 'This is a test of your desktop break reminders.')
+          : 'permission-required',
+      );
+    } catch {
+      setDesktopTest('failed');
+    } finally {
+      setTesting(false);
+    }
   }
 
   const now = Date.now();
@@ -171,7 +198,7 @@ export function NotificationHealthPanel({ settings, outlook, latest, canNotify }
   const patternLine = ready
     ? settings.interventionEnabled
       ? 'On.'
-      : 'Off. They can be switched on below.'
+      : 'Off. They can be switched on above.'
     : `${settings.interventionEnabled ? 'On, but not working yet.' : 'Off.'} ${reason ? `This may never start for you. ${reason} ${instead}` : outlookProgress(outlook)}`;
 
   const latestLine = latest
@@ -185,10 +212,7 @@ export function NotificationHealthPanel({ settings, outlook, latest, canNotify }
   const advice = adviceFor(deliveries.repetition) ?? adviceFor(deliveries.pattern) ?? adviceFor(deliveries.time) ?? adviceFor(deliveries.count);
 
   return (
-    <section className="section" aria-labelledby="notification-health-heading">
-      <h2 className="section-label" id="notification-health-heading">
-        Reminder status
-      </h2>
+    <>
       <details className="why-box" onToggle={() => void refresh().catch(() => undefined)}>
         <summary>Why no reminder?</summary>
         <ul className="why">
@@ -245,14 +269,25 @@ export function NotificationHealthPanel({ settings, outlook, latest, canNotify }
         </dl>
       </details>
       {advice && <p className="section-note">{advice}</p>}
-      <button className="action" type="button" onClick={() => void testOnPage()}>
-        Test reminder on the Instagram page
-      </button>
+      {/* One test button: for the place reminders are set to appear. */}
+      {settings.reminderChannel === 'desktop' ? (
+        <button className="action" type="button" disabled={testing} onClick={() => void testOnDesktop()}>
+          Test desktop notification
+        </button>
+      ) : (
+        <button className="action" type="button" onClick={() => void testOnPage()}>
+          Test reminder on the Instagram page
+        </button>
+      )}
       <p className="section-note" role="status">
-        {pageTest
-          ? PAGE_TEST_FEEDBACK[pageTest]
-          : 'Shows one sample on your open Instagram pages. It is not recorded as a view, a reminder or a cooldown.'}
+        {settings.reminderChannel === 'desktop'
+          ? desktopTest
+            ? DESKTOP_TEST_FEEDBACK[desktopTest]
+            : 'Sends one sample. It is not recorded.'
+          : pageTest
+            ? PAGE_TEST_FEEDBACK[pageTest]
+            : 'Shows one sample on your open Instagram pages. It is not recorded.'}
       </p>
-    </section>
+    </>
   );
 }

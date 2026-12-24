@@ -23,6 +23,7 @@ Written 23 December 2026. Start here, then see the [tracker](TRACKER.md) for all
 | `fix/duplicate-evidence` | A Reel watched again counts once as reminder evidence. Counting similar wording once was tried and refused ([results](reminder-reliability.md#update-23-december-2026-the-same-reel-and-similar-wording)) |
 | `feature/student-topics` | Words for admissions, jobs, coding and film edits, word list 25; one everyday Hindi word names nothing alone. Almost no change on real Reels ([results](student-topics.md)) |
 | `feature/honest-reminder-status` | Says when the personalized reminder may never start, and suggests a limit ([details](reminder-visibility.md#whether-the-personalized-reminder-can-start)). When it fires is unchanged |
+| `feature/simple-settings` | Shorter Settings: three groups, each reminder in one place ([what moved](simple-settings.md)) |
 | `chore/cleanup` | Old reports [archived](archive/README.md), developer tools updated, two research scripts repaired. The extension itself is unchanged |
 | `fix/tougher-practice` | Watch time no longer includes time the computer was asleep. Nine [harder situations](release-candidate.md#harder-situations) tried |
 | `feature/lighter-speech` | Test builds only: English speech about 44% faster with the same answers. Smaller speech models tried and refused ([results](research/SMALL_SPEECH_MODEL.md)) |
@@ -32,7 +33,7 @@ Written 23 December 2026. Start here, then see the [tracker](TRACKER.md) for all
 
 | Check | Result |
 |---|---|
-| Unit tests | 1,865 of 1,865 |
+| Unit tests | 1,870 of 1,870 |
 | Types, lint, private-data scan, dependency advisories | Pass, 0 advisories |
 | Browser, rules build, with accessibility scan | 37 passed, 3 skipped |
 | Browser, experimental build, with accessibility scan | 39 passed, 1 skipped |

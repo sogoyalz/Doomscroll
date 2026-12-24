@@ -64,7 +64,7 @@ export function whyNoReminder(
   if (settings.interventionEnabled) {
     why.push(
       !settings.watchedCategories.length
-        ? 'Personalized: no kind of content is chosen under “Categories worth flagging”, so it can never appear.'
+        ? 'Personalized: no kind of content is chosen under “Categories worth flagging” in Advanced, so it can never appear.'
         : baselineReady
           ? 'Personalized: appears only when one emotional tone is well above your usual amount. ' +
             `It needs ${MIN_CHARGED_SAMPLE} clearly emotional Reels among your latest ${settings.patternWindowSize}` +

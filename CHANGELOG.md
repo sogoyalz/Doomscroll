@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Settings is shorter: three groups (**Reminders**, **Tracking and your data**, **What you watched**), with everything else under **Advanced**. The setup box now takes the place of the reminder controls instead of repeating them, one test button follows the place you chose, and the page says why some Reels stay "Unknown". No setting was removed or changed. See [what moved](docs/simple-settings.md).
 - Say plainly when the personalized reminder may never start: the popup, Settings, the setup box and **Why no reminder?** give the counts and suggest a time or Reel limit instead of "waiting for more history". When the reminder fires is unchanged. See [whether it can start](docs/reminder-visibility.md#whether-the-personalized-reminder-can-start).
 - Name Reels about admissions, internships, coding and film edits, without hiding a feeling about them. One everyday Hindi word such as "khana" no longer names a topic alone. Classifier version 25; stored labels are re-read where their text is still available. On real history it adds little. See [results](docs/student-topics.md).
 - Going back to a Reel no longer counts as new evidence for a personalized reminder: each Reel counts once per session. Totals still count every view. See [the same Reel](docs/reminder-reliability.md#update-23-december-2026-the-same-reel-and-similar-wording).

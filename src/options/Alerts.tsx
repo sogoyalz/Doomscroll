@@ -37,16 +37,12 @@ export function Alerts({
         <div className="alert info welcome" id="welcome" tabIndex={-1}>
           <h2>You&rsquo;re set up. Tracking has started.</h2>
           <p>
-            Refresh Instagram if it is already open. Then use Instagram the way you normally would — this watches the Reels you
-            actually stop on and works out what they have in common. Everything stays on this
-            machine.
+            Refresh Instagram if it is already open, then use it the way you normally would.
+            Everything stays on this computer.
           </p>
           <p>
-            <strong>Reminders are off until you choose them.</strong> A time reminder works from
-            your first session. A repetition reminder flags similar wording across distinct Reels. A personalized content reminder flags a category only when it runs
-            well above <em>your own</em> usual rate for it, so it needs about a week of history
-            before it can appear. A fixed threshold would spend that week accusing you of a
-            problem it had no way to measure.
+            <strong>Reminders are off until you choose them.</strong> A personalized one also needs
+            about a week of your own history first.
           </p>
         </div>
       )}

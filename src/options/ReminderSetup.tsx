@@ -55,7 +55,7 @@ interface Props {
 export function ReminderSetup({ settings, patch, requestNotifications, onDone, reason }: Props) {
   // Only what the person changed here is held; everything else follows the
   // saved settings. A copy taken when the card opened would undo a change made
-  // meanwhile in the sections below.
+  // meanwhile somewhere else, such as a second Settings tab.
   const [changed, setChanged] = useState<
     Partial<Pick<UserSettings, 'timeReminderMinutes' | 'reelReminderCount' | 'repetitionEnabled' | 'interventionEnabled' | 'reminderChannel'>>
   >({});
@@ -134,12 +134,11 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone, r
 
   return (
     <section className="section setup" aria-labelledby="reminder-setup-heading">
-      <h2 className="section-label" id="reminder-setup-heading">
+      <h2 className="group-title" id="reminder-setup-heading" tabIndex={-1}>
         Choose your reminders
       </h2>
       <p className="section-note">
-        Doomscroll records what you watch from now on, but it will not remind you of anything
-        until you choose a reminder here. All of them are off until you turn them on.
+        All of them are off until you turn them on.
       </p>
 
       <fieldset>
@@ -263,8 +262,7 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone, r
       </fieldset>
 
       <p className="fine">
-        You can change or turn off any reminder at any time in the sections below, or pause
-        all tracking from the toolbar popup.
+        You can change or turn off any reminder at any time here in Settings.
       </p>
       <p className="setup-unsaved" role="status">
         {unsaved && `Not saved yet. Click “${saveLabel}” to use these choices.`}

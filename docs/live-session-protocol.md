@@ -84,13 +84,13 @@ Watch the panel as you go. The things worth stopping for:
    reel ID above 90%. Text will be lower — roughly a quarter of reels carry no
    text at all, which is a property of the feed, not a fault. Note which audio
    channel, if any, is matching.
-3. **Export and eyeball.** Settings → Export data. In `doomscroll-reels.csv`:
+3. **Export and eyeball.** Settings → Export reels. In `doomscroll-reels.csv`:
    - Row count is close to the panel's total.
    - No duplicate `reelShortcode` within a few minutes of each other.
    - `startedAt`/`endedAt` are plausible; no zero or negative durations.
    - `sessionId` changes only where you actually stopped for two minutes.
    - `authorHandle` is populated.
-4. **Detection log.** Settings → detection log. Entries should exist even
+4. **Detection log.** Settings → Advanced → Detection log. Entries should exist even
    though nothing fired; `insufficient-history` is the expected reason until
    the configured baseline history and sample requirements are met.
 5. **Console.** One `content script loaded` line per Instagram tab and a

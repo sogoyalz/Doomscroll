@@ -38,7 +38,7 @@ in Settings. New installs default to 30 days; installs updated from version
 1.1.2 or earlier keep 90 days until changed. Daily summaries (counts per
 category) are kept until you delete history.
 
-**Minimal collection mode.** Off by default (Settings → Privacy and data). When
+**Minimal collection mode.** Off by default (Settings → Tracking and your data). When
 on, each new reel is classified on your device and then saved with only its
 category, confidence, timings and session. The caption, on-screen text, hashtags, audio name,
 creator handle and matched keywords are not saved. The reel itself is stored as
@@ -142,8 +142,8 @@ end does not establish that scrolling stopped.
 
 ## Your control
 
-- **Export** — Settings → Export, as CSV: your reels, the detection log, and
-  any interruptions, as separate files
+- **Export** — Settings, as separate CSV files: your reels under Tracking and
+  your data; the detection log and any interruptions under Advanced
 - **Delete** — Settings → Delete history removes all tracked history
 - **Uninstalling** the extension removes everything, including settings
 

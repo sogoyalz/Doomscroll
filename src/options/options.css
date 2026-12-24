@@ -905,10 +905,32 @@ select {
   text-decoration: underline;
   cursor: pointer;
 }
-.page > .link {
-  margin: 0 0 26px;
-}
 .inspector button {
   display: block;
   margin-top: 12px;
+}
+
+/* The page's three groups, as large as the closed "Advanced" line after them. */
+.group-title {
+  margin: 0 0 3px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.group-title:focus {
+  outline: none;
+}
+.controls {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.controls > *,
+.controls > .toggle + .toggle {
+  margin: 0;
+}
+.action + .section-note {
+  margin-top: 8px;
+}
+.part {
+  margin-top: 30px;
 }
