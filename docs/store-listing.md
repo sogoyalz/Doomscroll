@@ -154,11 +154,11 @@ An archive is not approval. The release
 still has open live and beta gates. Do not describe those as passed in the
 store form.
 
-- [x] Privacy policy text is in `PRIVACY.md`, including the limited-use statement the form asks you to certify.
+- [x] Privacy policy text for this version is in `docs/privacy-1.9.2.md`, including the limited-use statement the form asks you to certify.
 - [x] Candidate version `1.9.2` matches in `manifest.json` and `package.json`.
 - [x] `npm run package` checks that the zip's permissions match the source, that source code does not send network requests, and that Direct and Accounts stay excluded.
 - [ ] Verify the rules ZIP digest and confirm the candidate release gates before uploading it.
-- [ ] Publish the current `PRIVACY.md` on the day the new version goes public. On 23 December 2026 the hosted page was still the version of 24 November 2026, written for the public 1.1.0.
+- [ ] On the day 1.9.2 goes public, move `docs/privacy-1.9.2.md` over `PRIVACY.md`. Until then `PRIVACY.md`, the hosted page, describes the public 1.1.0.
 - [x] Nothing is recorded on a new install before **Start tracking** is pressed.
 
 Review usually takes a few days. A reviewer who asks about Instagram access
