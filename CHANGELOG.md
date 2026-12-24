@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Settings no longer offers an empty detection log. The normal build stopped running that check, but still said "Scroll some reels and come back". Entries from an earlier build can still be read and exported.
 - 18 Hindi words and phrases on the word lists, such as साड़ी, पढ़ाई and नाराज़, could never match because of their dots. They are now read with or without them. No word was added. Classifier version 27; stored labels are re-read where the text was kept.
 - A word with an invisible character inside, which some Hindi keyboards add, is read like any other word. The word lists are unchanged. Classifier version 26; stored labels are re-read where their text is still available. No label changed in 2,324 captions tried.
 - Add a daily limit in minutes, in Reels, or both. It adds up every session of the day, so coming back later does not start it again. Optional: a warning at 50, 75 or 90%, and a harder-to-pass dialog. The popup shows what is used and left today. Off by default. See [limits](docs/reel-limit.md).

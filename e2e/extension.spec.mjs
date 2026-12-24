@@ -321,8 +321,33 @@ test('Settings answers why there is no reminder and no label, and keeps technica
   await expect(options.getByRole('button', { name: 'Check again' })).toBeFocused();
 
   await openPart('Advanced');
-  for (const part of ['Diagnostic panel', 'Temporary classification inspector', 'What Doomscroll could understand', 'Detection log'])
+  for (const part of ['Diagnostic panel', 'Temporary classification inspector', 'What Doomscroll could understand'])
     await expect(options.getByRole('heading', { name: part, exact: true })).toBeVisible();
+  // The normal build runs no pattern check, so it offers the log only when an earlier build left entries.
+  const log = options.getByRole('heading', { name: 'Detection log', exact: true });
+  const exportLog = options.getByRole('button', { name: 'Export detection log' });
+  if (!isModelManifest(packagedManifest())) {
+    await expect(log).toHaveCount(0);
+    await expect(exportLog).toHaveCount(0);
+    await options.evaluate((at) => new Promise((done, fail) => {
+      const open = indexedDB.open('doomscroll');
+      open.onerror = () => fail(open.error);
+      open.onsuccess = () => {
+        const tx = open.result.transaction('detectionLog', 'readwrite');
+        tx.objectStore('detectionLog').put({ id: 'earlier', at, lastAt: at, occurrences: 3, sessionId: 's', detected: false,
+          category: null, share: 0, baselineShare: 0, ratio: 0, windowSample: 0, chargedSample: 0, baselineSample: 0,
+          streak: 0, reason: 'insufficient-history', trigger: null, baselineShareLong: 0, pacePerSec: 0, hourOfDay: 9, wouldHaveActed: false });
+        tx.oncomplete = () => { open.result.close(); done(); };
+      };
+    }), Date.now());
+    await options.reload();
+    await openPart('Advanced');
+  }
+  await expect(log).toBeVisible();
+  const saved = options.waitForEvent('download');
+  await exportLog.click();
+  const lines = readFileSync(await (await saved).path(), 'utf8').trim().split('\n');
+  expect(lines.length).toBeGreaterThan(1);
 });
 
 test('real content scripts record scrolling, extract audio, and respect SPA privacy exclusions', async () => {

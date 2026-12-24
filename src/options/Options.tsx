@@ -350,6 +350,7 @@ export function Options() {
   const interventionSummary = summarizeInterventions(interventions);
   const failedDeliveries = interventions.filter((entry) => entry.deliveredAt === null).length;
   const brandNew = panelsSettled && panelsFailed === 0 && log.length === 0 && !daily.some((day) => day.totalReels > 0);
+  const showDetectionLog = __DOOMSCROLL_MODEL__ || log.length > 0;
   const outlook = reminderOutlook(daily);
   const outlookNote = outlookReason(outlook);
   const baselineReady = outlook.state === 'ready';
@@ -986,15 +987,18 @@ export function Options() {
         )}
         <CoveragePanel coverage={coverage} />
         {__DOOMSCROLL_MODEL__ && <TuningPanel tuning={tuning} />}
-        <DetectionLogPanel log={log} />
+        {/* The normal build runs no such check. Entries from an earlier build stay readable. */}
+        {showDetectionLog && <DetectionLogPanel log={log} />}
         <div className="row">
-          <button
-            className="action"
-            disabled={exporting !== null}
-            onClick={() => void exportCsv('detection')}
-          >
-            {exporting === 'detection' ? 'Building\u2026' : 'Export detection log'}
-          </button>
+          {showDetectionLog && (
+            <button
+              className="action"
+              disabled={exporting !== null}
+              onClick={() => void exportCsv('detection')}
+            >
+              {exporting === 'detection' ? 'Building\u2026' : 'Export detection log'}
+            </button>
+          )}
           {interventions.length > 0 && (
             <button
               className="action"

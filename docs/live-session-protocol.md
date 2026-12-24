@@ -90,8 +90,9 @@ Watch the panel as you go. The things worth stopping for:
    - `startedAt`/`endedAt` are plausible; no zero or negative durations.
    - `sessionId` changes only where you actually stopped for two minutes.
    - `authorHandle` is populated.
-4. **Detection log.** Settings → Advanced → Detection log. Entries should exist even
-   though nothing fired; `insufficient-history` is the expected reason until
+4. **Detection log, experimental builds only.** The normal build runs no such check and
+   hides the log unless an earlier build left entries. Settings → Advanced → Detection
+   log. Entries should exist even though nothing fired; `insufficient-history` is the expected reason until
    the configured baseline history and sample requirements are met.
 5. **Console.** One `content script loaded` line per Instagram tab and a
    non-zero `found N reel container(s)`. Zero containers on a reels page is the
