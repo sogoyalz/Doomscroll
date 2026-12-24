@@ -12,7 +12,8 @@ import { localDateKey, startOfLocalDayBefore } from '@shared/time.js';
 import { send } from '@shared/client.js';
 import { UNCLASSIFIED } from '@shared/aggregation.js';
 import { isCharged } from '@shared/taxonomy.js';
-import { MIN_BASELINE_DAYS, baselineStatus } from '@shared/patterns.js';
+import { MIN_BASELINE_DAYS, MIN_BASELINE_SAMPLE } from '@shared/patterns.js';
+import { mayNeverStart, outlookAdvice, outlookProgress, outlookReason, reminderOutlook } from '@shared/reminder-outlook.js';
 import { colorForCategory, UNCLASSIFIED_COLOR } from '@shared/palette.js';
 import {
   chargedShareByDay,
@@ -30,7 +31,6 @@ import {
   type ExtractionHealth,
 } from '@shared/health.js';
 import { displayCategory, formatDuration, formatPercent } from '@shared/format.js';
-import { evidenceDays } from '@shared/reminder-evidence.js';
 import { readDataNotice } from '@shared/data-notice.js';
 import { readStorageFailure } from '@shared/storage-health.js';
 import { pauseEnd, remindersPaused } from '@shared/intervene.js';
@@ -124,10 +124,13 @@ export function timeLeft(ms: number, limit: number): string {
 /** The line under "Personalized patterns" while tracking works. `others`: any reminder that needs no history. */
 export function reminderNote(state: {
   baselineReady: boolean; personalized: boolean; others: boolean; days: number; sample: number;
+  /** Set when waiting is not the answer (see reminder-outlook.ts). */
+  reason?: string | null; hasLimit?: boolean;
 }): string {
   if (!state.baselineReady) {
     const none = state.personalized || state.others ? '' : 'No reminder is switched on. Choose and save one in Settings. ';
-    return `${none}Uses your previous 14 days. Recorded ${state.days} of 7 active days and ${state.sample} of 20 clearly emotional Reels. Time, Reel limit and repetition reminders work without history.`;
+    if (state.reason) return `${none}This may never start for you. ${state.reason} ${outlookAdvice(state.hasLimit ?? false)}`;
+    return `${none}${outlookProgress(state)} Time, Reel limit and repetition reminders work without history.`;
   }
   if (state.personalized) return 'Automatic reminders are on for the categories you selected in Settings.';
   return state.others
@@ -309,9 +312,10 @@ export function Popup() {
   // Off with nothing ever recorded: a new install, not a pause.
   const neverStarted = !tracking && !history.some((day) => day.totalReels > 0);
   // Match the detector's horizon, activity-day guard, and charged sample guard.
-  const readiness = baselineStatus(evidenceDays(history));
+  const readiness = reminderOutlook(history);
   const readyDays = readiness.days;
-  const baselineReady = readiness.ready;
+  const baselineReady = readiness.state === 'ready';
+  const waiting = !mayNeverStart(readiness);
   // Two different breakages, one banner: from the popup's point of view both
   // mean "the numbers below are unreliable, go read Settings". Which one it is
   // matters when fixing it, and that detail lives in the Options alerts.
@@ -534,13 +538,15 @@ export function Popup() {
                 ? 'needs attention'
                 : baselineReady
                   ? 'watching'
-                  : readyDays < MIN_BASELINE_DAYS
-                    ? `${readyDays}/${MIN_BASELINE_DAYS} days`
-                    : 'more readable history needed'}
+                  : !waiting
+                    ? 'may never start'
+                    : readyDays < MIN_BASELINE_DAYS
+                      ? `${readyDays}/${MIN_BASELINE_DAYS} days`
+                      : `${readiness.sample}/${MIN_BASELINE_SAMPLE} Reels`}
           </span>
         </div>
 
-        {!baselineReady && !degraded && (
+        {!baselineReady && waiting && !degraded && (
           <div className="ticks" aria-hidden="true">
             {Array.from({ length: MIN_BASELINE_DAYS }, (_, i) => (
               <span key={i} className={`tick${i < readyDays ? ' on' : ''}`} />
@@ -559,6 +565,8 @@ export function Popup() {
                   others: repeat || limit > 0 || countLimit > 0,
                   days: readiness.days,
                   sample: readiness.sample,
+                  reason: outlookReason(readiness),
+                  hasLimit: limit > 0 || countLimit > 0,
                 })}
         </p>
       </section>

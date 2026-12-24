@@ -15,16 +15,9 @@ import { send } from '@shared/client.js';
 import { showDesktopNotification, type NotificationResult } from '@shared/desktop-notification.js';
 import type { ExportKind } from '@shared/messages.js';
 import { CHARGED_CATEGORIES } from '@shared/taxonomy.js';
-import {
-  BASELINE_WINDOW_DAYS,
-  MIN_BASELINE_DAYS,
-  MIN_BASELINE_SAMPLE,
-  baselineStatus,
-} from '@shared/patterns.js';
 import { MINUTE_MS, SETTING_BOUNDS } from '@shared/defaults.js';
 import { colorForCategory } from '@shared/palette.js';
 import { formatDuration, formatPercent } from '@shared/format.js';
-import { evidenceDays } from '@shared/reminder-evidence.js';
 import { readStorageFailure, type StorageFailure } from '@shared/storage-health.js';
 import {
   isAudioDark,
@@ -57,6 +50,7 @@ import { readDataNotice, type DataNotice as Notice, type DataNoticeChoice } from
 import { CoveragePanel } from './CoveragePanel.js';
 import type { CoverageReport } from '@shared/analysis.js';
 import { Sessions } from './Sessions.js';
+import { outlookAdvice, outlookProgress, outlookReason, reminderOutlook } from '@shared/reminder-outlook.js';
 import { whyNoLabel } from './why.js';
 import type { TuningReport } from '@shared/tuning.js';
 import type {
@@ -362,8 +356,9 @@ export function Options() {
   const interventionSummary = summarizeInterventions(interventions);
   const failedDeliveries = interventions.filter((entry) => entry.deliveredAt === null).length;
   const brandNew = panelsSettled && panelsFailed === 0 && log.length === 0 && !daily.some((day) => day.totalReels > 0);
-  const readiness = baselineStatus(evidenceDays(daily));
-  const baselineReady = readiness.ready;
+  const outlook = reminderOutlook(daily);
+  const outlookNote = outlookReason(outlook);
+  const baselineReady = outlook.state === 'ready';
   const drifting = health ? isDrifting(health) : false;
   const shortcodeDegraded = health ? isShortcodeDegraded(health) : false;
   const audioDark = health ? isAudioDark(health) : false;
@@ -415,6 +410,7 @@ export function Options() {
           patch={patch}
           requestNotifications={requestNotifications}
           onDone={finishSetup}
+          reason={outlookNote}
         />
       )}
 
@@ -521,11 +517,7 @@ export function Options() {
       )}
       <NotificationHealthPanel
         settings={settings}
-        baseline={{
-          ...readiness,
-          daysNeeded: MIN_BASELINE_DAYS,
-          sampleNeeded: MIN_BASELINE_SAMPLE,
-        }}
+        outlook={outlook}
         latest={log[0] ?? null}
         canNotify={canNotify}
       />
@@ -538,10 +530,17 @@ export function Options() {
 
         {!baselineReady && (
           <div className="gate">
-            <strong>Personalized reminders are waiting for more history.</strong> In the previous{' '}
-            {BASELINE_WINDOW_DAYS} days, you have {readiness.days} of {MIN_BASELINE_DAYS} active
-            days needed and {readiness.sample} of {MIN_BASELINE_SAMPLE} reels with a clear
-            emotional tone needed.
+            {outlookNote ? (
+              <>
+                <strong>The personalized reminder may never start for you.</strong> {outlookNote}{' '}
+                {outlookAdvice(settings.timeReminderMinutes > 0 || settings.reelReminderCount > 0)}
+              </>
+            ) : (
+              <>
+                <strong>Personalized reminders are waiting for more history.</strong>{' '}
+                {outlookProgress(outlook)}
+              </>
+            )}
           </div>
         )}
 

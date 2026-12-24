@@ -21,6 +21,7 @@ import { COUNT_REMINDER_KEY, readReelCount, type ReelCount } from '@shared/count
 import { readTimeBudget, TIME_REMINDER_KEY, type TimeBudget } from '@shared/time-reminder.js';
 import type { DetectionLogEntry, InterventionLevel, UserSettings } from '@shared/types.js';
 import { remindersPaused } from '@shared/intervene.js';
+import { outlookAdvice, outlookProgress, outlookReason, type ReminderOutlook } from '@shared/reminder-outlook.js';
 import { whyNoReminder } from './why.js';
 
 const STATE_KEY = 'doomscroll:interventionState';
@@ -37,7 +38,7 @@ const SUPPRESSION_LABELS: Record<string, string> = {
 
 interface Props {
   settings: UserSettings;
-  baseline: { days: number; sample: number; ready: boolean; daysNeeded: number; sampleNeeded: number };
+  outlook: ReminderOutlook;
   latest: DetectionLogEntry | null;
   canNotify: boolean;
 }
@@ -105,7 +106,7 @@ function kindLine(decision: DecisionRecord | undefined, delivery: DeliveryRecord
   return parts.length ? parts.join(' ') : 'None yet.';
 }
 
-export function NotificationHealthPanel({ settings, baseline, latest, canNotify }: Props) {
+export function NotificationHealthPanel({ settings, outlook, latest, canNotify }: Props) {
   const [health, setHealth] = useState<NotificationHealth | null>(null);
   const [budget, setBudget] = useState<TimeBudget | undefined>(undefined);
   const [count, setCount] = useState<ReelCount | undefined>(undefined);
@@ -164,13 +165,14 @@ export function NotificationHealthPanel({ settings, baseline, latest, canNotify 
         ? `${count.seen} of ${count.target} Reels in the last session${count.delivered ? ' — reminder already delivered' : ''}.`
         : `Ready: one after ${settings.reelReminderCount} Reels.`;
 
-  const patternLine = !settings.interventionEnabled
-    ? baseline.ready
-      ? 'Off. They can be switched on below.'
-      : `Personalized reminders need more viewing history: ${baseline.days} of ${baseline.daysNeeded} active days and ${baseline.sample} of ${baseline.sampleNeeded} reels with a clear emotional tone.`
-    : baseline.ready
+  const ready = outlook.state === 'ready';
+  const reason = outlookReason(outlook);
+  const instead = outlookAdvice(settings.timeReminderMinutes > 0 || settings.reelReminderCount > 0);
+  const patternLine = ready
+    ? settings.interventionEnabled
       ? 'On.'
-      : 'On, but waiting for enough viewing history to compare against.';
+      : 'Off. They can be switched on below.'
+    : `${settings.interventionEnabled ? 'On, but not working yet.' : 'Off.'} ${reason ? `This may never start for you. ${reason} ${instead}` : outlookProgress(outlook)}`;
 
   const latestLine = latest
     ? latest.detected
@@ -190,7 +192,7 @@ export function NotificationHealthPanel({ settings, baseline, latest, canNotify 
       <details className="why-box" onToggle={() => void refresh().catch(() => undefined)}>
         <summary>Why no reminder?</summary>
         <ul className="why">
-          {whyNoReminder(settings, { budget, count, baselineReady: baseline.ready, canNotify, now }).map((line) => (
+          {whyNoReminder(settings, { budget, count, baselineReady: ready, canNotify, now, latest, reason: reason && `${reason} ${instead}` }).map((line) => (
             <li key={line}>{line}</li>
           ))}
         </ul>

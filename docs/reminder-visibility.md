@@ -40,3 +40,22 @@ By design, a reminder also does not appear when Instagram is not the window in u
 Small reminder cards opened behind the diagnostic panel, which covers the same corner. The panel is now below every reminder and warning. The full-screen time and Reel-limit reminders share its old layer, so this does not explain the missing one.
 
 Unsaved choices in the setup box now have a marked background.
+
+## Whether the personalized reminder can start
+
+It compares recent Reels with the previous 14 days, and needs reliable labels on 7 of those days and 20 reliable emotional labels. Until 23 December every screen said "waiting for more history", which is fair in the first week and misleading after that: a feed can go on for months without enough clear labels.
+
+`src/shared/reminder-outlook.ts` now decides what the popup, Settings, the setup box and **Why no reminder?** say:
+
+| State | When | What is said |
+|---|---|---|
+| Learning | First week, or the present pace would reach both numbers in 14 days | The two counts so far |
+| May never start | Reels on 7 or more days, but the pace falls short | The counts, and to use a time or Reel limit |
+| Too few days | Two weeks of history with Reels on fewer than 7 days | The same, and that there is no reason to watch more |
+| Ready | Both numbers reached | What it still needs: 5 clearly emotional Reels among the latest 30, and how many the last check found |
+
+Days whose labels are still being read again after an update are not judged. Nothing about when the reminder fires has changed, and the bar was not lowered: that would let single-word mistakes in ([why](CURRENT_PROJECT_STATUS.md#11-notification-reliability)).
+
+Replayed on the owner's older history (826 views on 26 days, counts only), the message would have changed from "learning" to "may never start" on day 9 and stayed there.
+
+Limits: "at the present pace" is a simple proportion, so it can change its mind when a feed changes. Someone who has just returned after a long break is told "too few days", which may stop being true a week later.

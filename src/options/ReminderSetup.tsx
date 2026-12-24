@@ -48,9 +48,11 @@ interface Props {
   patch: (update: Partial<UserSettings>) => Promise<void>;
   requestNotifications: () => Promise<boolean>;
   onDone: (choice: ReminderSetupRecord['choice']) => Promise<void>;
+  /** Why the personalized reminder may never start for this person, when that is known. */
+  reason?: string | null;
 }
 
-export function ReminderSetup({ settings, patch, requestNotifications, onDone }: Props) {
+export function ReminderSetup({ settings, patch, requestNotifications, onDone, reason }: Props) {
   // Only what the person changed here is held; everything else follows the
   // saved settings. A copy taken when the card opened would undo a change made
   // meanwhile in the sections below.
@@ -189,8 +191,11 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone }:
         <p className="fine">
           A reminder when your recent Reels lean toward sad, breakup, anxious or angry content far
           more than your own usual mix. It describes the content, never you. It needs about a week
-          of your viewing to learn your usual mix, so it cannot appear before then.
+          of your viewing to learn your usual mix, so it cannot appear before then. If few of your
+          Reels have words that show a clear tone, it may never start. A time or Reel limit always
+          works.
         </p>
+        {reason && <p className="setup-warning"><strong>This may never start for you.</strong> {reason}</p>}
         <label className="toggle">
           <input type="checkbox" checked={pattern} onChange={(e) => change({ interventionEnabled: e.target.checked })} />
           <span className="switch" />

@@ -7,16 +7,22 @@ import type { AnalysisStatus, CoverageReport } from '@shared/analysis.js';
 import type { ReelCount } from '@shared/count-reminder.js';
 import { formatDuration, formatTimestamp } from '@shared/format.js';
 import { remindersPaused } from '@shared/intervene.js';
+import { MIN_CHARGED_SAMPLE } from '@shared/patterns.js';
 import type { TimeBudget } from '@shared/time-reminder.js';
-import type { UserSettings } from '@shared/types.js';
+import type { DetectionLogEntry, UserSettings } from '@shared/types.js';
 
 const minutes = (n: number) => `${n} minute${n === 1 ? '' : 's'}`;
 
 export function whyNoReminder(
   settings: UserSettings,
-  state: { budget?: TimeBudget; count?: ReelCount; baselineReady: boolean; canNotify: boolean; now: number },
+  state: {
+    budget?: TimeBudget; count?: ReelCount; baselineReady: boolean; canNotify: boolean; now: number;
+    /** Why the personalized reminder may never start, and what to use instead. */
+    reason?: string | null;
+    latest?: Pick<DetectionLogEntry, 'reason' | 'chargedSample'> | null;
+  },
 ): string[] {
-  const { budget, count, baselineReady, canNotify, now } = state;
+  const { budget, count, baselineReady, canNotify, now, reason, latest } = state;
   if (!settings.trackingEnabled) return ['Tracking is off, so nothing is counted and no reminder can appear.'];
   if (remindersPaused(settings, now)) {
     return [`You paused reminders until ${formatTimestamp(settings.remindersPausedUntil)}. You can resume them from the toolbar popup.`];
@@ -57,9 +63,15 @@ export function whyNoReminder(
   }
   if (settings.interventionEnabled) {
     why.push(
-      baselineReady
-        ? 'Personalized: appears only when one emotional tone is well above your usual amount.'
-        : 'Personalized: still waiting for enough history to compare with.',
+      !settings.watchedCategories.length
+        ? 'Personalized: no kind of content is chosen under “Categories worth flagging”, so it can never appear.'
+        : baselineReady
+          ? 'Personalized: appears only when one emotional tone is well above your usual amount. ' +
+            `It needs ${MIN_CHARGED_SAMPLE} clearly emotional Reels among your latest ${settings.patternWindowSize}` +
+            (latest?.reason === 'insufficient-charged-sample' ? `; the last check found ${latest.chargedSample ?? 0}.` : '.')
+          : reason
+            ? `Personalized: may never start for you. ${reason}`
+            : 'Personalized: still waiting for enough history to compare with.',
     );
   }
   if (settings.reminderChannel === 'desktop') {
