@@ -11,7 +11,7 @@
   },
   "hinglish-embed-small": {
     "repository": "rahul27474/hinglish-embed-small", "revision": "7e35eeb6e6840a3a8aa65ed89598f2196b90e6a2",
-    "base": "intfloat/multilingual-e5-small", "license": "MIT (its own card; one training set has a disputed licence, see docs/research/MULTILINGUAL.md)", "prefix": "query: ",
+    "base": "intfloat/multilingual-e5-small", "license": "MIT (its own card; the licence of one training set could not be confirmed by others who used it, see docs/research/MULTILINGUAL.md)", "prefix": "query: ",
     "files": {
       "config.json": "a45f1247f65edb31466a18d40c513cffc24b54e56af612d08a389e390119aaa9",
       "tokenizer.json": "e511b365b641c467a6e10cdba480081fb0647974ba73dfeb7eb38c8c22f8f7f0",

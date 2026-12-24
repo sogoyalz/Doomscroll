@@ -37,3 +37,26 @@ node research/multilingual/run.mjs table
 node research/multilingual/browser.mjs time --encoder multilingual-e5-small-en-hi-original,indic-e5-small,multilingual-e5-small,paraphrase-multilingual-MiniLM-L12-v2,hinglish-embed-small --runs 2 --views 30
 node research/multilingual/browser.mjs break --encoder multilingual-e5-small-en-hi-original
 ```
+
+## Is the licence question settled?
+
+For the full model, yes. Its original repository states MIT and carries the full-precision ONNX file. With onnxruntime 1.17.3 and the settings in `make-small-encoder.py`, that file gives all 347 number tables of the converted copy bit for bit, so the unlicensed copy is no longer needed. Two empty folders (Python 3.10 and 3.11) gave identical files, and on the 90 captions of [SMALL_TEXT_MODEL.md](SMALL_TEXT_MODEL.md) every vector equals the present small copy. A newer onnxruntime gives another file. The test build still uses the old copy: switching means changing its folder name in `scripts/lib/build-variant.mjs`.
+
+## Continue or stop
+
+Points are the mean of stability and ranking on the check half; one caption is about four points of stability, so small differences mean nothing. *Open sentences* are 500 of COMI-LINGUA, mostly news, searched among each other in all six directions. English and romanized text share names there: letter groups alone find 95%, but only 9% between Devanagari and romanized.
+
+| Idea | Verdict | Number that decided |
+|---|---|---|
+| E5 Mini from the original files | Continue, replace the present copy | same vectors on 90 of 90 captions |
+| Indic E5 Small | Continue, best candidate | open sentences 99.8% against 94.5% for E5 Mini; similar size and speed. Overlap with its training text was not checked |
+| Hindi words to Devanagari by rule, for the model only | Continue | E5 Mini: ranking 51.8 → 64.5, open sentences 94.5 → 98.0%, but stability 45.7 → 43.5 |
+| Splitting hashtags by counted words, on top | Continue | E5 Mini 54.0 → 57.6 points, Indic 61.4 → 65.3 |
+| Removing invisible characters | Continue | one between every letter: topic kept 6 of 23, after removal 23 of 23 |
+| Language of each word, letter groups | Continue as a helper | 89% English, 88% Hinglish on words tagged by people; 93% and 84% on unseen words |
+| Naming topics by nearest description in Hinglish | Stop as the only method | 40 to 51% stable for every model, letter groups 46% |
+| Folding spelling variants before the model | Stop | open sentences 94.5 → 87.9% for E5 Mini |
+| Devanagari to Latin | Stop | twins 73.9 → 66.6% for E5 Mini |
+| NFC, NFKC, nukta | Stop | the tokenizer already does the first two; without nukta 22 of 23 topics stay |
+| Multilingual MiniLM | Stop | open sentences 74.4% |
+| Hinglish Embed Small | Stop for now | open sentences 96.3%; the licence of one training set could not be confirmed by others who used it |
