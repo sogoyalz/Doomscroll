@@ -220,7 +220,8 @@ describe('what the person sees', { timeout: 20_000 }, () => {
 
   it('the card matches the privacy policy', () => {
     const policy = readFileSync('PRIVACY.md', 'utf8').replace(/\s+/g, ' ');
+    expect(policy).not.toContain('deciding future personalized reminders');
     expect(policy).toContain('If you update from a version before 1.9.2, tracking waits');
-    for (const kind of ['On-screen text', 'a longer version already present', 'Per-reel analysis', 'Reminder status', 'optional Reel limit', 'deciding future personalized reminders']) expect(policy).toContain(kind);
+    for (const kind of ['On-screen text', 'a longer version already present', 'Per-reel analysis', 'Reminder status', 'optional Reel limit', 'in session details and exports']) expect(policy).toContain(kind);
   });
 });

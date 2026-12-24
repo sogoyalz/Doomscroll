@@ -9,7 +9,7 @@ most common cause of rejection.
 
 > Doomscroll tracks which Instagram Reels the user watches and, when they ask
 > for it, reminds them about their own time or Reel limit, or when recent Reels
-> repeat similar wording or differ from their usual mix.
+> repeat similar wording.
 
 Reviewers reject listings whose stated purpose is broader than the code. This
 one is narrow and matches: one site, one behaviour, no secondary features.
@@ -22,7 +22,7 @@ Each must match `manifest.json` exactly. Copy verbatim into the form.
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `storage`                   | Saves the user's settings and their local viewing history. No data leaves the device.                                                                                                                                                                                                                              |
 | `alarms`                    | Runs daily maintenance — rolling up statistics and deleting history older than your retention setting (7, 30 or 90 days). A Manifest V3 service worker is terminated when idle and cannot use `setTimeout` for scheduled work, so alarms are the only mechanism available.                                                                           |
-| `notifications` (optional) | Requested only when the user chooses desktop reminders (reminders appear on the Instagram page by default). Shows local desktop reminders for independently enabled time limits, Reel limits, repeated wording, and personalized patterns. The time and Reel limits work from the first session. In versions with a notification test, the user can also request one sample from Settings. |
+| `notifications` (optional) | Requested only when the user chooses desktop reminders (reminders appear on the Instagram page by default). Shows local desktop reminders for independently enabled time limits, Reel limits and repeated wording. The time and Reel limits work from the first session. In versions with a notification test, the user can also request one sample from Settings. |
 | `https://www.instagram.com/*` | Reads the caption, hashtags, audio name, and any on-screen text the page already exposes as text (Instagram's own image-text description or subtitles the player has loaded) of the reel currently on screen in order to categorise it. This is the only site the extension runs on, and it is excluded from `/direct/` and `/accounts/`.                                                                                                           |
 
 **Remote code:** none. Everything executes from the packaged bundle; the
@@ -69,8 +69,6 @@ are rejected.
 > Local rules use available captions, hashtags, audio titles and page-provided text. Standard mode stores this text, Reel identifiers, creator handles and activity locally. Minimal mode omits those text fields for new views and replaces identifiers with pseudonyms. The extension does not analyse video frames or record audio. Labels can be missing or incorrect, including in Hindi and Hinglish.
 >
 > In standard mode, you can enable a gentle first-session reminder when several distinct Reels share similar wording. Repeated templates can also match. This works without a historical baseline.
->
-> Experimental: a personalized reminder can suggest a break when one kind of emotionally charged content repeats unusually often compared with your own recent history. It needs about a week of history and enough Reels with a clear emotional tone. Many feeds have too few, and then it says so.
 >
 > Nothing is sent anywhere. There is no account, no server, and no analytics. Tracking is disabled on Instagram direct messages and account settings, and it does not read your login or cookies.
 >

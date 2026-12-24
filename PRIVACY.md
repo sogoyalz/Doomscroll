@@ -4,7 +4,7 @@
 
 Doomscroll is a Chrome extension that counts the Instagram Reels you watch and,
 when you ask it to, reminds you at your own time or Reel limit, or when recent
-Reels repeat similar wording or differ from your usual mix.
+Reels repeat similar wording.
 It is not affiliated with, endorsed by, or made by Instagram, Meta, or Google.
 
 ## The short version
@@ -76,11 +76,11 @@ Stored locally in your browser (IndexedDB and `chrome.storage.local`):
 | Focused watch duration, start and end time, capture time zone, and milliseconds per local date                                                                                             | Daily watch-time totals and session duration                                                |
 | Session identifier (a random UUID)                                                                                             | To group a continuous stretch of scrolling                                          |
 | Assigned category and confidence                                                                                               | The dashboard breakdown                                                             |
-| Detection log entries                                                                                                          | So you can review what the detector would have flagged                              |
+| Detection log entries from earlier builds                                                                                                          | So you can review or delete earlier checks                              |
 | Creator handle                                                                                                                 | Per-creator watch-time stats on the options page                                    |
 | Interruption records (level, what prompted it, what you did about it, how far delivery got and why it ended, and any request to end a break early) | So you can review intervention decisions and responses                              |
 | Per-reel analysis: status (for example "no recognized topic" or "caption cut off"), topic, tone of the content, which inputs were present, writing system, classifier versions | To explain each label and count what could not be understood. Labels and counts only, no text; in minimal mode the writing system is not kept |
-| Reminder status: for each kind of reminder (time, Reel count, daily, repetition, personalized, test), the last decision and the last delivery step with its reason, plus counts per step (enums and times) | So Settings can say why a reminder did or did not appear |
+| Reminder status: for each kind of reminder (time, Reel count, daily, repetition, test), the last decision and the last delivery step with its reason, plus counts per step (enums and times) | So Settings can say why a reminder did or did not appear |
 | Daily limit, only while one is on: for today and at most two earlier days, the viewing time, the number of saved views, and whether the reminder or warning was given | So the limit covers all sessions of the day and reminds once. Pausing tracking keeps it; deleting history removes it |
 | Limit record, while a time or Reel limit is on: how often viewing time was added or refused, how often a due reminder was held back, the reason for each from a fixed list (for example “another window was in use”), and when | So **Why no reminder?** can name the cause. **Copy reminder report** puts these numbers and your reminder settings on the clipboard, only when you press it. Nothing about a Reel is in it |
 | Whether you have made a reminder choice in the setup card, and when | So the card is shown once and not again after "Not now" |
@@ -92,8 +92,7 @@ Capture-health counters and the last observation time help identify missing capt
 Human topic/tone reviews, model identifiers, and uncertainty/fallback status are
 stored with each reel and included in exports. Reviews are deleted with history
 and are not automatically used for training. A label you give is shown in place of
-the automatic one in session details and exports, and in deciding future
-personalized reminders, both in recent Reels and in your usual mix. It does not
+the automatic one in session details and exports. It does not
 change daily totals or past reminders.
 
 **Repetition reminders.** With standard collection and this option enabled, the worker
@@ -130,7 +129,7 @@ exports.
 | `offscreen` | **Experimental developer build only** (not the store build): runs local text inference, optional OCR and player speech recognition in a hidden extension document. |
 | `storage`                    | Save your settings and viewing history locally                                                                                                                                                                                                                                                                  |
 | `alarms`                     | Run daily maintenance (rolling up stats, deleting old data) — a Manifest V3 background worker is shut down when idle and cannot use timers for this                                                                                                                                                             |
-| `notifications` _(optional)_ | Show a desktop break reminder when you enable interventions, or a single sample when you choose **Test desktop notification** in versions with that control. A repetition prompt uses recent wording in standard mode. Personalized reminders require a viewing baseline. An optional Reels timer works from the first session and saves elapsed active time, its target and delivery status locally. An optional Reel limit saves the current session's ID, its number of saved views, its target and delivery status locally. Pausing tracking, changing the timer or limit, or deleting viewing data clears this progress. The sample uses fixed text and creates no viewing or intervention record; only its delivery step appears under Reminder status. |
+| `notifications` _(optional)_ | Show a desktop break reminder when you enable interventions, or a single sample when you choose **Test desktop notification** in versions with that control. A repetition prompt uses recent wording in standard mode. An optional Reels timer works from the first session and saves elapsed active time, its target and delivery status locally. An optional Reel limit saves the current session's ID, its number of saved views, its target and delivery status locally. Pausing tracking, changing the timer or limit, or deleting viewing data clears this progress. The sample uses fixed text and creates no viewing or intervention record; only its delivery step appears under Reminder status. |
 | `https://www.instagram.com/*`  | Read reel captions on the page. This is the only site the extension runs on                                                                                                                                                                                                                                     |
 
 ## How long data is kept

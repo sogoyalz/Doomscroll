@@ -219,7 +219,14 @@ test('reminder setup turns on only what is chosen, and "not now" changes nothing
 test('production ignores an old personalized opt-in and saves views without running the detector', async () => {
   test.skip(packagedManifest().permissions.includes('offscreen'), 'rules build only');
   await expect(options.getByText('Experimental: personalized reminder')).toHaveCount(0);
-  await send('UPDATE_SETTINGS', { interventionEnabled: true, dailyMinutes: 30 });
+  // An upgrade can inherit a raw preference written before the build restriction.
+  await options.evaluate(async () => {
+    const key = 'doomscroll:settings';
+    const saved = (await chrome.storage.local.get(key))[key];
+    await chrome.storage.local.set({ [key]: { ...saved, interventionEnabled: true, dailyMinutes: 30 } });
+  });
+  expect(await send('GET_SETTINGS')).toMatchObject({ interventionEnabled: false, dailyMinutes: 30 });
+  await send('UPDATE_SETTINGS', { interventionEnabled: true });
   await options.reload();
   expect(await send('GET_SETTINGS')).toMatchObject({ interventionEnabled: false, dailyMinutes: 30 });
   await expect(options.getByText('Categories worth flagging')).toHaveCount(0);
