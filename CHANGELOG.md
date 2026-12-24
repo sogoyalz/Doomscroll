@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Captions that Instagram cuts off at "more" are completed when the page already holds the rest, or when you open them yourself. Nothing is clicked or requested for you, and a caption that cannot be completed stays marked as cut off. Not yet confirmed on a signed-in page. See [what changed](docs/dom-notes.md#december-2026-captions-cut-at-the-first-line).
 - Opened sessions and the inspector no longer list picture, speech and model results that the normal build never makes. Results saved by an earlier experimental build are still shown.
 - Settings no longer offers an empty detection log. The normal build stopped running that check, but still said "Scroll some reels and come back". Entries from an earlier build can still be read and exported.
 - 18 Hindi words and phrases on the word lists, such as साड़ी, पढ़ाई and नाराज़, could never match because of their dots. They are now read with or without them. No word was added. Classifier version 27; stored labels are re-read where the text was kept.
