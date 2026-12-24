@@ -48,7 +48,7 @@ import { classifyReel } from './classify.js';
 import { runDetection } from './detect.js';
 import { beginBreak, endBreak, endReminder, maybeIntervene, recordOutcome, settleInterventions } from './intervene.js';
 import { reclassifyIfLexiconChanged, RECLASSIFY_PROGRESS_KEY } from './reclassify.js';
-import { getSettings, initializeSettings, readPruneSettings, readSettings, SETTINGS_KEY, trackingUndecided, updateSettings } from '@shared/settings.js';
+import { getSettings, initializeSettings, readPruneSettings, readSettings, RETENTION_PENDING_KEY, SETTINGS_KEY, trackingUndecided, updateSettings } from '@shared/settings.js';
 import { DATA_NOTICE_KEY, DATA_NOTICE_SETTINGS, readDataNotice } from '@shared/data-notice.js';
 import { noteStorageFailure, noteStorageWorking, STORAGE_RECOVERY_KEY } from '@shared/storage-health.js';
 import { recordExtraction } from '@shared/health.js';
@@ -93,8 +93,9 @@ import { CONTACT_KEY } from './coordination.js';
 import {
   CLEARING_KEY, discardCutoff, isMarked, LAST_PRUNE_KEY, mark, pruneAlarm, REBUILD_KEY, unmark,
 } from './maintenance.js';
+import { createHistoryQueue } from './history-queue.js';
 
-const serializeHistory = createSerialQueue();
+const { enqueue: serializeHistory, yieldToCaptures } = createHistoryQueue();
 const serializeDeliveryAlarm = createSerialQueue();
 let settingsInitialization: { updated: boolean; previousVersion?: string } | null = null;
 
@@ -477,7 +478,9 @@ const handlers: HandlerMap = {
       if (!inserted && !isFreshTabDelivery()) return { queued: true };
       await detectAndRemind(payload, settings, sender, inserted, expired);
       return { queued: true };
-    });
+    // Admit only recent live writes during cleanup. Recovered and historical
+    // rows must never be inserted behind an advancing retention cursor.
+    }, delivery === 'live' && payload.startedAt >= startOfLocalDayBefore(Date.now(), 1));
   },
 
   async EXTRACTION_OBSERVED(payload) {
@@ -540,6 +543,8 @@ const handlers: HandlerMap = {
     await ensureSettingsInitialized();
     if (payload.trackingEnabled && (await readDataNotice())) throw new Error('Answer the notice in Settings first');
     const before = await readSettings();
+    // Never supersede a committed shorter policy while its cleanup is pending.
+    if (payload.retentionDays !== undefined) await finishRetentionChange();
     const unfinishedRebuild = await isMarked(REBUILD_KEY);
     // Marked before the new gap is stored, so no worker can stop in between unnoticed.
     if (payload.sessionGapThresholdMs !== undefined) await mark(REBUILD_KEY);
@@ -742,6 +747,7 @@ const handlers: HandlerMap = {
       // created after the wipe be matched to exports made before it.
       PSEUDONYM_KEY,
       REBUILD_KEY,
+      RETENTION_PENDING_KEY,
     ]);
     await clearAllData();
     await unmark(CLEARING_KEY);
@@ -838,9 +844,12 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
   if (message.type === 'REEL_VIEW_LOGGED') request = saveView();
   else if (message.type === 'TIME_TICK' || message.type === 'TIMER_STATE') request = serializeTimer(() => run());
   else if (message.type === 'TIME_RESPONSE') request = serializeHistory(() => serializeTimer(() => run()));
-  else if (['CHECK_BUILD', 'GET_SETTINGS', 'GET_AUTHOR_STATS', 'GET_TUNING_REPORT', 'GET_HISTORY_REPORTS', 'EXPORT_DATA'].includes(message.type))
+  else if (['CHECK_BUILD', 'GET_SETTINGS'].includes(message.type))
     request = Promise.resolve().then(() => run());
-  else request = serializeHistory(() => run());
+  else if (['GET_AUTHOR_STATS', 'GET_TUNING_REPORT', 'GET_HISTORY_REPORTS', 'EXPORT_DATA'].includes(message.type))
+    // A report requested during pruning must not see a partially pruned snapshot.
+    request = Promise.resolve(activePrune).then(() => run());
+  else request = serializeHistory(() => run(), message.type === 'EXTRACTION_OBSERVED');
   request
     .then((result) => sendResponse({ ok: true, data: result }))
     .catch((err: unknown) => {
@@ -862,16 +871,32 @@ async function rebuildDays(gapMs: number): Promise<void> {
   await unmark(REBUILD_KEY);
 }
 
+let activePrune: Promise<number> | undefined;
+
 /** Under the history queue. */
 async function deleteOldHistory(retentionDays: number): Promise<void> {
-  await pruneOldData(Date.now(), retentionDays);
-  await chrome.storage.local.set({ [LAST_PRUNE_KEY]: Date.now() });
+  activePrune = pruneOldData(Date.now(), retentionDays, yieldToCaptures);
+  try {
+    await activePrune;
+    await chrome.storage.local.set({ [LAST_PRUNE_KEY]: Date.now() });
+    await unmark(RETENTION_PENDING_KEY);
+  } finally {
+    activePrune = undefined;
+  }
+}
+
+async function finishRetentionChange(): Promise<void> {
+  if (!(await isMarked(RETENTION_PENDING_KEY))) return;
+  const { sessionGapThresholdMs, retentionDays } = await readPruneSettings();
+  await flushDirtyDays(sessionGapThresholdMs);
+  await deleteOldHistory(retentionDays);
 }
 
 /** Completes what a stopped worker had begun. Queued before anything else, so nothing new is deleted with the old. */
 async function finishInterrupted(): Promise<void> {
   if (await isMarked(CLEARING_KEY)) await handlers.CLEAR_DATA!({}, {}, Date.now());
   if (await isMarked(REBUILD_KEY)) await rebuildDays((await getSettings()).sessionGapThresholdMs);
+  await finishRetentionChange();
 }
 
 async function flushPending(): Promise<void> {
@@ -944,7 +969,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
     if (fullCopy) {
       void serializeHistory(async () => {
         if ((await readSettings()).collectionMode === 'minimal') await scrubPendingViews();
-      })
+      }, true)
         .catch(() => undefined);
     }
   }
@@ -952,7 +977,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   // queued a moment before the switch.
   const settings = changes[SETTINGS_KEY]?.newValue as { collectionMode?: unknown } | undefined;
   if (settings?.collectionMode === 'minimal') {
-    void serializeHistory(scrubPendingViews).catch(() => undefined);
+    void serializeHistory(scrubPendingViews, true).catch(() => undefined);
   }
 });
 
@@ -972,7 +997,8 @@ async function ensureMaintenanceAlarms(): Promise<void> {
 const interrupted = serializeHistory(finishInterrupted).catch((err: unknown) => {
   console.error('Doomscroll: unfinished work could not be completed; will retry', err);
 });
-void (async () => {
+// Tests that restart the worker must wait for all database users to finish.
+export const startupRecovery = (async () => {
   await interrupted;
   await ensureMaintenanceAlarms();
   await retryPendingViews();
@@ -1087,6 +1113,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
       await ensureSettingsInitialized();
       const { sessionGapThresholdMs, retentionDays } = await readPruneSettings();
       await finishInterrupted();
+      await mark(RETENTION_PENDING_KEY);
       await flushDirtyDays(sessionGapThresholdMs);
       await deleteOldHistory(retentionDays);
     }).catch((err: unknown) => {

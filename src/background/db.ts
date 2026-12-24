@@ -534,93 +534,114 @@ export async function getInterventionById(
 export async function pruneOldData(
   now: number = Date.now(),
   retentionDays: number = RETENTION_DAYS,
+  betweenBatches?: () => Promise<void>,
 ): Promise<number> {
   const cutoff = startOfLocalDayBefore(now, retentionDays);
+  let total = 0;
+  let from: number | undefined;
+  for (;;) {
+    const { deleted, more, next } = await pruneBatch(cutoff, from);
+    from = next;
+    total += deleted;
+    if (!more) return total;
+    await betweenBatches?.();
+  }
+}
+
+// Commit only consistent snapshots. A restart resumes from the oldest remaining
+// row, so no separate cursor or checkpoint can get ahead of the database.
+async function pruneBatch(cutoff: number, from: number | undefined) {
   const db = await getDB();
   const tx = db.transaction(
     ['reelEvents', 'sessions', 'detectionLog', 'interventionLog', 'dailyAggregates'],
     'readwrite',
   );
 
-  let deleted = 0;
-  const reels = tx.objectStore('reelEvents');
-  const events = reels.index('by-startedAt');
-  const spill = new Map<string, number>();
-  for (
-    let cursor = await events.openCursor(IDBKeyRange.upperBound(cutoff, true));
-    cursor;
-    cursor = await cursor.continue()
-  ) {
-    const calendar = cursor.value.calendar;
-    if (calendar) {
-      for (const [day, duration] of Object.entries(calendar.watchMsByDay)) {
-        if (day !== calendar.startDay && duration > 0) spill.set(day, (spill.get(day) ?? 0) + duration);
+  try {
+    let deleted = 0;
+    const reels = tx.objectStore('reelEvents');
+    const events = reels.index('by-startedAt');
+    const spill = new Map<string, number>();
+    const touched = new Set<string>();
+    const limit = 2 * WRITE_CHUNK;
+    let more = false;
+    let next = from;
+    // Skip already scanned index ranges. Keep the last timestamp inclusive: the
+    // next read sees our deletes but other rows can have the same start time.
+    for (;;) {
+      const expired = next === undefined ? IDBKeyRange.upperBound(cutoff, true)
+        : IDBKeyRange.bound(next, cutoff, false, true);
+      const batch = await events.getAll(expired, WRITE_CHUNK);
+      for (const { calendar, sessionId } of batch) {
+        touched.add(sessionId);
+        if (!calendar) continue;
+        for (const [day, duration] of Object.entries(calendar.watchMsByDay)) {
+          if (day !== calendar.startDay && duration > 0) spill.set(day, (spill.get(day) ?? 0) + duration);
+        }
+      }
+      await Promise.all(batch.map(async ({ id }) => reels.delete(id)));
+      deleted += batch.length;
+      if (batch.length < WRITE_CHUNK) break;
+      next = batch.at(-1)!.startedAt;
+      if (deleted >= limit) { more = true; break; }
+    }
+
+    const daily = tx.objectStore('dailyAggregates');
+    for (const [day, duration] of spill) {
+      const saved = await daily.get(day);
+      if (saved) {
+        await daily.put({ ...saved, archivedWatchMs: (saved.archivedWatchMs ?? 0) + duration });
+      } else {
+        const { from, to } = localDayRange(day);
+        const [legacy, captured] = await Promise.all([
+          events.getAll(IDBKeyRange.bound(from, to)),
+          reels.index('by-capture-day').getAll(day),
+        ]);
+        await daily.put(aggregateDay(day, [...legacy.filter((event) => !event.calendar), ...captured], undefined, duration));
       }
     }
-    await cursor.delete();
-    deleted++;
-  }
 
-  const daily = tx.objectStore('dailyAggregates');
-  for (const [day, duration] of spill) {
-    const saved = await daily.get(day);
-    if (saved) {
-      await daily.put({ ...saved, archivedWatchMs: (saved.archivedWatchMs ?? 0) + duration });
-    } else {
-      const { from, to } = localDayRange(day);
-      const [legacy, captured] = await Promise.all([
-        events.getAll(IDBKeyRange.bound(from, to)),
-        reels.index('by-capture-day').getAll(day),
-      ]);
-      await daily.put(aggregateDay(day, [...legacy.filter((event) => !event.calendar), ...captured], undefined, duration));
+    const sessions = tx.objectStore('sessions');
+    const range = IDBKeyRange.upperBound(cutoff, true);
+    // After the last view, also sweep orphan sessions from older installations.
+    if (!more) {
+      const old = await sessions.index('by-startedAt').getAllKeys(range, WRITE_CHUNK);
+      for (const id of old) touched.add(id);
+      more = old.length === WRITE_CHUNK;
     }
-  }
-
-  const sessions = tx.objectStore('sessions').index('by-startedAt');
-  for (
-    let cursor = await sessions.openCursor(IDBKeyRange.upperBound(cutoff, true));
-    cursor;
-    cursor = await cursor.continue()
-  ) {
-    const remaining = await reels.index('by-session').getAll(cursor.primaryKey);
-    if (!remaining.length) {
-      await cursor.delete();
-    } else {
-      const totals = remaining.reduce((summary, event) => ({
-        startedAt: Math.min(summary.startedAt, event.startedAt),
-        endedAt: Math.max(summary.endedAt, event.endedAt),
-        totalDurationMs: summary.totalDurationMs + event.watchDurationMs,
-      }), { startedAt: Infinity, endedAt: 0, totalDurationMs: 0 });
-      await cursor.update({ ...cursor.value, ...totals, reelCount: remaining.length, dominantCategory: null });
+    const bySession = reels.index('by-session');
+    for (const id of touched) {
+      const remaining = await bySession.getAll(id);
+      if (!remaining.length) {
+        await sessions.delete(id);
+      } else {
+        const session = await sessions.get(id);
+        if (!session) continue;
+        const totals = remaining.reduce((summary, event) => ({
+          startedAt: Math.min(summary.startedAt, event.startedAt),
+          endedAt: Math.max(summary.endedAt, event.endedAt),
+          totalDurationMs: summary.totalDurationMs + event.watchDurationMs,
+        }), { startedAt: Infinity, endedAt: 0, totalDurationMs: 0 });
+        await sessions.put({ ...session, ...totals, reelCount: remaining.length, dominantCategory: null });
+      }
     }
-  }
 
-  // The log outlives nothing: once the reels behind an entry are gone there is
-  // nothing left to cross-reference it against, and without this it is the one
-  // store that grows without bound.
-  const log = tx.objectStore('detectionLog').index('by-at');
-  for (
-    let cursor = await log.openCursor(IDBKeyRange.upperBound(cutoff, true));
-    cursor;
-    cursor = await cursor.continue()
-  ) {
-    await cursor.delete();
-  }
+    // Bound log-only cleanup too, including installations with no raw views.
+    for (const name of ['detectionLog', 'interventionLog'] as const) {
+      const store = tx.objectStore(name);
+      const keys = await store.index('by-at').getAllKeys(range, WRITE_CHUNK);
+      await Promise.all(keys.map(async (key) => store.delete(key)));
+      if (keys.length === WRITE_CHUNK) more = true;
+    }
 
-  // Same reasoning for interruptions: an intervention whose session and reels
-  // have been pruned can no longer be evaluated, and keeping it would leave
-  // the effectiveness figures quoting evidence that is gone.
-  const interventions = tx.objectStore('interventionLog').index('by-at');
-  for (
-    let cursor = await interventions.openCursor(IDBKeyRange.upperBound(cutoff, true));
-    cursor;
-    cursor = await cursor.continue()
-  ) {
-    await cursor.delete();
+    await tx.done;
+    return { deleted, more, next };
+  } catch (error) {
+    // Synchronous request failures do not automatically roll back queued deletes.
+    try { tx.abort(); } catch { /* already aborted by IndexedDB */ }
+    await tx.done.catch(() => {});
+    throw error;
   }
-
-  await tx.done;
-  return deleted;
 }
 
 /**

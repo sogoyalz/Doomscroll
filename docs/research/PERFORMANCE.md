@@ -75,3 +75,37 @@ node scripts/bench-performance.mjs --dist /path/to/dist --parts page --reels 100
 Repeat history with 10000 and 50000. Add `--json output.json` for raw results.
 The views test injects messages through the content script. Only the page test
 exercises DOM detection. Repeat with `--reels 1000` for a longer memory check.
+
+## Shortening retention during a save
+
+Run `node scripts/bench-performance.mjs --parts retention --sizes 10000,100000`
+with each build. The test switches from 90 to 30 days and starts a view save
+100 ms later. It checks the incoming ID, remaining count and expired count.
+
+On this Mac, the earlier build `fb0d09438e89` took 7.79–8.17 s to remove 65,156
+of 100,000 synthetic views. The final branch build `844b3bb36c08` took 5.51 s
+in one run, with the incoming save waiting 5.41 s. Both operations still
+share the history queue. Restarting each batch from the beginning took 15.25 s
+and was discarded. The chosen approach advances the lower timestamp inclusively.
+
+At 10,000 views two alternating runs each took 669–684 ms before and 362–363 ms
+after. One additional new-build run during the full suite took 925 ms.
+These are observations under variable load, not guaranteed latency bounds.
+
+## Live saves during retention cleanup
+
+Run `node scripts/bench-performance.mjs --parts retention --sizes 100000 --arrivals 20 --dist dist`
+against each build. The final paired run used one synthetic tab on the M5 Mac
+with 20 saves spaced 100 ms apart, starting 100 ms after the retention change.
+Both builds removed exactly 65,156 expired records and retained every incoming ID.
+
+| Build | Median save | Slowest save | Total cleanup |
+|---|---:|---:|---:|
+| Single transaction, `844b3bb36c08` | 4,501 ms | 5,356.7 ms | 5,450.6 ms |
+| Cooperative batches, `a65faec18c06` | 98.6 ms | 183 ms | 5,429.3 ms |
+
+Cleanup commits up to 1,000 views at a time with session repairs and archived
+watch time. Between commits the queue admits up to eight eligible operations
+without overtaking a pending pause, deletion or other ordinary history request.
+An earlier queued operation can still delay a save. Reports requested during
+cleanup wait for completion. The timings are observations, not latency bounds.
