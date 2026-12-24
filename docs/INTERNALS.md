@@ -337,6 +337,8 @@ it would be offering a setting that does nothing.
 | `doomscroll:settings` | User settings | **Yes** — clearing history is not asking to be re-onboarded |
 | `doomscroll:session` | Current session id | Yes |
 | `doomscroll:dirtyDays` | Days awaiting rollup | No |
+| `doomscroll:clearing`, `doomscroll:rebuildDays` | Marks for a deletion or recount in progress, finished by the next worker (`maintenance.ts`) | No |
+| `doomscroll:lastPrune` | When history past its retention was last deleted | Yes |
 | `doomscroll:break` | Active break | No |
 | `doomscroll:interventionState` | Cooldowns, per-session firing | Yes |
 | `doomscroll:extractionHealth` | Rolling extraction counters | Yes |

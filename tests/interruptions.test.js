@@ -126,6 +126,16 @@ describe('work cut off halfway is finished by the next worker', () => {
   });
 });
 
+it('choosing a shorter history deletes the older views at once, and keeps the day totals', async () => {
+  const old = view({ startedAt: now - 20 * DAY });
+  await save(old);
+  await save(view());
+  await call('UPDATE_SETTINGS', { retentionDays: 7 });
+  expect((await db.getAllReelEvents()).map((e) => e.id)).toEqual(['view-2']);
+  const day = localDateKey(old.startedAt);
+  expect((await db.getDailyAggregates(day, day))[0].totalReels).toBe(1);
+});
+
 describe('a clock that was ahead and is corrected', () => {
   it('records again although tracking was paused at a time that has not come yet', async () => {
     await call('UPDATE_SETTINGS', { trackingEnabled: false });
