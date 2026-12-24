@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# onnxruntime-node otherwise downloads graphics-card files on Linux. Nothing here
+# uses them, and a timeout there failed a whole run on 24 December 2026.
+env:
+  ONNXRUNTIME_NODE_INSTALL: skip
+
 jobs:
   core:
     name: Typecheck, lint, unit tests
