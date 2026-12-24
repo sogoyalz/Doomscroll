@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   closeDB,
   clearAllData,
@@ -15,6 +15,7 @@ import {
   getSession,
   pruneOldData,
   putDailyAggregate,
+  putReelEvents,
   putDetectionLog,
   putInterventionLog,
   recordReelView,
@@ -203,6 +204,29 @@ describe('queries', () => {
 });
 
 describe('pruneOldData', () => {
+  it('rolls back earlier batches on a refused delete and retries tied timestamps exactly once', async () => {
+    const now = new Date(2026, 5, 15, 12).getTime();
+    const cutoff = new Date(2026, 5, 8).getTime();
+    const old = Array.from({ length: 601 }, () => makeEvent({ startedAt: cutoff - 1 }));
+    const kept = makeEvent({ startedAt: cutoff });
+    await putReelEvents([...old, kept]);
+    const remove = IDBObjectStore.prototype.delete;
+    let attempts = 0;
+    const spy = vi.spyOn(IDBObjectStore.prototype, 'delete').mockImplementation(function (key) {
+      if (this.name === 'reelEvents' && ++attempts === 550) throw new Error('refused delete');
+      return remove.call(this, key);
+    });
+    try {
+      await expect(pruneOldData(now, 7)).rejects.toThrow('refused delete');
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await getAllReelEvents()).toHaveLength(602);
+    expect(await pruneOldData(now, 7)).toBe(601);
+    expect(await getAllReelEvents()).toEqual([kept]);
+    expect(await pruneOldData(now, 7)).toBe(0);
+  });
+
   it('deletes raw history past the retention window', async () => {
     const now = Date.now();
     const old = now - (RETENTION_DAYS + 5) * DAY_MS;
