@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as A from './lib/annotation.mjs';
-import { sourceId } from './lib/build-id.mjs';
+import { rulesEngine, runEngine } from './lib/engines.mjs';
 import * as E from './lib/evaluation.mjs';
 import { loadModule } from './lib/sheet.mjs';
 
@@ -45,23 +45,11 @@ if (command === 'predict') {
   const out = `predictions-${name}-${split}.jsonl`;
   if (!['train', 'dev', 'test'].includes(split)) fail('--split must be train, dev or test');
   if (existsSync(path(out))) fail(`${out} already exists. Nothing was overwritten.`);
-  const { analyze } = await loadModule('src/shared/analysis.ts');
-  const { LEXICON_VERSION } = await loadModule('src/shared/lexicon.ts');
+  const engine = await rulesEngine();
   // Only the split is read from the label file, never a label.
   const { splits } = read('gold.json');
-  const lines = [{ schema: E.PREDICTION_SCHEMA, run: {
-    engine: 'local-rules', version: String(LEXICON_VERSION), config: sourceId(), dataset: sha('tasks.json'), split, where: 'Node, not a browser',
-  } }];
-  for (const sample of read('tasks.json').samples) {
-    if (splits[sample.id] !== split) continue;
-    const event = {
-      id: sample.id, captionText: sample.caption || null, hashtags: sample.hashtags, audioName: sample.audio || null,
-      ...(sample.captionState !== 'unknown' && { captionCompleteness: sample.captionState }),
-    };
-    const started = performance.now();
-    const { automatic } = contract.fromEvent(event, analyze(event));
-    lines.push({ id: sample.id, labels: automatic, ms: Math.round((performance.now() - started) * 1000) / 1000 });
-  }
+  const rows = await runEngine(engine, read('tasks.json').samples.filter((s) => splits[s.id] === split));
+  const lines = [{ schema: E.PREDICTION_SCHEMA, run: { ...engine.run, dataset: sha('tasks.json'), split } }, ...rows];
   save(out, lines.map((line) => JSON.stringify(line)).join('\n') + '\n');
   console.log(`${lines.length - 1} predictions written to ${out}`);
 } else if (command === 'table') {
@@ -113,7 +101,9 @@ if (command === 'predict') {
     console.log(`  topic right          ${percent(t.exact)} ${interval(t.intervals.exact)}`);
     console.log(`  right when answered  ${percent(t.precision)} ${interval(t.intervals.precision)}`);
     console.log(`  answered             ${percent(t.coverage)} ${interval(t.intervals.coverage)}`);
-    console.log(`  right broad group    ${percent(t.group)}`);
+    console.log(`  right broad group    ${percent(t.group)} ${interval(t.intervals.group)}`);
+    if (t.notJudged.groupOnly + t.notJudged.cannotTell)
+      console.log(`  left out             ${t.notJudged.groupOnly} with a broad group only, ${t.notJudged.cannotTell} the reader could not tell`);
     console.log(`  silent when no topic ${percent(t.rightlySilent)}`);
     console.log(`  watched tone right   ${percent(tone.watched)}`);
     for (const [language, s] of Object.entries(report.slices.language))
@@ -125,7 +115,9 @@ if (command === 'predict') {
     save(`compare-${names.join('-vs-')}.json`, JSON.stringify(result, null, 2) + '\n');
     console.log(`${names[1]} compared with ${names[0]} on the same ${result.n} ${split} Reels`);
     for (const [name, d] of Object.entries(result.difference))
-      console.log(`  ${name.padEnd(10)} ${d.value === null ? 'n/a' : `${d.value >= 0 ? '+' : ''}${(100 * d.value).toFixed(1)} points`} ${interval(d.ci)}`);
+      console.log(`  ${name.padEnd(14)} ${d.value === null ? 'n/a' : `${d.value >= 0 ? '+' : ''}${(100 * d.value).toFixed(1)} points`} ${interval(d.ci)}`);
+    for (const [level, m] of Object.entries(result.mcnemar))
+      console.log(`  ${level} paired test: only ${names[0]} right ${m.onlyBaseline}, only ${names[1]} right ${m.onlyCandidate}, p ${m.p === null ? 'n/a' : m.p.toFixed(3)}`);
     console.log(`  only ${names[0]} right: ${result.onlyBaselineRight}, only ${names[1]} right: ${result.onlyCandidateRight}`);
     for (const [gate, verdict] of Object.entries(result.gates)) console.log(`  ${verdict.toUpperCase().padEnd(15)} ${gate}`);
   }
