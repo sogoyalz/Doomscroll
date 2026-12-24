@@ -1,6 +1,6 @@
 # Sprint handoff · 23 December 2026
 
-The sprint, the retention work and `fix/invisible-characters` are merged into `integration/next-build` (`d42b44a`, pushed, pull request open). The newest work is one step further: branch `fix/hindi-spelling` in `~/Desktop/doomscroll-model`, local only. It makes 18 Hindi terms match (classifier version 27, no term added). Of 2,324 stored test captions, 2 made-up ones changed and none of the owner's.
+Everything up to `e60e530` is in `integration/next-build` (pushed, pull request open). The newest work is one step further: branch `fix/remaining-issues` in `~/Desktop/doomscroll-model`, local only. It hides the detection log in builds that never write one, and records checks of both limits together and of the daily limit on real Instagram as a visitor.
 
 The original Desktop/Doomscroll folder has separate owner edits, and `dist/` in `doomscroll-next` is the owner's earlier tested build. Leave both untouched. The [release candidate](release-candidate.md) identifies the tested ZIP and its checks.
 

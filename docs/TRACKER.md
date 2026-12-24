@@ -48,7 +48,6 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | 5 | P1 | Personalized reminders miss the 3.5% limit when false sad labels come in runs: 7 of 160 cases on two new seeds, up to 5.0% | Better labels. Counting similar wording once [was refused](reminder-reliability.md#update-23-december-2026-the-same-reel-and-similar-wording): it hid real shifts and would have changed nothing in the owner's data |
 | 5a | P1 | Personalized reminders cannot fire on the owner's history: at most 3 usable emotional labels in 30 Reels (needs 5) and 10 in 14 days (needs 20). The extension [now says so](reminder-visibility.md#whether-the-personalized-reminder-can-start) | Better labels. Do not lower the bar |
 | 6 | P1 | About half of the owner's 61 test Reels got no topic. Adding student words did not change this ([results](student-topics.md)). In the older history most unnamed Reels have no text at all | Labels, then a language model. Not more words |
-| 7 | P1 | That test's detection log export was empty although 60 views were saved. It holds one line in every repeat; it may have been exported before scrolling | Export it again after the live test |
 | 8 | P2 | A loop that returns in every session is caught less often than before | Decide after real use whether that is wanted |
 | 9 | P2 | Test builds need about 2 GB of memory and about 4 s per Reel when they read English sound. Smaller speech models [were not good enough](research/SMALL_SPEECH_MODEL.md). Captions alone need 0.5 GB and 55 ms with E5 Mini | Decide whether sound is worth its cost once there are labels |
 | 9a | P2 | Test builds only: the speech model gave words for 17 of 60 music clips. Some may be singing, but song words say little about a Reel | Test a check for likely silence on new recordings |
@@ -68,7 +67,7 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | 14 | P3 | `main` has no branch protection | Owner, in GitHub settings |
 | 15 | – | Licence of the project, its name, Instagram's terms, retention wording, a personal email address in old public commits | [Owner decisions](implementation/14_BLOCKERS_AND_DECISIONS.md) |
 
-Closed on 24 December: 18 Hindi terms that could never match (`fix/hindi-spelling`).
+Closed on 24 December: 18 Hindi terms that could never match (`fix/hindi-spelling`); an empty detection log export (old number 7): the normal build no longer runs that check, and now hides the log unless an earlier build left entries. Why it was empty in the owner's first test, on a build that still ran it, was never found (`fix/remaining-issues`).
 
 Closed in the sprint of 23 December: words hidden by invisible characters (`fix/invisible-characters`); [slow update scans and repeated classification work](research/PERFORMANCE.md), personalized reminders included despite failing their target, no daily limit (`feature/daily-limit`); a pilot form with too many choices (`research/annotation-and-evaluation`); deletions and recounts that a stopped worker left half done, and tracking, breaks or reminders blocked for days after a clock correction (`engineering/reliability-hardening`).
 

@@ -26,9 +26,9 @@ Not in it: any AI model, on-screen text reading, speech, or the new insights pag
 
 | | |
 |---|---|
-| Source ID | `1.9.2/rules/capture-2/7f701ad8ef81` |
-| ZIP | `doomscroll-1.9.2.zip`, 163,644 bytes |
-| SHA-256 | `68f74a05a46233c277af7d30ceb743a6abdfbdecac88f42acb85df6deee01219` |
+| Source ID | `1.9.2/rules/capture-2/826a4d3f06be` |
+| ZIP | `doomscroll-1.9.2.zip`, 163,659 bytes |
+| SHA-256 | `6ff6c09f594b4a90f999104e938acba1027af9daa40d17bdfeedc8e06c6a1138` |
 | Classifier | word lists of version 25, read as version 27 (hidden characters, Hindi dots) |
 | Permissions | `storage`, `alarms`; `notifications` only if chosen; `https://www.instagram.com/*`. Unchanged from 1.9.2 |
 | Network requests | None. The package check refuses source that makes one |
@@ -41,8 +41,8 @@ All on one Apple M5 Mac with made-up pages.
 
 | Check | Result |
 |---|---|
-| Unit tests | 2,103 of 2,103 |
-| Browser tests on the packaged ZIP, with the accessibility scan | 39 passed, 10 experimental checks skipped. Those passed on earlier builds with NLI (9), and on an earlier E5 Mini build (1) |
+| Unit tests | 2,115 of 2,115 |
+| Browser tests on the packaged ZIP, with the accessibility scan | 39 passed, 10 experimental checks skipped. NLI and E5 Mini builds of the same source: 47 passed each, 2 skipped because they belong to another build |
 | The same on Chrome 116.0.5845.96, the oldest supported | 31 extension tests passed, 11 skipped: the ten above, and the update test, which that Chrome cannot run. The 2 accessibility scans were not run there |
 | Update from a build of the real 1.1.0 source | Pass |
 | Types, lint, private-data scan | Pass |
@@ -91,7 +91,7 @@ Thirty Reels check that it works. They do not measure accuracy.
 
 ### Second check on real Instagram, without an account
 
-24 December 2026, on this exact build `7f701ad8ef81`, at the owner's request, in the same way: a script, a visitor, nobody signed in, only counts kept. At most five different Reels were seen.
+24 December 2026, on build `7f701ad8ef81`, at the owner's request. The present build differs only in Settings: an empty detection log is hidden. The run was done, in the same way: a script, a visitor, nobody signed in, only counts kept. At most five different Reels were seen.
 
 | Check | Result |
 |---|---|
@@ -102,8 +102,10 @@ Thirty Reels check that it works. They do not measure accuracy.
 | Limit of 10 Reels | Appeared once, at 10 saved Reels. Snooze worked |
 | Pause | 4 moves, count unchanged |
 | Export and delete, with the buttons | Every Reel ID in the file; nothing left after deleting |
+| 1 minute and 10 Reels together | Reel reminder after 24 s, time reminder 64 s later; 38 of 38 views saved |
+| Daily limit of 10 Reels: 6, two minutes 20 seconds away, 4 more | Two sessions, one reminder at 10 Reels, worded as the daily limit |
 
-Still open: 30 different Reels while signed in, both limits together, the daily limit, desktop reminders, and a person scrolling.
+Still open: 30 different Reels while signed in, desktop reminders, and a person scrolling.
 
 ### Rehearsal on a made-up page
 
