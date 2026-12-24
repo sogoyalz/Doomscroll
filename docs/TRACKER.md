@@ -60,6 +60,7 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | 12c | P3 | Five automatic update requests are open on GitHub. Two are covered here, one partly; React 19 is a large step nobody needs yet | Owner closes them after the merge into `main`, or says so |
 | 12e | P3 | The E5 Mini test build is now made from the original MIT files with one command, and tested. That repository has no licence text with a copyright line | Settle which notice to ship before sharing such a build |
 | 12f | P2 | Two issue registers and 105 documents; a wrong public version went unnoticed in them | `chore/fewer-docs` |
+| 12g | P2 | 22 of the 1,501 listed words and phrases can never match. 18 Hindi terms with a nukta or chandrabindu (साड़ी, पढ़ाई, आँसू) are compared with cleaned captions but are not cleaned themselves. Four English phrases ("never give up", "no excuses", "not okay", "still not over") are cancelled as negations | Owner decides: the fix changes labels, some of which count toward reminders, so it needs a new classifier version, new reminder simulations and a before/after label count |
 | 13 | P3 | A page can tell that the extension is installed | Accepted for now |
 | 14 | P3 | `main` has no branch protection | Owner, in GitHub settings |
 | 15 | – | Licence of the project, its name, Instagram's terms, retention wording | [Owner decisions](implementation/14_BLOCKERS_AND_DECISIONS.md) |
