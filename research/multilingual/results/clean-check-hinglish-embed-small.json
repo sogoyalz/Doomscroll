@@ -1,0 +1,467 @@
+{
+ "encoder": "hinglish-embed-small",
+ "split": "check",
+ "variants": {
+  "as written": {
+   "mean": 51.7,
+   "topicKept": 51.1,
+   "orderRight": 52.2,
+   "topicMoved": 69.6,
+   "topicKeptBy": {
+    "spelling": 34.8,
+    "mixed": 34.8,
+    "slang": 60,
+    "short": 60,
+    "tag": 70,
+    "emoji": 81.8
+   },
+   "orderRightBy": {
+    "subject": 59.8,
+    "negation": 23.9,
+    "sense": 65.6,
+    "sarcasm": 50,
+    "context": 90
+   },
+   "twins": 80.4,
+   "openSentencesTwins": {
+    "en→hi": 100,
+    "en→roman": 95.6,
+    "hi→en": 100,
+    "hi→roman": 96,
+    "roman→en": 94,
+    "roman→hi": 92.4,
+    "mean": 96.3
+   },
+   "sameTopicAcross": {
+    "en/hi": 69.6,
+    "en/roman": 39.1,
+    "hi/roman": 43.5
+   }
+  },
+  "split hashtags, tokenizer pieces": {
+   "mean": 49.6,
+   "topicKept": 46.7,
+   "orderRight": 52.5,
+   "topicMoved": 69.6,
+   "topicKeptBy": {
+    "spelling": 34.8,
+    "mixed": 34.8,
+    "slang": 60,
+    "short": 60,
+    "tag": 30,
+    "emoji": 81.8
+   },
+   "orderRightBy": {
+    "subject": 58.7,
+    "negation": 23.9,
+    "sense": 68.8,
+    "sarcasm": 55,
+    "context": 90
+   },
+   "twins": 80.4,
+   "sameTopicAcross": {
+    "en/hi": 69.6,
+    "en/roman": 39.1,
+    "hi/roman": 43.5
+   }
+  },
+  "split hashtags, counted words": {
+   "mean": 50.5,
+   "topicKept": 47.8,
+   "orderRight": 53.3,
+   "topicMoved": 69.6,
+   "topicKeptBy": {
+    "spelling": 34.8,
+    "mixed": 34.8,
+    "slang": 60,
+    "short": 60,
+    "tag": 40,
+    "emoji": 81.8
+   },
+   "orderRightBy": {
+    "subject": 59.8,
+    "negation": 25,
+    "sense": 68.8,
+    "sarcasm": 55,
+    "context": 90
+   },
+   "twins": 80.4,
+   "sameTopicAcross": {
+    "en/hi": 69.6,
+    "en/roman": 39.1,
+    "hi/roman": 43.5
+   }
+  },
+  "fold spelling, every Latin word": {
+   "mean": 52.2,
+   "topicKept": 44.6,
+   "orderRight": 59.8,
+   "topicMoved": 78.3,
+   "topicKeptBy": {
+    "spelling": 47.8,
+    "mixed": 34.8,
+    "slang": 46.7,
+    "short": 30,
+    "tag": 40,
+    "emoji": 72.7
+   },
+   "orderRightBy": {
+    "subject": 66.3,
+    "negation": 32.6,
+    "sense": 68.8,
+    "sarcasm": 75,
+    "context": 92.5
+   },
+   "twins": 81.2,
+   "sameTopicAcross": {
+    "en/hi": 78.3,
+    "en/roman": 30.4,
+    "hi/roman": 39.1
+   }
+  },
+  "fold spelling, Hindi words": {
+   "mean": 51.9,
+   "topicKept": 45.7,
+   "orderRight": 58,
+   "topicMoved": 78.3,
+   "topicKeptBy": {
+    "spelling": 47.8,
+    "mixed": 39.1,
+    "slang": 46.7,
+    "short": 30,
+    "tag": 40,
+    "emoji": 72.7
+   },
+   "orderRightBy": {
+    "subject": 65.2,
+    "negation": 31.5,
+    "sense": 68.8,
+    "sarcasm": 65,
+    "context": 90
+   },
+   "twins": 76.8,
+   "openSentencesTwins": {
+    "en→hi": 100,
+    "en→roman": 87.6,
+    "hi→en": 99.8,
+    "hi→roman": 90.8,
+    "roman→en": 82.4,
+    "roman→hi": 81.4,
+    "mean": 90.3
+   },
+   "sameTopicAcross": {
+    "en/hi": 69.6,
+    "en/roman": 39.1,
+    "hi/roman": 43.5
+   }
+  },
+  "Hindi words to Devanagari": {
+   "mean": 57.5,
+   "topicKept": 51.1,
+   "orderRight": 63.8,
+   "topicMoved": 73.9,
+   "topicKeptBy": {
+    "spelling": 43.5,
+    "mixed": 43.5,
+    "slang": 53.3,
+    "short": 30,
+    "tag": 70,
+    "emoji": 81.8
+   },
+   "orderRightBy": {
+    "subject": 63,
+    "negation": 38,
+    "sense": 84.4,
+    "sarcasm": 80,
+    "context": 100
+   },
+   "twins": 97.8,
+   "openSentencesTwins": {
+    "en→hi": 100,
+    "en→roman": 99,
+    "hi→en": 99.6,
+    "hi→roman": 99.2,
+    "roman→en": 93.6,
+    "roman→hi": 99.2,
+    "mean": 98.4
+   },
+   "sameTopicAcross": {
+    "en/hi": 69.6,
+    "en/roman": 56.5,
+    "hi/roman": 65.2
+   }
+  },
+  "Devanagari to Latin": {
+   "mean": 51.7,
+   "topicKept": 51.1,
+   "orderRight": 52.2,
+   "topicMoved": 69.6,
+   "topicKeptBy": {
+    "spelling": 34.8,
+    "mixed": 34.8,
+    "slang": 60,
+    "short": 60,
+    "tag": 70,
+    "emoji": 81.8
+   },
+   "orderRightBy": {
+    "subject": 59.8,
+    "negation": 23.9,
+    "sense": 65.6,
+    "sarcasm": 50,
+    "context": 90
+   },
+   "twins": 68.1,
+   "sameTopicAcross": {
+    "en/hi": 4.3,
+    "en/roman": 39.1,
+    "hi/roman": 43.5
+   }
+  },
+  "split counted words, then Devanagari": {
+   "mean": 56.1,
+   "topicKept": 46.7,
+   "orderRight": 65.6,
+   "topicMoved": 73.9,
+   "topicKeptBy": {
+    "spelling": 43.5,
+    "mixed": 43.5,
+    "slang": 53.3,
+    "short": 30,
+    "tag": 30,
+    "emoji": 81.8
+   },
+   "orderRightBy": {
+    "subject": 67.4,
+    "negation": 41.3,
+    "sense": 81.3,
+    "sarcasm": 75,
+    "context": 100
+   },
+   "twins": 97.8,
+   "sameTopicAcross": {
+    "en/hi": 69.6,
+    "en/roman": 56.5,
+    "hi/roman": 65.2
+   }
+  },
+  "to Latin, then fold": {
+   "mean": 51.9,
+   "topicKept": 45.7,
+   "orderRight": 58,
+   "topicMoved": 78.3,
+   "topicKeptBy": {
+    "spelling": 47.8,
+    "mixed": 39.1,
+    "slang": 46.7,
+    "short": 30,
+    "tag": 40,
+    "emoji": 72.7
+   },
+   "orderRightBy": {
+    "subject": 65.2,
+    "negation": 31.5,
+    "sense": 68.8,
+    "sarcasm": 65,
+    "context": 90
+   },
+   "twins": 67.4,
+   "sameTopicAcross": {
+    "en/hi": 13,
+    "en/roman": 39.1,
+    "hi/roman": 60.9
+   }
+  }
+ },
+ "unicode": {
+  "letters taken apart (NFD)": {
+   "nothing": {
+    "lowestCosine": 1,
+    "sameTopic": 23,
+    "of": 23
+   },
+   "NFC": {
+    "lowestCosine": 1,
+    "sameTopic": 23,
+    "of": 23
+   },
+   "NFKC": {
+    "lowestCosine": 1,
+    "sameTopic": 23,
+    "of": 23
+   },
+   "no nukta": {
+    "lowestCosine": 1,
+    "sameTopic": 23,
+    "of": 23
+   },
+   "no zero-width": {
+    "lowestCosine": 1,
+    "sameTopic": 23,
+    "of": 23
+   }
+  },
+  "nukta left out": {
+   "nothing": {
+    "lowestCosine": 0.944,
+    "sameTopic": 21,
+    "of": 23
+   },
+   "NFC": {
+    "lowestCosine": 0.944,
+    "sameTopic": 21,
+    "of": 23
+   },
+   "NFKC": {
+    "lowestCosine": 0.944,
+    "sameTopic": 21,
+    "of": 23
+   },
+   "no nukta": {
+    "lowestCosine": 1,
+    "sameTopic": 23,
+    "of": 23
+   },
+   "no zero-width": {
+    "lowestCosine": 0.944,
+    "sameTopic": 21,
+    "of": 23
+   }
+  },
+  "chandrabindu as anusvara": {
+   "nothing": {
+    "lowestCosine": 0.997,
+    "sameTopic": 23,
+    "of": 23
+   },
+   "NFC": {
+    "lowestCosine": 0.997,
+    "sameTopic": 23,
+    "of": 23
+   },
+   "NFKC": {
+    "lowestCosine": 0.997,
+    "sameTopic": 23,
+    "of": 23
+   },
+   "no nukta": {
+    "lowestCosine": 0.997,
+    "sameTopic": 23,
+    "of": 23
+   },
+   "no zero-width": {
+    "lowestCosine": 0.997,
+    "sameTopic": 23,
+    "of": 23
+   }
+  },
+  "zero-width joiners, Hindi": {
+   "nothing": {
+    "lowestCosine": 0.914,
+    "sameTopic": 22,
+    "of": 23
+   },
+   "NFC": {
+    "lowestCosine": 0.914,
+    "sameTopic": 22,
+    "of": 23
+   },
+   "NFKC": {
+    "lowestCosine": 0.914,
+    "sameTopic": 22,
+    "of": 23
+   },
+   "no nukta": {
+    "lowestCosine": 0.898,
+    "sameTopic": 22,
+    "of": 23
+   },
+   "no zero-width": {
+    "lowestCosine": 1,
+    "sameTopic": 23,
+    "of": 23
+   }
+  },
+  "zero-width spaces, Latin": {
+   "nothing": {
+    "lowestCosine": 0.623,
+    "sameTopic": 0,
+    "of": 23
+   },
+   "NFC": {
+    "lowestCosine": 0.623,
+    "sameTopic": 0,
+    "of": 23
+   },
+   "NFKC": {
+    "lowestCosine": 0.623,
+    "sameTopic": 0,
+    "of": 23
+   },
+   "no nukta": {
+    "lowestCosine": 0.623,
+    "sameTopic": 0,
+    "of": 23
+   },
+   "no zero-width": {
+    "lowestCosine": 1,
+    "sameTopic": 23,
+    "of": 23
+   }
+  },
+  "bold letters": {
+   "nothing": {
+    "lowestCosine": 1,
+    "sameTopic": 23,
+    "of": 23
+   },
+   "NFC": {
+    "lowestCosine": 1,
+    "sameTopic": 23,
+    "of": 23
+   },
+   "NFKC": {
+    "lowestCosine": 1,
+    "sameTopic": 23,
+    "of": 23
+   },
+   "no nukta": {
+    "lowestCosine": 1,
+    "sameTopic": 23,
+    "of": 23
+   },
+   "no zero-width": {
+    "lowestCosine": 1,
+    "sameTopic": 23,
+    "of": 23
+   }
+  },
+  "wide letters": {
+   "nothing": {
+    "lowestCosine": 1,
+    "sameTopic": 23,
+    "of": 23
+   },
+   "NFC": {
+    "lowestCosine": 1,
+    "sameTopic": 23,
+    "of": 23
+   },
+   "NFKC": {
+    "lowestCosine": 1,
+    "sameTopic": 23,
+    "of": 23
+   },
+   "no nukta": {
+    "lowestCosine": 1,
+    "sameTopic": 23,
+    "of": 23
+   },
+   "no zero-width": {
+    "lowestCosine": 1,
+    "sameTopic": 23,
+    "of": 23
+   }
+  }
+ }
+}

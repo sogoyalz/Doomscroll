@@ -52,6 +52,9 @@ const DAMAGE = {
 };
 const REPAIR = { nothing: (t) => t, NFC: C.nfc, NFKC: C.nfkc, 'no nukta': C.noNukta, 'no zero-width': C.noZeroWidth };
 
+/** Cleaning also tried on the 500 open sentences. */
+const ON_OPEN = new Set(['as written', 'fold spelling, Hindi words', 'Hindi words to Devanagari']);
+
 const COMMANDS = {
   async compare(encoder) {
     const set = items(split);
@@ -86,10 +89,10 @@ const COMMANDS = {
     const texts = set.flatMap(textsOf);
     const open = split === 'check' ? sentences(folder) : [];
     const damaged = Object.values(DAMAGE).flatMap(([form, harm]) => set.flatMap((i) => [i[form], harm(i[form])]));
-    const { vector, topic } = await read(encoder, [...wanted.flatMap((name) => [...texts, ...open.flatMap((o) => [o.en, o.hi, o.roman])].map(CLEAN[name])), ...Object.values(REPAIR).flatMap((fix) => damaged.map(fix))]);
+    const { vector, topic } = await read(encoder, [...wanted.flatMap((name) => [...texts, ...(ON_OPEN.has(name) ? open.flatMap((o) => [o.en, o.hi, o.roman]) : [])].map(CLEAN[name])), ...Object.values(REPAIR).flatMap((fix) => damaged.map(fix))]);
     const variants = Object.fromEntries(wanted.map((name) => {
       const { topicKept, topicKeptBy, topicMoved, orderRight, orderRightBy } = steadiness(set, vector, topic, CLEAN[name]);
-      return [name, { mean: +((topicKept + orderRight) / 2).toFixed(1), topicKept, orderRight, topicMoved, topicKeptBy, orderRightBy, twins: twins(set, vector, CLEAN[name]).mean, ...(open.length ? { openSentencesTwins: twins(open, vector, CLEAN[name]) } : {}), sameTopicAcross: sameTopicAcross(set, topic, CLEAN[name]) }];
+      return [name, { mean: +((topicKept + orderRight) / 2).toFixed(1), topicKept, orderRight, topicMoved, topicKeptBy, orderRightBy, twins: twins(set, vector, CLEAN[name]).mean, ...(open.length && ON_OPEN.has(name) ? { openSentencesTwins: twins(open, vector, CLEAN[name]) } : {}), sameTopicAcross: sameTopicAcross(set, topic, CLEAN[name]) }];
     }));
     const unicode = Object.fromEntries(Object.entries(DAMAGE).map(([damage, [form, harm]]) => [damage, Object.fromEntries(Object.entries(REPAIR).map(([name, fix]) => {
       const pairs = set.map((i) => [fix(i[form]), fix(harm(i[form]))]);

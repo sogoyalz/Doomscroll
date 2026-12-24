@@ -26,15 +26,15 @@ export const FORMS = ['en', 'hi', 'roman'];
 /** Is a caption's twin the closest of all captions in another form? */
 export function twins(items, vector, clean = (text) => text) {
   const out = {};
+  const all = Object.fromEntries(FORMS.map((form) => [form, items.map((i) => Float32Array.from(vector(clean(i[form]))))]));
   for (const from of FORMS) for (const to of FORMS) if (from !== to) {
-    const there = items.map((i) => vector(clean(i[to])));
-    out[`${from}→${to}`] = share(items.map((item, n) => {
-      const close = there.map((v) => dot(v, vector(clean(item[from]))));
+    out[`${from}→${to}`] = share(all[from].map((at, n) => {
+      const close = all[to].map((v) => dot(v, at));
       return close.every((c, k) => k === n || c < close[n]);
     }));
   }
-  const all = Object.values(out);
-  return { ...out, mean: +(all.reduce((a, b) => a + b, 0) / all.length).toFixed(1) };
+  const rates = Object.values(out);
+  return { ...out, mean: +(rates.reduce((a, b) => a + b, 0) / rates.length).toFixed(1) };
 }
 
 /** Do the three forms of one caption get the same nearest topic? */
