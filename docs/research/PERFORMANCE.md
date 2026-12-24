@@ -47,6 +47,19 @@ browser messaging. It measures throughput on those captions only.
   scroll position fixed, disables the count reminder for sustained scrolling
   and fails if a whole segment has no new saves.
 
+## Integrated release check
+
+One synthetic run of `fb0d09438e89` on the same Mac. At 100,000 rows the update
+scan took 8 ms, relabelling 23.0 s with no save errors, history reports 643 ms
+and export 1.62 s. Pruning 65,156 rows took 7.85 s. Check that delay on slower
+hardware before choosing a different retention strategy.
+
+All 1,000 sequential saves plus five warmups finished with zero pending.
+Two and five tabs saved 200 and 500 views respectively. With 893 pending at
+worker termination, recovery took 9.69 s and counted all 1,000 exactly once.
+Across four feed returns, the DOM fixture added 100 views, kept 13 listeners
+and recorded no long tasks. The separate 1,000-view run injected messages.
+
 ## Reproduce
 
 Build each revision with `npm ci && npm run build` and keep each resulting
