@@ -12,11 +12,14 @@ import { labelled, opened, outOfFold } from '../research/lab/lib/experiments.mjs
 import { fewShot, foldsOf } from '../research/lab/lib/folds.mjs';
 import * as M from '../research/lab/lib/math.mjs';
 import { atLimit, auroc, aurc, limitFor, temperature } from '../research/lab/lib/measure.mjs';
-import { POLICIES, policies, row } from '../research/lab/lib/override.mjs';
+import { POLICIES, policies, row, whoIsRight } from '../research/lab/lib/override.mjs';
 import { compact } from '../research/lab/lib/scorers.mjs';
 import { labelProblems, TOPIC_IDS } from '../src/shared/content-contract.ts';
 
 const of = (...pairs) => pairs.map(([confidence, wrong]) => ({ confidence, wrong }));
+
+// Comparing 1,200 captions for near-copies is slow on a busy machine and is shared by the tests below.
+beforeAll(() => { madeUp(); }, 60_000);
 
 describe('measures, against numbers worked out by hand', () => {
   it('risk–coverage area averages the share wrong over every number of answers', () => {
@@ -183,6 +186,11 @@ describe('rules against model', () => {
     expect(report['model only']).toMatchObject({ right: 1, flips: { harmful: 0, silenced: 0, repaired: 20, stopped: 0 } });
     expect(report['only when they agree']).toMatchObject({ right: 0.5, precision: 1, flips: { stopped: 20 } });
   });
+  it('a conflict in which both answers are right counts for neither side', () => {
+    const conflict = (...accept) => ({ rule: 'food', model: 'travel', points: 1, runnerUp: 0, accept: new Set(accept), sample: { gold: {} } });
+    expect(whoIsRight([conflict('food', 'travel'), conflict('food'), conflict('travel'), conflict('pets'), conflict('pets')]).all)
+      .toEqual({ named: 5, ruleRight: 2, modelRight: 2, conflicts: 5, onlyRule: 1, onlyModel: 1, neither: 2 });
+  });
 });
 
 describe('on a labelled dataset', () => {
@@ -190,7 +198,8 @@ describe('on a labelled dataset', () => {
   const lab = (...args) => spawnSync(process.execPath, ['research/lab/run.mjs', ...args], { encoding: 'utf8' });
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), 'lab-'));
-    const kept = madeUp().filter((s) => ['food', 'travel', 'finance'].includes(s.gold.topic));
+    const blank = Array.from({ length: 8 }, (_, i) => ({ id: `blank-${i}`, input: { captionText: '', hashtags: [] }, gold: { topic: 'food', secondary: [], tone: 'none-evident', format: 'unknown', language: 'none', ambiguous: false } }));
+    const kept = [...madeUp().filter((s) => ['food', 'travel', 'finance'].includes(s.gold.topic)), ...blank];
     const write = (name, value) => writeFileSync(join(dir, name), JSON.stringify(value));
     const splits = Object.fromEntries(kept.map((s, i) => [s.id, i % 4 === 0 ? 'dev' : i % 4 === 1 ? 'test' : 'train']));
     write('tasks.json', { schema: 1, synthetic: true, basis: 'text', guidelineVersion: '2.0-draft', samples: kept.map((s) => ({ id: s.id, caption: s.input.captionText, hashtags: s.input.hashtags, audio: '', captionState: 'complete' })) });
@@ -203,16 +212,24 @@ describe('on a labelled dataset', () => {
   it('writes predictions the evaluation command accepts, keeps vectors off the disk, and prints no caption', () => {
     const made = lab('predict', dir, '--split', 'dev', '--candidate', 'mix', '--encoder', 'letters');
     expect(made.stderr).toBe('');
-    expect(readdirSync(dir).sort()).toEqual(['gold.json', 'key.private.json', 'predictions-lab-mix-dev.jsonl', 'tasks.json']);
+    expect(readdirSync(dir).filter((n) => n !== 'lab').sort()).toEqual(['gold.json', 'key.private.json', 'predictions-lab-mix-dev.jsonl', 'tasks.json']);
     const scored = spawnSync(process.execPath, ['scripts/evaluate.mjs', 'score', dir, 'lab-mix-dev'], { encoding: 'utf8' });
     expect(scored.stderr).toBe('');
-    expect(scored.stdout).toContain('lab-mix-dev on dev: 30 Reels');
+    expect(scored.stdout).toContain('lab-mix-dev on dev: 32 Reels');
     for (const s of madeUp().filter((x) => x.input.captionText.length > 15)) expect(made.stdout).not.toContain(s.input.captionText);
   });
+  it('runs every experiment on it, blank captions included, and leaves the results there', () => {
+    for (const args of [['cv', '--only', 'rules,mix,ridge,heads,any-topic'], ['silence'], ['curve'], ['override']]) {
+      const ran = lab(...args, '--data', dir, '--encoder', 'letters');
+      expect(ran.stderr).toBe('');
+      expect(ran.stdout).not.toContain('paneer');
+    }
+    expect(readdirSync(join(dir, 'lab', 'letters')).sort()).toEqual(['curve-dev.json', 'dev', 'override-dev.json', 'silence-dev.json']);
+  }, 60000);
   it('never hands the test split to an experiment', () => {
     const { splits } = JSON.parse(readFileSync(join(dir, 'gold.json'), 'utf8'));
     const got = labelled(dir);
-    expect(got).toHaveLength(90);
+    expect(got).toHaveLength(96);
     expect(got.some((s) => splits[s.id] === 'test')).toBe(false);
   });
   it('opens the held-out half only with a reason, and records it', () => {

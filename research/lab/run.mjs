@@ -3,9 +3,9 @@
 //
 //   node research/lab/run.mjs list
 //   node research/lab/run.mjs cv       [--only a,b] [--part 1/3] [--data DIR]   repeated grouped cross-validation
-//   node research/lab/run.mjs curve                                            how many examples per topic are needed
-//   node research/lab/run.mjs silence                                          when not to answer
-//   node research/lab/run.mjs override                                         rules against model
+//   node research/lab/run.mjs curve    [--data DIR]                            how many examples per topic are needed
+//   node research/lab/run.mjs silence  [--data DIR]                            when not to answer
+//   node research/lab/run.mjs override [--data DIR]                            rules against model
 //   node research/lab/run.mjs elsewhere                                        older fixtures and public sets
 //   node research/lab/run.mjs heldout --final "reason"                         the last check; each use is recorded
 //   node research/lab/run.mjs table    [--data DIR]

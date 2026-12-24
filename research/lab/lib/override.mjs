@@ -128,14 +128,14 @@ const EVIDENCE = {
   'one word (1 point)': (r) => r.points <= 1, 'phrase or two words (2 points)': (r) => r.points > 1 && r.points <= 2, 'hashtag or more (3+ points)': (r) => r.points > 2,
   'nothing else matched': (r) => r.runnerUp === 0, 'another label matched too': (r) => r.runnerUp > 0,
 };
-/** Who is right when a rule names a topic. */
+/** Who is right when a rule names a topic. Conflicts left over after the three counts had two right answers. */
 export function whoIsRight(rows) {
   const named = rows.filter((r) => r.rule !== null);
   const count = (list) => {
     const right = (r, who) => r[who] !== null && r.accept.has(r[who]);
     const conflict = list.filter((r) => r.model !== null && r.model !== r.rule);
     return { named: list.length, ruleRight: list.filter((r) => right(r, 'rule')).length, modelRight: list.filter((r) => right(r, 'model')).length,
-      conflicts: conflict.length, onlyRule: conflict.filter((r) => right(r, 'rule')).length, onlyModel: conflict.filter((r) => right(r, 'model')).length, neither: conflict.filter((r) => !right(r, 'rule') && !right(r, 'model')).length };
+      conflicts: conflict.length, onlyRule: conflict.filter((r) => right(r, 'rule') && !right(r, 'model')).length, onlyModel: conflict.filter((r) => right(r, 'model') && !right(r, 'rule')).length, neither: conflict.filter((r) => !right(r, 'rule') && !right(r, 'model')).length };
   };
   return { captions: rows.length, all: count(named), byEvidence: Object.fromEntries(Object.entries(EVIDENCE).map(([k, f]) => [k, count(named.filter(f))])),
     // Humour is a tone in the new contract, so these are arguable rather than plainly wrong.

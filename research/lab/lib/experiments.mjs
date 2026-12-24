@@ -97,12 +97,18 @@ export function summary(rows, source) {
 const line = (id, s) => [id, `${percent(s.right)} [${s.rightInterval.map(percent).join(', ')}]`, percent(s.precision), percent(s.answered), s.macroF1.toFixed(3), percent(s.rightOnOldTopics), percent(s.silentWhenNone), ...['en', 'hi-deva', 'hi-latn'].map((l) => percent(s.languages[l]))];
 const HEAD = ['Candidate', 'Topic right', 'Right when answered', 'Answered', 'Macro F1', 'Right on the 22 old topics', 'Silent when no topic', 'English', 'Hindi', 'Hinglish'];
 
-const folderOf = ({ data, encoder }, what) => join(data ? join(data, 'lab') : RESULTS, encoder === 'multilingual-e5-small' ? what : `${what}-${encoder.replace(/^.*\/|\.mjs$/g, '')}`);
+/** Results of the first encoder in results/, of any other in a folder with its name, of a labelled dataset beside it. */
+const folderOf = ({ data, encoder }, what = '') => join(data ? join(data, 'lab') : RESULTS, encoder === 'multilingual-e5-small' ? '' : encoder.replace(/^.*\/|\.mjs$/g, ''), what);
+const captionsOf = ({ data }) => {
+  const samples = data ? labelled(data) : madeUp('dev');
+  if (samples.length < 2 * FOLDS) throw new Error('Too few labelled Reels for cross-validation.');
+  return samples;
+};
+/** An experiment on the training side: captions with words only, because it is about reading them. */
+const onDev = (name, work, show) => (o) => using(o, captionsOf(o), (ready, ctx) => { const r = work(ready.filter((s) => s.text), ctx); save(folderOf(o), `${name}-dev`, r); console.log(show(r)); });
 
 async function cv(options) {
-  const samples = options.data ? labelled(options.data) : madeUp('dev');
-  if (samples.length < 2 * FOLDS) throw new Error('Too few labelled Reels for cross-validation.');
-  await using(options, samples, (ready, ctx, source) => {
+  await using(options, captionsOf(options), (ready, ctx, source) => {
     for (const candidate of chosen(options)) {
       const started = performance.now();
       const result = summary(outOfFold(candidate, ready, ctx), source);
@@ -159,7 +165,7 @@ async function heldout(options) {
       console.log(line(candidate.id, result).join('  '));
     }
     const more = { silence: silence(ready, ctx, { train, test }), override: override(train, test, ctx), curve: curve([{ train, test }], [1, 3, 5, 10, 20], ctx) };
-    for (const [name, value] of Object.entries(more)) save(RESULTS, `${name}-heldout`, value);
+    for (const [name, value] of Object.entries(more)) save(folderOf(options), `${name}-heldout`, value);
     console.log([silence.table(more.silence), override.table(more.override), curveTable(more.curve)].join('\n\n'));
   });
 }
@@ -184,8 +190,8 @@ async function predict({ data, split, candidate: id, accept, name, ...options })
 export const COMMANDS = {
   list: () => console.log(table(['Candidate', 'What it does', 'Needs', 'Its score is'], [...CANDIDATES.values()].map((c) => [c.id, c.about, c.needs.join(', ') || 'nothing', c.confidenceKind]))),
   cv, heldout, predict, table: show,
-  silence: (o) => using(o, madeUp('dev'), (ready, ctx) => { const r = silence(ready, ctx); save(RESULTS, 'silence-dev', r); console.log(silence.table(r)); }),
-  curve: (o) => using(o, madeUp('dev'), (ready, ctx) => { const r = curve(foldsOf(ready, FOLDS, 100), [1, 3, 5, 10], ctx); save(RESULTS, 'curve-dev', r); console.log(curveTable(r)); }),
-  override: (o) => using(o, madeUp('dev'), (ready, ctx) => { const r = override(ready, null, ctx); save(RESULTS, 'override-dev', r); console.log(override.table(r)); }),
-  elsewhere: (o) => elsewhere(o, using, save, RESULTS),
+  silence: onDev('silence', (ready, ctx) => silence(ready, ctx), silence.table),
+  curve: onDev('curve', (ready, ctx) => curve(foldsOf(ready, FOLDS, 100), [1, 3, 5, 10], ctx), curveTable),
+  override: onDev('override', (ready, ctx) => override(ready, null, ctx), override.table),
+  elsewhere: (o) => elsewhere(o, using, save, folderOf(o)),
 };

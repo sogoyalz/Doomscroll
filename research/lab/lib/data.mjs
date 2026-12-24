@@ -74,6 +74,7 @@ export function halve(samples, seed = SEED) {
 
 // Comparing every pair for near-copies takes over a second, so it is done once per process.
 let grouped;
+const groupedOnce = (text) => (grouped ??= withGroups(parseCaptions(text)));
 
 /** The made-up set. `half` is `dev` or `heldout`; the split was written before any classifier ran on it. */
 export function madeUp(half) {
@@ -81,9 +82,8 @@ export function madeUp(half) {
   const locked = JSON.parse(readFileSync(url('../captions/split.json'), 'utf8'));
   if (sha(text) !== locked.captions) throw new Error('The captions changed after the split was made.');
   const ids = new Set(half ? locked[half] : [...locked.dev, ...locked.heldout]);
-  grouped ??= withGroups(parseCaptions(text));
-  return grouped.filter((s) => ids.has(s.id));
+  return groupedOnce(text).filter((s) => ids.has(s.id));
 }
-export const lockOf = () => { const text = captionText(); return { seed: SEED, captions: sha(text), ...halve(withGroups(parseCaptions(text))) }; };
+export const lockOf = () => { const text = captionText(); return { seed: SEED, captions: sha(text), ...halve(groupedOnce(text)) }; };
 
 export { NO_TOPIC, splitOf };

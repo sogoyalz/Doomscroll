@@ -146,7 +146,14 @@ export function register(candidate) {
   if (!about || !Array.isArray(needs) || needs.some((n) => !NEEDS.includes(n))) throw new Error(`${id}: say what it is and what it needs`);
   if (!KINDS.includes(confidenceKind)) throw new Error(`${id}: confidence must be one of ${KINDS.join(', ')}`);
   if (typeof make !== 'function') throw new Error(`${id}: make(ctx) is missing`);
-  CANDIDATES.set(id, Object.freeze(candidate));
+  CANDIDATES.set(id, Object.freeze({
+    ...candidate,
+    // A Reel without words teaches nothing about words, and real datasets have many.
+    make: (ctx, settings) => {
+      const model = make(ctx, settings);
+      return { fit(train) { model.fit(train.filter((s) => s.text)); return this; }, predict: (samples) => model.predict(samples) };
+    },
+  }));
 }
 list.forEach(register);
 
