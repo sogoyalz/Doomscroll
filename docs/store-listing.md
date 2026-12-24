@@ -75,7 +75,7 @@ are rejected.
 >
 > It also guesses what each Reel was about, in 29 text-based categories (7 emotional tones and 22 topics), and shows the mix.
 >
-> Local rules use available captions, hashtags, audio titles and page-provided text. Standard mode stores this text, Reel identifiers, creator handles and activity locally. Minimal mode omits those text fields for new views and replaces identifiers with pseudonyms. The extension does not analyse video frames or record audio. Labels can be missing or incorrect, including in Hindi and Hinglish.
+> Local rules use available captions, hashtags, audio titles and page-provided text. Standard mode stores this text, Reel identifiers, creator handles and activity locally. Minimal mode omits those text fields for new views, keeps the guessed label and timings, and replaces identifiers with pseudonyms. The extension does not analyse video frames or record audio. Labels can be missing or incorrect, including in Hindi and Hinglish.
 >
 > In standard mode, you can enable a gentle first-session reminder when several distinct Reels share similar wording. Repeated templates can also match. This works without a historical baseline.
 >
@@ -96,30 +96,25 @@ are rejected.
 
 ## What to do when you submit
 
-1. Sign in to the [Developer Dashboard](https://chrome.google.com/webstore/devconsole).
-   First-time publishers register and pay Google's one-time fee. Enable
-   2-Step Verification on the publisher account. For a new listing, select
-   **New item**. Once the candidate passes the manual release gates, build with `npm run package` and select the rules ZIP it writes, `doomscroll-1.9.2.zip`. The separate model ZIP is experimental.
-   Do not upload the repository folder or `dist/` by hand.
-2. Paste the single purpose, the permission justifications, and the listing
-   copy from this file.
-3. Under **Privacy practices**, enter the policy URL, select the four data
-   categories above, and complete the limited-use certifications.
-4. Attach `store-assets/dashboard-demo.png` and `store-assets/settings-demo.png`.
-   Both are 1280×800. Both use synthetic demonstration data. If the form has a
-   caption field, say so.
-5. Attach `store-assets/doomscroll-store-icon.png` where the form asks for the store icon.
-6. The privacy policy URL above was reachable on 23 November 2026. Confirm
-   it still opens before submission.
-7. For the beta, choose **Distribution → Private** and add consenting
-   testers' Google Account email addresses under the publisher account's
-   trusted tester settings. Save the draft and select **Submit for review**
-   when ready. Google reviews private items too. After private publication,
-   share the item link with those testers. [Distribution settings](https://developer.chrome.com/docs/webstore/cws-dashboard-distribution)
-8. When the live and beta checks in the release plan pass, change visibility
-   to **Public** and submit the change through the dashboard.
-   After approval, every later package upload needs a higher version in both
-   `manifest.json` and `package.json`.
+Doomscroll is already public as 1.1.0, so this is an **update of the existing item**, not a new one.
+
+1. Open the [policy page](https://sogoyalz.github.io/Doomscroll/PRIVACY) and check that it says version 1.9.2. The reviewer reads it.
+2. Sign in to the [Developer Dashboard](https://chrome.google.com/webstore/devconsole) and open **Doomscroll**. Do not press **New item**.
+3. **Package → Upload new package**: select `doomscroll-1.9.2.zip`, written by `npm run package`. Do not upload `dist/`, the repository, or a ZIP with `model` in its name.
+4. **Store listing**: replace the description with the one above, remove the old screenshots and attach the three from `store-assets/`. All use synthetic data; if the form has a caption field, say so.
+5. **Privacy practices**: paste the single purpose and the permission justifications, remove the text for permissions this version no longer has, answer **No** to remote code, select the four data categories above, enter the policy URL and complete the certifications.
+6. **Distribution**: leave the visibility at **Public**. Changing a public item to Private needs it to be [unpublished first](https://developer.chrome.com/docs/webstore/update), which takes it away from new users.
+7. **Test instructions**: paste the text below.
+8. **Submit for review.** In the confirmation, clear the box that publishes automatically. You then choose the moment yourself, within [30 days of approval](https://developer.chrome.com/docs/webstore/publish). Until then people keep getting 1.1.0.
+9. After publishing, install it from the store in a clean Chrome profile and press **Start tracking**. People who update see a card first, and nothing is recorded until they answer it.
+
+Every later upload needs a higher version in both `manifest.json` and `package.json`.
+
+### If the release goes wrong
+
+**Prefer a repaired 1.9.3.** The dashboard also has [Roll back](https://developer.chrome.com/docs/webstore/rollback), which republishes 1.1.0 within a minute, without review, under a new number. Tried on 24 December 2026 in a separate profile with the real 1.1.0 package: it opened the newer history, kept saving, and a later update forward lost no saved Reel.
+
+It has a price. 1.1.0 records on a new install without asking, knows no daily limit, and has no minimal collection, so captions and creator names are saved again for people who chose to save none. Use it only if 1.9.2 loses data or breaks Instagram, and put the 1.1.0 policy back at the same time.
 
 **Reviewer test instructions** (paste into the Test instructions tab)
 
@@ -141,11 +136,11 @@ are rejected.
 | Asset              | Requirement                                   | Status                                                                                                 |
 | ------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | Icon               | 128×128 PNG                                   | Ready — `store-assets/doomscroll-store-icon.png`                                                        |
-| Screenshots        | 1280×800 or 640×400, at least one, up to five | Ready — `store-assets/dashboard-demo.png`, `store-assets/settings-demo.png` (synthetic data disclosed) |
+| Screenshots        | 1280×800 or 640×400, at least one, up to five | Ready — `reminder-demo.png`, `dashboard-demo.png`, `settings-demo.png` in `store-assets/` (synthetic data disclosed) |
 | Small promo tile   | 440×280                                       | optional                                                                                               |
 | Privacy policy URL | publicly reachable                            | `https://sogoyalz.github.io/Doomscroll/PRIVACY`                                                        |
 
-The two screenshots above are the ones to upload. Do not add a capture of a
+The three screenshots above are the ones to upload. Do not add a capture of a
 real account.
 
 ## Still yours to finish
@@ -154,11 +149,11 @@ An archive is not approval. The release
 still has open live and beta gates. Do not describe those as passed in the
 store form.
 
-- [x] Privacy policy text for this version is in `docs/privacy-1.9.2.md`, including the limited-use statement the form asks you to certify.
+- [x] Privacy policy text for this version is in `PRIVACY.md`, including the limited-use statement the form asks you to certify.
 - [x] Candidate version `1.9.2` matches in `manifest.json` and `package.json`.
 - [x] `npm run package` checks that the zip's permissions match the source, that source code does not send network requests, and that Direct and Accounts stay excluded.
 - [ ] Verify the rules ZIP digest and confirm the candidate release gates before uploading it.
-- [ ] On the day 1.9.2 goes public, move `docs/privacy-1.9.2.md` over `PRIVACY.md`. Until then `PRIVACY.md`, the hosted page, describes the public 1.1.0.
+- [ ] When nobody uses 1.1.0 any more, remove its note from `PRIVACY.md`, and `docs/privacy-1.1.0.md`.
 - [x] Nothing is recorded on a new install before **Start tracking** is pressed.
 
 Review usually takes a few days. A reviewer who asks about Instagram access
