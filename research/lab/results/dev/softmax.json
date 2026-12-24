@@ -1,0 +1,54 @@
+{
+ "candidate": "softmax",
+ "about": "softmax regression on sentence vectors",
+ "encoder": {
+  "id": "multilingual-e5-small",
+  "version": "69eefe8e0770"
+ },
+ "captions": 600,
+ "answers": 1800,
+ "right": 0.393,
+ "rightInterval": [
+  0.36,
+  0.4309
+ ],
+ "precision": 0.3993,
+ "precisionInterval": [
+  0.3656,
+  0.4389
+ ],
+ "answered": 0.935,
+ "macroF1": 0.3995,
+ "macroF1Interval": [
+  0.3604,
+  0.4313
+ ],
+ "group": 0.5287,
+ "silentWhenNone": 0.9556,
+ "rightOnOldTopics": 0.4035,
+ "anyTopic": {
+  "precision": 0.4456,
+  "recall": 0.3776
+ },
+ "languages": {
+  "en": 0.4127,
+  "hi-deva": 0.4802,
+  "hi-latn": 0.3061
+ },
+ "tone": {
+  "macroF1": 0,
+  "watched": {
+   "k": 0,
+   "n": 0,
+   "value": null,
+   "ci": null
+  },
+  "right": null,
+  "answered": 0
+ },
+ "format": {
+  "macroF1": 0,
+  "right": null,
+  "n": 741
+ }
+}

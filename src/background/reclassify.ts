@@ -13,17 +13,21 @@ import {
   putReelEvents,
   type EventCursor,
 } from './db.js';
-import { flushDirtyDays, markDayDirty } from './aggregator.js';
+import { flushDirtyDays, stageDirtyDays } from './aggregator.js';
 import { classifyReel } from './classify.js';
 import { classify } from '@shared/classifier.js';
-import { combineForInput, MODEL_VERSION } from '@shared/model-labels.js';
+import { isModelEngine } from '@shared/engines.js';
+import { combineForInput } from '@shared/model-labels.js';
 import { aggregateDay, groupByLocalDay } from '@shared/aggregation.js';
 import { LEXICON_VERSION } from '@shared/lexicon.js';
+import { analyze, isCurrent } from '@shared/analysis.js';
 import { getSettings } from '@shared/settings.js';
 import { localDateKey } from '@shared/time.js';
 import type { ReelEvent, UserSettings } from '@shared/types.js';
 
-const LEXICON_VERSION_KEY = 'doomscroll:lexiconVersionWithSummaries';
+// Renamed whenever stored days gain something only a full pass can fill in,
+// so the pass runs once more even if the word lists did not change.
+const LEXICON_VERSION_KEY = 'doomscroll:lexiconVersionWithEvidence';
 /** Where an unfinished incremental pass resumes: `{ version, after }`. */
 export const RECLASSIFY_PROGRESS_KEY = 'doomscroll:reclassifyProgress';
 /** Events re-labelled per locked step. Small enough that a new view waits milliseconds, not the whole pass. */
@@ -39,11 +43,11 @@ export const RECLASSIFY_CHUNK = 200;
  */
 async function relabel(event: ReelEvent): Promise<ReelEvent | null> {
   // Minimal-mode views kept no text; re-scoring would erase their category.
-  if (event.minimized) return null;
+  if (event.minimized || event.mediaReport) return null;
   if (event.classificationDetails) {
     const stored = event.classificationDetails;
     // Rules-fallback rows keep their label: they were already the rules'.
-    if (stored.engine !== MODEL_VERSION) return null;
+    if (!isModelEngine(stored.engine)) return null;
     // Rows saved by the earliest model builds carry no separate model
     // confidences, so combineWithRules derives them from categoryConfidence.
     // Once that has been discounted for a truncated caption, deriving again
@@ -106,11 +110,30 @@ async function relabel(event: ReelEvent): Promise<ReelEvent | null> {
 }
 
 /**
+ * Adds or refreshes the stored analysis, which dashboards read instead of
+ * re-scoring every reel. The analysis depends only on the text and on the
+ * lexicon and taxonomy versions, so a relabel alone never makes it stale.
+ * Minimal-mode rows kept no text and keep what they were saved with.
+ */
+function withCurrentAnalysis(event: ReelEvent, relabeled: ReelEvent | null): ReelEvent | null {
+  const base = relabeled ?? event;
+  if (base.minimized || base.mediaReport || (!relabeled && isCurrent(base.analysis))) return null;
+  // Preserve the earliest known snapshot. Legacy rows have no verifiable capture build.
+  return { ...base, analysis: analyze(base), reclassifiedAt: Date.now(),
+    priorAnalysis: event.priorAnalysis ?? {
+      category: event.category, score: event.categoryConfidence,
+      classifier: event.analysis?.classifierVersion, taxonomy: event.analysis?.taxonomyVersion,
+      topic: event.analysis?.topic, tone: event.analysis?.tone,
+    } };
+}
+
+/**
  * Re-scores every stored event and rebuilds every daily aggregate, in one go.
  *
  * Holds its caller's lock for the whole history, so it is for tests and
  * explicit maintenance only; the automatic path is the incremental
- * reclassifyIfLexiconChanged. Returns the number of events that changed.
+ * reclassifyIfLexiconChanged. Returns the number of events whose label
+ * changed; rows that only gained a current analysis are not counted.
  */
 export async function reclassifyAll(
   mode: UserSettings['classificationMode'] = 'local-rules',
@@ -122,8 +145,11 @@ export async function reclassifyAll(
 
   const current: ReelEvent[] = [];
   const rewrites: ReelEvent[] = [];
+  let changed = 0;
   for (const event of events) {
-    const next = await relabel(event);
+    const relabeled = await relabel(event);
+    if (relabeled) changed++;
+    const next = withCurrentAnalysis(event, relabeled);
     current.push(next ?? event);
     if (next) rewrites.push(next);
   }
@@ -132,7 +158,7 @@ export async function reclassifyAll(
     aggregateDay(dateKey, dayEvents, gapMs),
   );
   await putDailyAggregates(rebuilt);
-  return rewrites.length;
+  return changed;
 }
 
 /** Runs one step of work; the worker passes its history lock here. */
@@ -167,36 +193,42 @@ function readProgress(value: unknown): Progress | null {
  */
 async function reclassifyStep(
   after: EventCursor | null,
+  pageSize: number,
 ): Promise<{ next: EventCursor | null; changed: number; done: boolean }> {
   // Read under the lock, per step: the pass spans many steps, and a session
   // gap changed between them (which rebuilds every day under the new gap)
   // must not be undone by later steps rebuilding days under the old one.
   const gapMs = (await getSettings()).sessionGapThresholdMs;
-  const page = await getReelEventsPage(after, RECLASSIFY_CHUNK);
+  const page = await getReelEventsPage(after, pageSize);
   const rewrites: ReelEvent[] = [];
+  let changed = 0;
   for (const event of page) {
-    const next = await relabel(event);
+    const relabeled = await relabel(event);
+    if (relabeled) changed++;
+    const next = withCurrentAnalysis(event, relabeled);
     if (next) rewrites.push(next);
   }
   // Every day in the chunk, not just the rewritten ones: a pass also repairs
   // summaries a previous worker left stale after committing new labels, which
   // is invisible from the labels alone. Chunks follow start time, so this is
   // one or two days per step.
-  for (const day of new Set(page.flatMap((e) => e.captureDays ?? [localDateKey(e.startedAt)]))) {
-    await markDayDirty(0, day);
-  }
+  const daysOf = (event: ReelEvent) => event.captureDays ?? [localDateKey(event.startedAt)];
+  await stageDirtyDays(new Set(page.flatMap(daysOf)));
   await putReelEvents(rewrites);
-  await flushDirtyDays(gapMs);
-
   const last = page.at(-1);
   const next = last ? { startedAt: last.startedAt, id: last.id } : after;
-  const done = page.length < RECLASSIFY_CHUNK;
+  const done = page.length < pageSize;
+  // The next step usually goes on with the same day. Rebuilding a busy day once
+  // per step read it many times over; its marker stays until the day is finished.
+  await flushDirtyDays(gapMs, last && !done ? daysOf(last) : []);
+
   if (!done) {
     await chrome.storage.local.set({
       [RECLASSIFY_PROGRESS_KEY]: { version: LEXICON_VERSION, after: next },
     });
   }
-  return { next, changed: rewrites.length, done };
+  // Labels that changed; analysis-only refreshes are written but not counted.
+  return { next, changed, done };
 }
 
 let running: Promise<number> | null = null;
@@ -219,16 +251,18 @@ let running: Promise<number> | null = null;
 export function reclassifyIfLexiconChanged(
   mode: UserSettings['classificationMode'] = 'local-rules',
   runStep: StepRunner = direct,
+  pageSize = RECLASSIFY_CHUNK,
 ): Promise<number> {
   void mode;
+  if (!Number.isSafeInteger(pageSize) || pageSize < 1) throw new RangeError("Invalid page size");
   if (running) return running;
-  running = runPass(runStep).finally(() => {
+  running = runPass(runStep, pageSize).finally(() => {
     running = null;
   });
   return running;
 }
 
-async function runPass(runStep: StepRunner): Promise<number> {
+async function runPass(runStep: StepRunner, pageSize: number): Promise<number> {
   let stored: Record<string, unknown>;
   try {
     stored = await chrome.storage.local.get([LEXICON_VERSION_KEY, RECLASSIFY_PROGRESS_KEY]);
@@ -240,7 +274,7 @@ async function runPass(runStep: StepRunner): Promise<number> {
   let after = readProgress(stored[RECLASSIFY_PROGRESS_KEY])?.after ?? null;
   let changed = 0;
   for (;;) {
-    const step = await runStep(() => reclassifyStep(after));
+    const step = await runStep(() => reclassifyStep(after, pageSize));
     changed += step.changed;
     after = step.next;
     if (step.done) break;

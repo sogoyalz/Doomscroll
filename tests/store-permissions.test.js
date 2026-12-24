@@ -47,6 +47,10 @@ describe('store permission audit', () => {
     expect(problems.some((problem) => problem.includes('network fetch'))).toBe(true);
   });
 
+  it.each(['new EventSource(url)', 'new WebTransport(url)', 'new RTCPeerConnection()', 'importScripts(url)'])('rejects %s', (text) => {
+    expect(auditStorePermissions({ manifest, sources: [...sources, { path: 'src/x.ts', text }] })).toHaveLength(1);
+  });
+
   it('ignores a network call that is only mentioned in a comment', () => {
     const problems = auditStorePermissions({
       manifest,

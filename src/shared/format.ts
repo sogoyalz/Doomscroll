@@ -50,12 +50,29 @@ export function formatTimestamp(at: number): string {
   });
 }
 
+/**
+ * What a stored category key means, in words.
+ *
+ * `neutral` is stored for reels whose text was read but matched nothing the
+ * taxonomy can name. Shown as "neutral" it read as a claim about the reel's
+ * sentiment, which it never was. `unclassified` covers both "no text at all"
+ * and "caption cut off before it said enough"; per-reel detail comes from
+ * the analysis (see analysis.ts).
+ */
+export function displayCategory(key: string): string {
+  if (key === 'neutral') return 'no recognized topic';
+  if (key === 'unclassified') return 'not classified';
+  if (key === 'topics') return 'topics';
+  return key;
+}
+
 /** Human wording for why a detection did not fire. */
 export const REASON_LABELS: Record<NotDetectedReason, string> = {
   'insufficient-history': 'Not enough history yet',
   'insufficient-window-sample': 'Too few readable reels',
   'insufficient-baseline-sample': 'Baseline too thin',
   'insufficient-charged-sample': 'Too few emotional reels to judge',
+  'unreliable-evidence': 'Recent labels are weak, incomplete or conflicting',
   'not-significant': 'Could be chance for your usual mix',
   'not-dominant': 'No single category dominated',
   'within-baseline': 'Normal for you',

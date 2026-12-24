@@ -14,7 +14,7 @@ import {
   RECLASSIFY_PROGRESS_KEY,
 } from '../src/background/reclassify.ts';
 import { putReelEvents, getReelEventsPage } from '../src/background/db.ts';
-import { markDayDirty } from '../src/background/aggregator.ts';
+import { DIRTY_DAYS_KEY, markDayDirty } from '../src/background/aggregator.ts';
 import { createSerialQueue } from '../src/shared/serial.ts';
 import { classifyReel } from '../src/background/classify.ts';
 import { LEXICON_VERSION } from '../src/shared/lexicon.ts';
@@ -118,6 +118,42 @@ describe('reclassifyAll', () => {
     expect(await reclassifyAll()).toBe(0);
   });
 
+  // Dashboards read the stored analysis instead of re-scoring every reel
+  // (re-scoring on read took 9 s at 50k reels in Chromium). Rows saved before
+  // analyses were stored, or under an older lexicon, gain a current one here.
+  it('adds a current analysis without counting it as a label change', async () => {
+    const event = makeEvent({ captionText: 'my anxiety is spiraling' });
+    await recordReelView(event, await classifyReel(event));
+    const [before] = await getAllReelEvents();
+    expect(before.analysis).toBeUndefined();
+
+    expect(await reclassifyAll()).toBe(0);
+    const [after] = await getAllReelEvents();
+    expect(after.analysis).toMatchObject({
+      status: 'classified', tone: 'anxious', classifierVersion: LEXICON_VERSION,
+    });
+    expect(after.category).toBe(before.category);
+  });
+
+  it('replaces an analysis made by an older lexicon and leaves minimal rows alone', async () => {
+    const stale = { ...makeEvent({ captionText: 'my anxiety is spiraling' }) };
+    await recordReelView(stale, await classifyReel(stale));
+    const [saved] = await getAllReelEvents();
+    const minimalAnalysis = {
+      status: 'classified', topic: null, secondaryTopics: [], tone: 'sad', toneStatus: 'detected',
+      score: 0.5, sources: ['caption'], inputs: { caption: 'complete', hashtags: 0, audio: false, emojiOnly: false },
+      engine: 'local-rules', classifierVersion: LEXICON_VERSION - 1, taxonomyVersion: 1,
+    };
+    const minimized = { ...makeEvent({}), id: 'min', minimized: true, category: 'sad', categoryConfidence: 0.5, subtags: [], analysis: minimalAnalysis };
+    await putReelEvents([{ ...saved, analysis: { ...minimalAnalysis, classifierVersion: LEXICON_VERSION - 1 } }, minimized]);
+
+    await reclassifyAll();
+    const rows = Object.fromEntries((await getAllReelEvents()).map((e) => [e.id, e]));
+    expect(rows[saved.id].analysis.classifierVersion).toBe(LEXICON_VERSION);
+    expect(rows[saved.id].analysis.tone).toBe('anxious');
+    expect(rows.min.analysis).toEqual(minimalAnalysis);
+  });
+
   it('rebuilds daily aggregates so the breakdown is not left stale', async () => {
     await recordReelView(makeEvent({ captionText: 'crying again tonight' }), null);
     await reclassifyAll();
@@ -143,11 +179,11 @@ describe('reclassifyIfLexiconChanged', () => {
     await recordReelView(makeEvent({ captionText: 'so much anxiety' }), null);
 
     expect(await reclassifyIfLexiconChanged()).toBe(1);
-    expect(store['doomscroll:lexiconVersionWithSummaries']).toBe(LEXICON_VERSION);
+    expect(store['doomscroll:lexiconVersionWithEvidence']).toBe(LEXICON_VERSION);
   });
 
   it('skips when the stored version already matches', async () => {
-    store['doomscroll:lexiconVersionWithSummaries'] = LEXICON_VERSION;
+    store['doomscroll:lexiconVersionWithEvidence'] = LEXICON_VERSION;
     await recordReelView(makeEvent({ captionText: 'so much anxiety' }), null);
 
     // Left unclassified precisely because the pass was skipped.
@@ -156,7 +192,7 @@ describe('reclassifyIfLexiconChanged', () => {
   });
 
   it('runs again once the version moves on', async () => {
-    store['doomscroll:lexiconVersionWithSummaries'] = LEXICON_VERSION - 1;
+    store['doomscroll:lexiconVersionWithEvidence'] = LEXICON_VERSION - 1;
     await recordReelView(makeEvent({ captionText: 'so much anxiety' }), null);
 
     expect(await reclassifyIfLexiconChanged()).toBe(1);
@@ -208,7 +244,7 @@ it('repairs stale summaries when the raw labels were already committed', async (
   expect(await reclassifyIfLexiconChanged()).toBe(0);
   const [day] = await getDailyAggregates('2026-08-07', '2026-08-07');
   expect(day.categoryBreakdown).toEqual({ sad: 1 });
-  expect(store['doomscroll:lexiconVersionWithSummaries']).toBe(LEXICON_VERSION);
+  expect(store['doomscroll:lexiconVersionWithEvidence']).toBe(LEXICON_VERSION);
 });
 
 describe('minimal-mode history (regression found in self-review)', () => {
@@ -244,7 +280,7 @@ describe('incremental pass (does not block new views)', () => {
       subtags: [],
     }));
     await putReelEvents(events);
-    store['doomscroll:lexiconVersionWithSummaries'] = LEXICON_VERSION - 1;
+    store['doomscroll:lexiconVersionWithEvidence'] = LEXICON_VERSION - 1;
     return events;
   }
 
@@ -257,8 +293,11 @@ describe('incremental pass (does not block new views)', () => {
     expect([...first, ...rest].map((e) => e.id)).toEqual(['a', 'b', 'c', 'd']);
   });
 
+  // Exercise the same real DB and queue across four pages without making
+  // success depend on classifying 607 rows within the test runner deadline.
+  const pageSize = 10;
   it('lets a view queued during the pass run between chunks, not after the whole pass', async () => {
-    await seedStale(RECLASSIFY_CHUNK * 3 + 7);
+    await seedStale(pageSize * 3 + 7);
     const serial = createSerialQueue();
     const order = [];
     let steps = 0;
@@ -279,17 +318,17 @@ describe('incremental pass (does not block new views)', () => {
         return result;
       });
 
-    const changed = await reclassifyIfLexiconChanged('local-rules', runner);
+    const changed = await reclassifyIfLexiconChanged('local-rules', runner, pageSize);
     await viewQueued;
 
     expect(steps).toBe(4);
     expect(order.indexOf('view')).toBeGreaterThan(order.indexOf('step1'));
     expect(order.indexOf('view')).toBeLessThan(order.indexOf('step4'));
-    expect(changed).toBe(RECLASSIFY_CHUNK * 3 + 7);
+    expect(changed).toBe(pageSize * 3 + 7);
   });
 
   it('builds summaries from the store, so a view saved mid-pass is counted', async () => {
-    const seeded = await seedStale(RECLASSIFY_CHUNK + 5);
+    const seeded = await seedStale(pageSize + 5);
     const serial = createSerialQueue();
     let steps = 0;
     const runner = (step) =>
@@ -302,7 +341,7 @@ describe('incremental pass (does not block new views)', () => {
         }
         return result;
       });
-    await reclassifyIfLexiconChanged('local-rules', runner);
+    await reclassifyIfLexiconChanged('local-rules', runner, pageSize);
 
     const [day] = await getDailyAggregates('2026-08-07', '2026-08-07');
     expect(day.totalReels).toBe(seeded.length + 1);
@@ -319,13 +358,27 @@ describe('incremental pass (does not block new views)', () => {
     };
     await expect(reclassifyIfLexiconChanged('local-rules', dies)).rejects.toThrow();
     expect(store[RECLASSIFY_PROGRESS_KEY].after).not.toBeNull();
-    expect(store['doomscroll:lexiconVersionWithSummaries']).toBe(LEXICON_VERSION - 1);
+    expect(store['doomscroll:lexiconVersionWithEvidence']).toBe(LEXICON_VERSION - 1);
 
     // The second run only has the remaining events left to change.
     expect(await reclassifyIfLexiconChanged()).toBe(total - RECLASSIFY_CHUNK);
     expect((await getAllReelEvents()).every((e) => e.category === 'anxious')).toBe(true);
-    expect(store['doomscroll:lexiconVersionWithSummaries']).toBe(LEXICON_VERSION);
+    expect(store['doomscroll:lexiconVersionWithEvidence']).toBe(LEXICON_VERSION);
     expect(store[RECLASSIFY_PROGRESS_KEY]).toBeUndefined();
+  });
+
+  it('leaves an unfinished day marked if the worker stops, and clears it when done', async () => {
+    await seedStale(pageSize * 2 + 3);
+    let steps = 0;
+    const dies = (step) => (++steps === 2 ? Promise.reject(new Error('worker terminated')) : step());
+    await expect(reclassifyIfLexiconChanged('local-rules', dies, pageSize)).rejects.toThrow();
+    // Nothing else remembers that this day's summary no longer matches its rows.
+    expect(store[DIRTY_DAYS_KEY]).toEqual(['2026-08-07']);
+
+    await reclassifyIfLexiconChanged('local-rules', undefined, pageSize);
+    expect(store[DIRTY_DAYS_KEY]).toEqual([]);
+    const [day] = await getDailyAggregates('2026-08-07', '2026-08-07');
+    expect(day.categoryBreakdown).toEqual({ anxious: pageSize * 2 + 3 });
   });
 
   it('ignores saved progress from an older lexicon version', async () => {
@@ -386,7 +439,7 @@ it('rebuilds each chunk under the session gap in force at that step (review find
     events.push({ ...makeEvent({ captionText: 'so much anxiety', startedAt: at }), category: null, categoryConfidence: null, subtags: [] });
   }
   await putReelEvents(events);
-  store['doomscroll:lexiconVersionWithSummaries'] = LEXICON_VERSION - 1;
+  store['doomscroll:lexiconVersionWithEvidence'] = LEXICON_VERSION - 1;
   store['doomscroll:settings'] = { sessionGapThresholdMs: 10 * 60_000 };
   let steps = 0;
   const runner = async (step) => {
@@ -409,4 +462,44 @@ it('discounts an early model row once, however many re-labels follow (re-review 
   expect(stored.category).toBe('sad');
   expect(stored.categoryConfidence).toBeCloseTo(0.95 * 0.75);
   expect(stored.classificationDetails.toneConfidence).toBeCloseTo(0.95);
+});
+
+it('exports ten old captures as version 20, not a 9:1 split, and preserves the prior snapshot across maintenance', async () => {
+  const { analyze } = await import('../src/shared/analysis.ts');
+  const { reelEventsToCSV } = await import('../src/shared/csv.ts');
+  const { parseCSV } = await import('../scripts/lib/sheet.mjs');
+  const rows = Array.from({length:10}, (_,i) => {
+    const e = makeEvent({captionText:'chess'});
+    return {...e, category:'neutral',categoryConfidence:0,subtags:[],
+      ...(i<9 && {mediaReport:{ocr:'empty',speech:'silent'}}),
+      analysis:{...analyze(e),classifierVersion:20,topic:null,status:'no-recognized-topic'}};
+  });
+  await putReelEvents(rows);
+  const columns = () => getAllReelEvents().then(events => {
+    const [h,...data]=parseCSV(reelEventsToCSV(events));
+    return data.map(r=>Object.fromEntries(h.map((key,i)=>[key,r[i]])));
+  });
+  const before=await columns();
+  // The export used to re-read the tenth row with the current word lists.
+  expect(before.filter(r=>r.analysisClassifierVersion==='20')).toHaveLength(10);
+  expect(before.find(r=>r.analysisOrigin==='outdated-snapshot')).toMatchObject({
+    cacheClassifier:'20',captureClassifier:'',analysisClassifierVersion:'20',analysisStatus:'no-recognized-topic'});
+  await reclassifyAll();
+  await reclassifyAll();
+  const after=await columns();
+  expect(after.filter(r=>r.analysisOrigin==='media-snapshot')).toHaveLength(9);
+  expect(after.find(r=>r.analysisOrigin==='reclassified')).toMatchObject({
+    priorClassifier:'20',priorCategory:'neutral',captureClassifier:'',cacheClassifier:String(LEXICON_VERSION)});
+});
+
+it('preserves a capture audit from a different model revision through maintenance', async()=>{
+  const audit={classifier:20,worker:'1.9.0/model/capture-1',revision:'prior-revision',topic:'food',tone:null,category:'food',score:.94};
+  const original={...makeEvent({captionText:'cricket match'}),category:'food',categoryConfidence:.94,subtags:[],
+    audit,classificationDetails:{engine:'older-model',status:'classified',topic:'food',tone:null}};
+  await putReelEvents([original]);
+  await reclassifyAll();
+  const [saved]=await getAllReelEvents();
+  expect(saved.audit).toEqual(audit);
+  expect(saved.classificationDetails).toEqual(original.classificationDetails);
+  expect(saved.priorAnalysis.category).toBe('food');
 });

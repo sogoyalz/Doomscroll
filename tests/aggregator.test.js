@@ -248,6 +248,67 @@ describe('backfillMissingAggregates', () => {
   });
 });
 
+describe('reading only the days that are needed', () => {
+  const day = (offset) => noon(2026, 8, 3 + offset);
+
+  /** Rows from before capture days, rows with them, and one captured in another time zone. */
+  async function mixedHistory() {
+    const captured = (startedAt, byDay, extra = {}) => ({
+      ...makeEvent(startedAt, Object.values(byDay).reduce((sum, ms) => sum + ms, 0)),
+      calendar: { zone: 'UTC', startDay: Object.keys(byDay)[0], watchMsByDay: byDay }, ...extra,
+    });
+    const rows = [
+      makeEvent(day(0)), makeEvent(day(0) + 60_000),
+      captured(day(0) + 120_000, { '2026-08-03': 3000 }),
+      captured(day(1), { '2026-08-04': 1000, '2026-08-05': 4000 }),
+      captured(day(3), { '2026-08-07': 2000 }),
+      makeEvent(day(9)),
+    ];
+    for (const row of rows) await recordReelView(row);
+  }
+
+  it('gives every missing day the summary a full rebuild gives it', async () => {
+    await mixedHistory();
+    const written = await backfillMissingAggregates();
+    expect(written).toEqual(['2026-08-03', '2026-08-04', '2026-08-05', '2026-08-07', '2026-08-12']);
+    const filled = await getDailyAggregates('2026-01-01', '2026-12-31');
+    expect(filled.map((d) => [d.date, d.totalReels, Math.round(d.totalMinutes * 60_000)])).toEqual([
+      ['2026-08-03', 3, 13_000], ['2026-08-04', 1, 1000], ['2026-08-05', 0, 4000],
+      ['2026-08-07', 1, 2000], ['2026-08-12', 1, 5000],
+    ]);
+    expect(await recomputeAllDays()).toEqual(written);
+    expect(await getDailyAggregates('2026-01-01', '2026-12-31')).toEqual(filled);
+    for (const date of written) await recomputeDay(date);
+    expect(await getDailyAggregates('2026-01-01', '2026-12-31')).toEqual(filled);
+  });
+
+  it('reads no views when every day already has a summary', async () => {
+    for (const at of [day(0), day(1), day(9)]) await recordReelView(makeEvent(at));
+    await backfillMissingAggregates();
+    const reads = vi.spyOn(IDBIndex.prototype, 'getAll');
+    const scans = vi.spyOn(IDBObjectStore.prototype, 'getAll');
+    try {
+      expect(await backfillMissingAggregates()).toEqual([]);
+      const stores = [...reads.mock.contexts.map((index) => index.objectStore.name),
+        ...scans.mock.contexts.map((objects) => objects.name)];
+      expect(stores).not.toContain('reelEvents');
+    } finally {
+      reads.mockRestore();
+      scans.mockRestore();
+    }
+  });
+
+  it('keeps a day marked when its caller is not finished with it', async () => {
+    await mixedHistory();
+    await markDayDirty(day(0));
+    await markDayDirty(day(9));
+    expect(await flushDirtyDays(undefined, ['2026-08-12'])).toEqual(['2026-08-03']);
+    expect(store[DIRTY_DAYS_KEY]).toEqual(['2026-08-12']);
+    expect(await flushDirtyDays()).toEqual(['2026-08-12']);
+    expect(store[DIRTY_DAYS_KEY]).toEqual([]);
+  });
+});
+
 describe('scheduleAggregateFlush', () => {
   it('schedules a flush when none is pending', async () => {
     await scheduleAggregateFlush();

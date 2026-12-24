@@ -4,14 +4,13 @@
 
 # Doomscroll
 
-**See what your Instagram Reels feed keeps showing you—and make room for a break.**
+**Count the Instagram Reels you watch, and get a reminder at a limit you choose.**
 
 Doomscroll counts an **exposure** after 250 ms of focused time with a reel at the centre of the screen, and a **sustained exposure** at 3 s. Focused time stops after 90 s without any scroll, key, pointer or touch activity, so an unattended looping reel isn't counted as watching. None of this measures attention. A revisit in either scroll direction counts as a repeated encounter. Definitions: [`src/shared/measurement.ts`](src/shared/measurement.ts).
 
-Doomscroll is a local Chrome extension that records focused watch time, groups
-reels by text-derived categories, and flags when your feed becomes unusually
-repetitive compared with your own recent history. A compact dashboard makes
-viewing patterns easier to inspect; optional prompts help you step away.
+Doomscroll is a local Chrome extension that counts Reels and focused watch time,
+and reminds you at your own time or Reel limit. It also guesses topics and tones
+from captions and hashtags. The personalized reminder is available only in experimental model builds.
 
 All classification and storage run on your device. The extension has no backend,
 telemetry, cloud model, or separate account. Its labels describe the content
@@ -22,13 +21,13 @@ Publishing to the Chrome Web Store follows [docs/store-listing.md](docs/store-li
 Copy that listing as written. Do not add claims the privacy policy does not
 already make.
 
-**Version 1.3.0 candidate · Manifest V3 · Chrome 116+ · All rights reserved (source-available, not open source)**
+**[Version 1.9.2 local candidate](docs/release-candidate.md) · Manifest V3 · Chrome 116+ · All rights reserved (source-available, not open source)**
 
-> **Evidence status.** No real-world classifier accuracy has been measured. The only reproducible figure is 42/48 (87.5%, 95% CI 75–94%) on author-written *synthetic* captions, which is a regression check, not an accuracy estimate. The pattern detector's false-alarm rate has been validated **in simulation only** ([detector validation](docs/implementation/06_DETECTOR_VALIDATION.md)). See [evaluation protocol](docs/research/EVALUATION.md).
+> **Evidence status.** No real-world classifier accuracy has been measured. The only reproducible figure is 43/48 (89.6%, 95% CI 78–95%) on author-written *synthetic* captions (rules build, lexicon v17, unchanged from v16), which is a regression check, not an accuracy estimate. This previously examined set is now a regression fixture. The pattern detector's false-alarm rate has been validated **in simulation only** ([detector validation](docs/implementation/06_DETECTOR_VALIDATION.md)). See [evaluation protocol](docs/research/EVALUATION.md).
 
 > **Release candidate:** automated tests cover the application and packaged
 > extension. Live Instagram acceptance testing is only partially complete, and
-> a multi-user beta is still pending. See [release readiness](docs/release-readiness.md)
+> a multi-user beta is still pending. See the [tracker](docs/TRACKER.md)
 > for the remaining gates.
 
 [Install](#install-locally) · [Screenshots](#a-look-inside) ·
@@ -53,14 +52,14 @@ the trend line draws itself; that motion stays off when the system asks for
 reduced motion. Tracking can be paused from the popup.
 
 The screenshot above is a synthetic capture of the report. Rebuild and reload
-the extension to see the current ring and motion.
+the extension to see the current layout and motion.
 
 ### Controls you can inspect
 
 ![Doomscroll settings showing tracking, diagnostic, and optional intervention controls using synthetic data](store-assets/settings-demo.png)
 
-The settings page brings together tracking controls, pattern thresholds,
-watched categories, sessions, creator statistics, detection logs, intervention
+The settings page brings together tracking controls, daily and session limits,
+sessions, creator statistics, historical detection logs, intervention
 history, extraction health, and CSV exports.
 
 ## What you can do
@@ -69,9 +68,12 @@ history, extraction health, and CSV exports.
 | ----------------------- | --------------------------------------------------------------------------------------------- |
 | Track completed views   | Record the reel identifier, visible watch duration, timestamps, and available text metadata.  |
 | Understand your feed    | Browse category breakdowns, daily trends, sessions, and creator statistics.                   |
-| Spot unusual repetition | Compare recent content with a recency-weighted baseline from your own previous fourteen days. |
-| Choose interruptions    | Enable notifications, full-screen prompts, or prompts with a short dismissal delay.           |
-| Reels time reminder      | Choose an active viewing limit from day one, with desktop or in-feed delivery and a five-minute snooze. |
+| Spot unusual repetition | Get a gentle reminder when multiple Reels repeat similar wording. |
+| Choose interruptions    | Choose page or desktop reminders and an optional stronger daily limit.           |
+| Reel count reminder      | Choose a number of Reels per session. It counts saved views only, whatever they are about, with a ten-Reel snooze. |
+| Reels time reminder      | Choose an active viewing limit from day one, shown on the Instagram page (or as a desktop notification if chosen) with a five-minute snooze. |
+| Pause reminders         | Hold every reminder type for an hour or the rest of the day from the popup; tracking carries on. |
+| Correct a label         | Give a reel your own topic and tone; your label is shown in session details and exports.      |
 | Take a break            | Leave the Reels feed and receive a reminder if you return during a fifteen-minute break.      |
 | Inspect decisions       | See detection reasons, delivered prompts, responses, and failed delivery counts.              |
 | Diagnose extraction     | A page notice when reel identity cannot be read, plus health details in Settings.             |
@@ -101,19 +103,30 @@ npm run build
 1. Open `chrome://extensions` in Chrome.
 2. Turn on **Developer mode**.
 3. Choose **Load unpacked** and select the generated **`dist/`** directory.
+   Settings opens. Press **Start tracking**; nothing is recorded before that.
 4. Pin Doomscroll from Chrome's Extensions menu for quick access.
 5. Open Instagram Reels at `https://www.instagram.com/reels/` and browse normally.
 6. Open the popup to inspect recorded views; use **Settings** for the detailed dashboard.
 
-Load `dist/`, not the repository root. After changing source code, rebuild,
-reload the extension on `chrome://extensions`, and refresh open Instagram tabs.
+Load `dist/` from the repository. After rebuilding, open the Doomscroll popup.
+If Chrome is running a different version, select **Reload Doomscroll**.
+For a rebuild with the same version number, reload Doomscroll on
+`chrome://extensions`. In both cases refresh open Instagram tabs afterward.
+Until Chrome reloads the extension, it can keep requesting scripts removed
+by the rebuild, even when the dashboard opens normally.
 
 ### What to expect on the first day
 
-Tracking starts enabled. Interventions and the on-page diagnostic panel start
-switched off. The extension can show viewing statistics immediately, but it
-waits for sufficient history before flagging unusual patterns or allowing
-interventions to be enabled in settings.
+Nothing is recorded until you press **Start tracking**. Reminders and the on-page
+diagnostic panel start switched off. The popup reports saved views, focused time, sustained exposures, classification coverage and supported themes for the active session.
+Choose any combination of four reminders in Settings.
+
+- A time limit works immediately, including in minimal collection mode.
+- A Reel limit counts saved views in the session, whatever they are about, and also works in minimal collection mode.
+- A daily limit, in minutes or Reels, adds up all sessions of the day ([how it counts](docs/reel-limit.md)).
+- A gentle repetition reminder can appear when five distinct Reels among six recent views share meaningful wording in one document. It needs standard collection. Replaying one Reel or sharing hashtags alone cannot qualify. Templates can match, and different descriptions of the same subject can be missed.
+
+Different reminder types are spaced ten minutes apart, except that a limit you set waits only one minute after another reminder (the session's Reel limit waits ten after the session's time limit). Repeated wording can trigger one gentle prompt per session. A timer that comes due during a pause or cooldown waits for eligible activity.
 
 A view is recorded when it finishes, such as when you move to another reel.
 Very fast passes under **250 milliseconds** are ignored. The watch-time clock
@@ -137,7 +150,10 @@ plays twice. The static diagram above contains the same workflow.
 ### 1. Observe the active reel
 
 The content script identifies the reel around the viewport midpoint and reads
-its caption, hashtags, audio attribution, and creator handle when available.
+its caption, hashtags, audio attribution, and creator handle when available. When
+the page already exposes words shown in the video as text (the quoted part of
+Instagram's own image description, or subtitle lines the player has loaded), it
+reads those too. The default build never fetches subtitles, reads pixels or captures audio.
 A separate MAIN-world bridge reads the identity from React's player data,
 supporting both `media.code` and numeric `mediaId` layouts. If that fails, the
 extractor uses a creator/video-filename fallback.
@@ -172,20 +188,19 @@ terms; that score is not a calibrated probability.
 | Category group                                     | Labels                                                                                                         |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | Emotional categories, called “charged” in the code | Joyful, sad, breakup, anxious, angry, motivational, romantic                                                   |
-| Topics                                             | Comedy, music, dance, food, fitness, sports, tech, fashion, travel, gaming, pets, art, entertainment, learning |
+| Topics                                             | Comedy, music, dance, food, fitness, sports, tech, fashion, travel, gaming, pets, art, entertainment, learning, finance, news, science, relationships, beauty, family, home, vehicles |
 | Neutral                                            | Readable text that did not produce a qualifying category match                                                 |
 | Unclassified                                       | No usable text signal; stored separately from neutral                                                          |
 
-The default classifier uses **local rules**. Settings also offers a trained local
-DeBERTa model (`local-ml`) for new views. There is no image understanding,
-speech transcription, comment-thread analysis, or remote inference.
+The production classifier uses **local rules**. Only the experimental build offers a trained local
+DeBERTa model (`local-ml`) for new views. The model build also offers optional local text recognition and player audio transcription on Reels pages.
 
 A category written in the caption or hashtags decides the reel. A song title,
 or hearts used as decoration, does not replace that category. A caption that
 is only a heart is still romantic, and a song title is used when the caption
 names no category.
 
-### 4. Compare with your own baseline
+### 4. Compare with your own baseline (experimental builds only)
 
 Detection uses the current session's recent views and the previous fourteen
 local calendar days, excluding today. Baseline counts are weighted toward
@@ -219,7 +234,7 @@ denominator because they describe the full feed.
 The log records why detection did not fire as well as positive findings.
 Repeated matching outcomes are collapsed into entries with occurrence counts.
 
-## Optional prompts and breaks
+## Optional prompts and breaks (experimental patterns)
 
 Detection and intervention are separate. A detected pattern only leads to a
 prompt when interventions are enabled, the streak threshold is met, and the
@@ -227,14 +242,14 @@ cooldown and session limits permit it.
 
 | Level               | Default classified streak | Behavior                                                         | Cooldown between sessions |
 | ------------------- | ------------------------- | ---------------------------------------------------------------- | ------------------------- |
-| Notification        | 5                         | A local Chrome notification; requires optional permission        | 10 minutes                |
+| Notification        | 5 in a row, or 5 in the window including 2 of the last 5 classified once a pattern is detected | A small card on the Instagram page (default), or a desktop notification if chosen | 10 minutes                |
 | Full-screen prompt  | 10                        | Offers **Take a break** or **Keep scrolling**                    | 20 minutes                |
 | Prompt with a delay | 20                        | Keeps **Take a break** available; delays dismissal by 10 seconds | 30 minutes by default     |
 
 Each level can fire at most once per session. The strongest eligible level is
 chosen directly; a long streak does not have to pass through every weaker
 prompt first. Unclassified reels neither extend nor break a classified streak.
-Streak counting spans the session independently of the fifteen-view window.
+Streak counting spans the session independently of the 30-view window.
 The ladder values above are defaults in code; not every value is exposed as a
 settings control.
 
@@ -283,7 +298,7 @@ extension pages.
 | [`src/content/`](src/content/)         | DOM extraction, identity bridge, dwell clock, overlays, navigation, diagnostic HUD                       |
 | [`src/background/`](src/background/)   | Message routing, session assignment, IndexedDB, aggregation, detection, interventions, maintenance       |
 | [`src/shared/`](src/shared/)           | Classifier and lexicon, detection rules, settings validation, CSV encoding, analytics, message contracts |
-| [`src/popup/`](src/popup/)             | Watch time, category ring and bar, trend, and detection status                                           |
+| [`src/popup/`](src/popup/)             | Watch time, category bar, trend, and detection status                                           |
 | [`src/options/`](src/options/)         | Settings, sessions, creators, logs, extraction health, tuning, data controls                             |
 | [`tests/`](tests/)                     | Unit and integration tests, including IndexedDB and message-pipeline behavior                            |
 | [`e2e/`](e2e/)                         | Packaged-extension tests in isolated Chromium profiles                                                   |
@@ -347,8 +362,8 @@ dependencies; use `npx playwright install --with-deps chromium`.
 | `npm run lint`           | Check source with ESLint                                               |
 | `npm test`               | Run unit and integration tests and print V8 coverage                   |
 | `npm run test:browser`   | Test the existing release ZIP in Chromium; run `npm run package` first |
-| `npm run package`        | Build the rules-only `doomscroll-1.3.0.zip` with a SHA-256 sidecar |
-| `DOOMSCROLL_MODEL=1 npm run package` | Build the experimental `doomscroll-1.3.0-model.zip` and sidecar |
+| `npm run package`        | Build the rules-only `doomscroll-1.9.2.zip` with a SHA-256 sidecar |
+| `DOOMSCROLL_MODEL=1 npm run package` | Build the experimental `doomscroll-1.9.2-model.zip` and sidecar |
 | `npm run package:verify` | Build independently twice and check that archive bytes match           |
 | `npm run security:check` | Scan committed Git history for secrets and private-data files          |
 | `npm audit`              | Check dependency advisories                                            |
@@ -388,15 +403,13 @@ behavior for those inputs, not compatibility with every live layout.
 | Symptom                              | What to check                                                                                                                                               |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | No reels recorded                    | Load `dist/`, enable tracking, refresh Instagram after extension reload, and keep the Reel visible in the focused window for at least 250 ms before moving on.                            |
-| Pattern detection is still learning  | It needs seven nonempty historical days and enough charged samples within the trailing fourteen days; today does not count toward that baseline.            |
-| No prompt despite a detected pattern | Check opt-in, the selected categories, streak length, current break, per-session limits, and cooldowns.                                                     |
-| Notifications do not appear          | In Settings → Interventions, click **Test desktop notification**. You can run the test before you have a viewing baseline. If Chrome accepts it but no banner appears, check system notification settings for Chrome and Focus or Do Not Disturb. |
+| Notifications do not appear          | All reminder types start off; a new install shows a **Choose your reminders** card, which can be reopened from Settings. Open Settings → **Reminders** → **Why no reminder?** for the reasons in plain words. **Full status** shows whether each reminder type is on, the last decision and the last delivery step. **Test reminder on the Instagram page** shows a sample on an open Instagram tab without recording anything. For desktop delivery, set **Show reminders** to desktop notifications and click **Test desktop notification**. You can run the test before you have a viewing baseline. If Chrome accepts it but no banner appears, check system notification settings for Chrome and Focus or Do Not Disturb. |
 | Missing audio or reel identities     | A notice appears on the page when identity cannot be read. Settings still has the full extraction health. Some reels simply have no caption or song credit. |
 | Stats say saves are failing          | Inspect the storage warning and extension service-worker errors. Available disk/storage and extension reloads can affect persistence.                       |
 | Old behavior after an update         | Rebuild, reload the extension, and refresh open Instagram tabs.                                                                                             |
 | Browser tests cannot launch          | Install Playwright Chromium and its system dependencies, then rebuild the release ZIP.                                                                      |
 
-Use the [manual Instagram validation protocol](docs/validation/MANUAL_INSTAGRAM_TEST_PROTOCOL.md) for a structured
+Use the [live session protocol](docs/live-session-protocol.md) for a structured
 manual check. Report reproducible issues with browser/extension versions and
 sanitized steps; do not attach private exports, credentials, or feed captures.
 
@@ -419,7 +432,7 @@ sanitized steps; do not attach private exports, credentials, or feed captures.
   not establish reduced scrolling or improved well-being. Exploratory
   single-person classifier results are not a general accuracy guarantee.
 
-Live sampling has verified some extraction and save behavior. The latest public
+Earlier builds (October 2026) verified some extraction and save behavior. The latest public
 layout check resolved all four mounted reel identities and readable captions
 and authors; comments required login and were not validated. Full live
 acceptance, a multi-user beta, and public-release gates remain open.
@@ -428,7 +441,7 @@ acceptance, a multi-user beta, and public-release gates remain open.
 
 - [Architecture](docs/architecture.md) and [implementation internals](docs/INTERNALS.md)
 - [DOM extraction notes](docs/dom-notes.md)
-- [Release readiness](docs/release-readiness.md) and [browser compatibility](docs/browser-compatibility.md)
+- [All documents](docs/README.md), the [tracker](docs/TRACKER.md) and [browser compatibility](docs/browser-compatibility.md)
 - [Beta tester guide](docs/beta-tester-guide.md) and [acceptance criteria](docs/beta-acceptance.md)
 - [Research background](docs/PAPER.md)
 - [Privacy policy](PRIVACY.md) and [security safeguards](docs/security.md)
@@ -476,30 +489,38 @@ establish overall feed accuracy. An experimental zero-shot model exists in a sep
 
 Not in the default build. Build with `DOOMSCROLL_MODEL=1 npm run build` (downloads
 pinned, checksum-verified weights; needs huggingface.co). Then
-Settings → Classification engine → **Experimental zero-shot language model** enables
+Settings → Advanced → Classification engine → **Experimental zero-shot language model** enables
 pretrained natural-language inference for new reel views. The packaged model is
 `Xenova/nli-deberta-v3-xsmall`, an ONNX quantization of
 `cross-encoder/nli-deberta-v3-xsmall`, trained on SNLI and MultiNLI (Apache-2.0).
 It was not trained on your viewing history or Instagram videos.
 
-It reads up to 600 characters of caption and hashtags and predicts topic and tone
+It reads up to 600 characters shared among captions, hashtags and available on-screen and speech text and predicts topic and tone
 separately. Background music titles are excluded. Ambiguous predictions abstain.
-The legacy alert category uses the tone when available, otherwise the topic.
-Model scores are not calibrated accuracy. This is an English-focused text model,
-not vision, speech understanding, or a demonstrated accuracy guarantee on your feed.
+The selected category combines rules and model evidence. Weak or conflicting labels can suppress a personalized reminder.
+Model scores are not calibrated accuracy. For English and Hindi text and
+English speech, enable **Use local OCR and speech recognition** in standard mode.
+This also selects the semantic model. The extension samples one frame and up to five
+seconds of the active player's audio per focused Reel on /reel/ or /reels/.
+Tesseract and multilingual Whisper Base run on-device. Hindi and other speech is detected but not used, because this model is not accurate enough in Hindi. Repeated subtitles are filtered and each distinct source gets space in the model input. Short views, protected media,
+music, multilingual speech and stylized text may yield missing or incorrect results.
+The session details show which channels provided text. Samples and recognized
+words are transient. Existing page-provided captions and subtitles follow
+the normal retention setting. To return to the original setup, select Local keyword rules.
 
-Inference runs in a hidden extension document with bundled WASM. No reel text,
-model request, or correction leaves the device. Model errors or a 20-second
-inference timeout fall back to rules; session reviews identify that fallback.
+In standard collection, **Inspect new Reels for 5 minutes** shows the latest newly completed view and available evidence in Settings. It does not enable sampling. Export diagnostics saves up to 20 recent results locally. Identifiers, timestamps, raw text and normalized model input require the separate private export checkbox. Select automatic CSV download before starting to save the first ten results and stop. Clear or expiry discards unexported rows. Use **Stop and clear inspector** to clear it early. Keep the inspector closed during blind reviews.
+
+Inference runs in a dedicated worker hosted by a hidden extension document with bundled WASM. No reel text,
+model request, or correction leaves the device. Model errors or a 20-second text timeout fall back to rules. Media processing has a separate 35-second timeout.
 Old history is not re-run through the model; saved model predictions are only
 re-combined with updated word lists. Switching engines can affect
 category distributions used by existing baselines; review alerts before enabling
-interruptions. The model adds roughly 84 MB of weights plus a 27 MB ONNX/WASM runtime (a
+interruptions. The experimental ZIP is about 125 MiB, including the models and local ONNX/WASM runtime (a
 pre-release `onnxruntime-web` pulled in by `@huggingface/transformers`). It has no
 measured accuracy on real reels and isn't a store candidate.
 
-`npm run build` prepares pinned, SHA-256-verified model assets using
-`scripts/model-assets.json`; the first developer build needs network access.
+`DOOMSCROLL_MODEL=1 npm run build` prepares pinned, SHA-256-verified model assets using
+`scripts/model-assets.json` and `scripts/whisper-assets.json`; the first developer build needs network access.
 An installed extension runs offline. Model assets are generated and ignored by Git.
 Run `node scripts/eval-model.mjs` after preparation for a synthetic development
 benchmark against the rules. Those authored examples are smoke tests, not an

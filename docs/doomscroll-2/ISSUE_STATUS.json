@@ -1,0 +1,72 @@
+{
+  "version": "1.6.0 (local candidate)",
+  "base": "2b3024d",
+  "issues": [
+    {"id":"R-5","title":"Immediate wording detection independent of personalized baseline","status":"IMPLEMENTED_LIVE_VALIDATION_PENDING","evidence":["../../PROJECT_STATUS.md"]},
+    {"id":"R-16","title":"Reclassification queue fixture deadline","status":"IMPLEMENTED_AND_VERIFIED_LOCALLY","evidence":["../../tests/reclassify.test.js"]},
+    {"id":"R-17","title":"Repeated templates can trigger wording reminders on a stationary feed","status":"BLOCKED_BY_REAL_DATA","evidence":["../../PROJECT_STATUS.md"]},
+    {
+      "id": "F1",
+      "title": "Neutral shown for unrecognized text",
+      "status": "fixed",
+      "evidence": ["tests/analysis.test.js"]
+    },
+    {
+      "id": "F2",
+      "title": "Missing metadata indistinguishable from unknown",
+      "status": "fixed",
+      "evidence": ["tests/analysis.test.js"]
+    },
+    {
+      "id": "F3",
+      "title": "Truncated captions unexplained",
+      "status": "fixed",
+      "evidence": ["tests/analysis.test.js"]
+    },
+    {
+      "id": "F4",
+      "title": "Topic ties",
+      "status": "mitigated",
+      "evidence": ["ambiguous status", "pets regression test"]
+    },
+    { "id": "F5", "title": "Hindi/Hinglish not classified", "status": "open", "blocker": "B2" },
+    {
+      "id": "F6",
+      "title": "Notify rung desktop-only",
+      "status": "fixed",
+      "evidence": ["tests/content-intervene.test.js", "tests/pipeline.test.js", "e2e"]
+    },
+    {
+      "id": "F7",
+      "title": "Detected shifts rarely reminded",
+      "status": "fixed",
+      "evidence": ["12_STATISTICAL_VALIDATION.md"]
+    },
+    {
+      "id": "F8",
+      "title": "Desktop acceptance treated as seen",
+      "status": "fixed",
+      "evidence": ["tests/time-reminder-worker.test.js"]
+    },
+    {
+      "id": "F9",
+      "title": "No reminder diagnostics",
+      "status": "fixed",
+      "evidence": ["NotificationHealthPanel", "tests/notification-health.test.js"]
+    },
+    {
+      "id": "F10",
+      "title": "Dashboard re-scoring regression (introduced and fixed in this work)",
+      "status": "fixed",
+      "evidence": ["14_BROWSER_PERFORMANCE.md"]
+    },
+    {
+      "id": "Q1",
+      "title": "Real-world classifier accuracy",
+      "status": "blocked",
+      "blocker": "B1"
+    },
+    { "id": "Q2", "title": "Live Instagram validation", "status": "blocked", "blocker": "B3" },
+    { "id": "Q3", "title": "Store submission", "status": "blocked", "blocker": "B4" }
+  ]
+}

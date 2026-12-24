@@ -43,7 +43,7 @@ export function classificationReport(pairs, { charged = [] } = {}) {
     const precision = safeDiv(tp, tp + fp);
     const recall = safeDiv(tp, tp + fn);
     const f1 = precision === null || recall === null || precision + recall === 0 ? (tp === 0 && (fp > 0 || fn > 0) ? 0 : null) : (2 * precision * recall) / (precision + recall);
-    perClass[label] = { support: tp + fn, tp, fp, fn, precision, recall, f1, recallCI: wilson(tp, tp + fn) };
+    perClass[label] = { support: tp + fn, tp, fp, fn, precision, recall, f1, precisionCI: wilson(tp, tp + fp), recallCI: wilson(tp, tp + fn) };
   }
   const goldLabels = labels.filter((l) => perClass[l].support > 0);
   const correct = pairs.filter((p) => p.gold === p.predicted).length;
@@ -131,4 +131,79 @@ export function bootstrapCI(pairs, statistic, { iterations = 2000, seed = 1 } = 
   }
   values.sort((x, y) => x - y);
   return [values[Math.floor(values.length * 0.025)], values[Math.floor(values.length * 0.975)]];
+}
+
+/**
+ * Selective accuracy: answered items sorted by confidence, highest first,
+ * and the accuracy of the top share at each coverage level. A confidence
+ * score that means anything makes accuracy fall as coverage rises.
+ *
+ * `items` are { confidence: number, correct: boolean } for answered items
+ * only; abstentions are counted by the caller. Coverage is a share of
+ * `total`, the answered plus abstained count, so abstaining is visible.
+ */
+export function riskCoverage(items, total = items.length, levels = [0.2, 0.4, 0.6, 0.8, 1]) {
+  const sorted = [...items].sort((a, b) => b.confidence - a.confidence);
+  return levels.map((level) => {
+    const take = Math.min(sorted.length, Math.round(level * total));
+    const top = sorted.slice(0, take);
+    const correct = top.filter((item) => item.correct).length;
+    return {
+      coverage: level,
+      answered: take,
+      accuracy: take ? correct / take : null,
+      reachable: Math.round(level * total) <= sorted.length,
+    };
+  });
+}
+
+/**
+ * Exact two-sided McNemar test: could the items only one of two classifiers
+ * got right be split like this by a fair coin? Null when they never differ.
+ */
+export function mcnemar(onlyFirst, onlySecond) {
+  const n = onlyFirst + onlySecond;
+  if (!n) return null;
+  let term = 0.5 ** n;
+  let tail = 0;
+  for (let k = 0; k <= Math.min(onlyFirst, onlySecond); k++) {
+    tail += term;
+    term *= (n - k) / (k + 1);
+  }
+  return Math.min(1, 2 * tail);
+}
+
+/** Mean squared gap between a score and what happened (1 right, 0 wrong). 0.25 is what always saying 50% gives. */
+export const brier = (items) =>
+  (items.length ? items.reduce((sum, i) => sum + (i.confidence - (i.correct ? 1 : 0)) ** 2, 0) / items.length : null);
+
+/**
+ * Expected calibration error over equal-width confidence bins: the
+ * count-weighted gap between mean confidence and accuracy in each bin.
+ * Zero means the score behaves like a probability on this data.
+ */
+export function expectedCalibrationError(items, bins = 5) {
+  if (!items.length) return null;
+  const buckets = Array.from({ length: bins }, () => ({ n: 0, confidence: 0, correct: 0 }));
+  for (const item of items) {
+    const index = Math.min(bins - 1, Math.max(0, Math.floor(item.confidence * bins)));
+    const bucket = buckets[index];
+    bucket.n++;
+    bucket.confidence += item.confidence;
+    bucket.correct += item.correct ? 1 : 0;
+  }
+  let error = 0;
+  for (const bucket of buckets) {
+    if (!bucket.n) continue;
+    error += (bucket.n / items.length) * Math.abs(bucket.confidence / bucket.n - bucket.correct / bucket.n);
+  }
+  return {
+    ece: error,
+    bins: buckets.map((bucket, index) => ({
+      range: [index / bins, (index + 1) / bins],
+      n: bucket.n,
+      meanConfidence: bucket.n ? bucket.confidence / bucket.n : null,
+      accuracy: bucket.n ? bucket.correct / bucket.n : null,
+    })),
+  };
 }

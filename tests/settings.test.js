@@ -48,9 +48,10 @@ describe('getSettings', () => {
     expect((await getSettings()).interventionEnabled).toBe(false);
   });
 
-  it('ships with tracking on, but able to be turned off', async () => {
-    // The extension does nothing useful with tracking off, so it defaults on
-    // — but "uninstall" must not be the only way to stop it.
+  it('ships with tracking off until the person starts it, and can be turned off again', async () => {
+    expect((await getSettings()).trackingEnabled).toBe(false);
+
+    await updateSettings({ trackingEnabled: true });
     expect((await getSettings()).trackingEnabled).toBe(true);
 
     await updateSettings({ trackingEnabled: false });
@@ -345,5 +346,32 @@ describe('retention migration on update', () => {
     const { retentionMigration } = await import('../src/shared/settings.ts');
     expect(retentionMigration({ retentionDays: 7 })).toBeNull();
     expect(retentionMigration({ retentionDays: 30 })).toBeNull();
+  });
+});
+
+describe('remindersPausedUntil', () => {
+  it('defaults to not paused and accepts a timestamp', async () => {
+    expect((await getSettings()).remindersPausedUntil).toBe(0);
+    await updateSettings({ remindersPausedUntil: 1_800_000_000_000 });
+    expect((await getSettings()).remindersPausedUntil).toBe(1_800_000_000_000);
+  });
+
+  it('turns junk into "not paused" and caps a far-future value', async () => {
+    for (const junk of ['tomorrow', -5, NaN, null, {}]) {
+      await updateSettings({ remindersPausedUntil: junk });
+      expect((await getSettings()).remindersPausedUntil).toBe(0);
+    }
+    await updateSettings({ remindersPausedUntil: 9e15 });
+    expect((await getSettings()).remindersPausedUntil).toBe(4_102_444_800_000);
+  });
+});
+
+it('leaves both existing choices untouched and repetition off on upgrade', async () => {
+  store['doomscroll:settings'] = { interventionEnabled: true, timeReminderMinutes: 15 };
+  expect(await getSettings()).toMatchObject({
+    interventionEnabled: true, timeReminderMinutes: 15, repetitionEnabled: false,
+  });
+  expect(await updateSettings({ repetitionEnabled: true })).toMatchObject({
+    interventionEnabled: true, timeReminderMinutes: 15, repetitionEnabled: true,
   });
 });

@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Nothing is loaded or sent. Answers stay in this browser until you download them. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" />
+    <title>Doomscroll: blind annotation</title>
+    <style>
+      :root { color-scheme: light dark; --ink: #1b1b1f; --soft: #55555e; --page: #fbfbfc; --card: #fff; --line: #8a8a94; --on: #1d4ed8; --onink: #fff; --warn: #7c2d12; --warnbg: #ffedd5; }
+      @media (prefers-color-scheme: dark) {
+        :root { --ink: #ececf1; --soft: #b4b4bf; --page: #131316; --card: #1d1d22; --line: #7d7d89; --on: #9db8ff; --onink: #0b1020; --warn: #ffd9b0; --warnbg: #43230d; }
+      }
+      * { box-sizing: border-box; }
+      body { font: 16px/1.45 system-ui, sans-serif; color: var(--ink); background: var(--page); max-width: 1120px; margin: 0 auto; padding: 12px 16px 24px; }
+      h1 { font-size: 1rem; margin: 0; color: var(--soft); }
+      h2 { font-size: 1.15rem; margin: 0; }
+      [hidden] { display: none !important; }
+      .top { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; margin: 8px 0; }
+      progress { width: 100%; height: 10px; accent-color: var(--on); }
+      .card { border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 14px 16px; margin: 0 0 12px; }
+      .caption { font-size: 1.15rem; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 8px; }
+      .muted { color: var(--soft); margin: 4px 0; overflow-wrap: anywhere; }
+      .notice { border-left: 4px solid var(--warn); background: var(--warnbg); color: var(--warn); padding: 8px 12px; margin: 0 0 12px; }
+      @media (min-width: 900px) {
+        .work { display: grid; grid-template-columns: 2fr 3fr; gap: 20px; align-items: start; }
+        .read { position: sticky; top: 12px; max-height: calc(100vh - 110px); overflow: auto; }
+      }
+      fieldset { border: 1px solid transparent; border-radius: 10px; margin: 0 0 4px; padding: 4px 10px 8px; min-width: 0; scroll-margin: 40px 0 130px; }
+      fieldset.active { border-color: var(--on); background: var(--card); }
+      fieldset:focus { outline: none; }
+      legend { font-weight: 600; padding: 0 4px; }
+      .now { font-weight: 400; color: var(--soft); }
+      .options { display: flex; flex-wrap: wrap; gap: 6px; }
+      .options + .options { margin-top: 8px; }
+      .opt, button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; min-height: 40px; cursor: pointer; }
+      .opt { display: inline-flex; align-items: center; position: relative; }
+      .opt input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+      .opt:has(input:checked), button.primary { background: var(--on); border-color: var(--on); color: var(--onink); }
+      .opt:has(input:checked)::before { content: '✓ '; white-space: pre; }
+      .opt:has(input:focus-visible), button:focus-visible, summary:focus-visible, input:focus-visible { outline: 3px solid var(--on); outline-offset: 2px; }
+      button[aria-expanded="true"] { border-width: 2px; border-color: var(--on); font-weight: 600; }
+      button:disabled { opacity: 0.55; cursor: default; }
+      .group { text-align: left; flex: 1 1 200px; }
+      .group small { display: block; font-weight: 400; color: var(--soft); }
+      kbd { font: 600 0.78em ui-monospace, monospace; border: 1px solid currentColor; border-radius: 4px; padding: 0 5px; margin-right: 6px; }
+      button.after kbd { margin: 0 0 0 8px; }
+      /* Number keys belong to the question with the frame. Elsewhere they are only a quiet reminder. */
+      fieldset:not(.active) .options kbd.digit { opacity: 0.4; }
+      [data-off] kbd.digit, [data-off] small { display: none; }
+      [data-off] .group { flex: none; }
+      @media (max-width: 600px) { nav kbd { display: none; } nav button { padding: 6px 9px; } }
+      details { margin: 8px 0; }
+      summary { cursor: pointer; padding: 6px 4px; }
+      nav { position: sticky; bottom: 0; background: var(--page); border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0; }
+      #status { position: sticky; top: 0; z-index: 1; margin: 0; font-weight: 600; background: var(--page); }
+      #status:not(:empty) { padding: 6px 0; }
+      .numbers { display: flex; flex-wrap: wrap; gap: 6px; }
+      .numbers button { min-width: 44px; padding: 4px; }
+      .numbers .done { border-style: solid; border-width: 2px; border-color: var(--on); }
+      .numbers .open { border-style: dashed; }
+      dialog { max-width: 560px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--card); }
+      dialog dt { font-weight: 600; margin-top: 8px; }
+      dialog dd { margin: 0; }
+    </style>
+  </head>
+  <body>
+    <h1>Blind annotation</h1>
+    <p id="status" role="status" aria-live="polite"></p>
+    <main id="app"></main>
+    <dialog id="help" aria-labelledby="help-title">
+      <h2 id="help-title">Help</h2>
+      <dl>
+        <dt><kbd>1</kbd>–<kbd>9</kbd> <kbd>0</kbd></dt><dd>Choose in the question with the frame. You then move to the next question.</dd>
+        <dt><kbd>Enter</kbd></dt><dd>Save and go to the next Reel.</dd>
+        <dt><kbd>N</kbd> No clear subject</dt><dd>You understood it, and it is not about anything in particular.</dd>
+        <dt><kbd>U</kbd> I can't tell</dt><dd>What is shown is not enough to know, or you cannot read it.</dd>
+        <dt><kbd>A</kbd> Ambiguous</dt><dd>A mark on top of your best topic: a careful reader could choose another one.</dd>
+        <dt><kbd>T</kbd> <kbd>L</kbd> <kbd>O</kbd> <kbd>E</kbd></dt><dd>Go to topic, language, tone or evidence. <kbd>↑</kbd> <kbd>↓</kbd> move between questions. <kbd>Esc</kbd> returns to the topic groups.</dd>
+        <dt><kbd>S</kbd> <kbd>F</kbd> <kbd>H</kbd></dt><dd>Optional: second topic, format, how sure you are. Left open, they are stored as "not answered".</dd>
+        <dt><kbd>Z</kbd></dt><dd>Undo the last save.</dd>
+        <dt><kbd>←</kbd> <kbd>→</kbd> <kbd>J</kbd></dt><dd>Go back or on without saving, or jump to any Reel.</dd>
+        <dt><kbd>C</kbd></dt><dd>Copy your earlier answer, when the same words came before.</dd>
+        <dt><kbd>D</kbd></dt><dd>Download your labels.</dd>
+      </dl>
+      <form method="dialog"><button>Close</button></form>
+    </dialog>
+    <!-- A private copy made by `annotation.mjs page` holds its task file here. It is empty in the repository. -->
+    <script type="application/json" id="embedded"></script>
+    <script>
+      const app = document.getElementById('app');
+      const status = document.getElementById('status');
+      const help = document.getElementById('help');
+      const FORM = 'pilot-1';
+      const NO_TOPIC = 'no-clear-subject';
+      const CANNOT_TELL = 'cannot-tell';
+      const SHOWN = new Set(['id', 'caption', 'hashtags', 'audio', 'captionState', 'shortcode']);
+
+      // Same groups and names as src/shared/content-contract.ts. A test compares them.
+      const GROUPS = {
+        knowledge: ['education', 'careers', 'technology', 'science', 'finance', 'news'],
+        entertainment: ['film-tv', 'celebrity', 'music', 'dance', 'gaming', 'art', 'everyday-humour'],
+        active: ['sports', 'fitness', 'health'],
+        living: ['food', 'travel', 'fashion', 'beauty', 'home', 'pets-nature', 'vehicles', 'lifestyle'],
+        people: ['relationships', 'family', 'culture-religion'],
+        other: ['other'],
+      };
+      const GROUP_NAMES = { knowledge: 'Knowledge', entertainment: 'Entertainment', active: 'Sport & health', living: 'Living', people: 'People & culture', other: 'Something else' };
+      const TOPIC_NAMES = {
+        education: 'Education', careers: 'Careers', technology: 'Technology', science: 'Science', finance: 'Money', news: 'News',
+        'film-tv': 'Film & TV', celebrity: 'Celebrity', music: 'Music', dance: 'Dance', gaming: 'Gaming', art: 'Art', 'everyday-humour': 'Everyday humour',
+        sports: 'Sports', fitness: 'Fitness', health: 'Health', food: 'Food', travel: 'Travel', fashion: 'Fashion', beauty: 'Beauty', home: 'Home',
+        'pets-nature': 'Pets & nature', vehicles: 'Vehicles', lifestyle: 'Lifestyle', relationships: 'Relationships', family: 'Family',
+        'culture-religion': 'Culture & religion', other: 'Other',
+      };
+      const NAMES = {
+        ...TOPIC_NAMES, [NO_TOPIC]: 'No clear subject', [CANNOT_TELL]: "I can't tell from this",
+        en: 'English', 'hi-deva': 'Hindi (हिन्दी)', 'hi-latn': 'Hinglish (English letters)', mixed: 'Mixed', none: 'No words',
+        unknown: "Can't tell", 'none-evident': 'None evident', caption: 'Caption', hashtags: 'Hashtags', 'on-screen-text': 'On-screen text',
+        speech: 'Speech', image: 'Image',
+      };
+      const nameOf = (value) => value.startsWith('group:') ? `Only "${GROUP_NAMES[value.slice(6)]}", not sure which`
+        : NAMES[value] ?? value[0].toUpperCase() + value.slice(1).replaceAll('-', ' ');
+      const groupOf = (topic) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(topic)) ?? null;
+
+      const AXES = ['topic', 'secondary', 'tone', 'format', 'language', 'neededSignal', 'confidence', 'ambiguous'];
+      const REQUIRED = { topic: 'a main topic', language: 'the language', tone: 'the tone', neededSignal: 'what told you the topic' };
+      const OPTIONAL = ['secondary', 'format', 'confidence'];
+
+      const state = { tasks: null, annotator: '', answers: new Map(), drafts: new Map(), history: [], times: [], index: 0, shownAt: 0, active: 'topic', open: {}, dirty: false };
+
+      const el = (tag, props = {}, ...children) => {
+        const node = Object.assign(document.createElement(tag), props);
+        node.append(...children.filter((c) => c !== null && c !== undefined && c !== false));
+        return node;
+      };
+      const key = (text, digit = false) => el('kbd', { textContent: text, className: digit ? 'digit' : '' });
+
+      // ── what is kept in this browser ─────────────────────────────────────
+      // Answers and unfinished choices, so a closed tab loses nothing. Labels and
+      // sample codes only, never a caption. Each task file and code has its own copy.
+      const PREFIX = 'doomscroll-labels:';
+      const slot = () => {
+        let hash = 5381;
+        for (const c of state.tasks.samples.map((s) => s.id).join()) hash = ((hash * 33) ^ c.charCodeAt(0)) >>> 0;
+        return `${PREFIX}${state.annotator}:${state.tasks.guidelineVersion}:${hash.toString(36)}`;
+      };
+      function keep() {
+        try {
+          if (state.answers.size || state.drafts.size)
+            localStorage.setItem(slot(), JSON.stringify({ form: FORM, answers: [...state.answers.values()], drafts: [...state.drafts] }));
+          else localStorage.removeItem(slot());
+          return true;
+        } catch { return false; }
+      }
+      function kept() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(slot()) ?? '[]');
+          // Earlier versions of this page kept a plain list of answers.
+          return Array.isArray(saved) ? { answers: saved, drafts: [] } : { answers: saved.answers ?? [], drafts: saved.drafts ?? [] };
+        } catch { return { answers: [], drafts: [] }; }
+      }
+
+      // ── one record ───────────────────────────────────────────────────────
+      /** A saved answer in the same shape as the choices on screen. */
+      const asChoices = (a) => Object.fromEntries(AXES.map((name) => [name,
+        name === 'ambiguous' ? (a?.ambiguous ? ['ambiguous'] : [])
+          : name === 'topic' && a && !a.topic ? (a.group ? [`group:${a.group}`] : []) : [a?.[name] ?? []].flat()]));
+
+      /** Required questions that have no answer yet. */
+      const missing = (choices) => Object.keys(REQUIRED).filter((name) =>
+        !choices[name].length && !(name === 'neededSignal' && choices.topic[0] === CANNOT_TELL));
+
+      /** What is not answered is stored as null: "not answered" is not "none". */
+      function toRecord(id, choices) {
+        const [main = null] = choices.topic;
+        const only = main?.startsWith('group:') ? main.slice(6) : null;
+        const secondary = choices.secondary.filter((t) => t !== main);
+        return {
+          id, topic: only ? null : main, group: only ?? groupOf(main), secondary: secondary.length ? secondary : null,
+          tone: choices.tone[0] ?? null, format: choices.format[0] ?? null, language: choices.language[0] ?? null,
+          neededSignal: main === CANNOT_TELL || !choices.neededSignal.length ? null : choices.neededSignal,
+          confidence: choices.confidence[0] ?? null, ambiguous: choices.ambiguous.length > 0,
+        };
+      }
+
+      /** Reads the screen, or says what is missing. */
+      function collect(sample) {
+        const choices = onScreen();
+        const gaps = missing(choices);
+        if (gaps.length) {
+          activate(gaps[0]);
+          const group = gaps[0] === 'topic' && state.open.topic;
+          throw new Error(`Not saved. Still missing: ${gaps.map((g) => REQUIRED[g]).join(', ')}.${group ? ` You opened "${GROUP_NAMES[group]}": choose a topic in it, or press 0 if you are not sure which.` : ''}`);
+        }
+        const record = toRecord(sample.id, choices);
+        if (record.secondary && !record.group) throw new Error(`Not saved. You chose "${nameOf(record.topic)}", so remove the second topic.`);
+        return record;
+      }
+
+      // ── same words as before ─────────────────────────────────────────────
+      const wordsOf = (s) => new Set(`${s.caption} ${s.hashtags.join(' ')}`.normalize('NFKC').toLowerCase().split(/[^\p{L}\p{N}\p{M}]+/u).filter(Boolean));
+      /** Same rule as nearDuplicate in scripts/lib/annotation.mjs. A test compares them. */
+      function sameWords(a, b) {
+        const [x, y] = [wordsOf(a), wordsOf(b)];
+        const shared = [...x].filter((w) => y.has(w)).length;
+        if (x.size < 5 || y.size < 5) return x.size > 1 && x.size === y.size && shared === x.size;
+        return shared / (x.size + y.size - shared) >= 0.8;
+      }
+      const earlierLike = (sample) => state.tasks.samples.findIndex((s) => s.id !== sample.id && state.answers.has(s.id) && sameWords(s, sample));
+
+      // ── start ────────────────────────────────────────────────────────────
+      /** Accepts a blind task file only: any field beyond the shown ones is refused. */
+      function checkTasks(file) {
+        if (file?.schema !== 1 || !file.labels || !Array.isArray(file.samples) || !file.samples.length)
+          throw new Error('This is not a task file. Choose the tasks.json you were given.');
+        if (file.samples.some((s) => Object.keys(s).some((k) => !SHOWN.has(k))))
+          throw new Error('This file carries fields an annotator must not see. Ask for a new one.');
+        return file;
+      }
+
+      function start(tasks, annotator, previous) {
+        if (!/^[a-z0-9-]{2,20}$/.test(annotator)) throw new Error('Use a short code such as "reader-1", not your name.');
+        checkTasks(tasks);
+        if (previous && previous.annotator !== annotator) throw new Error('Those saved labels belong to a different code.');
+        if (previous && previous.guidelineVersion !== tasks.guidelineVersion) throw new Error('Those saved labels use different guidelines.');
+        Object.assign(state, { tasks, annotator, answers: new Map(), drafts: new Map(), history: [], times: [] });
+        const known = new Set(tasks.samples.map((s) => s.id));
+        const saved = kept();
+        for (const a of [...saved.answers, ...(previous?.annotations ?? [])]) {
+          if (!known.has(a?.id)) continue;
+          const choices = asChoices(a);
+          // An answer from the older, longer form may lack something this form needs: it is shown again, not counted.
+          if (missing(choices).length) state.drafts.set(a.id, choices);
+          else { state.answers.set(a.id, toRecord(a.id, choices)); state.drafts.delete(a.id); }
+        }
+        for (const [id, choices] of saved.drafts) if (known.has(id)) state.drafts.set(id, { ...asChoices(null), ...choices });
+        state.index = nextOpen(0) ?? 0;
+        render();
+        if (state.answers.size) say(`Continuing: ${state.answers.size} of ${tasks.samples.length} are already labelled.`);
+      }
+
+      /** The first sample without an answer, from a position on, then from the start. */
+      function nextOpen(from) {
+        const { samples } = state.tasks;
+        for (let step = 0; step < samples.length; step++) {
+          const i = (from + step) % samples.length;
+          if (!state.answers.has(samples[i].id)) return i;
+        }
+        return null;
+      }
+
+      function renderStart() {
+        const tasks = el('input', { type: 'file', accept: '.json', id: 'tasks' });
+        const previous = el('input', { type: 'file', accept: '.json', id: 'previous' });
+        const annotator = el('input', { id: 'annotator', autocomplete: 'off', placeholder: 'reader-1' });
+        const go = el('button', { textContent: 'Start', className: 'primary' });
+        go.onclick = async () => {
+          try {
+            say('');
+            if (!tasks.files[0]) throw new Error('Choose a task file first.');
+            const saved = previous.files[0] ? JSON.parse(await previous.files[0].text()) : null;
+            start(JSON.parse(await tasks.files[0].text()), annotator.value.trim(), saved);
+          } catch (error) {
+            say(error.message);
+          }
+        };
+        const row = (text, input) => el('p', {}, el('label', { textContent: text + ' ', htmlFor: input.id }), input);
+        app.replaceChildren(
+          el('p', { textContent: 'Read the guidelines first. No automatic label is shown here. Answers are kept in this browser as you go. Nothing is sent anywhere.' }),
+          row('Task file', tasks), row('Your code', annotator), row('Labels file from another computer (optional)', previous), go,
+        );
+      }
+
+      // ── questions ────────────────────────────────────────────────────────
+      const say = (text) => { status.textContent = text; };
+      const picked = (name) => [...app.querySelectorAll(`input[name="${name}"]:checked`)].map((i) => i.value);
+      const onScreen = () => Object.fromEntries(AXES.map((name) => [name, picked(name)]));
+      const question = (name) => app.querySelector(`fieldset[data-q="${name}"]`);
+
+      /** The soundtrack is a topic called "Music" and, as evidence, only a title. */
+      const shownAs = (name, value) => (name === 'neededSignal' && value === 'music' ? 'Music or audio title' : name === 'topic' && value === 'other' ? GROUP_NAMES.other : nameOf(value));
+
+      function option(type, name, value, chosen, shortcut, letter) {
+        const input = el('input', { type, name, value, checked: chosen.includes(value) });
+        const label = el('label', { className: 'opt' }, input, shortcut && key(shortcut, !letter), shownAs(name, value));
+        if (shortcut) label.dataset[letter ? 'letter' : 'digit'] = shortcut;
+        // Only a real click on the label moves on. Arrow keys inside a list must not jump away.
+        label.onclick = (event) => {
+          if (event.target !== input && event.detail > 0) setTimeout(() => (type === 'radio' ? advance(name) : activate(name)));
+        };
+        return label;
+      }
+
+      function fieldset(name, legend, letter, ...parts) {
+        const set = el('fieldset', { tabIndex: -1 }, el('legend', {}, key(letter), legend, el('span', { className: 'now' })), ...parts);
+        set.dataset.q = name;
+        return set;
+      }
+
+      const digits = (i) => (i < 9 ? String(i + 1) : null);
+      const list = (name, values, type, chosen) => el('div', { className: 'options' },
+        ...values.map((v, i) => option(type, name, v, chosen, v === 'unknown' ? '0' : digits(i))));
+
+      /** Topic in two steps: a group, then a topic in it. */
+      function picker(name, legend, letter, chosen, labels) {
+        const type = name === 'topic' ? 'radio' : 'checkbox';
+        const listed = Object.fromEntries(Object.entries(GROUPS).map(([g, ts]) => [g, ts.filter((t) => labels.topic.includes(t))]));
+        // A topic this page does not know yet is still offered, not lost.
+        listed.other.push(...labels.topic.filter((t) => !groupOf(t)));
+        const groups = el('div', { className: 'options' });
+        const inside = [];
+        Object.entries(listed).filter(([, topics]) => topics.length).forEach(([group, topics], i) => {
+          if (topics.length === 1 && group === 'other') return groups.append(option(type, name, topics[0], chosen, digits(i)));
+          const button = el('button', { type: 'button', className: 'group' }, key(digits(i), true), GROUP_NAMES[group], el('small', { textContent: topics.map(nameOf).join(', ') }));
+          button.dataset.digit = digits(i);
+          button.dataset.group = group;
+          button.onclick = () => { openGroup(name, state.open[name] === group ? null : group); activate(name); };
+          groups.append(button);
+          const row = el('div', { className: 'options', hidden: true }, ...topics.map((t, j) => option(type, name, t, chosen, digits(j))),
+            type === 'radio' && option(type, name, `group:${group}`, chosen, '0'));
+          row.dataset.inside = group;
+          inside.push(row);
+        });
+        return fieldset(name, legend, letter, groups, ...inside,
+          type === 'radio' && el('div', { className: 'options' }, option('radio', name, NO_TOPIC, chosen, 'N', true), option('radio', name, CANNOT_TELL, chosen, 'U', true)));
+      }
+
+      function openGroup(name, group) {
+        state.open[name] = group;
+        const set = question(name);
+        for (const row of set.querySelectorAll('[data-inside]')) row.hidden = row.dataset.inside !== group;
+        for (const b of set.querySelectorAll('[data-group]')) b.setAttribute('aria-expanded', String(b.dataset.group === group));
+        const groups = set.querySelector('.options');
+        if (group) groups.dataset.off = ''; else delete groups.dataset.off;
+      }
+
+      /** Puts the frame, the number keys and the focus on one question. */
+      function activate(name, focus = true) {
+        state.active = name;
+        const set = question(name);
+        for (const other of app.querySelectorAll('fieldset')) other.classList.toggle('active', other === set);
+        if (OPTIONAL.includes(name)) app.querySelector('#more').open = true;
+        if (focus) { set.focus({ preventScroll: true }); set.scrollIntoView?.({ block: 'nearest' }); }
+      }
+
+      const needed = () => Object.keys(REQUIRED).filter((name) => !question(name).disabled);
+      function advance(from) {
+        refresh();
+        if (OPTIONAL.includes(from)) return activate(from);
+        const order = needed();
+        const at = order.indexOf(from);
+        const open = missing(onScreen());
+        activate([...order.slice(at + 1), ...order.slice(0, at)].find((name) => open.includes(name)) ?? order.at(-1));
+      }
+
+      /** Shows the choices beside each question, and keeps them in this browser. */
+      function refresh(write = true) {
+        const sample = state.tasks.samples[state.index];
+        const choices = onScreen();
+        const evidence = question('neededSignal');
+        evidence.disabled = choices.topic[0] === CANNOT_TELL;
+        evidence.hidden = evidence.disabled;
+        for (const set of app.querySelectorAll('fieldset'))
+          set.querySelector('.now').textContent = choices[set.dataset.q].length ? ` ✓ ${choices[set.dataset.q].map((v) => shownAs(set.dataset.q, v)).join(', ')}` : '';
+        setAside(sample);
+        if (write && !keep()) state.dirty = true;
+      }
+
+      /** Sets aside choices that differ from the saved answer. They are never counted or downloaded. */
+      function setAside(sample) {
+        const now = onScreen();
+        const same = (a, b) => a.length === b.length && a.every((v) => b.includes(v));
+        const saved = asChoices(state.answers.get(sample.id));
+        if (AXES.every((name) => same(now[name], saved[name]))) state.drafts.delete(sample.id);
+        else state.drafts.set(sample.id, now);
+        return state.drafts.has(sample.id);
+      }
+
+      // ── moving between samples ───────────────────────────────────────────
+      function goTo(index) {
+        const from = state.index;
+        if (index < 0 || index >= state.tasks.samples.length || index === from) return;
+        const waiting = setAside(state.tasks.samples[from]);
+        keep();
+        state.index = index;
+        render();
+        say(waiting ? `Your choices on sample ${from + 1} are not saved yet. They will be there when you return to it.` : '');
+      }
+
+      function save() {
+        const sample = state.tasks.samples[state.index];
+        try {
+          const record = collect(sample);
+          state.history.push({ index: state.index, before: state.answers.get(sample.id) ?? null });
+          if (!state.answers.has(sample.id)) state.times.push(Math.min(120, (Date.now() - state.shownAt) / 1000));
+          state.answers.set(sample.id, record);
+          state.drafts.delete(sample.id);
+          const safe = keep();
+          state.dirty = !safe;
+          state.index = nextOpen(state.index) ?? state.index;
+          render();
+          const done = state.answers.size === state.tasks.samples.length;
+          say(!safe ? 'This browser could not keep your answers. Download them before you close this tab.'
+            : done ? 'All labelled. Now click the download button.' : '');
+        } catch (error) {
+          say(error.message);
+        }
+      }
+
+      function undo() {
+        const last = state.history.pop();
+        if (!last) return say('Nothing to undo.');
+        setAside(state.tasks.samples[state.index]);
+        const { id } = state.tasks.samples[last.index];
+        const undone = asChoices(state.answers.get(id));
+        if (last.before) state.answers.set(id, last.before); else { state.answers.delete(id); state.times.pop(); }
+        state.drafts.set(id, undone);
+        keep();
+        state.index = last.index;
+        render();
+        say(`The last save was undone. Your choices on sample ${last.index + 1} are still here, not saved.`);
+      }
+
+      function copyEarlier() {
+        const sample = state.tasks.samples[state.index];
+        const like = earlierLike(sample);
+        if (like < 0) return say('No earlier Reel with the same words.');
+        state.drafts.set(sample.id, asChoices(state.answers.get(state.tasks.samples[like].id)));
+        keep();
+        render();
+        activate(needed().at(-1));
+        say(`Copied from sample ${like + 1}. Check it, then press Enter to save.`);
+      }
+
+      // ── page ─────────────────────────────────────────────────────────────
+      function left() {
+        const open = state.tasks.samples.length - state.answers.size;
+        if (!open) return 'done';
+        const recent = state.times.slice(-10).sort((a, b) => a - b);
+        const each = recent.length < 3 ? 15 : recent[Math.floor(recent.length / 2)];
+        return `about ${Math.max(1, Math.round((open * each) / 60))} min left`;
+      }
+
+      function render() {
+        const { tasks, index } = state;
+        const { labels, samples } = tasks;
+        const sample = samples[index];
+        const shown = state.drafts.get(sample.id) ?? asChoices(state.answers.get(sample.id));
+        state.open = {};
+        state.shownAt = Date.now();
+
+        const card = el('section', { className: 'card' },
+          el('p', { className: 'caption', dir: 'auto', textContent: sample.caption || '(no caption)' }),
+          el('p', { className: 'muted', dir: 'auto', textContent: sample.hashtags.map((t) => '#' + t).join(' ') }),
+          el('p', { className: 'muted', textContent: sample.audio ? 'Audio title: ' + sample.audio : '' }),
+          el('p', { className: 'muted', textContent: sample.captionState === 'truncated' ? 'This caption was cut off.' : '' }),
+        );
+        if (tasks.basis === 'reel' && /^[\w-]{5,20}$/.test(sample.shortcode ?? ''))
+          card.append(el('a', { href: `https://www.instagram.com/reel/${sample.shortcode}/`, target: '_blank', rel: 'noreferrer noopener', textContent: 'Open the Reel, and judge that' }));
+
+        const like = state.answers.has(sample.id) ? -1 : earlierLike(sample);
+        const notice = like >= 0 && el('div', { className: 'notice' }, `Sample ${like + 1}, which you already labelled, has the same words or nearly. `,
+          el('button', { type: 'button', onclick: copyEarlier }, key('C'), 'Copy my earlier answer'));
+
+        // With text only, nobody heard or saw the Reel, so those cannot have told them the topic.
+        const signals = ['caption', 'hashtags', 'music', ...labels.neededSignal.filter((s) => !['caption', 'hashtags', 'music'].includes(s) && tasks.basis === 'reel')];
+        const more = el('details', { id: 'more' }, el('summary', {}, 'Optional: second topic, format, how sure you are'),
+          picker('secondary', 'Second topic, only if others would name it too', 'S', shown.secondary, labels),
+          fieldset('format', 'Format', 'F', list('format', labels.format, 'radio', shown.format)),
+          fieldset('confidence', 'How sure are you?', 'H', list('confidence', labels.confidence, 'radio', shown.confidence)));
+        more.open = OPTIONAL.some((name) => shown[name].length);
+
+        const topic = picker('topic', 'Main topic', 'T', shown.topic, labels);
+        const ambiguous = el('div', { className: 'options' }, el('label', { className: 'opt' },
+          el('input', { type: 'checkbox', name: 'ambiguous', value: 'ambiguous', checked: shown.ambiguous.length > 0 }), key('A'), 'Ambiguous: others could choose another topic'));
+        ambiguous.firstChild.dataset.letter = 'A';
+        topic.append(ambiguous);
+
+        const back = el('button', { type: 'button', className: 'after', disabled: index === 0, onclick: () => goTo(index - 1) }, 'Back', key('←'));
+        const ok = el('button', { type: 'button', className: 'primary after', onclick: save }, state.answers.has(sample.id) ? 'Save the change' : 'Save and next', key('Enter'));
+        const revert = el('button', { type: 'button', className: 'after', disabled: !state.history.length, onclick: undo }, 'Undo last save', key('Z'));
+        const ask = el('button', { type: 'button', className: 'after', onclick: () => help.showModal() }, 'Help', key('?'));
+
+        const numbers = el('div', { className: 'numbers' }, ...samples.map((s, i) => {
+          const [mark, word] = state.answers.has(s.id) ? ['✓', 'labelled'] : state.drafts.has(s.id) ? ['…', 'started'] : ['', 'not labelled'];
+          return el('button', { type: 'button', textContent: `${i + 1}${mark}`, ariaLabel: `Sample ${i + 1}, ${word}`, ariaCurrent: i === index ? 'true' : null, className: mark === '✓' ? 'done' : 'open', onclick: () => goTo(i) });
+        }));
+        const finish = el('button', { type: 'button', className: state.answers.size === samples.length ? 'primary after' : 'after' }, `Download ${state.answers.size} ${state.answers.size === 1 ? 'label' : 'labels'}`, key('D'));
+        finish.onclick = finishUp;
+        const erase = el('button', { type: 'button', textContent: 'Erase my answers from this browser', onclick: eraseAll });
+        const bar = el('progress', { max: samples.length, value: state.answers.size });
+        bar.setAttribute('aria-label', 'Reels labelled');
+
+        app.replaceChildren(
+          el('div', { className: 'top' }, el('h2', { tabIndex: -1, textContent: `Sample ${index + 1} of ${samples.length}` }),
+            el('span', { className: 'muted', textContent: `${state.answers.size} labelled, ${left()}${tasks.synthetic ? '. MADE-UP SAMPLES' : ''}` })),
+          bar,
+          el('div', { className: 'work' },
+            el('div', { className: 'read' }, notice, card),
+            el('div', {}, topic,
+              fieldset('language', 'Language of the words', 'L', list('language', labels.language, 'radio', shown.language)),
+              fieldset('tone', 'Tone of the content, not your mood', 'O', list('tone', [...labels.tone, 'unknown'], 'radio', shown.tone)),
+              fieldset('neededSignal', 'What told you? One or more', 'E', list('neededSignal', signals, 'checkbox', shown.neededSignal)),
+              more)),
+          el('nav', {}, ok, back, revert, finish, ask),
+          el('details', { id: 'jump' }, el('summary', {}, key('J'), 'Go to any Reel, or change an earlier answer'), numbers),
+          el('details', {}, el('summary', {}, 'Finished, or stopping for good?'), erase),
+        );
+        const chosen = shown.topic[0] ?? '';
+        openGroup('topic', chosen.startsWith('group:') ? chosen.slice(6) : GROUPS.other.includes(chosen) ? null : groupOf(chosen));
+        openGroup('secondary', shown.secondary.map(groupOf).find((g) => g && g !== 'other') ?? null);
+        const gaps = missing(shown);
+        refresh(false);
+        activate(gaps[0] ?? needed().at(-1));
+        document.documentElement.scrollTop = 0;
+      }
+
+      // ── finishing ────────────────────────────────────────────────────────
+      /** Names the other samples whose choices are not saved, so a download never leaves them out silently. */
+      function unsaved(current) {
+        const numbers = state.tasks.samples.flatMap((s, i) => (s.id !== current && state.drafts.has(s.id) ? [i + 1] : []));
+        return numbers.length ? `Not in the file, because the choices are not saved yet: Sample ${numbers.join(', ')}.` : '';
+      }
+
+      function summary() {
+        const all = [...state.answers.values()];
+        const { samples } = state.tasks;
+        const n = (test) => all.filter(test).length;
+        const clash = samples.flatMap((a, i) => samples.slice(i + 1).flatMap((b, j) => {
+          const [x, y] = [state.answers.get(a.id), state.answers.get(b.id)];
+          return x && y && x.topic !== y.topic && sameWords(a, b) ? [`${i + 1} and ${i + j + 2}`] : [];
+        }));
+        return [`${all.length} of ${samples.length} labelled.`,
+          `No clear subject ${n((a) => a.topic === NO_TOPIC)}, can't tell ${n((a) => a.topic === CANNOT_TELL)}, broad group only ${n((a) => !a.topic)}, ambiguous ${n((a) => a.ambiguous)}.`,
+          clash.length ? `Same words but different topics: samples ${clash.join('; ')}.` : ''].filter(Boolean).join(' ');
+      }
+
+      function finishUp() {
+        const sample = state.tasks.samples[state.index];
+        const pending = setAside(sample) ? ` Sample ${state.index + 1} on this screen is not saved, so it is not in the file either.` : '';
+        download();
+        say([`Downloaded labels-${state.annotator}.json. ${summary()}`, unsaved(sample.id) + pending].filter(Boolean).join(' '));
+      }
+
+      function result() {
+        return {
+          schema: 1, form: FORM, annotator: state.annotator, guidelineVersion: state.tasks.guidelineVersion,
+          ...(state.tasks.synthetic && { synthetic: true }),
+          annotatedOn: new Date().toISOString().slice(0, 10), annotations: [...state.answers.values()],
+        };
+      }
+
+      function download() {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(result(), null, 2)], { type: 'application/json' }));
+        el('a', { href: url, download: `labels-${state.annotator}.json` }).click();
+        URL.revokeObjectURL(url);
+        state.dirty = false;
+      }
+
+      function eraseAll() {
+        if (!confirm('Erase the answers kept in this browser? Download them first if you need them.')) return;
+        try { localStorage.removeItem(slot()); } catch { /* nothing was kept */ }
+        Object.assign(state, { answers: new Map(), drafts: new Map(), history: [], times: [], dirty: false, index: 0 });
+        render();
+        say('Erased from this browser.');
+      }
+
+      // ── keyboard ─────────────────────────────────────────────────────────
+      const visible = (node) => !node.closest('[hidden], [data-off]') && !node.closest('fieldset')?.disabled;
+      function pick(node) {
+        if (!node) return;
+        if (node.matches('button')) return node.click();
+        const input = node.querySelector('input');
+        input.checked = input.type === 'radio' ? true : !input.checked;
+        input.name === 'ambiguous' ? refresh() : input.type === 'radio' ? advance(input.name) : (refresh(), activate(input.name));
+      }
+      const byLetter = (letter) => app.querySelector(`[data-letter="${letter}"]`);
+      const MOVES = {
+        t: 'topic', l: 'language', o: 'tone', e: 'neededSignal', s: 'secondary', f: 'format', h: 'confidence',
+      };
+
+      addEventListener('keydown', (event) => {
+        if (!state.tasks || help.open || event.ctrlKey || event.metaKey || event.altKey) return;
+        const { target } = event;
+        const pressed = event.key.toLowerCase();
+        const control = target.closest?.('button, summary, a');
+        const input = target.matches?.('input');
+        const act = (what) => { event.preventDefault(); what(); };
+        if (pressed === 'enter') return control || event.repeat ? undefined : act(save);
+        if (/^[0-9]$/.test(pressed)) return act(() => pick([...question(state.active).querySelectorAll(`[data-digit="${pressed}"]`)].find(visible)));
+        if (MOVES[pressed]) return act(() => {
+          const name = MOVES[pressed];
+          if (question(name).disabled) return say('With "I can\'t tell" there is nothing to name here.');
+          if (name === 'topic' || name === 'secondary') openGroup(name, null);
+          activate(name);
+        });
+        if ((pressed === 'escape' || pressed === 'backspace') && state.open[state.active]) return act(() => { openGroup(state.active, null); activate(state.active); });
+        if (input && pressed.startsWith('arrow')) return undefined; // the browser moves inside the list
+        const order = [...app.querySelectorAll('fieldset')].filter((f) => !f.disabled && f.checkVisibility?.() !== false).map((f) => f.dataset.q);
+        const step = (by) => activate(order[Math.min(order.length - 1, Math.max(0, order.indexOf(state.active) + by))]);
+        const does = {
+          n: () => pick(byLetter('N')), u: () => pick(byLetter('U')), a: () => pick(byLetter('A')),
+          z: undo, c: copyEarlier, d: finishUp, '?': () => help.showModal(),
+          j: () => { const jump = app.querySelector('#jump'); jump.open = true; jump.querySelector('button').focus(); },
+          arrowleft: () => goTo(state.index - 1), arrowright: () => goTo(state.index + 1),
+          arrowup: () => step(-1), arrowdown: () => step(1),
+        }[pressed];
+        return does && !event.repeat ? act(does) : undefined;
+      });
+      app.addEventListener('change', () => { if (state.tasks) refresh(); });
+      app.addEventListener('focusin', (event) => {
+        const set = event.target.closest('fieldset');
+        if (set && set.dataset.q !== state.active) activate(set.dataset.q, false);
+      });
+      addEventListener('beforeunload', (event) => {
+        const current = state.tasks?.samples[state.index]?.id;
+        if (state.dirty || [...state.drafts.keys()].some((id) => id !== current)) event.preventDefault();
+      });
+
+      // The same page open twice: follow the other tab, so that neither overwrites the other's answers.
+      addEventListener('storage', (event) => {
+        if (!state.tasks || (event.key !== null && event.key !== slot())) return;
+        start(state.tasks, state.annotator);
+        say('Your answers changed in another tab. This one now shows the same. Close one of them.');
+      });
+
+      const embedded = document.getElementById('embedded').textContent.trim();
+      if (embedded) {
+        try {
+          const { tasks, annotator } = JSON.parse(embedded);
+          start(tasks, annotator);
+        } catch (error) { say(error.message); }
+      } else renderStart();
+    </script>
+  </body>
+</html>

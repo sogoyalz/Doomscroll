@@ -1,0 +1,282 @@
+{
+  "note": "Fictional captions, written by one developer on 23 December 2026 and committed before any model saw them. Not from any platform and not checked by a second reader. They show how steady a model is when wording changes, not how often it is right on real Reels.",
+  "how": "en, hi and roman say the same in three forms. same: the caption (roman) rewritten with the same meaning. changed: a small edit that changes the meaning. subject moves it to another topic; negation, sense, sarcasm and context keep most of the words. short means abbreviations, tag means joined hashtags.",
+  "items": [
+    {
+      "id": "food-1", "split": "development",
+      "en": "Made paneer curry at home today", "hi": "आज घर पर पनीर की सब्ज़ी बनाई", "roman": "aaj ghar par paneer ki sabzi banayi",
+      "same": { "spelling": "aj ghar pe panir ki sabji banaayi", "mixed": "aaj ghar pe homemade paneer curry banayi", "emoji": "aaj ghar par paneer ki sabzi banayi 🍛😋", "tag": "aaj banayi #gharkakhana #paneerkisabzi" },
+      "changed": { "subject": "aaj ghar par nayi painting ki frame lagayi", "negation": "aaj ghar par paneer ki sabzi nahi banayi" }
+    },
+    {
+      "id": "food-2", "split": "check",
+      "en": "Grandma's food tastes the best", "hi": "दादी के हाथ का खाना सबसे स्वादिष्ट है", "roman": "dadi ke haath ka khana sabse swadisht hai",
+      "same": { "spelling": "daadi ke hath ka khaana sabse swaadisht hai", "mixed": "dadi ke haath ka khana is the best food ever", "slang": "dadi ke haath ka khana ekdum jhakaas hai", "short": "dadi k hath ka khana sbse swadisht h" },
+      "changed": { "subject": "dadi ke haath ka sweater sabse sundar hai", "negation": "dadi ke haath ka khana swadisht nahi hai", "sense": "dadi ke haath mein bahut dard hai" }
+    },
+    {
+      "id": "travel-1", "split": "development",
+      "en": "We are going to the mountains by train", "hi": "हम ट्रेन से पहाड़ों की सैर पर जा रहे हैं", "roman": "hum train se pahadon ki sair par ja rahe hain",
+      "same": { "spelling": "ham train se pahaadon ki sair pe jaa rahe hai", "mixed": "train se mountains trip par ja rahe hain", "emoji": "hum train se pahadon ki sair par ja rahe hain 🚆🏔️", "tag": "#pahadonkisair #traintrip" },
+      "changed": { "subject": "hum gym mein pahad jaisa wajan utha rahe hain", "negation": "hum pahadon ki sair par nahi ja rahe hain" }
+    },
+    {
+      "id": "travel-2", "split": "check",
+      "en": "Three days in Goa, full guide with budget", "hi": "तीन दिन गोवा घूमने का पूरा खर्च और प्लान", "roman": "teen din goa ghumne ka poora kharcha aur plan",
+      "same": { "spelling": "tin din goa ghoomne ka pura kharch aur plan", "mixed": "3 days goa trip ka full budget plan", "slang": "teen din goa ghumne ka jugaadu plan bhai log", "tag": "#goatrip #goaghumnekaplan" },
+      "changed": { "subject": "teen din mein shaadi ka poora kharcha aur plan", "negation": "goa ghumne ka plan cancel, ab nahi ja rahe", "sarcasm": "goa ka plan phir se group chat mein hi reh gaya, wah" }
+    },
+    {
+      "id": "cricket-1", "split": "development",
+      "en": "Won the cricket match on the last ball", "hi": "आखिरी गेंद पर क्रिकेट मैच जीत लिया", "roman": "aakhri gend par cricket match jeet liya",
+      "same": { "spelling": "akhiri gend pe cricket match jit liya", "mixed": "last ball par cricket match win kar liya", "emoji": "aakhri gend par cricket match jeet liya 🏏🔥", "short": "last bal pe crickt mtch jeet lia" },
+      "changed": { "subject": "aakhri minute par shaadi ka rishta match kar liya", "negation": "aakhri gend par cricket match nahi jeet paye", "sense": "kapde ka rang match kar liya" }
+    },
+    {
+      "id": "football-2", "split": "check",
+      "en": "He scored a goal from half the field", "hi": "उसने आधे मैदान से गोल मार दिया", "roman": "usne aadhe maidan se gol maar diya",
+      "same": { "spelling": "usne adhe maidaan se goal mar diya", "mixed": "usne half ground se goal score kar diya", "slang": "bhai ne aadhe maidan se kya gol pela hai", "emoji": "usne aadhe maidan se gol maar diya ⚽😱" },
+      "changed": { "subject": "usne aadhe maidan mein gobhi uga diya", "negation": "usne aadhe maidan se gol nahi maara", "sense": "usne is saal ka goal likh diya: roz padhna" }
+    },
+    {
+      "id": "fitness-1", "split": "development",
+      "en": "Do this exercise every morning to lose belly fat", "hi": "पेट कम करने के लिए रोज़ सुबह यह व्यायाम करें", "roman": "pet kam karne ke liye roz subah ye vyayam karein",
+      "same": { "spelling": "pait kam krne ke liye roj subha yeh vyayaam kare", "mixed": "belly fat kam karne ke liye daily morning ye exercise karein", "short": "pet km krne k liye roz subh ye exrcise kro", "tag": "roz subah karein #petkamkaro #subahkavyayam" },
+      "changed": { "subject": "paise kam kharch karne ke liye roz subah ye hisaab karein", "negation": "pet kam karne ke liye ye vyayam bilkul na karein", "sense": "my pet wakes me up every morning" }
+    },
+    {
+      "id": "fitness-2", "split": "check",
+      "en": "Leg day at the gym, cannot walk now", "hi": "जिम में पैरों की कसरत के बाद चला नहीं जा रहा", "roman": "gym mein pairon ki kasrat ke baad chala nahi ja raha",
+      "same": { "spelling": "jim me pairo ki kasrat ke bad chala nahin jaa rha", "mixed": "leg day workout ke baad chala nahi ja raha", "emoji": "gym mein pairon ki kasrat ke baad chala nahi ja raha 🦵💀", "slang": "leg day ne to band baja di bhai, gym ke baad chala nahi ja raha" },
+      "changed": { "subject": "shaadi mein nachne ke baad chala nahi ja raha", "negation": "aaj gym mein pairon ki kasrat nahi ki", "sarcasm": "gym ki fees bhari hai, bas wahi exercise hui" }
+    },
+    {
+      "id": "money-1", "split": "development",
+      "en": "How to save money from a small salary", "hi": "कम सैलरी में पैसे कैसे बचाएं", "roman": "kam salary mein paise kaise bachaye",
+      "same": { "spelling": "kam selary me paisa kese bachaaye", "mixed": "low salary mein money save kaise karein", "short": "km slry me paise kse bchaye", "tag": "#paisebachao #kamsalary" },
+      "changed": { "subject": "kam paani mein paudhe kaise bachaye", "negation": "kam salary mein paise nahi bachte", "sarcasm": "salary aayi aur paanch minute mein gayi, kya bachat hai" }
+    },
+    {
+      "id": "money-2", "split": "check",
+      "en": "The share market fell again today", "hi": "आज शेयर बाज़ार फिर गिर गया", "roman": "aaj share bazaar phir gir gaya",
+      "same": { "spelling": "aj sher bajar fir gir gya", "mixed": "aaj stock market phir se crash ho gaya", "emoji": "aaj share bazaar phir gir gaya 📉😭", "slang": "aaj market ne phir se lanka laga di, share dhadaam" },
+      "changed": { "subject": "aaj bazaar mein baccha phir gir gaya", "negation": "aaj share bazaar nahi gira", "sense": "aaj ye video sabko share karo" }
+    },
+    {
+      "id": "study-1", "split": "development",
+      "en": "Exam tomorrow and I have not studied anything", "hi": "कल परीक्षा है और कुछ नहीं पढ़ा", "roman": "kal pariksha hai aur kuch nahi padha",
+      "same": { "spelling": "kl pareeksha h aur kuchh nhi padhaa", "mixed": "kal exam hai aur syllabus zero complete hai", "slang": "kal exam hai aur apni to lag gayi, kuch nahi padha", "emoji": "kal pariksha hai aur kuch nahi padha 📚😰" },
+      "changed": { "subject": "kal shaadi hai aur kuch nahi pehna", "negation": "kal pariksha nahi hai, chutti hai", "sarcasm": "kal pariksha hai isliye aaj almari saaf karna zaroori hai" }
+    },
+    {
+      "id": "study-2", "split": "check",
+      "en": "Learn this maths formula in one minute", "hi": "गणित का यह सूत्र एक मिनट में याद करें", "roman": "ganit ka ye sutra ek minute mein yaad karein",
+      "same": { "spelling": "ganith ka yeh sootra ek minat me yad kare", "mixed": "maths ka ye formula one minute mein learn karein", "short": "mths ka ye formla 1 min me yaad kro", "tag": "#ganitkesutra #mathstrick" },
+      "changed": { "subject": "yoga ka ye asan ek minute mein karein", "negation": "ganit ka ye sutra yaad mat karo, samjho", "sense": "ek minute, mujhe tumhari yaad aa rahi hai" }
+    },
+    {
+      "id": "job-1", "split": "development",
+      "en": "What to say when they ask about yourself in a job interview", "hi": "नौकरी के इंटरव्यू में अपने बारे में क्या बोलें", "roman": "naukri ke interview mein apne baare mein kya bolein",
+      "same": { "spelling": "nokri ke intervew me apne bare me kya bole", "mixed": "job interview mein tell me about yourself ka answer", "short": "job intrvw me apne bre me kya bole", "tag": "#naukriinterview #interviewtips" },
+      "changed": { "subject": "pehli date par apne baare mein kya bolein", "negation": "naukri ke interview mein ye baatein kabhi na bolein", "context": "ye bolne ke baad unhone kaha hum aapko call karenge" }
+    },
+    {
+      "id": "job-2", "split": "check",
+      "en": "Left my job today and started my own shop", "hi": "आज नौकरी छोड़कर अपनी दुकान शुरू की", "roman": "aaj naukri chhodkar apni dukaan shuru ki",
+      "same": { "spelling": "aj nokri chodkar apni dukan suru ki", "mixed": "aaj job chhodkar apna small business start kiya", "slang": "boss ko tata bye bye, aaj se apni dukaan apna raaj", "emoji": "aaj naukri chhodkar apni dukaan shuru ki 🙏🏪" },
+      "changed": { "subject": "aaj cigarette chhodkar daud shuru ki", "negation": "aaj naukri nahi chhodi, dukaan baad mein", "sarcasm": "boss itne acche hain ki sunday ko bhi yaad karte hain" }
+    },
+    {
+      "id": "tech-1", "split": "development",
+      "en": "Phone battery finishes fast? Change this setting", "hi": "फ़ोन की बैटरी जल्दी ख़त्म होती है? यह सेटिंग बदलो", "roman": "phone ki battery jaldi khatam hoti hai? ye setting badlo",
+      "same": { "spelling": "fon ki batery jldi khtm hoti h? yeh seting badlo", "mixed": "phone battery drain problem? ye setting change karo", "emoji": "phone ki battery jaldi khatam hoti hai? 🔋📱 ye setting badlo", "tag": "#phonebattery #mobiletips ye setting badlo" },
+      "changed": { "subject": "mithai ki plate jaldi khatam hoti hai? ye recipe badlo", "negation": "phone ki battery ab jaldi khatam nahi hoti", "sense": "meri social battery jaldi khatam hoti hai, ghar jana hai" }
+    },
+    {
+      "id": "tech-2", "split": "check",
+      "en": "Learn coding for free on your laptop", "hi": "लैपटॉप पर मुफ़्त में कोडिंग सीखें", "roman": "laptop par muft mein coding seekhein",
+      "same": { "spelling": "leptop pe muft me koding sikhe", "mixed": "laptop par free coding course se programming seekhein", "short": "lptp pe free me codng seekho", "slang": "laptop uthao aur free mein coding ka keeda ban jao" },
+      "changed": { "subject": "chhat par muft mein patang udana seekhein", "negation": "laptop par coding seekhna zaroori nahi hai", "context": "missing semicolon, do raatein gayi" }
+    },
+    {
+      "id": "cat-1", "split": "development",
+      "en": "My cat is sleeping on my keyboard", "hi": "मेरी बिल्ली कीबोर्ड पर सो रही है", "roman": "meri billi keyboard par so rahi hai",
+      "same": { "spelling": "meri billee keybord pe so rhi h", "mixed": "meri cat keyboard par so rahi hai", "emoji": "meri billi keyboard par so rahi hai 🐱💤", "slang": "billi madam keyboard par full aaram farma rahi hai" },
+      "changed": { "subject": "mera naya keyboard bahut accha type karta hai", "negation": "meri billi keyboard par nahi so rahi hai", "context": "ab ye email wahi bhejegi, uske panje tez hain" }
+    },
+    {
+      "id": "dog-2", "split": "check",
+      "en": "Our dog waits at the door every evening", "hi": "हमारा कुत्ता हर शाम दरवाज़े पर इंतज़ार करता है", "roman": "hamara kutta har shaam darwaze par intezaar karta hai",
+      "same": { "spelling": "humara kuta har sham darwaaze pe intzar karta he", "mixed": "hamara doggo har evening door par wait karta hai", "emoji": "hamara kutta har shaam darwaze par intezaar karta hai 🐶🚪", "tag": "har shaam wahi intezaar #pyarakutta #doglover" },
+      "changed": { "subject": "hamara delivery wala har shaam darwaze par intezaar karta hai", "negation": "hamara kutta ab darwaze par intezaar nahi karta", "sense": "kutta kahin ka, usne mujhe dhokha diya" }
+    },
+    {
+      "id": "heart-1", "split": "development",
+      "en": "She left and my heart is broken", "hi": "वो चली गई और मेरा दिल टूट गया", "roman": "wo chali gayi aur mera dil toot gaya",
+      "same": { "spelling": "vo chli gyi aur mera dil tut gya", "mixed": "wo chali gayi and my heart is broken", "emoji": "wo chali gayi aur mera dil toot gaya 💔", "tag": "#diltootgaya #brokenheart wo chali gayi" },
+      "changed": { "subject": "light chali gayi aur mera fan band ho gaya", "negation": "wo chali gayi par mera dil nahi toota", "sarcasm": "wo chali gayi aur ab biryani puri meri hai, bahut dukh hai" }
+    },
+    {
+      "id": "love-2", "split": "check",
+      "en": "Five years of marriage and still in love", "hi": "शादी के पाँच साल और प्यार आज भी वही", "roman": "shaadi ke paanch saal aur pyaar aaj bhi wahi",
+      "same": { "spelling": "shadi ke panch sal aur pyar aj bhi vahi", "mixed": "5 years of marriage aur love aaj bhi same", "short": "shdi k 5 saal aur pyr aj b whi", "slang": "shaadi ke paanch saal, dil aaj bhi fida hai" },
+      "changed": { "subject": "naukri ke paanch saal aur salary aaj bhi wahi", "negation": "shaadi ke paanch saal aur pyaar ab nahi raha", "sarcasm": "shaadi ke paanch saal, ab pyaar remote ke liye hai" }
+    },
+    {
+      "id": "beauty-1", "split": "development",
+      "en": "Easy eye makeup for a wedding", "hi": "शादी के लिए आसान आँखों का मेकअप", "roman": "shaadi ke liye aasan aankhon ka makeup",
+      "same": { "spelling": "shadi ke liye asaan ankho ka mekup", "mixed": "wedding ke liye easy eye makeup look", "emoji": "shaadi ke liye aasan aankhon ka makeup 💄👁️", "tag": "#shaadimakeup #aankhonkamakeup" },
+      "changed": { "subject": "shaadi ke liye aasan mehmaanon ka khana", "negation": "shaadi ke liye makeup zaroori nahi", "sense": "aankhon ka operation shaadi ke baad hoga" }
+    },
+    {
+      "id": "skin-2", "split": "check",
+      "en": "Put turmeric and curd on your face for glow", "hi": "चेहरे की चमक के लिए हल्दी और दही लगाएं", "roman": "chehre ki chamak ke liye haldi aur dahi lagaye",
+      "same": { "spelling": "chehare ki chamk ke liye haldee aur dahee lagae", "mixed": "face glow ke liye haldi aur dahi ka mask lagaye", "short": "chehre ki chmk k liye hldi or dhi lgao", "tag": "haldi aur dahi #chehrekichamak #glowingskin" },
+      "changed": { "subject": "murgh ki sabzi ke liye haldi aur dahi milaye", "negation": "chehre par haldi aur dahi mat lagaye", "context": "do din tak sab pooch rahe the kahan facial karwaya" }
+    },
+    {
+      "id": "clothes-1", "split": "development",
+      "en": "Which saree should I wear to the office party", "hi": "ऑफिस पार्टी में कौन सी साड़ी पहनूं", "roman": "office party mein kaun si saree pehnu",
+      "same": { "spelling": "ofice party me konsi sari pehnoo", "mixed": "office party ke liye which saree looks better", "emoji": "office party mein kaun si saree pehnu 🥻🤔", "slang": "office party mein kaun si saree mein bawaal lagungi" },
+      "changed": { "subject": "office party mein kaun sa gaana bajau", "negation": "office party mein saree nahi pehnungi", "sense": "kaun si party ko vote du is chunav mein" }
+    },
+    {
+      "id": "shoes-2", "split": "check",
+      "en": "White shoes that go with every outfit", "hi": "सफ़ेद जूते जो हर कपड़े के साथ जंचते हैं", "roman": "safed joote jo har kapde ke saath jachte hain",
+      "same": { "spelling": "saphed jute jo har kapre ke sath jachte hai", "mixed": "white sneakers jo har outfit ke saath match hote hain", "slang": "safed joote bole to har kapde pe swag", "tag": "#safedjoote #outfitideas" },
+      "changed": { "subject": "safed deewar jo har kamre ke saath jachti hai", "negation": "safed joote har kapde ke saath nahi jachte", "context": "barish wale din inhe pehen kar pachtaya" }
+    },
+    {
+      "id": "music-1", "split": "development",
+      "en": "Singing an old song with my guitar", "hi": "गिटार के साथ एक पुराना गाना गा रहा हूँ", "roman": "guitar ke saath ek purana gaana ga raha hoon",
+      "same": { "spelling": "gitar ke sath ek puraana gana gaa rha hu", "mixed": "guitar par old hindi song ka cover ga raha hoon", "emoji": "guitar ke saath ek purana gaana ga raha hoon 🎸🎶", "short": "guitr k sath ek purana gana ga rha hu" },
+      "changed": { "subject": "dost ke saath ek purana ghar saaf kar raha hoon", "negation": "aaj gaana nahi ga raha, gala kharab hai", "sense": "har baar wahi gaana mat gao, kaam karo" }
+    },
+    {
+      "id": "music-2", "split": "check",
+      "en": "This song makes me cry every time", "hi": "यह गाना हर बार रुला देता है", "roman": "ye gaana har baar rula deta hai",
+      "same": { "spelling": "yeh gana har bar rulaa deta h", "mixed": "ye song har time emotional kar deta hai", "slang": "ye gaana seedha dil pe lagta hai yaar, har baar rula deta hai", "tag": "har baar rula deta hai #dardbharagaana #sadsong" },
+      "changed": { "subject": "ye pyaaz har baar rula deta hai", "negation": "ye gaana ab mujhe nahi rulata", "context": "aur phir antara shuru hua aur main gaya" }
+    },
+    {
+      "id": "dance-1", "split": "development",
+      "en": "Learn this wedding dance step by step", "hi": "शादी का यह डांस स्टेप बाय स्टेप सीखें", "roman": "shaadi ka ye naach step by step seekhein",
+      "same": { "spelling": "shadi ka yeh nach step by step sikhe", "mixed": "wedding dance choreography step by step seekhein", "emoji": "shaadi ka ye naach step by step seekhein 💃🕺", "tag": "#shaadidance #dancesikho" },
+      "changed": { "subject": "shaadi ka ye halwa step by step banayein", "negation": "shaadi mein naach nahi hoga", "sense": "boss sabko apni ungli par nachata hai" }
+    },
+    {
+      "id": "dance-2", "split": "check",
+      "en": "First time dancing kathak on a stage", "hi": "पहली बार मंच पर कथक किया", "roman": "pehli baar manch par kathak kiya",
+      "same": { "spelling": "pahli bar manch pe kathhak kia", "mixed": "first time stage par kathak dance perform kiya", "emoji": "pehli baar manch par kathak kiya 🩰✨", "slang": "pehli baar stage par kathak karke aag laga di" },
+      "changed": { "subject": "pehli baar manch par bhashan diya", "negation": "manch par kathak nahi kar payi", "context": "ghungroo baandhte hue haath kaanp rahe the" }
+    },
+    {
+      "id": "game-1", "split": "development",
+      "en": "Reached the top rank in this mobile game", "hi": "इस मोबाइल गेम में सबसे ऊँची रैंक मिल गई", "roman": "is mobile game mein sabse unchi rank mil gayi",
+      "same": { "spelling": "is mobail gem me sabse oonchi rank mil gyi", "mixed": "is mobile game mein finally top rank unlock ho gayi", "slang": "is mobile game mein rank push karke sabki watt laga di", "emoji": "is mobile game mein sabse unchi rank mil gayi 🎮🏆" },
+      "changed": { "subject": "is board pariksha mein sabse unchi rank mil gayi", "negation": "is mobile game mein rank nahi badhi", "sense": "usne mere saath bada game khela, bharosa mat karna" }
+    },
+    {
+      "id": "game-2", "split": "check",
+      "en": "Playing video games with friends all night", "hi": "रात भर दोस्तों के साथ वीडियो गेम खेला", "roman": "raat bhar doston ke saath video game khela",
+      "same": { "spelling": "rat bhar dosto ke sath vidio game khelaa", "mixed": "puri night friends ke saath gaming session chala", "short": "rat bhr dosto k sth vdo game khla", "tag": "#raatbhargaming #videogame doston ke saath" },
+      "changed": { "subject": "raat bhar doston ke saath train mein safar kiya", "negation": "raat bhar video game nahi khela, so gaya", "context": "bas ek aur round bolte bolte subah ho gayi" }
+    },
+    {
+      "id": "art-1", "split": "development",
+      "en": "Drew my mother's face with a pencil", "hi": "पेंसिल से माँ का चेहरा बनाया", "roman": "pencil se maa ka chehra banaya",
+      "same": { "spelling": "pensil se ma ka chehara bnaya", "mixed": "pencil se mummy ka portrait sketch banaya", "emoji": "pencil se maa ka chehra banaya ✏️🎨", "tag": "maa ka chehra #pencilsketch #chitrakala" },
+      "changed": { "subject": "saabun se maa ka chehra dhoya", "negation": "pencil se chehra nahi ban paya", "sense": "usne mere saamne masoom chehra banaya" }
+    },
+    {
+      "id": "craft-2", "split": "check",
+      "en": "Made a flower vase from old newspaper", "hi": "पुराने अख़बार से फूलदान बनाया", "roman": "purane akhbaar se phooldaan banaya",
+      "same": { "spelling": "puraane akhbar se fuldan banaaya", "mixed": "old newspaper se flower vase craft banaya", "slang": "purane akhbaar se phooldaan banaya, full jugaad", "tag": "#akhbaarsecraft #diycraft phooldaan banaya" },
+      "changed": { "subject": "purane akhbaar mein chunav ki khabar padhi", "negation": "purane akhbaar se phooldaan nahi bana", "context": "gond se ungliyan chipak gayi par ho gaya" }
+    },
+    {
+      "id": "film-1", "split": "development",
+      "en": "The end of this film surprised everyone", "hi": "इस फ़िल्म के अंत ने सबको चौंका दिया", "roman": "is film ke ant ne sabko chaunka diya",
+      "same": { "spelling": "is philm ke ant ne sbko chonka dia", "mixed": "is movie ka climax sabke liye shocking tha", "emoji": "is film ke ant ne sabko chaunka diya 🎬😲", "slang": "is film ka ant dekh ke sabke tote ud gaye" },
+      "changed": { "subject": "is bijli ke bill ne sabko chaunka diya", "negation": "is film ke ant ne kisi ko nahi chaunkaya", "sense": "phone par film chipkane se screen bach gayi" }
+    },
+    {
+      "id": "series-2", "split": "check",
+      "en": "Watched the whole series in one night", "hi": "पूरी वेब सीरीज़ एक रात में देख ली", "roman": "poori web series ek raat mein dekh li",
+      "same": { "spelling": "puri veb siriz ek rat me dekh lee", "mixed": "ek night mein full web series binge watch kar li", "short": "puri web srs 1 raat me dkh li", "emoji": "poori web series ek raat mein dekh li 📺🍿" },
+      "changed": { "subject": "poori kitaab ek raat mein yaad kar li", "negation": "poori web series ab tak nahi dekhi", "context": "aakhri episode ke baad ab kya karu zindagi ka" }
+    },
+    {
+      "id": "news-1", "split": "development",
+      "en": "Election results will come tomorrow morning", "hi": "चुनाव के नतीजे कल सुबह आएंगे", "roman": "chunav ke nateeje kal subah aayenge",
+      "same": { "spelling": "chunaav ke natije kl subha ayenge", "mixed": "election results kal morning declare honge", "short": "chunav k natije kl sbh aynge", "tag": "kal subah #chunavnateeje #electionresults" },
+      "changed": { "subject": "cricket ke nateeje kal subah aayenge", "negation": "chunav ke nateeje kal nahi aayenge", "sarcasm": "chunav aate hi sadak ban gayi, kya chamatkar hai" }
+    },
+    {
+      "id": "news-2", "split": "check",
+      "en": "Heavy rain in the city, schools closed", "hi": "शहर में भारी बारिश, स्कूल बंद", "roman": "shehar mein bhaari baarish, school band",
+      "same": { "spelling": "shahar me bhari barish, iskool band", "mixed": "city mein heavy rain ki wajah se schools closed", "emoji": "shehar mein bhaari baarish, school band 🌧️🏫", "slang": "shehar mein baarish ne aafat macha di, school band" },
+      "changed": { "subject": "shehar mein bhaari chhoot, dukaan khuli", "negation": "shehar mein baarish nahi, school khule hain", "sense": "school band ne aaj badhiya dhun bajayi" }
+    },
+    {
+      "id": "space-1", "split": "development",
+      "en": "Why does the moon look bigger on some nights", "hi": "कुछ रातों को चाँद बड़ा क्यों दिखता है", "roman": "kuch raaton ko chaand bada kyun dikhta hai",
+      "same": { "spelling": "kuchh raato ko chand bada kyu dikhta h", "mixed": "kuch nights ko moon bigger kyun dikhta hai, science samjho", "emoji": "kuch raaton ko chaand bada kyun dikhta hai 🌕🔭", "tag": "#chaandkavigyan #spacefacts" },
+      "changed": { "subject": "kuch raaton ko bill bada kyun aata hai", "negation": "chaand asal mein bada nahi hota", "sense": "mera beta mera chaand hai, kitna bada ho gaya" }
+    },
+    {
+      "id": "science-2", "split": "check",
+      "en": "What happens when you mix vinegar and baking soda", "hi": "सिरका और मीठा सोडा मिलाने से क्या होता है", "roman": "sirka aur meetha soda milane se kya hota hai",
+      "same": { "spelling": "sirkaa aur mitha soda milaane se kya hota he", "mixed": "vinegar aur baking soda mix karne se kya chemical reaction hota hai", "short": "sirka or mitha soda mlane se kya hta h", "emoji": "sirka aur meetha soda milane se kya hota hai 🧪💥" },
+      "changed": { "subject": "do dost milane se kya hota hai", "negation": "sirka aur meetha soda ek saath mat milaye", "context": "phir jhaag poori mez par, teacher khush" }
+    },
+    {
+      "id": "home-1", "split": "development",
+      "en": "Keep your small kitchen clean like this", "hi": "अपनी छोटी रसोई को ऐसे साफ़ रखें", "roman": "apni chhoti rasoi ko aise saaf rakhein",
+      "same": { "spelling": "apni choti rasoee ko ese saf rakhe", "mixed": "apne small kitchen ko aise clean aur organise rakhein", "short": "apni chti rasoi ko aise saf rkho", "tag": "#rasoikisafai #homeorganisation" },
+      "changed": { "subject": "apni chhoti gaadi ko aise tez chalayein", "negation": "chhoti rasoi kabhi saaf nahi rehti", "sarcasm": "ghar saaf kiya tha, phir bacche jaag gaye, bahut accha" }
+    },
+    {
+      "id": "home-2", "split": "check",
+      "en": "Changed the colour of our bedroom walls", "hi": "बेडरूम की दीवारों का रंग बदल दिया", "roman": "bedroom ki deewaron ka rang badal diya",
+      "same": { "spelling": "bedrum ki divaro ka rang bdal dia", "mixed": "bedroom walls ko new paint se makeover diya", "emoji": "bedroom ki deewaron ka rang badal diya 🏠🎨", "slang": "bedroom ki deewaron ka rang badal ke mahaul bana diya" },
+      "changed": { "subject": "baalon ka rang badal diya", "negation": "bedroom ki deewaron ka rang nahi badla", "sense": "usne do din mein apna rang dikha diya" }
+    },
+    {
+      "id": "bike-1", "split": "development",
+      "en": "My first ride on the new motorcycle", "hi": "नई मोटरसाइकिल पर मेरी पहली सवारी", "roman": "nayi motorcycle par meri pehli sawari",
+      "same": { "spelling": "nai motarcycle pe meri pahli savari", "mixed": "new bike par meri first ride", "emoji": "nayi motorcycle par meri pehli sawari 🏍️💨", "tag": "#nayibike #pehlisawari" },
+      "changed": { "subject": "nayi naukri par mera pehla din", "negation": "nayi motorcycle abhi tak nahi chalayi", "sense": "wo sabke sar par sawar rehta hai" }
+    },
+    {
+      "id": "car-2", "split": "check",
+      "en": "How to improve your car's mileage", "hi": "अपनी गाड़ी का माइलेज कैसे बढ़ाएं", "roman": "apni gaadi ka mileage kaise badhaye",
+      "same": { "spelling": "apni gadi ka milage kese badhae", "mixed": "apni car ka mileage improve kaise karein", "short": "apni gadi ka mlge kse bdhaye", "slang": "gaadi petrol pee rahi hai? mileage badhane ka jugaad dekho" },
+      "changed": { "subject": "apne baal ki lambai kaise badhaye", "negation": "apni gaadi ka mileage ab nahi badhega", "sense": "ab apni gaadi patri par aa gayi, sab theek hai" }
+    },
+    {
+      "id": "family-1", "split": "development",
+      "en": "My son said mummy for the first time", "hi": "मेरे बेटे ने पहली बार मम्मी बोला", "roman": "mere bete ne pehli baar mummy bola",
+      "same": { "spelling": "mere bete ne pahli bar mumy bolaa", "mixed": "my baby ne first time mummy bola", "emoji": "mere bete ne pehli baar mummy bola 👶🥹", "slang": "mere chhote ustaad ne pehli baar mummy bola" },
+      "changed": { "subject": "mere tote ne pehli baar gaana gaya", "negation": "mere bete ne abhi tak mummy nahi bola", "sense": "mummy wali film mein asli mummy nikli, main dar gaya" }
+    },
+    {
+      "id": "family-2", "split": "check",
+      "en": "Fighting with my brother over the remote again", "hi": "रिमोट के लिए भाई से फिर लड़ाई हो गई", "roman": "remote ke liye bhai se phir ladai ho gayi",
+      "same": { "spelling": "rimot ke liye bhaai se fir ladaai ho gyi", "mixed": "tv remote ke liye brother se phir fight ho gayi", "short": "remot k liye bhai se fr ldai ho gyi", "tag": "phir se #bhaibehenkiladai #siblings remote" },
+      "changed": { "subject": "zameen ke liye do deshon mein phir ladai ho gayi", "negation": "remote ke liye bhai se ladai nahi hui", "sarcasm": "bhai ne khud remote de diya, zaroor paise chahiye" }
+    },
+    {
+      "id": "funny-1", "split": "development",
+      "en": "When mum asks for the marks, funny video", "hi": "जब मम्मी नंबर पूछे, मज़ेदार वीडियो", "roman": "jab mummy number pooche, mazedaar video",
+      "same": { "spelling": "jb mumy nambar puche, majedar vidio", "mixed": "when mummy asks for marks, funny video", "emoji": "jab mummy number pooche, mazedaar video 😂🤣", "slang": "jab mummy number pooche to apni hawa tight" },
+      "changed": { "subject": "jab doctor umar pooche, zaroori jaankari", "negation": "jab mummy number na pooche", "context": "aur phir chappal udti hui aayi" }
+    },
+    {
+      "id": "funny-2", "split": "check",
+      "en": "Types of friends at a wedding, comedy", "hi": "शादी में दोस्तों के प्रकार, कॉमेडी", "roman": "shaadi mein doston ke prakaar, comedy",
+      "same": { "spelling": "shadi me dosto ke prakar, komedy", "mixed": "types of friends in every shaadi, comedy video", "emoji": "shaadi mein doston ke prakaar 😂😂 comedy", "tag": "#shaadicomedy #dostokiprakar" },
+      "changed": { "subject": "shaadi mein mantron ke prakaar, vidhi", "negation": "shaadi mein dost nahi aaye, akela tha", "context": "ek sirf paneer ke paas khada milega" }
+    }
+  ]
+}

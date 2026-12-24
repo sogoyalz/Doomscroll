@@ -17,9 +17,18 @@ import {
   TRACKING_ATTR,
   isTrackingSurface,
 } from './dom.js';
+import { samplePlayer } from './media.js';
 import { createDwellTracker, type CompletedView } from './dwell-timer.js';
 import { clearHudRows, confirmHudDelivery, mountHud, pushHudRow, resetHud, unmountHud } from './hud.js';
 import { hideOverlay, isOverlayShowing, syncBreakReminder, showBreakReminder, showOverlay } from './overlay.js';
+import { hideNotice, showNotice } from './notice.js';
+import {
+  noteDelivery,
+  readTestNoticeRequest,
+  TEST_NOTICE_ENDED_KEY,
+  TEST_NOTICE_KEY,
+  type DeliveryReason,
+} from '@shared/notification-health.js';
 import { goTo } from './navigate.js';
 import {
   BREAK_DESTINATION,
@@ -43,7 +52,27 @@ import { keepPendingView, textlessCopy } from '@shared/pending-views.js';
 import { noteStorageFailure } from '@shared/storage-health.js';
 import { deliverReelView } from '@shared/deliver-view.js';
 import { syncLayoutWarning } from './layout-warning.js';
+import { BUILD, REFRESH } from '@shared/runtime.js';
+
+let staleBuild = false;
+function warnStale() {
+  if (staleBuild) return;
+  staleBuild = true;
+  document.documentElement.setAttribute(TRACKING_ATTR, 'off');
+  trackingEnabled = false;
+  discardSample();
+  stopObserving();
+  const notice = document.createElement('div');
+  notice.setAttribute('role', 'alert');
+  notice.style.cssText = 'position:fixed;top:8px;left:12px;z-index:2147483647;background:#331c10;color:white;padding:12px;border-radius:8px;font:14px system-ui';
+  notice.textContent = REFRESH;
+  document.documentElement.append(notice);
+}
+
 import { readSettings, SETTINGS_KEY } from '@shared/settings.js';
+import { COUNT_REMINDER_KEY, readReelCount } from '@shared/count-reminder.js';
+import { DAILY_LIMIT_KEY, readDailyDays } from '@shared/daily-limit.js';
+import type { PageState } from '@shared/limit-trace.js';
 import { SAMPLE_MS, TIME_REMINDER_KEY, readTimeBudget } from '@shared/time-reminder.js';
 import { send } from '@shared/client.js';
 import { ACTIVITY_EVENTS, createIdleClock } from './idle.js';
@@ -92,8 +121,74 @@ let trackingEnabled = false;
  * which costs only the category of a view whose live delivery also fails.
  */
 let minimalCollection = true;
+let mediaEnabled = false;
+let sample: { target: HTMLElement; finish: ReturnType<typeof samplePlayer> } | undefined;
+
+function discardSample() {
+  sample?.finish(true);
+  sample = undefined;
+}
+
+function syncSample() {
+  const target = tracker.currentTarget();
+  if (!mediaEnabled || !isReelsSurface(location.pathname) || sample?.target !== target) discardSample();
+  if (!mediaEnabled || !target || sample || !isReelsSurface(location.pathname) || !focusedExposure()) return;
+  const video = target.querySelector('video');
+  if (!video || video.readyState < 2) return;
+  const code = target.getAttribute('data-reel-code');
+  sample = { target, finish: samplePlayer(video, () =>
+    mediaEnabled && focusedExposure() && isReelsSurface(location.pathname) &&
+    tracker.currentTarget() === target && target.contains(video) &&
+    (!code || target.getAttribute('data-reel-code') === code)) };
+}
 let limitMinutes = 0;
 let timeDialogId: string | null = null;
+
+/**
+ * The worker-requested reminder on screen in this tab, until it is answered
+ * or ends. Whatever ends it without an answer reports how, so every reminder
+ * reaches a terminal state instead of staying "showing" forever.
+ */
+let activeReminder: { kind: 'pattern' | 'time'; id: string; repetition?: boolean; reels?: boolean; day?: boolean; card?: boolean } | null = null;
+
+function endActiveReminder(state: 'expired' | 'cancelled', reason: DeliveryReason): void {
+  const active = activeReminder;
+  if (!active) return;
+  activeReminder = null;
+  void send('REMINDER_ENDED', { kind: active.kind, id: active.id, state, reason }).catch(() => undefined);
+}
+
+/** Answered: the answer itself is reported by the caller. */
+function answeredReminder(id: string): void {
+  if (activeReminder?.id === id) activeReminder = null;
+}
+
+/**
+ * The test sample on screen in this tab, if any.
+ *
+ * Tracked separately from activeReminder: a test never blocks a real
+ * reminder, but a real reminder replacing it must close its record, and the
+ * other tabs showing the same sample must take theirs down once it ends.
+ */
+let activeTestId: string | null = null;
+
+function endTest(state: 'dismissed' | 'expired' | 'cancelled', reason: DeliveryReason | null): void {
+  const id = activeTestId;
+  if (!id) return;
+  activeTestId = null;
+  void noteDelivery({ kind: 'test', at: Date.now(), channel: 'page', state, reason, ref: id });
+  // Every tab showed the same sample; one answer ends it everywhere.
+  void chrome.storage.local.set({ [TEST_NOTICE_ENDED_KEY]: { id, at: Date.now() } }).catch(() => undefined);
+}
+
+/** A real reminder is about to take the screen: the sample goes, recorded as replaced. */
+function supersedeTest(): void {
+  if (!activeTestId) return;
+  hideNotice();
+  endTest('cancelled', 'superseded');
+}
+/** Limit reminders this page has shown. */
+const shownLimits = new Set<string>();
 let activeSince: number | null = null;
 const idle = createIdleClock(Date.now());
 
@@ -104,8 +199,49 @@ function focusedExposure(now: number = Date.now()): boolean {
     !(activeBreak && Date.now() < activeBreak.endsAt);
 }
 
+let lastSeen: number | null = null;
+
+/**
+ * Ends the counted time where the computer went to sleep.
+ *
+ * A page in front is seen at least once a second by the heartbeat, so a longer
+ * silence means nothing was running. Without this the Reel left on screen was
+ * credited with the sleep: whichever ran first after waking, a scroll or the
+ * heartbeat, saw a clock that had simply moved on. The timer's own samples
+ * already refuse such gaps (see syncTimeBudget); this is the same limit.
+ */
+function noticeSleep(now: number): void {
+  const asleepSince = lastSeen;
+  lastSeen = now;
+  if (asleepSince === null || now - asleepSince <= SAMPLE_MS * 2) return;
+  // Already paused for another reason: that earlier moment stands.
+  tracker.pause(asleepSince);
+  if (focusedExposure(now)) tracker.resume(now);
+}
+
 function timerEligible(): boolean {
   return limitMinutes > 0 && focusedExposure() && tracker.currentTarget() !== null;
+}
+
+let reportedState: PageState | null = null;
+
+/** Why the clock runs or stands still, for the status page. Sent only when it changes. */
+function reportTimerState(now: number): void {
+  if (!limitMinutes || !trackingEnabled) {
+    reportedState = null;
+    return;
+  }
+  const state: PageState = document.hidden ? 'hidden'
+    : !document.hasFocus() ? 'other-window'
+    : !isTrackingSurface(location.pathname) ? 'not-reels'
+    : activeBreak && now < activeBreak.endsAt ? 'break'
+    : isOverlayShowing() ? 'covered'
+    : idle.isIdle(now) ? 'idle'
+    : timerEligible() ? 'counting' : 'no-reel';
+  // A tab opened in the background says nothing about the one being watched.
+  if (state === reportedState || (reportedState === null && state === 'hidden')) return;
+  reportedState = state;
+  void send('TIMER_STATE', { state }).catch(() => undefined);
 }
 
 // Flush on blur/hide as well as heartbeat, so short foreground visits count.
@@ -120,6 +256,7 @@ function syncTimeBudget(now: number): void {
     }
   }
   if (eligible) activeSince ??= now;
+  reportTimerState(now);
 }
 
 
@@ -152,6 +289,7 @@ function syncActiveReel(now: number = Date.now(), refresh = false): void {
     return;
   }
   if (document.hidden) return;
+  noticeSleep(now);
   const containers = reelContainers(refresh);
 
   if (intersectionObserver) {
@@ -169,9 +307,11 @@ function syncActiveReel(now: number = Date.now(), refresh = false): void {
 
   const active = activeReelContainer(containers);
   if (active && !snapshots.has(active)) snapshots.set(active, extractReel(active));
+  watchCutCaption(active);
 
   const previous = tracker.currentTarget();
   tracker.setActive(active, now);
+  if (__DOOMSCROLL_MODEL__) syncSample();
 
   // A view shorter than the dwell minimum is dropped without completing, so
   // handleCompletedView never runs and its snapshot is never cleared. If
@@ -179,6 +319,34 @@ function syncActiveReel(now: number = Date.now(), refresh = false): void {
   // the previous reel's text. Completed views have already removed their own
   // entry, so this only cleans up the dropped ones.
   if (previous && previous !== active) snapshots.delete(previous);
+}
+
+/**
+ * Rereads a cut-off caption the moment the page changes it, instead of at the
+ * next heartbeat: someone who opens a caption may swipe on within a second.
+ * Bound to the Reel on screen, and only while its caption is cut off.
+ */
+let cutCaption: { target: HTMLElement; observer: MutationObserver } | null = null;
+
+function watchCutCaption(active: HTMLElement | null): void {
+  const target = active && snapshots.get(active)?.captionCompleteness === 'truncated' ? active : null;
+  if (cutCaption?.target === target) return;
+  cutCaption?.observer.disconnect();
+  cutCaption = null;
+  if (!target) return;
+  let queued = false;
+  const observer = new MutationObserver(() => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      if (!observing || document.hidden || cutCaption?.target !== target || tracker.currentTarget() !== target) return;
+      reconcileActiveReel(Date.now());
+      watchCutCaption(tracker.currentTarget());
+    });
+  });
+  observer.observe(target, { childList: true, characterData: true, subtree: true });
+  cutCaption = { target, observer };
 }
 
 /**
@@ -262,6 +430,8 @@ function ensureObservationTargets(now: number): void {
 }
 
 function handleCompletedView(view: CompletedView<HTMLElement>): void {
+  const media = sample?.target === view.target ? sample.finish(!mediaEnabled || !isReelsSurface(location.pathname)) : undefined;
+  if (sample?.target === view.target) sample = undefined;
   const snapshot = snapshots.get(view.target);
   if (!snapshot) return;
   snapshots.delete(view.target);
@@ -273,14 +443,17 @@ function handleCompletedView(view: CompletedView<HTMLElement>): void {
   // outgoing reel's watch time.
   const fresh = view.target.isConnected ? extractReel(view.target) : null;
   const later = fresh && isSameReel(snapshot, fresh) ? fresh : null;
-  void reportView(mergeExtractions(snapshot, later), view);
+  void reportView(mergeExtractions(snapshot, later), view, media);
 }
 
 async function reportView(
   reel: ExtractedReel,
   view: CompletedView<HTMLElement>,
+  media?: import('@shared/media.js').MediaSample,
 ): Promise<void> {
+  if (staleBuild || !chrome.runtime?.id) return warnStale();
   const event: NewReelEvent = clampNewReelEvent({
+    contentBuild: BUILD,
     id: crypto.randomUUID(),
     reelShortcode: reel.identity,
     sessionId: UNASSIGNED_SESSION_ID,
@@ -290,8 +463,10 @@ async function reportView(
     watchDurationMs: view.watchDurationMs,
     captionText: reel.captionText,
     captionCompleteness: reel.captionCompleteness,
+    ...(reel.captionRecovered && { captionRecovered: true as const }),
     hashtags: reel.hashtags,
     audioName: reel.audioName,
+    screenText: reel.screenText,
     authorHandle: reel.authorHandle,
   });
 
@@ -307,7 +482,7 @@ async function reportView(
     const delivered = await deliverReelView(
       event,
       minimalCollection ? (e) => keepPendingView(textlessCopy(e)) : keepPendingView,
-      () => send('REEL_VIEW_LOGGED', event),
+      () => send('REEL_VIEW_LOGGED', event, media),
     );
     if (!delivered.stored) await noteStorageFailure(new Error('pending view was not stored'));
     confirmHudDelivery(delivered.result.queued, hudGeneration);
@@ -321,6 +496,8 @@ async function reportView(
     hasAudio: Boolean(reel.audioName),
     fromFiber: reel.shortcodeSource === 'fiber',
     audioChannel: reel.audioChannel,
+    caption: reel.failed?.includes('caption') ? 'error' : reel.captionCompleteness,
+    readError: reel.failed !== undefined,
     bridgeStatus: bridgeStatus(),
     startedAt: view.startedAt,
     now: view.endedAt,
@@ -351,6 +528,7 @@ function startObserving(): void {
  * the caller flushes first, because that view really did finish.
  */
 function stopObserving(): void {
+  discardSample();
   syncLayoutWarning(false);
   activeSince = null;
   if (!observing) return;
@@ -360,6 +538,8 @@ function stopObserving(): void {
   // user cannot explain and the extension is no longer entitled to show.
   timeDialogId = null;
   hideOverlay();
+  hideNotice();
+  endActiveReminder('cancelled', trackingEnabled ? 'left-feed' : 'tracking-paused');
   const previous = tracker.currentTarget();
   if (previous) snapshots.delete(previous);
   tracker.discard();
@@ -371,6 +551,7 @@ function stopObserving(): void {
   scrollContainer?.removeEventListener('scroll', scheduleSync);
   scrollContainer = null;
   containerList = null;
+  watchCutCaption(null);
   // Resuming should re-bind immediately rather than sit out the backoff.
   lastScrollScanAt = 0;
   observed.clear();
@@ -384,6 +565,10 @@ let retrySettings: ReturnType<typeof setTimeout> | undefined;
 async function applyTrackingSetting(): Promise<void> {
   const request = ++settingsRequest;
   clearTimeout(retrySettings);
+  if (staleBuild) return;
+  const check = await send('CHECK_BUILD', { build: BUILD }).catch(() => null);
+  if (request !== settingsRequest || unloaded) return;
+  if (!check?.compatible || check.build !== BUILD) return warnStale();
   const settings = await readSettings().catch(() => null);
   if (request !== settingsRequest || unloaded) return;
   if (!settings) {
@@ -399,10 +584,15 @@ async function applyTrackingSetting(): Promise<void> {
     return;
   }
   retryDelay = 1000;
-  if (limitMinutes !== settings.timeReminderMinutes || !settings.trackingEnabled) activeSince = null;
-  limitMinutes = settings.timeReminderMinutes;
+  // Either time limit needs the clock; which one is reached is the worker's business.
+  const timed = settings.timeReminderMinutes || settings.dailyMinutes;
+  if (limitMinutes !== timed || !settings.trackingEnabled) activeSince = null;
+  limitMinutes = timed;
   minimalCollection = settings.collectionMode === 'minimal';
   trackingEnabled = settings.trackingEnabled;
+  mediaEnabled = __DOOMSCROLL_MODEL__ && trackingEnabled && !minimalCollection &&
+    settings.classificationMode === 'local-ml' && settings.mediaAnalysis;
+  if (!mediaEnabled) discardSample();
   const { debugHud } = settings;
   hudMetadataAllowed = debugHud && trackingEnabled && !minimalCollection;
   if (debugHud) {
@@ -440,7 +630,14 @@ async function applyTrackingSetting(): Promise<void> {
  * background tab must not restart the clock while the prompt is still up.
  */
 function syncDwellClock(now: number = Date.now()): void {
+  noticeSleep(now);
   syncTimeBudget(now);
+  if (__DOOMSCROLL_MODEL__ && sample && !focusedExposure(now)) {
+    // Freeze the already focused portion before pagehide flushes the view.
+    // Do not resume sampling the same Reel after a focus change.
+    const frozen = sample.finish(!mediaEnabled || !isReelsSurface(location.pathname));
+    sample.finish = discard => discard ? undefined : frozen;
+  }
   if (focusedExposure(now)) tracker.resume(now);
   // Idle: viewing stopped counting when the threshold passed, not when the
   // heartbeat noticed. Other pause reasons take effect now.
@@ -563,6 +760,7 @@ function checkBreak(now: number): void {
 function start(): void {
   let missingPlayerSince: number | null = null;
   const onHeartbeat = () => {
+    if (staleBuild || !chrome.runtime?.id) return warnStale();
     if (trackingEnabled && isTrackingSurface(location.pathname)) startObserving();
     else stopObserving();
     if (!observing || document.hidden || !document.hasFocus()) {
@@ -594,6 +792,7 @@ function start(): void {
   const onActivity = () => {
     const now = Date.now();
     const wasIdle = idle.isIdle(now);
+    noticeSleep(now);
     idle.noteActivity(now);
     if (wasIdle) syncDwellClock(now);
   };
@@ -613,8 +812,13 @@ function start(): void {
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
-    if (timeDialogId && changes[TIME_REMINDER_KEY] &&
-        readTimeBudget(changes[TIME_REMINDER_KEY].newValue)?.reminderId !== timeDialogId) {
+    const limitChange = changes[activeReminder?.day ? DAILY_LIMIT_KEY : activeReminder?.reels ? COUNT_REMINDER_KEY : TIME_REMINDER_KEY];
+    const stillAsked = (id: string) => activeReminder?.day
+      ? readDailyDays(limitChange?.newValue).some((day) => day.time?.reminderId === id || day.count?.reminderId === id)
+      : (activeReminder?.reels ? readReelCount(limitChange?.newValue) : readTimeBudget(limitChange?.newValue))?.reminderId === id;
+    if (timeDialogId && limitChange && !stillAsked(timeDialogId)) {
+      // Answered elsewhere (the popup's snooze): the worker recorded it.
+      answeredReminder(timeDialogId);
       hideOverlay();
       timeDialogId = null;
       syncDwellClock();
@@ -623,15 +827,82 @@ function start(): void {
     if (settingsChange) {
       const next = settingsChange.newValue as Partial<UserSettings> | undefined;
       hudMetadataAllowed = false;
+      // Do not wait for the worker handshake to stop an active sample or reminder.
+      if (next?.trackingEnabled === false) {
+        trackingEnabled = false;
+        document.documentElement.setAttribute(TRACKING_ATTR, 'off');
+        stopObserving();
+      }
+      if (next?.collectionMode === 'minimal' || next?.mediaAnalysis === false) {
+        mediaEnabled = false;
+        discardSample();
+        if (next.collectionMode === 'minimal') minimalCollection = true;
+      }
       if (!next?.debugHud || next.trackingEnabled === false || next.collectionMode === 'minimal') {
         clearHudRows();
       }
       void applyTrackingSetting();
     }
+    // A reminder switched off while it is on screen is withdrawn.
+    const nextSettings = settingsChange?.newValue as Partial<UserSettings> | undefined;
+    if (activeReminder && nextSettings) {
+      const off =
+        activeReminder.kind === 'pattern'
+          ? activeReminder.repetition ? !nextSettings.repetitionEnabled || nextSettings.collectionMode === 'minimal' : nextSettings.interventionEnabled === false
+          : activeReminder.day
+            ? (activeReminder.reels ? nextSettings.dailyReels : nextSettings.dailyMinutes) === 0
+            : (activeReminder.reels ? nextSettings.reelReminderCount : nextSettings.timeReminderMinutes) === 0;
+      if (off || (nextSettings.remindersPausedUntil ?? 0) > Date.now()) {
+        if (activeReminder.kind === 'time') timeDialogId = null;
+        hideOverlay();
+        hideNotice();
+        endActiveReminder('cancelled', 'reminders-off');
+        syncDwellClock();
+      }
+    }
+    const testRequest = readTestNoticeRequest(changes[TEST_NOTICE_KEY]?.newValue);
+    if (testRequest && activeReminder) {
+      // A test must never displace, or be confused with, a real reminder.
+      void noteDelivery({
+        kind: 'test', at: Date.now(), channel: 'page', state: 'failed', reason: 'another-reminder', ref: testRequest.id,
+      });
+    } else if (testRequest) {
+      // A test from the dashboard. Shown whether or not this tab is focused
+      // (the person is on the settings page when they ask for it), and it
+      // records only that it rendered: no view, no intervention row, no
+      // cooldown, nothing a detector or baseline reads.
+      const shown = showNotice({
+        title: 'Doomscroll test reminder',
+        body: 'This is how a gentle reminder appears on this page. Nothing was recorded.',
+        timeoutMs: 60_000,
+        onDismiss: () => endTest('dismissed', null),
+        onTimeout: () => endTest('expired', 'timed-out'),
+      });
+      if (shown) {
+        activeTestId = testRequest.id;
+        void noteDelivery({
+          kind: 'test', at: Date.now(), channel: 'page', state: 'rendered', reason: null, ref: testRequest.id,
+        });
+      }
+    }
+    const ended = changes[TEST_NOTICE_ENDED_KEY]?.newValue as { id?: unknown } | undefined;
+    if (activeTestId && ended?.id === activeTestId) {
+      // Answered or timed out in another tab, which recorded it.
+      activeTestId = null;
+      hideNotice();
+    }
     if (changes[DISCARD_VIEWS_BEFORE_KEY]) {
+      // History was deleted, reminder records with it: anything on screen
+      // goes, and nothing is reported about it.
+      activeReminder = null;
+      activeTestId = null;
+      timeDialogId = null;
+      hideOverlay();
+      hideNotice();
       resetHud();
       const target = tracker.currentTarget();
       if (target) snapshots.delete(target);
+      discardSample();
       tracker.discard();
       scheduleSync();
     }
@@ -641,6 +912,13 @@ function start(): void {
     if (changes[BREAK_KEY]) {
       const next = changes[BREAK_KEY].newValue;
       activeBreak = isBreakState(next) ? next : null;
+      // A break taken in another tab answers the question a pattern reminder
+      // left open here; leaving it up would ask again.
+      if (activeBreak && activeReminder?.kind === 'pattern') {
+        hideNotice();
+        if (isOverlayShowing()) hideOverlay();
+        endActiveReminder('cancelled', 'superseded');
+      }
       syncBreakReminder(activeBreak, Date.now());
       syncDwellClock();
     }
@@ -658,27 +936,62 @@ function start(): void {
     }
     if (message?.type !== 'SHOW_TIME_REMINDER') return false;
     const reminder = readTimeReminder(message);
-    if (!reminder || !timerEligible()) {
+    const reels = !!reminder && 'reels' in reminder;
+    // Asked again because the worker stopped before it heard the first answer.
+    if (reminder && shownLimits.has(reminder.id)) {
+      respond(true);
+      return false;
+    }
+    if (!reminder || !(reels ? focusedExposure() && tracker.currentTarget() !== null : timerEligible())) {
       respond(false);
       return false;
     }
-    const { id, minutes } = reminder;
+    const { id, ...limit } = reminder;
+    supersedeTest();
+    // The time dialog takes the screen; a gentle card under it is withdrawn.
+    if (activeReminder?.kind === 'pattern' || activeReminder?.card) {
+      hideNotice();
+      endActiveReminder('cancelled', 'superseded');
+    }
+    if (limit.day?.warning) {
+      showNotice({
+        title: 'Close to your daily limit',
+        body: 'reels' in limit
+          ? `${limit.reels} of ${limit.day.limit} Reels today.`
+          : `${limit.minutes} of ${limit.day.limit} minutes of Reels today.`,
+        onDismiss: () => {
+          answeredReminder(id);
+          void send('TIME_RESPONSE', { id, action: 'dismiss' }).catch(() => undefined);
+        },
+        onTimeout: () => endActiveReminder('expired', 'timed-out'),
+      });
+      activeReminder = { kind: 'time', id, reels, day: true, card: true };
+      shownLimits.add(id);
+      respond(true);
+      return false;
+    }
     timeDialogId = id;
+    activeReminder = { kind: 'time', id, reels, day: !!limit.day };
     showOverlay({
-      level: 'overlay', streak: 0, category: null,
-      timeLimit: { minutes, onSnooze: () => {
+      level: limit.day?.firm ? 'block' : 'overlay', streak: 0, category: null,
+      timeLimit: { ...limit, onSnooze: () => {
         timeDialogId = null;
+        answeredReminder(id);
         syncDwellClock();
         void send('TIME_RESPONSE', { id, action: 'snooze' }).catch(() => undefined);
       } },
       onDismiss: (action) => {
         timeDialogId = null;
+        answeredReminder(id);
         syncDwellClock();
         if (action === 'accepted') {
           void send('TIME_RESPONSE', { id, action: 'break' }).catch(() => false).finally(leaveTheFeed);
+        } else {
+          void send('TIME_RESPONSE', { id, action: 'dismiss' }).catch(() => undefined);
         }
       },
     });
+    shownLimits.add(id);
     syncDwellClock();
     respond(true);
     return false;
@@ -697,25 +1010,63 @@ function start(): void {
       return false;
     }
 
+    // One reminder at a time: a pattern reminder never stacks on a time
+    // dialog or another prompt. The worker retries later.
+    if (isOverlayShowing() || activeReminder?.kind === 'time') {
+      sendResponse({ ok: true, data: { shown: false, reason: 'another-reminder' } });
+      return false;
+    }
     // Nothing is shown over a paused tracker: the user has already said they
     // do not want this extension acting right now.
     if (!focusedExposure() || !tracker.currentTarget()) {
-      sendResponse({ ok: true, data: { shown: false } });
+      sendResponse({ ok: true, data: { shown: false, reason: 'tab-not-ready' } });
       return false;
     }
 
     const { id, level, category, streak } = payload;
+    supersedeTest();
+    // A stronger rung replaces a gentle card still on screen.
+    if (activeReminder && activeReminder.id !== id) {
+      hideNotice();
+      endActiveReminder('cancelled', 'superseded');
+    }
     if (level === 'notify') {
-      // Notifications are raised by the worker; nothing to render here.
-      sendResponse({ ok: true, data: { shown: false } });
+      // The gentle rung, delivered on the page: a corner card that covers
+      // nothing and pauses nothing. The worker sends it here when desktop
+      // delivery is not chosen or not available (see background/intervene.ts).
+      const respond = (userAction: 'accepted' | 'bypassed') => {
+        answeredReminder(id);
+        void send('INTERVENTION_DISMISSED', { id, userAction }).catch(() => undefined);
+      };
+      const shown = showNotice({
+        title: 'Ready for a pause?',
+        body: category
+          ? `Your recent Reels have leaned toward ${category} content much more than your usual mix.`
+          : 'Several recent Reels used similar wording. Would you like a short break?',
+        primary: {
+          label: 'Take a break',
+          onClick: () => {
+            respond('accepted');
+            void send('START_BREAK', { id })
+              .catch(() => undefined)
+              .finally(leaveTheFeed);
+          },
+        },
+        onDismiss: () => respond('bypassed'),
+        onTimeout: () => endActiveReminder('expired', 'timed-out'),
+      });
+      if (shown) activeReminder = { kind: 'pattern', id, repetition: category === null };
+      sendResponse({ ok: true, data: { shown } });
       return false;
     }
 
+    activeReminder = { kind: 'pattern', id };
     showOverlay({
       level,
       category,
       streak,
       onDismiss: (userAction) => {
+        answeredReminder(id);
         syncDwellClock();
         void (async () => {
           // Accepting has to produce the thing the button names. Closing the

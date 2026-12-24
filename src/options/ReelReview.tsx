@@ -4,9 +4,12 @@ import { TOPIC_CATEGORIES, CHARGED_CATEGORIES } from '@shared/taxonomy.js';
 import { send } from '@shared/client.js';
 import type { ReelEvent } from '@shared/types.js';
 import { isPublishedShortcode } from '@shared/measurement.js';
+import { describeEvent, diagnoseReel, explainAnalysis, inputNotes } from '@shared/analysis.js';
 
-export function ReelReview({ reel }: { reel: ReelEvent }) {
+export function ReelReview({ reel, onSaved }: { reel: ReelEvent; onSaved?: (updated: ReelEvent) => void }) {
   const predicted = reel.classificationDetails ?? classifyDimensions(reel);
+  const analysis = describeEvent(reel);
+  const diagnosis = diagnoseReel(reel);
   const [topic, setTopic] = useState(reel.review?.topic ?? (reel.review?.topicAbstention === 'other' ? '__other' : ''));
   const [tone, setTone] = useState(reel.review?.tone ?? (reel.review?.toneAbstention === 'other' ? '__other' : ''));
   const [status, setStatus] = useState(reel.review ? 'Saved review' : '');
@@ -14,12 +17,13 @@ export function ReelReview({ reel }: { reel: ReelEvent }) {
   async function save() {
     setBusy(true);
     try {
-      await send('REVIEW_REEL', { id: reel.id,
+      const updated = await send('REVIEW_REEL', { id: reel.id,
         topic: topic === '__other' ? null : topic || null, tone: tone === '__other' ? null : tone || null,
         topicAbstention: topic === '__other' ? 'other' : 'unsure',
         toneAbstention: tone === '__other' ? 'other' : 'unsure',
       });
       setStatus('Saved review');
+      onSaved?.(updated);
     } catch {
       setStatus('Could not save. Please try again.');
     } finally {
@@ -32,9 +36,14 @@ export function ReelReview({ reel }: { reel: ReelEvent }) {
         {reel.authorHandle ? `@${reel.authorHandle}: ` : ''}
         {(reel.captionText || 'No caption').slice(0, 100)}
       </summary>
+      {reel.mediaReport && <p>OCR {reel.mediaReport.ocr} · Speech {reel.mediaReport.speech}</p>}
       <p>{reel.captionText}</p>
       <p>
         Hashtags: {reel.hashtags.join(' ') || 'None'} · Audio: {reel.audioName || 'Unknown'}
+        {/* Facts about the inputs only; the prediction stays hidden until reviewed. */}
+        {inputNotes(analysis).length > 0 && (
+          <span className="analysis-note">{inputNotes(analysis).join(' ')}</span>
+        )}
       </p>
       {(isPublishedShortcode(reel.reelShortcode) || /^[A-Za-z0-9_-]{5}$/.test(reel.reelShortcode)) && (
         <a
@@ -51,9 +60,17 @@ export function ReelReview({ reel }: { reel: ReelEvent }) {
           ? '(model unavailable; rules fallback)'
           : ''}
       </p>
+      {/* Only what does not depend on the result: a model failure, or a reel
+          with no text at all. Whether the classifier named a label or
+          abstained is a prediction, and stays hidden until the review is
+          saved (input facts are already listed above). */}
+      {(diagnosis.kind === 'model-error' || analysis.status === 'missing-metadata') && (
+        <p className="analysis-note">{diagnosis.text}</p>
+      )}
       {status === 'Saved review' && <p>
         Suggested topic: <strong>{predicted.topic ?? 'Uncertain'}</strong> · Suggested tone:{' '}
         <strong>{predicted.tone ?? 'Uncertain'}</strong>
+        <span className="analysis-note">{explainAnalysis(analysis)}</span>
       </p>}
       <p>Review after watching. Choose “Other” when the label you need is missing.</p>
       <label>

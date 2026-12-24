@@ -1,9 +1,11 @@
+import { balanceText } from './fusion.js';
 import { captionSignals } from './caption.js';
 import { TRUNCATED_CONFIDENCE, type ClassifierInput } from './classifier.js';
+import { ENGINES, type EngineInfo } from './engines.js';
 import type { ClassificationResult } from './types.js';
 
-export const MODEL_ID = 'nli-deberta-v3-xsmall';
-export const MODEL_VERSION = 'deberta-nli-q8-v1';
+/** Folder of the default engine, for the offline scripts. */
+export const MODEL_ID = ENGINES.nli.folder;
 export const TOPIC_LABELS: Record<string, string> = {
   comedy: 'comedy',
   music: 'music',
@@ -19,6 +21,14 @@ export const TOPIC_LABELS: Record<string, string> = {
   art: 'painting and drawing',
   entertainment: 'movies and television',
   learning: 'education and career advice',
+  finance: 'personal finance and investing',
+  news: 'current events and politics',
+  science: 'scientific research',
+  relationships: 'dating advice',
+  beauty: 'cosmetics and skincare',
+  family: 'family and parenting',
+  home: 'home improvement',
+  vehicles: 'cars and vehicles',
 };
 export const TONE_LABELS: Record<string, string> = {
   joyful: 'happiness and celebration',
@@ -33,11 +43,8 @@ export const TONE_LABELS: Record<string, string> = {
 export function modelText(input: ClassifierInput): string {
   // Never infer the subject from background music. Limit inference work per reel.
   const { captionText, hashtags } = captionSignals(input.captionText, input.hashtags);
-  return [captionText ?? '', ...hashtags.map((tag) => tag.replace(/_/g, ' '))]
-    .join(' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 600);
+  return balanceText([captionText ?? '', ...((input.screenText ?? '').split('\n').slice(0, 4)),
+    hashtags.map(tag => tag.replace(/_/g, ' ')).join(' ')]);
 }
 
 export interface ModelScores {
@@ -47,33 +54,34 @@ export interface ModelScores {
 export function chooseModelLabel(
   result: ModelScores,
   labels: Record<string, string>,
-  minimum: number,
+  { least, lead }: { least: number; lead: number },
 ): string | null {
   const [top = 0, second = 0] = result.scores;
-  if (!Number.isFinite(top) || !Number.isFinite(second) || top < minimum || top - second < 0.15)
+  if (!Number.isFinite(top) || !Number.isFinite(second) || top < least || top - second < lead)
     return null;
   return Object.keys(labels).find((key) => labels[key] === result.labels[0]) ?? null;
 }
 
 export function modelResult(
   topicScores: ModelScores,
-  toneScores: ModelScores,
+  toneScores: ModelScores | null,
+  engine: EngineInfo = ENGINES.nli,
 ): ClassificationResult {
-  const topic = chooseModelLabel(topicScores, TOPIC_LABELS, 0.6);
-  const tone = chooseModelLabel(toneScores, TONE_LABELS, 0.8);
+  const topic = chooseModelLabel(topicScores, TOPIC_LABELS, engine.topic);
+  const tone = toneScores && engine.tone && chooseModelLabel(toneScores, TONE_LABELS, engine.tone);
   // A love song is music: a romantic tone does not replace a song topic.
   const leadTone =
     tone === 'romantic' && (topic === 'music' || topic === 'dance') ? null : tone;
   return {
     category: leadTone ?? topic ?? 'neutral',
-    confidence: leadTone ? toneScores.scores[0]! : topic ? topicScores.scores[0]! : 0,
+    confidence: leadTone ? toneScores!.scores[0]! : topic ? topicScores.scores[0]! : 0,
     subtags: [],
     details: {
       topic,
       tone,
       ...(topic && { topicConfidence: topicScores.scores[0]! }),
-      ...(tone && { toneConfidence: toneScores.scores[0]! }),
-      engine: MODEL_VERSION,
+      ...(tone && { toneConfidence: toneScores!.scores[0]! }),
+      engine: engine.id,
       status: topic || tone ? 'classified' : 'uncertain',
     },
   };

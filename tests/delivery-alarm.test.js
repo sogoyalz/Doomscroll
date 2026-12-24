@@ -1,7 +1,7 @@
 // On-demand delivery alarm (DS-MV3-001): exists only while views are pending,
 // and pending views are still recovered exactly once.
 import 'fake-indexeddb/auto';
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 
 vi.mock('../src/background/detect.ts', () => ({
   runDetection: vi.fn(async () => ({ detected: false, streak: 0, category: null })),
@@ -65,6 +65,14 @@ const { getAllReelEvents } = await import('../src/background/db.ts');
 const settle = () => new Promise((r) => setTimeout(r, 50));
 const DELIVERY = 'doomscroll:delivery';
 
+beforeEach(async () => {
+  // The queue, the mode and the alarm outlive a test; empty them the way the worker does.
+  await settle();
+  await chrome.storage.local.set({ 'doomscroll:settings': { trackingEnabled: true } });
+  await chrome.storage.local.remove(Object.keys(store).filter((key) => key.startsWith('doomscroll:pendingView:')));
+  await settle();
+});
+
 describe('delivery alarm lifecycle', () => {
   it('starts with no delivery alarm when nothing is pending', async () => {
     await settle();
@@ -73,6 +81,7 @@ describe('delivery alarm lifecycle', () => {
   });
 
   it('creates the alarm when a view is queued, delivers it once, then clears the alarm', async () => {
+    await chrome.storage.local.set({ 'doomscroll:settings': { trackingEnabled: true } });
     const now = Date.now();
     await keepPendingView({
       id: 'pending-1', reelShortcode: 'ABCDEFGHIJK', sessionId: 'doomscroll:unassigned',

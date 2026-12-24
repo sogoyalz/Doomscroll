@@ -84,6 +84,7 @@ beforeAll(async () => {
     runtime: {
       id: 'ext',
       async sendMessage(message) {
+        if (message.type === 'CHECK_BUILD') return { ok: true, data: { compatible: true, build: message.payload.build } };
         sent.push(message);
         return { ok: true, data: message.type === 'REEL_VIEW_LOGGED' ? { queued: true } : { ok: true } };
       },
@@ -118,11 +119,6 @@ beforeAll(async () => {
   feed = document.createElement('div');
   Object.defineProperty(feed, 'clientHeight', { configurable: true, get: () => H });
   Object.defineProperty(feed, 'scrollHeight', { configurable: true, get: () => H * 10 });
-  feed.append(
-    reel(0, 'AAAAAAAAAAA', 'crying again tonight #sad'),
-    reel(1, 'BBBBBBBBBBB', 'dal in ten minutes #food'),
-    reel(2, 'CCCCCCCCCCC', 'leg day #fitness'),
-  );
   document.body.append(feed);
   await import('../src/content/index.ts');
   await tick(1100);
@@ -133,9 +129,28 @@ afterAll(() => {
   window.dispatchEvent(new Event('pagehide'));
   vi.useRealTimers();
 });
-beforeEach(() => {
+beforeEach(async () => {
+  // Every test starts on a fresh page. Leaving and restoring it is the script's
+  // own way to drop its state: the open view, prompts, timers and break.
+  window.dispatchEvent(new Event('pagehide'));
+  history.replaceState({}, '', '/reels/start/');
+  for (const key of Object.keys(storage)) delete storage[key];
+  storage['doomscroll:settings'] = { trackingEnabled: true };
   focused = true;
+  failSettingsReads = 0;
+  failPendingWrites = false;
+  activeIndex = 0;
+  document.querySelectorAll('body > video').forEach((stray) => stray.remove());
+  feed.replaceChildren(
+    reel(0, 'AAAAAAAAAAA', 'crying again tonight #sad'),
+    reel(1, 'BBBBBBBBBBB', 'dal in ten minutes #food'),
+    reel(2, 'CCCCCCCCCCC', 'leg day #fitness'),
+  );
+  window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
   window.dispatchEvent(new Event('wheel')); // not idle
+  await tick(1100);
+  sent.length = 0;
+  navigations.length = 0;
 });
 
 describe('messages from outside the extension', () => {
@@ -237,12 +252,44 @@ describe('prompts pause the reel clock', () => {
     focused = false;
     window.dispatchEvent(new Event('blur'));
     await tick(50);
-    expect(dispatch(intervention())).toEqual([{ ok: true, data: { shown: false } }]);
+    expect(dispatch(intervention())).toEqual([{ ok: true, data: { shown: false, reason: 'tab-not-ready' } }]);
     expect(dispatch({ type: 'PATTERN_REMINDER_READY' })).toEqual([false]);
     focused = true;
     window.dispatchEvent(new Event('focus'));
     await tick(1100);
     expect(dispatch({ type: 'PATTERN_REMINDER_READY' })).toEqual([true]);
+  });
+});
+
+describe('the computer sleeps with a reel on screen', () => {
+  // Asleep: the clock moves on and no timer runs. What runs first on waking
+  // is not known, so both orders have to give the same answer.
+  it.each([
+    ['40 seconds', 40_000, 'a scroll'],
+    ['40 seconds', 40_000, 'the heartbeat'],
+    ['three minutes', 180_000, 'a scroll'],
+    ['three minutes', 180_000, 'the heartbeat'],
+    ['a night', 8 * 3_600_000, 'a scroll'],
+    ['a night', 8 * 3_600_000, 'the heartbeat'],
+  ])('%s of sleep (%i ms) are not watched when %s comes first', async (_, asleepMs, first) => {
+    await scrollTo(0);
+    await scrollTo(1);
+    const from = logged().length;
+    await tick(4000);
+    const slept = Date.now();
+    vi.setSystemTime(slept + asleepMs);
+    if (first === 'the heartbeat') await tick(1000);
+    await scrollTo(2);
+    await tick(2000);
+    await scrollTo(0);
+    const views = logged().slice(from).map((m) => m.event ?? m);
+    const [before] = views.filter((v) => v.reelShortcode === 'BBBBBBBBBBB');
+    expect(before.watchDurationMs).toBeGreaterThan(2900);
+    expect(before.watchDurationMs).toBeLessThan(5200);
+    const [after] = views.filter((v) => v.reelShortcode === 'CCCCCCCCCCC');
+    expect(after.watchDurationMs).toBeGreaterThan(1900);
+    expect(after.watchDurationMs).toBeLessThan(2200);
+    expect(after.startedAt).toBeGreaterThanOrEqual(slept + asleepMs);
   });
 });
 
@@ -265,6 +312,7 @@ describe('time limit', () => {
   });
 
   it('flushes the partial sample on blur and stops sampling while unfocused', async () => {
+    await setSettings({ timeReminderMinutes: 30 });
     await tick(2000);
     const before = sentOfType('TIME_TICK').length;
     focused = false;
@@ -277,8 +325,21 @@ describe('time limit', () => {
     window.dispatchEvent(new Event('focus'));
   });
 
+  it('says once why the clock stopped, and once that it runs again', async () => {
+    await setSettings({ timeReminderMinutes: 30 });
+    await tick(2000);
+    const before = sentOfType('TIMER_STATE').length;
+    focused = false;
+    window.dispatchEvent(new Event('blur'));
+    await tick(20_000);
+    focused = true;
+    window.dispatchEvent(new Event('focus'));
+    await tick(3000);
+    expect(sentOfType('TIMER_STATE').slice(before).map((m) => m.payload.state)).toEqual(['other-window', 'counting']);
+  });
+
   it('answers the readiness probe and shows the reminder; snooze is reported', async () => {
-    await tick(1100);
+    await setSettings({ timeReminderMinutes: 30 });
     expect(dispatch({ type: 'TIME_REMINDER_READY' })).toEqual([true]);
     expect(dispatch({ type: 'SHOW_TIME_REMINDER', id: 'tr-1', minutes: 30 })).toEqual([true]);
     expect(overlayRoot().textContent).toContain('Time for your Reels break?');
@@ -288,8 +349,17 @@ describe('time limit', () => {
     expect(overlayRoot()).toBeNull();
   });
 
+  it('confirms a reminder it already showed instead of showing it twice', async () => {
+    await setSettings({ timeReminderMinutes: 30 });
+    expect(dispatch({ type: 'SHOW_TIME_REMINDER', id: 'tr-again', minutes: 30 })).toEqual([true]);
+    clickButton('Snooze 5 minutes');
+    await tick(50);
+    expect(dispatch({ type: 'SHOW_TIME_REMINDER', id: 'tr-again', minutes: 30 })).toEqual([true]);
+    expect(overlayRoot()).toBeNull();
+  });
+
   it('accepting the time reminder reports a break and leaves the feed', async () => {
-    await tick(1100);
+    await setSettings({ timeReminderMinutes: 30 });
     expect(dispatch({ type: 'SHOW_TIME_REMINDER', id: 'tr-accept', minutes: 30 })).toEqual([true]);
     const before = navigations.length;
     clickButton('Take a break');
@@ -300,11 +370,123 @@ describe('time limit', () => {
   });
 
   it('a reminder replaced in another tab closes here', async () => {
+    await setSettings({ timeReminderMinutes: 30 });
     expect(dispatch({ type: 'SHOW_TIME_REMINDER', id: 'tr-2', minutes: 30 })).toEqual([true]);
     await chrome.storage.local.set({ 'doomscroll:timeReminder': { reminderId: 'tr-other', minutes: 30, usedMs: 0, day: '2026-12-13' } });
     await tick(50);
     expect(overlayRoot()).toBeNull();
     await setSettings({ timeReminderMinutes: 0 });
+  });
+});
+
+describe('the daily limit', () => {
+  const day = (change = {}) => ({ limit: 30, firm: false, warning: false, ...change });
+  const show = (id, change, minutes = 30) => dispatch({ type: 'SHOW_TIME_REMINDER', id, minutes, day: day(change) });
+  const card = () => document.getElementById('reel-notice')?.shadowRoot;
+
+  it('runs the clock without a session limit, and says it is about the whole day', async () => {
+    await setSettings({ timeReminderMinutes: 0, dailyMinutes: 30 });
+    window.dispatchEvent(new Event('wheel'));
+    const before = sentOfType('TIME_TICK').length;
+    await tick(6100);
+    expect(sentOfType('TIME_TICK').length).toBeGreaterThan(before);
+    expect(show('d-1')).toEqual([true]);
+    expect(overlayRoot().textContent).toContain('You reached your daily limit');
+    expect(overlayRoot().textContent).toContain('You reached 30 minutes of active Reel time today.');
+    clickButton('Snooze 5 minutes');
+    await tick(50);
+    expect(sentOfType('TIME_RESPONSE').at(-1).payload).toEqual({ id: 'd-1', action: 'snooze' });
+  });
+
+  it('warns with a card that leaves the Reel running, and the dialog replaces it', async () => {
+    await setSettings({ dailyMinutes: 30 });
+    expect(show('d-2', { warning: true }, 27)).toEqual([true]);
+    expect(card().textContent).toContain('27 of 30 minutes of Reels today.');
+    expect(overlayRoot()).toBeNull();
+    expect(dispatch({ type: 'TIME_REMINDER_READY' })).toEqual([true]);
+    expect(show('d-3')).toEqual([true]);
+    expect(card()).toBeFalsy();
+    expect(sentOfType('REMINDER_ENDED').at(-1).payload).toMatchObject({ id: 'd-2', state: 'cancelled', reason: 'superseded' });
+  });
+
+  it('stays while the day keeps counting, and closes once it is answered elsewhere', async () => {
+    await setSettings({ dailyMinutes: 30 });
+    expect(show('d-6')).toEqual([true]);
+    const saved = (reminderId) => chrome.storage.local.set({ 'doomscroll:dailyLimit': { days: [{ date: '2026-10-14', reels: 1, spentMs: 5, lastEnd: 1,
+      time: { limit: 1, target: 1, reminderId, delivered: false, warningId: null, warned: false } }] } });
+    await saved('d-6');
+    await tick(50);
+    expect(overlayRoot()).not.toBeNull();
+    await saved(null);
+    await tick(50);
+    expect(overlayRoot()).toBeNull();
+  });
+
+  it('made harder to pass: ten seconds before it can be closed, and it says that it will ask again', async () => {
+    await setSettings({ dailyMinutes: 30 });
+    expect(show('d-4', { firm: true })).toEqual([true]);
+    const buttons = () => [...overlayRoot().querySelectorAll('button')].map((b) => [b.textContent, b.disabled]);
+    expect(buttons()).toEqual([['Take a break', false], ['Keep scrolling (10)', true]]);
+    expect(overlayRoot().textContent).toContain('It asks again after 5 more minutes');
+    await tick(10_100);
+    clickButton('Keep scrolling');
+    await tick(50);
+    expect(sentOfType('TIME_RESPONSE').at(-1).payload).toEqual({ id: 'd-4', action: 'dismiss' });
+  });
+
+  it('is withdrawn when the daily limit is switched off', async () => {
+    await setSettings({ dailyMinutes: 30 });
+    expect(show('d-5')).toEqual([true]);
+    await setSettings({ dailyMinutes: 0 });
+    await tick(50);
+    expect(overlayRoot()).toBeNull();
+    expect(sentOfType('REMINDER_ENDED').at(-1).payload).toMatchObject({ id: 'd-5', reason: 'reminders-off' });
+  });
+});
+
+describe('the Reel limit dialog', () => {
+  const show = (id, reels = 25) => dispatch({ type: 'SHOW_TIME_REMINDER', id, reels });
+
+  it('works with the time reminder off, and reports a snooze', async () => {
+    await setSettings({ timeReminderMinutes: 0, reelReminderCount: 25 });
+    await tick(1100);
+    expect(dispatch({ type: 'SHOW_TIME_REMINDER', id: 'no-time', minutes: 5 })).toEqual([false]);
+    expect(show('c-1')).toEqual([true]);
+    expect(overlayRoot().textContent).toContain('You reached 25 Reels.');
+    clickButton('Snooze 10 Reels');
+    await tick(50);
+    expect(sentOfType('TIME_RESPONSE').at(-1).payload).toEqual({ id: 'c-1', action: 'snooze' });
+    expect(overlayRoot()).toBeNull();
+  });
+
+  it('is closed by its own progress changing elsewhere, not by the time reminder', async () => {
+    await setSettings({ reelReminderCount: 25 });
+    expect(show('c-2')).toEqual([true]);
+    await chrome.storage.local.set({ 'doomscroll:timeReminder': { reminderId: 'other' } });
+    await tick(50);
+    expect(overlayRoot()).not.toBeNull();
+    await chrome.storage.local.set({ 'doomscroll:reelCount': { reminderId: null } });
+    await tick(50);
+    expect(overlayRoot()).toBeNull();
+  });
+
+  it('is withdrawn when the limit is switched off', async () => {
+    await setSettings({ reelReminderCount: 25 });
+    expect(show('c-3')).toEqual([true]);
+    await setSettings({ reelReminderCount: 0 });
+    await tick(50);
+    expect(overlayRoot()).toBeNull();
+    expect(sentOfType('REMINDER_ENDED').at(-1).payload).toMatchObject({ kind: 'time', id: 'c-3', state: 'cancelled' });
+  });
+
+  it('is not shown on a page nobody is looking at', async () => {
+    await setSettings({ reelReminderCount: 25 });
+    focused = false;
+    window.dispatchEvent(new Event('blur'));
+    expect(show('c-4')).toEqual([false]);
+    focused = true;
+    window.dispatchEvent(new Event('focus'));
+    await setSettings({ reelReminderCount: 0 });
   });
 });
 
@@ -391,6 +573,69 @@ describe('settings and storage failures', () => {
     failPendingWrites = false;
     expect(logged().length).toBe(before + 1);
     expect(storage['doomscroll:storageFailure']).toBeTruthy();
+  });
+});
+
+describe('a page that writes its own Reel codes', () => {
+  // Watches the first Reel for five seconds while `change` runs each second,
+  // then puts the Reel back. Returns what was recorded for it.
+  async function watchWhile(change) {
+    await scrollTo(1);
+    await tick(1100);
+    const first = feed.children[0];
+    const before = logged().length;
+    change(first, 0);
+    const from = Date.now();
+    await scrollTo(0);
+    for (let second = 1; second <= 5; second++) {
+      window.dispatchEvent(new Event('wheel'));
+      await tick(1000);
+      change(first, second);
+    }
+    await scrollTo(1);
+    await tick(50);
+    const elapsed = Date.now() - from;
+    first.setAttribute('data-reel-code', 'AAAAAAAAAAA');
+    first.setAttribute('data-reel-code-src', 'fiber');
+    const views = logged().slice(before).filter((e) => e.authorHandle === 'creator_0');
+    return { views, elapsed };
+  }
+
+  it.each([
+    ['markup', '<img src=x onerror=alert(1)>'], ['a formula', '=HYPERLINK("x")'], ['a path', '../../direct/inbox'],
+    ['too long', 'A'.repeat(33)], ['too short', 'AAAAA'], ['other letters', 'ААААААААААА'], ['a line break', 'AAAAAAAAAAA\n'],
+  ])('never records %s as a Reel code', async (_, code) => {
+    const { views } = await watchWhile((el) => el.setAttribute('data-reel-code', code));
+    expect(views.map((e) => e.reelShortcode)).toEqual(['creator_0|v0.mp4']);
+  });
+
+  it('ignores a well-formed code that the bridge did not mark', async () => {
+    const { views } = await watchWhile((el) => {
+      el.setAttribute('data-reel-code', 'FALSEREEL12');
+      el.setAttribute('data-reel-code-src', 'page');
+    });
+    expect(views.map((e) => e.reelShortcode)).toEqual(['creator_0|v0.mp4']);
+  });
+
+  it('records at most the time that passed when the code keeps changing', async () => {
+    const { views, elapsed } = await watchWhile((el, second) => el.setAttribute('data-reel-code', `FALSEREEL0${second}`));
+    // A known limit: each believable code counts as another Reel.
+    expect(views.length).toBeGreaterThan(1);
+    expect(views.reduce((sum, e) => sum + e.watchDurationMs, 0)).toBeLessThanOrEqual(elapsed);
+    for (const [i, view] of views.slice(1).entries()) expect(view.startedAt).toBeGreaterThanOrEqual(views[i].endedAt);
+  });
+
+  it('still records two views when two Reels carry the same false code', async () => {
+    const second = feed.children[1];
+    second.setAttribute('data-reel-code', 'FALSEREEL12');
+    const before = logged().length;
+    await watchWhile((el) => el.setAttribute('data-reel-code', 'FALSEREEL12'));
+    await tick(1000);
+    await scrollTo(2);
+    await tick(50);
+    second.setAttribute('data-reel-code', 'BBBBBBBBBBB');
+    const both = logged().slice(before).filter((e) => e.reelShortcode === 'FALSEREEL12');
+    expect(new Set(both.map((e) => e.authorHandle))).toEqual(new Set(['creator_0', 'creator_1']));
   });
 });
 

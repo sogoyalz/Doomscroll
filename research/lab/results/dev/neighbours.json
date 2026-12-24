@@ -1,0 +1,54 @@
+{
+ "candidate": "neighbours",
+ "about": "nearest training captions, number learned",
+ "encoder": {
+  "id": "multilingual-e5-small",
+  "version": "69eefe8e0770"
+ },
+ "captions": 600,
+ "answers": 1800,
+ "right": 0.2292,
+ "rightInterval": [
+  0.2023,
+  0.2617
+ ],
+ "precision": 0.2332,
+ "precisionInterval": [
+  0.2055,
+  0.266
+ ],
+ "answered": 0.9339,
+ "macroF1": 0.2222,
+ "macroF1Interval": [
+  0.1929,
+  0.2456
+ ],
+ "group": 0.4076,
+ "silentWhenNone": 0.8444,
+ "rightOnOldTopics": 0.2468,
+ "anyTopic": {
+  "precision": 0.2594,
+  "recall": 0.2195
+ },
+ "languages": {
+  "en": 0.2496,
+  "hi-deva": 0.2587,
+  "hi-latn": 0.1837
+ },
+ "tone": {
+  "macroF1": 0,
+  "watched": {
+   "k": 0,
+   "n": 0,
+   "value": null,
+   "ci": null
+  },
+  "right": null,
+  "answered": 0
+ },
+ "format": {
+  "macroF1": 0,
+  "right": null,
+  "n": 741
+ }
+}

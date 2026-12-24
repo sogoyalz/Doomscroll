@@ -57,6 +57,20 @@ describe('readHealth', () => {
   });
 });
 
+describe('caption outcomes', () => {
+  it('counts each outcome apart, and keeps no text', async () => {
+    for (const caption of ['complete', 'truncated', 'missing', 'error', 'error'])
+      await recordExtraction({ ...GOOD, caption, readError: caption === 'error' });
+    const health = await readHealth();
+    expect(health.textStates).toEqual({ complete: 1, truncated: 1, missing: 1, error: 2 });
+    expect(health.readErrors).toBe(2);
+  });
+  it('starts from zero for a record saved before outcomes existed', async () => {
+    await recordExtraction(GOOD);
+    expect((await readHealth()).textStates).toEqual({ complete: 0, truncated: 0, missing: 0, error: 0 });
+  });
+});
+
 describe('recordExtraction', () => {
   it('counts successful extractions without flagging anything', async () => {
     await record(20, GOOD);

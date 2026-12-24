@@ -1,0 +1,54 @@
+{
+ "candidate": "describe-near",
+ "about": "describe-centred minus half the closeness to neighbouring subjects",
+ "encoder": {
+  "id": "multilingual-e5-small",
+  "version": "69eefe8e0770"
+ },
+ "captions": 600,
+ "answers": 1800,
+ "right": 0.386,
+ "rightInterval": [
+  0.3477,
+  0.4254
+ ],
+ "precision": 0.3811,
+ "precisionInterval": [
+  0.3458,
+  0.4206
+ ],
+ "answered": 0.9622,
+ "macroF1": 0.3764,
+ "macroF1Interval": [
+  0.3345,
+  0.405
+ ],
+ "group": 0.5146,
+ "silentWhenNone": 0.1667,
+ "rightOnOldTopics": 0.3936,
+ "anyTopic": {
+  "precision": 0.4157,
+  "recall": 0.3625
+ },
+ "languages": {
+  "en": 0.3766,
+  "hi-deva": 0.4499,
+  "hi-latn": 0.3503
+ },
+ "tone": {
+  "macroF1": 0,
+  "watched": {
+   "k": 0,
+   "n": 0,
+   "value": null,
+   "ci": null
+  },
+  "right": null,
+  "answered": 0
+ },
+ "format": {
+  "macroF1": 0,
+  "right": null,
+  "n": 741
+ }
+}

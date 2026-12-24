@@ -1,0 +1,125 @@
+## relationships
+en: Three years long distance and today we share a door {uplifting romantic}
+en: He still orders for two {breakup sad}
+en: How to argue without keeping score {talking-head}
+en: We matched because of a typo {humorous romantic}
+en: She kept my hoodie, I kept the silence {breakup}
+en: Green flags people overlook {talking-head}
+en: When he says he is fine in lowercase {humorous}
+en: Blocked, unblocked, blocked again {breakup humorous}
+en: Our third first date {romantic}
+en: You were my favourite notification {breakup}
+en: Friend of ten years stopped replying. No fight. Just quiet {sad}
+en: Asking couples how they met on the tube {uplifting romantic}
+en: Stop shrinking yourself to keep someone {talking-head uplifting}
+en: He lied about all of it, even the small things {angry breakup}
+en: Dating at fifty after a divorce {podcast-clip}
+en: Said yes on a windy pier with sand in my teeth {romantic uplifting +culture-religion}
+hi: उसने अलविदा भी नहीं कहा {breakup}
+hi: दोस्ती टूटे तो आवाज नहीं आती {sad}
+hi: पहली मुलाकात में दोनों चुप बैठे रहे {romantic humorous}
+hi: झगड़े के बाद पहले कौन बोले {humorous}
+hi: सात साल बाद उसी मोड़ पर फिर मिले {romantic}
+hi: रिश्ते में शक आ जाए तो क्या करें {talking-head}
+hi: तेरे बिना यह शहर वही है पर मैं नहीं {breakup}
+hi: सच्चा दोस्त वही जो सच मुँह पर बोले {uplifting}
+hi: धोखा देने वाले को माफ करना चाहिए क्या {podcast-clip angry}
+hi: उसकी एक मुस्कान और सारी थकान गायब {romantic}
+hl: Usne seen karke chhod diya, teen din ho gaye {breakup anxious}
+hl: Best friend ki shaadi, main khush bhi aur akela bhi {sad +culture-religion}
+hl: Long distance mein video call pe saath khaana {romantic +food}
+hl: Red flag tha, maine carnival samjha {humorous breakup}
+hl: Woh kisi aur ke saath khush hai, bas {breakup sad}
+hl: Rishta bachane ke liye do logon ka mann chahiye {talking-head}
+hl: Pehla message bhejne mein 2 ghante lage {humorous romantic}
+hl: Uski yaad aaj phir aa gayi, bewajah {breakup}
+hl: Crush ne naam se bulaya, din ban gaya {romantic uplifting}
+hl: Situationship ka koi certificate milta hai kya {humorous}
+hl: Dost wahi jo raat ke 2 baje phone uthaye {uplifting}
+hl: Ladai ke baad manaane ka tareeka {tutorial romantic}
+hl: Jisko sab bataya usi ne sabko bata diya {angry}
+hl: Saath rehna ya shaadi karna, dono taraf ki baat {podcast-clip}
+
+## family
+en: My son packed my lunch today {uplifting}
+en: First steps, straight into the washing basket {humorous uplifting}
+en: Dad learning emojis one mistake at a time {humorous}
+en: Bedtime takes ninety minutes and a lawyer {humorous}
+en: Three sisters recreate a photo from 1996 {montage uplifting}
+en: Newborn week two, what day is it {humorous vlog}
+en: Things my mother says that I now say {humorous}
+en: He never said he was proud until the hospital {sad +health}
+en: How we handle tantrums without shouting {tutorial}
+en: Twin toddlers versus one banana {humorous +food}
+en: Grandma hears the news that she is a great-grandma {uplifting}
+en: Empty chair at the table this year {sad}
+en: Adoption day {uplifting}
+en: Single dad doing pigtails, attempt four {uplifting humorous +beauty}
+en: My brother moved out and the house is too tidy {sad humorous}
+en: What I wish I knew before the second child {talking-head}
+hi: बेटी की विदाई पर पापा कोने में खड़े थे {sad +culture-religion}
+hi: दादा जी ने पहली बार वीडियो कॉल किया {uplifting +technology}
+hi: बच्चा खाना नहीं खाता तो डाँटो मत {tutorial +food}
+hi: माँ का फोन, खाना खाया कि नहीं {uplifting}
+hi: बड़े भाई का मतलब आधा बाप {uplifting}
+hi: जुड़वाँ बच्चों के साथ एक दिन {vlog}
+hi: पापा चले गए, उनकी घड़ी अब भी चल रही है {sad}
+hi: नानी के घर की गर्मियाँ {uplifting}
+hi: बहन की चोटी खींचने का अलग ही मजा था {humorous}
+hi: पहली बार बोला मम्मा, रिकॉर्ड हो गया {uplifting}
+hl: Chacha ji ke bachche ghar aaye, toofan bhi {humorous}
+hl: Papa kabhi bolte nahi, bas petrol bharwa dete hain {uplifting}
+hl: Behen ke saath TV remote ki purani jung {humorous}
+hl: Beta videsh gaya, maa roz uska kamra saaf karti hai {sad}
+hl: Bachche ko mobile se door kaise rakhein {tutorial +technology}
+hl: Joint family mein bathroom ki line {humorous}
+hl: Dadi ki kahaniyan ab record kar raha hoon {uplifting}
+hl: Pregnancy ka nauva mahina, sab ready {vlog}
+hl: Maa ko pehli baar movie dikhane le gaya {uplifting +film-tv}
+hl: Chhota bhai lamba ho gaya, accept nahi ho raha {humorous}
+hl: Saas bahu ki asli bonding {uplifting humorous}
+hl: Teen peedhiyan ek hi chhat ke neeche {uplifting}
+hl: Beti hui hai, mithai baanto {uplifting}
+hl: Mummy papa ki 30vi saalgirah ka surprise {uplifting}
+
+## culture-religion
+en: Lanterns floating down the river for the ancestors
+en: Why we break a coconut before starting anything {talking-head}
+en: Inside a four hundred year old monastery kitchen {+food}
+en: Eid morning at our street, everyone in white {uplifting}
+en: The mask maker has carved for this festival since 1971 {+art}
+en: A wedding with seven rounds and one very tired priest {humorous}
+en: First fast of my life, sunset cannot come sooner {humorous +food}
+en: Christmas market set-up at dawn
+en: What the bells at evening prayer sound like up close
+en: Harvest songs only my village still sings {+music}
+en: Pilgrims walking barefoot for eleven days {uplifting}
+en: The story behind the red thread on the wrist {talking-head}
+en: Lion dance before the shop opens {performance +dance}
+en: My Punjabi-Tamil wedding schedule needs a spreadsheet {humorous}
+en: Carnival costume, nine months of feathers {montage +fashion}
+en: A quiet minute at the temple steps {uplifting}
+hi: गंगा आरती का वह पल शब्दों में नहीं आता {uplifting}
+hi: छठ का अर्घ्य, पूरा घाट दीयों से भर गया {uplifting}
+hi: होली के रंग और गुझिया की खुशबू {uplifting +food}
+hi: गीता का यह श्लोक मुश्किल समय में पढ़ो {talking-head uplifting}
+hi: नवरात्रि में कलश स्थापना की विधि {tutorial}
+hi: गाँव के मेले में कठपुतली का खेल {performance}
+hi: शादी में जूता चुराई की रस्म {humorous +family}
+hi: गुरुद्वारे का लंगर, सब एक पंगत में {uplifting +food}
+hi: करवा चौथ का चाँद आज फिर देर से आया {humorous +relationships}
+hi: रामलीला में रावण का संवाद भूल गया {humorous performance}
+hl: Ganpati visarjan, awaaz baith gayi {uplifting}
+hl: Diwali pe ghar jaane wali feeling {uplifting +family}
+hl: Mandir ki ghanti aur subah ki hawa {uplifting}
+hl: Haldi ki rasam mein sabse zyada peela dulha {humorous}
+hl: Mannat poori hui, paidal darshan karne aaye {uplifting +travel}
+hl: Eid ki sewaiyan aur eidi ka hisaab {humorous +food}
+hl: Har Har Mahadev, Sawan ka pehla Somwar {uplifting}
+hl: Rakhi courier se aayi is baar {sad +family}
+hl: Durga puja pandal hopping, pair toot gaye {vlog humorous}
+hl: Is mandir mein prasad mein noodles milte hain {+food}
+hl: Baarat late, khaana thanda, pandit ji garam {humorous}
+hl: Pongal kaise manate hain hum, simple rivaaj {vlog}
+hl: Pitru paksh mein yeh kyun nahi karte, kaaran {talking-head}
+hl: Bhajan sandhya mein poora mohalla ek saath {uplifting +music}

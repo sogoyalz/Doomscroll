@@ -1,0 +1,56 @@
+{
+ "encoder": "hinglish-embed-small",
+ "split": "check",
+ "topicKept": 51.1,
+ "topicKeptBy": {
+  "spelling": 34.8,
+  "mixed": 34.8,
+  "slang": 60,
+  "short": 60,
+  "tag": 70,
+  "emoji": 81.8
+ },
+ "topicMoved": 69.6,
+ "orderRight": 52.2,
+ "orderRightBy": {
+  "subject": 59.8,
+  "negation": 23.9,
+  "sense": 65.6,
+  "sarcasm": 50,
+  "context": 90
+ },
+ "noSubject": 4.3,
+ "rewrites": 92,
+ "pairs": 276,
+ "twins": {
+  "en→hi": 100,
+  "en→roman": 56.5,
+  "hi→en": 100,
+  "hi→roman": 73.9,
+  "roman→en": 73.9,
+  "roman→hi": 78.3,
+  "mean": 80.4
+ },
+ "sameTopicAcross": {
+  "en/hi": 69.6,
+  "en/roman": 39.1,
+  "hi/roman": 43.5
+ },
+ "openSentences": {
+  "sentences": 500,
+  "twins": {
+   "en→hi": 100,
+   "en→roman": 95.6,
+   "hi→en": 100,
+   "hi→roman": 96,
+   "roman→en": 94,
+   "roman→hi": 92.4,
+   "mean": 96.3
+  },
+  "sameTopicAcross": {
+   "en/hi": 61.4,
+   "en/roman": 36.6,
+   "hi/roman": 42.6
+  }
+ }
+}

@@ -1,5 +1,8 @@
 import type { NewReelEvent } from './types.js';
 
+/** Mirrors SCREEN_TEXT_MAX in the extractor, with room for multi-unit characters. */
+const SCREEN_TEXT_LIMIT = 2000;
+
 /** Assigned by the worker after the view has been durably queued. */
 export const UNASSIGNED_SESSION_ID = 'doomscroll:unassigned';
 
@@ -24,6 +27,9 @@ export function isNewReelEvent(value: unknown): value is NewReelEvent {
         /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(ms) && ms >= 0) &&
       Object.values(e.calendar.watchMsByDay).reduce((sum, ms) => sum + ms, 0) === e.watchDurationMs
     )) &&
+    e.mediaReport === undefined && e.audit === undefined &&
+    (e.contentBuild === undefined || (typeof e.contentBuild === 'string' && /^\d+\.\d+\.\d+\/(model|rules)\/capture-\d+(\/[0-9a-f]{12})?$/.test(e.contentBuild) && e.contentBuild.length <= 64)) &&
+    (e.captionRecovered === undefined || e.captionRecovered === true) &&
     boundedString(e.id, 256) &&
     boundedString(e.sessionId, 256) &&
     boundedString(e.reelShortcode, 2048) &&
@@ -40,6 +46,7 @@ export function isNewReelEvent(value: unknown): value is NewReelEvent {
     e.watchDurationMs <= e.endedAt - e.startedAt &&
     nullableText(e.captionText, 30_000) &&
     nullableText(e.audioName, 4000) &&
+    (e.screenText === undefined || nullableText(e.screenText, SCREEN_TEXT_LIMIT)) &&
     nullableText(e.authorHandle, 256) &&
     (e.minimized === undefined || (e.minimized === true && isTextless(e))) &&
     (e.captionCompleteness === undefined ||
@@ -55,6 +62,7 @@ function isTextless(e: Partial<NewReelEvent>): boolean {
   return (
     e.captionText == null &&
     e.audioName == null &&
+    e.screenText == null &&
     e.authorHandle == null &&
     Array.isArray(e.hashtags) &&
     e.hashtags.length === 0
@@ -85,7 +93,9 @@ export function textlessCopy(event: NewReelEvent): NewReelEvent {
     captionText: null,
     hashtags: [],
     audioName: null,
+    screenText: null,
     authorHandle: null,
+    captionRecovered: undefined,
     captionCompleteness: 'missing',
     minimized: true,
   };
@@ -103,10 +113,20 @@ export function clampNewReelEvent(event: NewReelEvent): NewReelEvent {
     value == null ? null : value.slice(0, max);
   const reelShortcode = event.reelShortcode.slice(0, 2048);
   return {
-    ...event,
+    // Durable capture has a closed set of fields. Live-only samples never
+    // belong here, even if a caller accidentally passes an entire envelope.
+    ...(event.contentBuild && { contentBuild: event.contentBuild }),
+    id: event.id, sessionId: event.sessionId,
+    startedAt: event.startedAt, endedAt: event.endedAt, watchDurationMs: event.watchDurationMs,
+    ...(event.calendar && { calendar: event.calendar }),
+    ...(event.captionRecovered && { captionRecovered: true }),
+    ...(event.captionCompleteness && { captionCompleteness: event.captionCompleteness }),
+    ...(event.minimized && { minimized: event.minimized }),
+    ...(event.measurementVersion && { measurementVersion: event.measurementVersion }),
     reelShortcode: reelShortcode.length > 0 ? reelShortcode : 'unknown|',
     captionText: text(event.captionText, 30_000),
     audioName: text(event.audioName, 4000),
+    ...(event.screenText === undefined ? {} : { screenText: text(event.screenText, SCREEN_TEXT_LIMIT) }),
     authorHandle: text(event.authorHandle, 256),
     hashtags: event.hashtags
       .filter((tag) => typeof tag === 'string' && tag.length > 0)

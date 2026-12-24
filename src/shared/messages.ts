@@ -2,6 +2,10 @@
 // contracts are its entire API surface. All background-side handlers live
 // behind a single onMessage listener in src/background/index.ts.
 
+import type { PageState } from './limit-trace.js';
+import type { CoverageReport } from './analysis.js';
+import type { DataNoticeChoice } from './data-notice.js';
+import type { DeliveryReason } from './notification-health.js';
 import type {
   DailyAggregate,
   DetectionLogEntry,
@@ -25,11 +29,26 @@ import type { AuthorBreakdown, SessionSummary } from './insights.js';
 export type ExportKind = 'reels' | 'detection' | 'interventions';
 
 export type ExtensionMessage =
+  | { type: 'CHECK_BUILD'; payload: { build: string } }
   | { type: 'TIME_TICK'; payload: { start: number; end: number } }
-  | { type: 'TIME_RESPONSE'; payload: { id: string; action: 'snooze' | 'break' } }
+  /** What the page is doing, sent when it changes and a time limit is set. For the status page only. */
+  | { type: 'TIMER_STATE'; payload: { state: PageState } }
+  | { type: 'TIME_RESPONSE'; payload: { id: string; action: 'snooze' | 'break' | 'dismiss' } }
+  // A reminder the page closed without an answer: its card timed out, or the
+  // situation it was about ended (tracking paused, the feed left, the
+  // reminder switched off, a newer reminder took its place).
+  | {
+      type: 'REMINDER_ENDED';
+      payload: {
+        kind: 'pattern' | 'time';
+        id: string;
+        state: 'expired' | 'cancelled';
+        reason: DeliveryReason;
+      };
+    }
   | { type: 'REVIEW_REEL'; payload: { id: string; topic: string | null; tone: string | null; topicAbstention?: string; toneAbstention?: string } }
   | { type: 'GET_SESSION_ID'; payload: { startedAt: number; endedAt: number } }
-  | { type: 'REEL_VIEW_LOGGED'; payload: NewReelEvent }
+  | { type: 'REEL_VIEW_LOGGED'; payload: NewReelEvent; media?: import('./media.js').MediaSample }
   | {
       type: 'EXTRACTION_OBSERVED';
       payload: {
@@ -38,6 +57,8 @@ export type ExtensionMessage =
         hasAudio: boolean;
         fromFiber: boolean;
         audioChannel: string | null;
+        caption?: 'complete' | 'truncated' | 'missing' | 'error';
+        readError?: boolean;
         bridgeStatus: 'ok' | 'no-fiber' | 'no-code' | 'absent';
         startedAt?: number;
         now: number;
@@ -75,6 +96,7 @@ export type ExtensionMessage =
   | { type: 'GET_SESSION_REELS'; payload: { sessionId: string } }
   | { type: 'GET_SETTINGS'; payload: Record<string, never> }
   | { type: 'UPDATE_SETTINGS'; payload: Partial<UserSettings> }
+  | { type: 'ANSWER_DATA_NOTICE'; payload: { choice: DataNoticeChoice } }
   | { type: 'EXPORT_DATA'; payload: { which: ExportKind } }
   | { type: 'CLEAR_DATA'; payload: Record<string, never> };
 
@@ -90,15 +112,22 @@ export type MessageResult<T> = { ok: true; data: T } | { ok: false; error: strin
 
 // Response shape per route, so senders get a typed result back.
 export interface MessageResponses {
+  CHECK_BUILD: { build: string; compatible: boolean; classifier: number; taxonomy: number; revision: string };
   TIME_TICK: boolean;
+  TIMER_STATE: boolean;
   TIME_RESPONSE: boolean;
   REVIEW_REEL: ReelEvent;
   GET_SESSION_ID: { id: string };
-  REEL_VIEW_LOGGED: { queued: boolean };
+  /** `refine` is internal to the worker: a newly saved view still waits for the model. */
+  REEL_VIEW_LOGGED: { queued: boolean; refine?: boolean };
   EXTRACTION_OBSERVED: { ok: true };
-  /** Whether the content script actually put something on screen. */
-  INTERVENE: { shown: boolean };
+  /**
+   * Whether the content script actually put something on screen, and if not,
+   * why (another reminder already showing, or the tab not on a reel in front).
+   */
+  INTERVENE: { shown: boolean; reason?: 'another-reminder' | 'tab-not-ready' };
   INTERVENTION_DISMISSED: { ok: true };
+  REMINDER_ENDED: { ok: true };
   GET_INTERVENTION_LOG: InterventionLogEntry[];
   /** Where the page should send the user, so the break is a real one. */
   START_BREAK: { goTo: string };
@@ -107,11 +136,13 @@ export interface MessageResponses {
   GET_DETECTION_LOG: DetectionLogEntry[];
   GET_TUNING_REPORT: TuningReport;
   GET_AUTHOR_STATS: AuthorBreakdown;
-  GET_HISTORY_REPORTS: { tuning: TuningReport; authors: AuthorBreakdown };
+  GET_HISTORY_REPORTS: { tuning: TuningReport; authors: AuthorBreakdown; coverage: CoverageReport };
   GET_SESSIONS: SessionSummary[];
   /** One session's reels, oldest first — the sequence, not a rollup. */
   GET_SESSION_REELS: ReelEvent[];
   GET_SETTINGS: UserSettings;
+  /** The settings after the answer; unchanged when nothing was being asked. */
+  ANSWER_DATA_NOTICE: UserSettings;
   /**
    * The settings as they were actually stored, not the patch that was sent.
    *

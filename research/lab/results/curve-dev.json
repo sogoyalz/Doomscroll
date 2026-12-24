@@ -1,0 +1,132 @@
+{
+ "centroid": {
+  "1": {
+   "mean": 0.0843,
+   "lowest": 0.0685,
+   "highest": 0.1074,
+   "draws": 10
+  },
+  "3": {
+   "mean": 0.1515,
+   "lowest": 0.1278,
+   "highest": 0.1685,
+   "draws": 10
+  },
+  "5": {
+   "mean": 0.1828,
+   "lowest": 0.1463,
+   "highest": 0.2222,
+   "draws": 10
+  },
+  "10": {
+   "mean": 0.263,
+   "lowest": 0.237,
+   "highest": 0.2741,
+   "draws": 10
+  }
+ },
+ "mix": {
+  "1": {
+   "mean": 0.5011,
+   "lowest": 0.4889,
+   "highest": 0.5167,
+   "draws": 10
+  },
+  "3": {
+   "mean": 0.4824,
+   "lowest": 0.4574,
+   "highest": 0.5,
+   "draws": 10
+  },
+  "5": {
+   "mean": 0.4802,
+   "lowest": 0.4556,
+   "highest": 0.5,
+   "draws": 10
+  },
+  "10": {
+   "mean": 0.4752,
+   "lowest": 0.4611,
+   "highest": 0.4889,
+   "draws": 10
+  }
+ },
+ "neighbours": {
+  "1": {
+   "mean": 0.0843,
+   "lowest": 0.0685,
+   "highest": 0.1074,
+   "draws": 10
+  },
+  "3": {
+   "mean": 0.1228,
+   "lowest": 0.1,
+   "highest": 0.1574,
+   "draws": 10
+  },
+  "5": {
+   "mean": 0.1383,
+   "lowest": 0.1167,
+   "highest": 0.1611,
+   "draws": 10
+  },
+  "10": {
+   "mean": 0.1559,
+   "lowest": 0.1407,
+   "highest": 0.1741,
+   "draws": 10
+  }
+ },
+ "ridge": {
+  "1": {
+   "mean": 0.1004,
+   "lowest": 0.0815,
+   "highest": 0.1148,
+   "draws": 10
+  },
+  "3": {
+   "mean": 0.2133,
+   "lowest": 0.1704,
+   "highest": 0.237,
+   "draws": 10
+  },
+  "5": {
+   "mean": 0.2737,
+   "lowest": 0.25,
+   "highest": 0.2963,
+   "draws": 10
+  },
+  "10": {
+   "mean": 0.3657,
+   "lowest": 0.3463,
+   "highest": 0.3815,
+   "draws": 10
+  }
+ },
+ "softmax": {
+  "1": {
+   "mean": 0.0887,
+   "lowest": 0.0741,
+   "highest": 0.1148,
+   "draws": 10
+  },
+  "3": {
+   "mean": 0.1859,
+   "lowest": 0.1556,
+   "highest": 0.2074,
+   "draws": 10
+  },
+  "5": {
+   "mean": 0.2459,
+   "lowest": 0.213,
+   "highest": 0.2778,
+   "draws": 10
+  },
+  "10": {
+   "mean": 0.3487,
+   "lowest": 0.3278,
+   "highest": 0.3667,
+   "draws": 10
+  }
+ }
+}

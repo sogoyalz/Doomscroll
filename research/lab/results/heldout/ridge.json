@@ -1,0 +1,53 @@
+{
+ "candidate": "ridge",
+ "encoder": {
+  "id": "multilingual-e5-small",
+  "version": "69eefe8e0770"
+ },
+ "captions": 600,
+ "answers": 600,
+ "right": 0.4105,
+ "rightInterval": [
+  0.3693,
+  0.4496
+ ],
+ "precision": 0.427,
+ "precisionInterval": [
+  0.3864,
+  0.4662
+ ],
+ "answered": 0.9133,
+ "macroF1": 0.4154,
+ "macroF1Interval": [
+  0.3726,
+  0.4478
+ ],
+ "group": 0.5333,
+ "silentWhenNone": 1,
+ "rightOnOldTopics": 0.4228,
+ "anyTopic": {
+  "precision": 0.4781,
+  "recall": 0.3797
+ },
+ "languages": {
+  "en": 0.4978,
+  "hi-deva": 0.4225,
+  "hi-latn": 0.2995
+ },
+ "tone": {
+  "macroF1": 0,
+  "watched": {
+   "k": 0,
+   "n": 0,
+   "value": null,
+   "ci": null
+  },
+  "right": null,
+  "answered": 0
+ },
+ "format": {
+  "macroF1": 0,
+  "right": null,
+  "n": 243
+ }
+}

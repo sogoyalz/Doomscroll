@@ -1,0 +1,128 @@
+[
+  {
+    "id": "synthetic-0",
+    "split": "dev",
+    "language": "en",
+    "captionText": "Volunteer at the autumn hackathon",
+    "hashtags": [],
+    "ocr": "",
+    "speech": "",
+    "goldCategory": "tech"
+  },
+  {
+    "id": "synthetic-1",
+    "split": "dev",
+    "language": "en",
+    "captionText": "No way 😭 #movieedit",
+    "hashtags": [
+      "movieedit"
+    ],
+    "ocr": "Dad is back",
+    "speech": "My father and mother are here",
+    "goldCategory": "entertainment"
+  },
+  {
+    "id": "synthetic-2",
+    "split": "dev",
+    "language": "en",
+    "captionText": "An unexpected ending #animatedcomedy",
+    "hashtags": [
+      "animatedcomedy"
+    ],
+    "ocr": "Sad lonely tears",
+    "speech": "",
+    "goldCategory": "comedy"
+  },
+  {
+    "id": "synthetic-3",
+    "split": "dev",
+    "language": "en",
+    "captionText": "Research internship at the university",
+    "hashtags": [],
+    "ocr": "student grants",
+    "speech": "study abroad",
+    "goldCategory": "learning"
+  },
+  {
+    "id": "synthetic-4",
+    "split": "dev",
+    "language": "en",
+    "captionText": "Look at this",
+    "hashtags": [],
+    "ocr": "kitchen cooking",
+    "speech": "cook a meal",
+    "goldCategory": "food"
+  },
+  {
+    "id": "synthetic-5",
+    "split": "dev",
+    "language": "en",
+    "captionText": "Listen",
+    "hashtags": [],
+    "ocr": "",
+    "speech": "Strength training and gym workout",
+    "goldCategory": "fitness"
+  },
+  {
+    "id": "synthetic-6",
+    "split": "dev",
+    "language": "hi",
+    "captionText": "आज घर पर नाश्ता बनाएंगे",
+    "hashtags": [],
+    "ocr": "",
+    "speech": "",
+    "goldCategory": "food"
+  },
+  {
+    "id": "synthetic-7",
+    "split": "dev",
+    "language": "roman-hi",
+    "captionText": "aaj ghar ka khana hai",
+    "hashtags": [],
+    "ocr": "",
+    "speech": "",
+    "goldCategory": "food"
+  },
+  {
+    "id": "synthetic-8",
+    "split": "dev",
+    "language": "mixed",
+    "captionText": "aaj kya hai",
+    "hashtags": [],
+    "ocr": "workout routine",
+    "speech": "aaj gym mein workout karenge",
+    "goldCategory": "fitness"
+  },
+  {
+    "id": "synthetic-9",
+    "split": "dev",
+    "language": "en",
+    "captionText": "",
+    "hashtags": [],
+    "ocr": "cricket match",
+    "speech": "cricket match",
+    "goldCategory": "sports"
+  },
+  {
+    "id": "synthetic-10",
+    "split": "dev",
+    "language": "en",
+    "captionText": "Happy birthday",
+    "hashtags": [],
+    "ocr": "",
+    "speech": "",
+    "goldCategory": "joyful"
+  },
+  {
+    "id": "synthetic-11",
+    "split": "dev",
+    "language": "en",
+    "captionText": "No spoilers #filmedit",
+    "hashtags": [
+      "filmedit"
+    ],
+    "ocr": "grief and sadness",
+    "speech": "I am crying again",
+    "goldCategory": "entertainment"
+  }
+]

@@ -106,6 +106,7 @@ describe('containerForPlayer', () => {
     // viewport, and return it — collapsing every reel into one container.
     for (const link of document.querySelectorAll(AUTHOR_LINK_SELECTOR)) {
       link.removeAttribute('aria-label');
+      link.removeAttribute('href');
     }
     const resolved = containerForPlayer(document.querySelector(VIDEO_PLAYER_SELECTOR));
     expect(resolved).not.toBe(document.body);
@@ -113,12 +114,18 @@ describe('containerForPlayer', () => {
     expect(resolved).toBeNull();
   });
 
+  it('resolves a reel whose author link lost only its label', () => {
+    const first = feed.containers[0];
+    first.querySelector(AUTHOR_LINK_SELECTOR).removeAttribute('aria-label');
+    expect(containerForPlayer(first.querySelector(VIDEO_PLAYER_SELECTOR))).toBe(first);
+  });
+
   it('does not climb into the feed when one reel lacks an author link', () => {
     // Only this reel's label is removed; the feed above it still contains the
     // other reels' links, so a naive walk would return the scroll container
     // and make every reel share one identity.
     const first = feed.containers[0];
-    first.querySelector(AUTHOR_LINK_SELECTOR).removeAttribute('aria-label');
+    first.querySelector(AUTHOR_LINK_SELECTOR).remove();
 
     const resolved = containerForPlayer(first.querySelector(VIDEO_PLAYER_SELECTOR));
     expect(resolved).not.toBe(feed.scroller);

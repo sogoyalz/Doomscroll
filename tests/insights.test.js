@@ -59,10 +59,10 @@ describe('chargedShareByDay', () => {
     expect(row.classified).toBe(10);
   });
 
-  it('counts neutral as classified, because it is', () => {
-    // Neutral means the classifier read something and found nothing charged.
+  it('excludes abstentions from the recognized share denominator', () => {
     const [row] = chargedShareByDay([day('2026-08-01', { sad: 1, neutral: 3 })]);
-    expect(row.share).toBeCloseTo(0.25);
+    expect(row.classified).toBe(1);
+    expect(row.share).toBe(1);
   });
 
   it('keeps a day where nothing could be read, rather than dropping it', () => {

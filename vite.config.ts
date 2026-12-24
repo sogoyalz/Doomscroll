@@ -4,7 +4,9 @@ import { crx } from '@crxjs/vite-plugin';
 import { fileURLToPath, URL } from 'node:url';
 import baseManifest from './manifest.json';
 // @ts-expect-error — plain ESM helper shared with the packaging scripts.
-import { modelEnabled, variantManifest } from './scripts/lib/build-variant.mjs';
+import { engineOf, modelEnabled, variantManifest } from './scripts/lib/build-variant.mjs';
+// @ts-expect-error — plain ESM helper shared with the packaging scripts.
+import { sourceId } from './scripts/lib/build-id.mjs';
 
 // DOOMSCROLL_MODEL=1 builds the experimental zero-shot model variant. The
 // default build is rules-only and never touches model weights or WASM.
@@ -13,12 +15,18 @@ const manifest = variantManifest(baseManifest, model);
 
 
 export default defineConfig({
+  worker: { format: 'es', rollupOptions: { output: {
+    assetFileNames: asset => asset.names.includes('ort-wasm-simd-threaded.wasm')
+      ? 'runtime/ort-wasm-simd-threaded.wasm' : 'assets/[name]-[hash][extname]',
+  } } },
   plugins: [react(), crx({ manifest })],
   // public/ holds only model weights, the ONNX runtime and the model licence.
   publicDir: model ? 'public' : false,
   define: {
     // Vitest exercises both code paths explicitly, so tests see the model path.
     __DOOMSCROLL_MODEL__: JSON.stringify(model || process.env.VITEST === 'true'),
+    __DOOMSCROLL_ENGINE__: JSON.stringify(engineOf()),
+    __DOOMSCROLL_SOURCE__: JSON.stringify(sourceId()),
   },
   build: {
     // Vite emits <link rel="modulepreload" crossorigin> to warm up chunks.
@@ -33,14 +41,17 @@ export default defineConfig({
     rollupOptions: {
       input: model ? { model: 'src/model/index.html' } : {},
       output: {
-        assetFileNames: (asset) => asset.names.includes('ort-wasm-simd-threaded.asyncify.wasm')
-          ? 'runtime/ort-wasm-simd-threaded.asyncify.wasm'
+        assetFileNames: (asset) => asset.names.includes('ort-wasm-simd-threaded.wasm')
+          ? 'runtime/ort-wasm-simd-threaded.wasm'
           : 'assets/[name]-[hash][extname]',
       },
     },
   },
   resolve: {
     alias: {
+      // Everything runs on the processor. The default runtime also carries graphics card
+      // support, which is never used here and is 12 MB larger.
+      'onnxruntime-web/webgpu': 'onnxruntime-web/wasm',
       '@shared': fileURLToPath(new URL('./src/shared', import.meta.url)),
     },
   },

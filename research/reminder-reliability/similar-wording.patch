@@ -1,0 +1,162 @@
+diff --git a/scripts/reminder-reliability.mjs b/scripts/reminder-reliability.mjs
+index 83c83c3..e6b8edc 100644
+--- a/scripts/reminder-reliability.mjs
++++ b/scripts/reminder-reliability.mjs
+@@ -95,8 +95,9 @@ function row(category, { cut, weak }) {
+ }
+ 
+ /** Feed generator: true category → what the classifier stores. */
+-function observer(profile, reliability, r) {
+-  let burst = 0;
++let wordings = 0;
++function observer(profile, reliability, r, w = Math.random) {
++  let burst = 0, id = 0;
+   return (truth) => {
+     let label = r() < profile.missing ? null : truth;
+     if (label && r() < profile.wrong) {
+@@ -105,14 +106,16 @@ function observer(profile, reliability, r) {
+     }
+     // Correlated mistakes: a trend whose wording is misread as sad arrives as
+     // several similar Reels in a row, all confidently wrong.
++    let wording;
+     if (profile.burst) {
+-      if (!burst && r() < profile.burst) burst = 3 + Math.floor(r() * 3);
++      if (!burst && r() < profile.burst) { burst = 3 + Math.floor(r() * 3); id = ++wordings; }
+       if (burst) {
+         burst--;
+         label = 'sad';
++        if (w() < (profile.same ?? 0)) wording = id;
+       }
+     }
+-    return row(label, { cut: r() < reliability.cut, weak: r() < reliability.weak });
++    return { ...row(label, { cut: r() < reliability.cut, weak: r() < reliability.weak }), wording };
+   };
+ }
+ 
+@@ -137,7 +140,21 @@ const ARMS = {
+   'filter, tones only': { view: relabel(tonesOnly) },
+   'before 2026-12-23': { view: relabel(E.evidenceCategory), cluster: (history) => P.feedClustering(history.slice(0, 120)) },
+   shipped: { view: relabel(E.evidenceCategory) },
++  'similar wording once': { view: relabel(E.evidenceCategory), once: true },
+ };
++/** Leaves out a Reel whose wording was already counted among the 29 before it. */
++function counter(arm) {
++  let i = 0;
++  const last = new Map();
++  return (e) => {
++    const seen = arm.view(e);
++    i++;
++    if (!arm.once || seen.wording === undefined || seen.category === null) return seen;
++    if (last.has(seen.wording) && i - last.get(seen.wording) < 30) return { ...seen, category: null };
++    last.set(seen.wording, i);
++    return seen;
++  };
++}
+ const wanted = value('--arms')?.split('|');
+ if (wanted) for (const name of Object.keys(ARMS)) if (!wanted.includes(name)) delete ARMS[name];
+ 
+@@ -147,22 +164,13 @@ const base = SPLIT === 'dev'
+ const flat = (name, over = {}) => ({ name, kind: 'none', profile: { ...base, ...over } });
+ const shift = (name, over = {}, opts = {}) => ({ name, kind: 'shift', profile: { ...base, ...over }, start: 0.3, sad: 0.75, add: 0.2, ...opts });
+ const topicSticky = SPLIT === 'dev' ? 0.4 : 0.5;
++const B = { burst: SPLIT === 'dev' ? 0.01 : 0.015 };
++const loop = (name, run, loopSame) => ({ name, kind: 'loop', run, loopSame, profile: base });
+ const SCENARIOS = [
+   flat('no change, typical feed'),
+-  flat('no change, emotionally heavy feed', { charged: SPLIT === 'dev' ? 0.3 : 0.38 }),
+-  flat('no change, feed repeats itself', { stick: 0.4 }),
+-  flat('no change, topics arrive in runs', { topicStick: topicSticky }),
+-  flat('no change, many wrong labels', { wrong: SPLIT === 'dev' ? 0.15 : 0.2 }),
+-  flat('no change, runs of false sad labels', { burst: SPLIT === 'dev' ? 0.01 : 0.015 }),
+-  flat('no change, short sessions', { median: 12, sigma: 0.5 }),
+-  flat('no change, long sessions', { median: 130, sigma: 0.4 }),
+-  shift('sudden shift'),
+-  shift('sudden shift, feed repeats itself', { stick: 0.4 }),
+-  shift('sudden shift, topics arrive in runs', { topicStick: topicSticky }),
+-  shift('gradual shift', {}, { start: 0.2, ramp: SPLIT === 'dev' ? 40 : 60 }),
+-  shift('mild shift', {}, { sad: 0.5, add: 0.1 }),
+-  { name: '8-Reel loop at the end', kind: 'loop', run: 8, profile: base },
+-  { name: '6-Reel loop at the end', kind: 'loop', run: 6, profile: base },
++  ...[0, 0.5, 0.8, 1].map((same) => flat(`false sad runs, ${same * 100}% same wording`, { ...B, same })),
++  ...[0, 0.3, 0.6, 1].map((s) => shift(`sudden shift, ${s * 100}% same wording`, {}, { loopSame: s })),
++  ...[0, 0.3, 0.6].map((s) => loop(`8-Reel loop, ${s * 100}% same wording`, 8, s)),
+ ];
+ const RELIABILITY = {
+   '100%': { now: { cut: 0, weak: 0 } },
+@@ -178,7 +186,7 @@ const RELIABILITY = {
+ };
+ 
+ function simulate(scenario, level, seed) {
+-  const r = rng(seed);
++  const r = rng(seed), w = rng(seed ^ 0x5bd1e995);
+   const { profile } = scenario;
+   const names = Object.keys(ARMS);
+   const tally = Object.fromEntries(names.map((n) => [n, { any: 0, after: 0 }]));
+@@ -190,7 +198,8 @@ function simulate(scenario, level, seed) {
+     return prev && r() < stick ? prev : draw(dist, r);
+   };
+   for (let u = 0; u < USERS; u++) {
+-    const seeBefore = observer(profile, level.before ?? level.now, r);
++    const seeBefore = observer(profile, level.before ?? level.now, r, w);
++    const count = Object.fromEntries(names.map((n) => [n, counter(ARMS[n])]));
+     const days = Object.fromEntries(names.map((n) => [n, []]));
+     // The Reels of the days before, newest first. The extension has them; until
+     // 23 December 2026 this simulator kept only their totals, so the first
+@@ -200,12 +209,14 @@ function simulate(scenario, level, seed) {
+       const day = [];
+       const counts = Object.fromEntries(names.map((n) => [n, {}]));
+       let prev = null;
++      const daily = Object.fromEntries(names.map((n) => [n, counter(ARMS[n])]));
+       for (let i = 0; i < profile.perDay; i++) {
+         prev = next(prev, feed(profile.charged));
+         const seen = seeBefore(prev);
+-        if (d * profile.perDay <= P.CLUSTERING_HISTORY + profile.perDay) day.unshift(seen);
++        const views = Object.fromEntries(names.map((n) => [n, daily[n](seen)]));
++        if (d * profile.perDay <= P.CLUSTERING_HISTORY + profile.perDay) day.unshift(views);
+         for (const n of names) {
+-          const c = ARMS[n].view(seen).category ?? 'unclassified';
++          const c = views[n].category ?? 'unclassified';
+           counts[n][c] = (counts[n][c] ?? 0) + 1;
+         }
+       }
+@@ -215,9 +226,9 @@ function simulate(scenario, level, seed) {
+           totalMinutes: 30, avgReelsPerSec: 0, longestBingeMs: 0, categoryBreakdown: counts[n] });
+       }
+     }
+-    const see = observer(profile, level.now, r);
++    const see = observer(profile, level.now, r, w);
+     const state = Object.fromEntries(names.map((n) => [n, I.EMPTY_STATE]));
+-    const history = Object.fromEntries(names.map((n) => [n, earlier.map(ARMS[n].view)]));
++    const history = Object.fromEntries(names.map((n) => [n, earlier.map((e) => e[n])]));
+     let clock = now0;
+     for (let s = 0; s < SESSIONS; s++) {
+       const len = scenario.kind === 'loop' ? Math.max(30, profile.median) : length(r, profile.median, profile.sigma);
+@@ -238,10 +249,11 @@ function simulate(scenario, level, seed) {
+         const seen = scenario.kind === 'loop' && i >= start
+           ? row('breakup', { cut: r() < level.now.cut, weak: r() < level.now.weak })
+           : see(prev);
++        if (scenario.loopSame && i >= start && (seen.category === 'sad' || seen.category === 'breakup') && w() < scenario.loopSame) seen.wording = -1 - s - u * 100;
+         clock += 4_000 + Math.floor(r() * 8_000);
+         for (const n of names) {
+           const arm = ARMS[n];
+-          events[n].unshift(arm.view({ ...seen, id: `${u}-${s}-${i}`, startedAt: clock }));
++          events[n].unshift(count[n]({ ...seen, id: `${u}-${s}-${i}`, startedAt: clock }));
+           const older = [...events[n].slice(SETTINGS.patternWindowSize), ...history[n]].slice(0, P.CLUSTERING_HISTORY);
+           const det = P.detectPattern(events[n], days[n], {
+             windowSize: SETTINGS.patternWindowSize,
+@@ -291,13 +303,13 @@ Object.entries(RELIABILITY).forEach(([label, level], li) => {
+   console.log('  ' + 'scenario'.padEnd(40) + Object.keys(ARMS).map((n) => n.padEnd(20)).join(''));
+   SCENARIOS.forEach((scenario, si) => {
+     if (only && !only.test(scenario.name)) return;
+-    const arms = simulate(scenario, level, SEEDS[SPLIT] + si * 7919 + li * 104_729);
++    const arms = simulate(scenario, level, SEEDS[SPLIT] + (/^false/.test(scenario.name) ? 5 : /^sudden/.test(scenario.name) ? 8 : /^8/.test(scenario.name) ? 13 : 0) * 7919 + li * 104_729);
+     results.push({ reliability: label, scenario: scenario.name, kind: scenario.kind, arms });
+     console.log('  ' + scenario.name.padEnd(40) + Object.values(arms).map((x) => pct(x).padEnd(20)).join(''));
+   });
+ });
+ const noChange = results.filter((x) => x.kind === 'none').sort((a, b) => b.arms.shipped.rate - a.arms.shipped.rate);
+-const sudden = results.filter((x) => x.scenario === 'sudden shift' && x.reliability.startsWith('80%'));
++const sudden = results.filter((x) => x.scenario.startsWith('sudden shift, 0%') && x.reliability.startsWith('80%'));
+ console.log('\ngates (shipped arm)');
+ const over = noChange.filter((x) => x.arms.shipped.rate > GATES.noChangeMax);
+ console.log(`  no change ≤ 3.5%: ${over.length ? 'FAIL' : 'pass'}, worst ${noChange.slice(0, 3).map((x) => `${pct(x.arms.shipped)} (${x.scenario}; ${x.reliability})`).join(', ')}`);

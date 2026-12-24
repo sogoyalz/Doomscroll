@@ -1,0 +1,335 @@
+## food
+en: Dough resting overnight, patience resting too {humorous}
+en: One pan, six ingredients, zero washing up drama {tutorial}
+en: The crunch on this deserves its own microphone
+en: I asked a street vendor for his spiciest plate {humorous}
+en: Grandpa's Sunday stew, he never writes anything down {+family}
+en: Burnt the garlic, started again, burnt it again {humorous}
+en: Ranking instant noodles from every shelf in the shop {talking-head}
+en: Cheese pull. That is the post.
+en: How to chop an onion without crying {tutorial}
+en: Pickle day at our house, forty jars {vlog +family}
+en: Midnight fried rice hits harder {uplifting}
+en: Two pounds for this lunch in the city centre
+en: Sourdough starter named Gerald is thriving {humorous}
+en: Tasting my way through the night market {vlog +travel}
+en: Butter first or jam first {humorous}
+en: Our new brunch menu starts Monday, book a table {advertisement}
+hi: कढ़ी में पकौड़े नरम रहें इसका राज {tutorial}
+hi: सर्दी में गाजर का हलवा, धीमी आँच पर {tutorial}
+hi: ठेले वाले भैया की चाट का स्वाद ही अलग है
+hi: आटा गूँथने में लोग यह चूक करते हैं {tutorial}
+hi: बिना प्याज लहसुन की सब्जी भी इतनी स्वादिष्ट {tutorial}
+hi: माँ के हाथ के पराठे, होस्टल में सबसे ज्यादा याद आते हैं {sad +family}
+hi: पहली बार गोल रोटी बनी, तालियाँ बजाओ {humorous}
+hi: इडली का घोल फूलता नहीं तो यह डालो {tutorial}
+hi: बनारस की गली में दस रुपये की कचौड़ी {vlog +travel}
+hi: अचार का मसाला घर पर कैसे तैयार करें {tutorial}
+hl: Maggi mein yeh ek cheez daal ke dekho {tutorial}
+hl: Biryani mein aloo hona chahiye ya nahi, ladai shuru {humorous}
+hl: Chai pakodi aur baarish, aur kya chahiye {uplifting}
+hl: Dhaba style dal, sirf cooker mein {tutorial}
+hl: Golgappe wale bhaiya, ek sookhi {humorous}
+hl: Tiffin mein roz kya banaun, 5 din ka plan {tutorial}
+hl: Is thali mein 21 cheezein hain, akele khatam karna hai {vlog}
+hl: Momos ki chutney ka asli raaz {tutorial}
+hl: Cake phoola nahi, pancake bol diya {humorous}
+hl: Raat ke bache chawal se nashta {tutorial}
+hl: Purani Dilli ki galiyon mein nihari subah 6 baje {vlog +travel}
+hl: Lassi itni gaadhi ki chammach khada ho jaye
+hl: Dost ne pehli baar khichdi banayi, fire brigade ready {humorous}
+hl: Meetha kam karo bolne wale ab jalebi pe line mein {humorous}
+
+## travel
+en: Missed the ferry, found a better beach {uplifting}
+en: Seven countries, one backpack, no plan {vlog}
+en: This border crossing is just a line painted in a cafe
+en: Window seat over the Himalaya at sunrise {uplifting}
+en: What three nights in a desert camp actually cost me {talking-head +finance}
+en: Hostel kitchen friendships last one night and forever {uplifting}
+en: Rolling clothes versus folding, tested on a real suitcase {tutorial}
+en: The overnight train that serves soup at 4am {vlog +food}
+en: My passport and I are having issues at gate 22 {anxious}
+en: Tiny island, eleven residents, one post office
+en: Do not do what I did in this airport {humorous talking-head}
+en: Road trip day six, the car smells of oranges {humorous vlog +vehicles}
+en: Hidden waterfall forty minutes from the main road
+en: How to get a visa appointment faster {tutorial}
+en: Old town at dusk before the crowds return
+en: Flat 30 percent off hill station packages this month {advertisement}
+hi: पहाड़ों में बिना बुकिंग के पहुँच गए, फिर क्या हुआ {vlog}
+hi: ट्रेन की खिड़की और पीछे छूटते गाँव
+hi: अकेली लड़की, पहली विदेश यात्रा {uplifting vlog}
+hi: इस किले से सूर्यास्त एक बार जरूर देखना
+hi: पाँच हजार में तीन दिन का मनाली, पूरा हिसाब {tutorial +finance}
+hi: नाव से घाट घूमते हुए सुबह की चाय {uplifting +food}
+hi: सामान खो गया और होटल भी बंद निकला {angry}
+hi: लद्दाख जाने से पहले यह गलती मत करना {talking-head}
+hi: दक्षिण के समुद्र किनारे छिपा हुआ गाँव
+hi: दोस्तों के साथ गोवा का प्लान इस साल भी रद्द {humorous}
+hl: Spiti ka raasta, na network na tension {uplifting}
+hl: Sleeper bus mein 14 ghante, review sun lo {humorous vlog}
+hl: Hotel photo mein kuch aur tha, asli mein kuch aur {angry}
+hl: Thailand jaane ka total kharcha, sab included {talking-head +finance}
+hl: Bag pack karna sabse bada task hai {humorous}
+hl: Raat ko beach pe tent lagaya {vlog}
+hl: Meghalaya ka yeh pul pedon ki jadon se bana hai {+pets-nature}
+hl: Solo trip pe gaya tha, dost bana ke lauta {uplifting}
+hl: Rajasthan mein 3 din ka perfect route {tutorial}
+hl: Flight chhoot gayi, airport hi ghoom liya {humorous vlog}
+hl: Homestay wali aunty ne beta bana liya {uplifting}
+hl: Kedarnath ki chadhai, aadhe raaste mein baarish {vlog +culture-religion}
+hl: Tatkal ticket mil gaya, aaj lottery kheloon kya {humorous}
+hl: Barf pehli baar dekhi, bachche ban gaye sab {uplifting}
+
+## fashion
+en: One white shirt, seven days {montage}
+en: Thrift haul, total under a tenner {talking-head +finance}
+en: The hem was wrong so I made it a crop {tutorial}
+en: What to wear when it is cold at eight and hot by noon {tutorial}
+en: My tailor deserves a national award {humorous}
+en: Loafers with socks, are we doing this or not {humorous}
+en: Get ready with me for a winter wedding {vlog +beauty}
+en: Oversized done right, a short guide {tutorial}
+en: Vintage denim jackets and where I find them {talking-head}
+en: Runway look for the price of a sandwich {humorous}
+en: Nobody taught men how trousers should fit {talking-head}
+en: Capsule wardrobe, 22 pieces, one rail {montage}
+en: The bag cost more than the holiday and I regret nothing {humorous}
+en: Linen drop, sizes XS to 4XL, link in bio {advertisement}
+en: Layering without looking like a tent {humorous tutorial}
+en: Matching jumpers, whose idea was this {humorous +family}
+hi: एक दुपट्टा, पाँच तरीके {tutorial}
+hi: कुर्ते के साथ कौन सी जूती जँचेगी
+hi: नानी की बनारसी को नया अंदाज दिया {+family}
+hi: छोटे कद वाले यह पैंट मत पहनना {talking-head}
+hi: लहँगा किराए पर लें या खरीदें {talking-head +finance}
+hi: कम दाम में ऑफिस के कपड़े कैसे चुनें {tutorial +careers}
+hi: काले रंग के अलावा भी दुनिया है {humorous}
+hi: ब्लाउज की यह डिजाइन दर्जी को दिखा देना
+hi: शादी में सबकी नजर इसी शेरवानी पर थी {+culture-religion}
+hi: सर्दियों में स्वेटर और साड़ी साथ में {montage}
+hl: Sarojini se 1000 mein poora wardrobe {vlog}
+hl: Saree drape karne ka lazy tareeka {tutorial}
+hl: Darzi ne bola kal, woh kal aaj tak nahi aaya {humorous}
+hl: Wide jeans ke saath kaunse shoes {tutorial}
+hl: Engagement ke liye outfit final karo, 1 2 ya 3
+hl: Kurta same, teen alag looks {montage}
+hl: Bhai ki shaadi mein sabse heavy main hi pehenungi {humorous +culture-religion}
+hl: Sneakers saaf karne ka tareeka, naye jaise {tutorial}
+hl: Mall ke mannequin jaisa dikhna tha, delivery kuch aur {humorous}
+hl: Oxidised jewellery with plain suit, bas ho gaya
+hl: Office wear jo boring na lage {tutorial +careers}
+hl: Papa ki purani shirt, meri nayi favourite {+family}
+hl: Colour matching ka simple rule {tutorial}
+hl: Lehenga ka blouse alag, dupatta alag, budget wahi {humorous}
+
+## beauty
+en: Winged liner on hooded eyes, finally {tutorial}
+en: I cut my own fringe at midnight {humorous}
+en: Empties of the month, would I buy again {talking-head}
+en: The bride asked for natural and meant it {montage +culture-religion}
+en: Your moisturiser goes on damp skin {tutorial}
+en: Box dye to salon blonde, eleven hours {montage}
+en: Nail set inspired by stained glass {+art}
+en: Three-minute face for school run mornings {tutorial +family}
+en: Stop picking, start patching {humorous}
+en: Bleached my brows and scared the postman {humorous}
+en: Lip combo for deeper skin tones {tutorial}
+en: What retinol did in twelve weeks {montage}
+en: Curly routine, day two refresh {tutorial}
+en: Hot towel shave, eyes closed, bliss {uplifting}
+en: Festival glitter that comes off without tears {tutorial}
+en: New serum launch, first hundred orders get a pouch {advertisement}
+hi: बाल झड़ना रुक गया, बस यह तेल लगाया {tutorial}
+hi: काजल फैलता है तो यह करके देखो {tutorial}
+hi: बेसन और दही का उबटन, चेहरा खिल उठेगा {tutorial}
+hi: दुल्हन की मेहँदी पूरी होने में छह घंटे {montage +culture-religion}
+hi: साँवली रंगत के लिए लिपस्टिक के पाँच शेड {tutorial}
+hi: आँखों के नीचे काले घेरे, असली वजह {talking-head +health}
+hi: नाई ने बोला भरोसा रखो {humorous}
+hi: रूखे होंठों के लिए रात का नुस्खा {tutorial}
+hi: पार्लर जैसा निखार घर बैठे {tutorial}
+hi: बिंदी का सही आकार चेहरे के हिसाब से {tutorial}
+hl: Foundation ka shade galat le liya, bhoot lag rahi hoon {humorous}
+hl: Hair spa ghar pe, sirf do cheezein {tutorial}
+hl: Pimple theek function wale din hi nikalta hai {humorous}
+hl: Kajal lagane ka smudge proof tareeka {tutorial}
+hl: Oily skin walon ke liye summer routine {tutorial}
+hl: Didi ne makeup kiya, mummy ne pehchana nahi {humorous +family}
+hl: Beard ka shape kaise set karein {tutorial}
+hl: Mehendi ka rang gehra karne ke totke {tutorial +culture-religion}
+hl: Sunscreen teen ungli rule, yaad rakhna {tutorial}
+hl: Balon mein rang karwaya, papa ne khaana chhod diya {humorous +family}
+hl: Nails khud kiye, ulte haath se bhi {humorous}
+hl: Bridal trial, look 1 ya look 2
+hl: Parlour wali didi ki gossip aur threading {humorous}
+hl: Glow asli hai ya ring light {humorous}
+
+## home
+en: Rented flat, no drilling, big difference {tutorial}
+en: The drain fix that cost me nothing {tutorial}
+en: Our kitchen before and after, same budget, new tiles {montage}
+en: Labelled every jar and now I feel powerful {humorous}
+en: Balcony the size of a doormat, still got a jungle {+pets-nature}
+en: Painting the hallway green against all advice {vlog}
+en: Fold a fitted sheet, I dare you {humorous tutorial}
+en: IKEA one, marriage nil {humorous +relationships}
+en: Limescale gone in ten minutes {tutorial}
+en: Sunday reset of the whole flat {vlog +lifestyle}
+en: Found original floorboards under three carpets {uplifting}
+en: Where I hide the laundry when people visit {humorous}
+en: Built a bookshelf around the radiator {montage}
+en: Warm bulbs, not white, thank me later {tutorial}
+en: The landlord says the mould is decorative {angry humorous}
+en: Mid-season sale on sofas ends Sunday {advertisement}
+hi: छोटे रसोईघर में सामान कैसे जमाएँ {tutorial}
+hi: दीवार की सीलन का पक्का इलाज {tutorial}
+hi: पुराने पर्दों से कुशन के कवर {tutorial}
+hi: दिवाली से पहले की सफाई, कबाड़ का पहाड़ {humorous +culture-religion}
+hi: टपकता नल खुद ठीक किया, प्लंबर के पैसे बचे {tutorial}
+hi: किराए के कमरे को घर जैसा बनाया {uplifting}
+hi: फर्श के जिद्दी दाग मिनटों में साफ {tutorial}
+hi: अलमारी खोली और सब ऊपर गिर पड़ा {humorous}
+hi: छत पर सब्जियाँ उगाने का आसान तरीका {tutorial +pets-nature}
+hi: नया घर, पहली रात, जमीन पर गद्दा {uplifting}
+hl: Kitchen ke kone wali jagah ka sahi use {tutorial}
+hl: Bathroom ki tiles chamkane ka totka {tutorial}
+hl: Room makeover sirf 2000 mein {montage}
+hl: Sofa cover har 5 minute mein kharab hota hai {humorous}
+hl: Fridge organise kiya, do din tika {humorous}
+hl: Carpenter ne naap galat le liya, darwaza band nahi hota {angry}
+hl: Bartan dhone ki baari kiski hai, roz ki ladai {humorous +family}
+hl: Cockroach bhagane ka pakka upay {tutorial}
+hl: Balcony ko cafe bana diya {montage}
+hl: Naye ghar ki chaabi mil gayi {uplifting}
+hl: Kapde sukhane ki jagah nahi, yeh jugaad dekho {tutorial}
+hl: Deewar pe wallpaper khud lagaya, tedha hai par apna hai {humorous}
+hl: Geyser lagane se pehle yeh check karo {tutorial}
+hl: Mummy ki plastic ki theli wali theli {humorous +family}
+
+## pets-nature
+en: Rescued him from a drain, now he owns the sofa {uplifting}
+en: Fox cubs behind the shed again
+en: The parrot has learnt my ringtone {humorous}
+en: Sunrise over the marsh, nobody else awake {uplifting}
+en: She waited at the gate every evening for a month {sad}
+en: Tortoise versus strawberry {humorous}
+en: How to introduce a second cat without war {tutorial}
+en: This spider builds a trapdoor
+en: Vet day. He knows. {humorous}
+en: Humpback surfaced right beside the kayak {uplifting +travel}
+en: Repotting season, soil everywhere {humorous +home}
+en: Goodbye old boy, fourteen good years {sad}
+en: Elephants crossing the road, everyone switched off their engines
+en: Bees are choosing our lavender {uplifting}
+en: Leash training a very stubborn beagle {tutorial}
+en: The forest after the first rain
+hi: गली के कुत्ते को सर्दी में कंबल दिया {uplifting}
+hi: हमारी गाय ने आज बछड़ा दिया {uplifting}
+hi: बिल्ली ने फिर दूध का भगोना गिराया {humorous}
+hi: बरसात में मोर का पंख फैलाना
+hi: तोते को बोलना कैसे सिखाएँ {tutorial}
+hi: जंगल सफारी में बाघ सामने आ गया {anxious +travel}
+hi: तुलसी का पौधा सूख रहा है, क्या करें {tutorial}
+hi: खरगोश के बच्चे आँखें खोल रहे हैं {uplifting}
+hi: शेरू चला गया, घर सूना लगता है {sad}
+hi: पहाड़ पर बादल हमारे नीचे थे {+travel}
+hl: Humara dog TV pe dusre dog ko bhaunkta hai {humorous}
+hl: Kabootar ne AC pe ghosla bana liya {humorous +home}
+hl: Street puppy ghar laaye, mummy pehle naraz phir fida {uplifting +family}
+hl: Money plant paani mein ugao {tutorial +home}
+hl: Bandar chashma leke bhaag gaya {humorous}
+hl: Billi ko nehlana ek jung hai {humorous}
+hl: Snake rescue, please ghabraye nahi {anxious}
+hl: Nadi kinare subah, sirf chidiyon ki awaaz {uplifting}
+hl: Labrador ka khaana, kya dena hai kya nahi {tutorial}
+hl: Haathi ka bachcha pehli baar paani mein {uplifting}
+hl: Fish tank saaf karne ka sahi tareeka {tutorial}
+hl: Ped lagaya tha 2015 mein, aaj chhaon deta hai {uplifting}
+hl: Vet ne bola mota ho gaya hai, dono ko diet pe daalo {humorous}
+hl: Tommy ke bina pehli Diwali {sad}
+
+## vehicles
+en: Cold start after nine winters in a barn
+en: She does not lean, she glides, 1978 twin {edit}
+en: What that dashboard light really means {tutorial}
+en: Manual gearbox lesson, my dad's clutch weeps {humorous +family}
+en: Swapped the exhaust, sorry neighbours {humorous}
+en: Range anxiety is real, 4 percent and a hill {anxious}
+en: Parallel parking in three moves {tutorial}
+en: Dent out with a hairdryer, does it work {tutorial}
+en: Track day, tyres gone, grin permanent {uplifting}
+en: Mechanic says it is only the belt. It was not only the belt {humorous}
+en: First ride on my own licence {uplifting}
+en: Quarter mile, electric hatch versus old V8
+en: Interior detailing, twelve years of crumbs {montage}
+en: The tractor pulled out three SUVs in the snow {humorous}
+en: Test drives open this weekend, zero down payment {advertisement}
+en: Someone keyed my door in the car park {angry}
+hi: गाड़ी का माइलेज बढ़ाने के आसान उपाय {tutorial}
+hi: पुरानी स्कूटर फिर सड़क पर उतरी {uplifting}
+hi: पहली कार, पापा ने नींबू मिर्ची लगाई {uplifting +family}
+hi: पंचर खुद बनाना सीख लो {tutorial}
+hi: ब्रेक से आवाज आए तो अनदेखा मत करो {talking-head}
+hi: ट्रक चलाते हुए दस साल हो गए {vlog +careers}
+hi: बुलेट की आवाज से गली पहचान लेती है
+hi: सर्विस सेंटर ने बिना पूछे पुर्जे बदल दिए {angry}
+hi: क्लच और गियर का तालमेल ऐसे बिठाओ {tutorial}
+hi: चाबी गाड़ी के अंदर और हम बाहर {humorous}
+hl: Bike ki chain mein tel kab daalna chahiye {tutorial}
+hl: Second hand gaadi lene se pehle yeh dekho {tutorial}
+hl: Naya bumper aur pehla scratch, same din {humorous}
+hl: Diesel band ho jayega kya, asli baat {talking-head +news}
+hl: 300 cc wali pe pehli long ride {vlog +travel}
+hl: Helmet pehno yaar, seedhi baat {talking-head}
+hl: Alloy wheels lagwa liye, mileage bhool jao {humorous}
+hl: Dad ki 1996 wali Maruti restore ki {montage uplifting +family}
+hl: Engine garam ho raha tha, coolant hi nahi tha {humorous}
+hl: EV lena chahiye ya petrol, 1 saal baad ka sach {talking-head}
+hl: Reverse karte time peeche wale uncle ka guidance {humorous}
+hl: Auto rickshaw ke andar disco light {humorous}
+hl: Tyre pressure kitna rakhna hai {tutorial}
+hl: Delivery li showroom se, ladoo baante {uplifting}
+
+## lifestyle
+en: A slow Tuesday with no plans and one candle {vlog uplifting}
+en: Things I stopped doing at thirty {talking-head}
+en: 5am club lasted until Thursday {humorous}
+en: Come with me to run boring errands {vlog}
+en: Phone in another room after nine, week two {vlog}
+en: Journalling, but I only write lists
+en: Romanticising my commute since nobody else will {humorous}
+en: My evening wind-down in real time {vlog}
+en: Living alone, month four, the plants are listening {humorous vlog +home}
+en: Small habits, big difference, boring truth {talking-head}
+en: Reset day: groceries, sheets, long shower {vlog +home}
+en: What I do on a day off with a tight budget {vlog +finance}
+en: Quiet mornings before the world logs on {uplifting}
+en: I said no to three plans this week and slept like a child {uplifting}
+en: Weekly planning in one page {tutorial}
+en: Moved from city noise to a town with one traffic light {vlog +travel}
+hi: सुबह की शुरुआत बिना फोन के {vlog}
+hi: अकेले रहने का एक साधारण दिन {vlog}
+hi: रविवार, धूप और कुछ न करने का सुख {uplifting}
+hi: रात को जल्दी सोने की कोशिश, तीसरा दिन {humorous vlog}
+hi: दिन भर के काम एक सूची में {tutorial}
+hi: कम सामान, हल्का मन {uplifting}
+hi: छोटे शहर की धीमी शाम {uplifting}
+hi: मेरी शाम की दिनचर्या {vlog}
+hi: पच्चीस की उम्र में सीखी कुछ बातें {talking-head}
+hi: आज बस अपने साथ वक्त बिताया {uplifting}
+hl: PG life ka ek normal din {vlog}
+hl: Subah 6 se raat 10, mera poora din {vlog}
+hl: Sunday ko kuch nahi karna bhi ek kaam hai {humorous}
+hl: Phone kam karne ke liye maine yeh kiya {talking-head}
+hl: Akele cafe jaana seekh liya {uplifting +food}
+hl: To do list banayi, phir list hi kho gayi {humorous}
+hl: Choti choti aadatein jo din badal dein {talking-head}
+hl: Work from home wali asli routine {vlog +careers}
+hl: Nayi city, naya kamra, nayi routine {vlog}
+hl: Mere raat ke 30 minute, no screen {vlog}
+hl: Minimal rehna matlab gareeb dikhna nahi {talking-head}
+hl: Aaj ka din mere hisaab se {vlog uplifting}
+hl: Self care matlab bas face mask nahi hota {talking-head +health}
+hl: Ek din offline, kya kya notice kiya {vlog}

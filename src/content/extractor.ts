@@ -7,7 +7,9 @@
 
 import { captionCompleteness, cleanCaption, type CaptionCompleteness } from '@shared/caption.js';
 import {
+  CAPTION_REQUEST, CAPTION_RESPONSE,
   AUTHOR_LINK_SELECTOR,
+  authorHandleFromHref,
   isPublishedShortcode,
   SHORTCODE_ATTR,
   SHORTCODE_SRC_ATTR,
@@ -22,6 +24,7 @@ export interface ExtractedReel {
   /** Video basename retained even when a shortcode supplies the identity. */
   videoBasename: string | null;
   captionText: string | null;
+  captionRecovered?: boolean;
   /** Whether a "… more" truncation marker was visible when read. */
   captionCompleteness: CaptionCompleteness;
   hashtags: string[];
@@ -41,7 +44,25 @@ export interface ExtractedReel {
    * makes the answer readable off one instrumented session.
    */
   audioChannel: AudioChannel | null;
+  /**
+   * Words shown in the video that the page itself already exposes as text:
+   * the "text that says …" part of Instagram's own image description, or
+   * subtitle cues the player has already loaded. Null when neither exists,
+   * which is the usual case. See extractScreenText.
+   */
+  screenText: string | null;
+  screenTextSource: ScreenTextSource | null;
+  /**
+   * Fields whose read threw, as opposed to fields that are not on the page.
+   * Absent when every read worked. Names only, never content.
+   */
+  failed?: ReelField[];
 }
+
+export type ReelField = 'author' | 'shortcode' | 'video' | 'caption' | 'hashtags' | 'audio' | 'screenText';
+
+/** Where on-screen text came from. */
+export type ScreenTextSource = 'image-description' | 'subtitles';
 
 /** The audio-attribution selector that matched. See AUDIO_LINK_SELECTORS. */
 export type AudioChannel = 'href-reels-audio' | 'href-audio' | 'href-music' | 'icon';
@@ -86,15 +107,50 @@ function readText(el: Element): string {
  * username, the separator, "Follow", and audio attribution. Only the div
  * variant is the caption.
  */
-function captionElement(container: HTMLElement): HTMLElement | null {
+export function captionElement(container: HTMLElement): HTMLElement | null {
   return container.querySelector<HTMLElement>(CAPTION_SELECTOR);
 }
 
-export function extractCaption(container: HTMLElement): string | null {
+function compact(text: string) {
+  return text.normalize('NFC').replace(/[\u200b\u200e\u200f]/gu, '').replace(/\s+/gu, ' ').trim();
+}
+
+/** Whether `next` is a whole caption that begins with every word already visible. */
+export function extendsCaption(prefix: string | null, next: string | null): next is string {
+  if (!prefix || !next || next.length > 30000 || captionCompleteness(next) !== 'complete') return false;
+  const start = compact(prefix);
+  const full = compact(next);
+  return !!start && full.length > start.length && full.startsWith(start);
+}
+
+function readCaption(container: HTMLElement) {
   const el = captionElement(container);
-  if (!el) return null;
-  // Collapsed captions end in Instagram's "… more" control, not the creator's text.
-  return cleanCaption(readText(el));
+  const raw = el ? readText(el) : null;
+  const text = cleanCaption(raw);
+  const completeness = captionCompleteness(raw);
+  if (!el || completeness !== 'truncated') return { text, completeness, recovered: false };
+  const candidates = [el.getAttribute('aria-label'), el.getAttribute('title'),
+    el.closest('[role="button"],button')?.getAttribute('aria-label') ?? null];
+  // The same caption may be present twice (collapsed and expanded).
+  for (const copy of container.querySelectorAll<HTMLElement>(CAPTION_SELECTOR)) {
+    if (copy !== el) candidates.push(readText(copy));
+  }
+  const receive = (event: Event) => {
+    const full = (event as CustomEvent<unknown>).detail;
+    if (typeof full === 'string') candidates.push(full);
+  };
+  if (extractShortcode(container)) {
+    container.addEventListener(CAPTION_RESPONSE, receive);
+    try { container.dispatchEvent(new Event(CAPTION_REQUEST, { bubbles: true })); }
+    finally { container.removeEventListener(CAPTION_RESPONSE, receive); }
+  }
+  const full = candidates.find(candidate => extendsCaption(text, candidate));
+  return full ? { text: full.trim(), completeness: 'complete' as const, recovered: true }
+    : { text, completeness, recovered: false };
+}
+
+export function extractCaption(container: HTMLElement): string | null {
+  return readCaption(container).text;
 }
 
 /**
@@ -125,7 +181,7 @@ function decodeTag(tag: string): string {
  * text, since the href is already canonical and lowercase. Falls back to
  * scanning the caption text when no hashtag links are present.
  */
-export function extractHashtags(container: HTMLElement): string[] {
+export function extractHashtags(container: HTMLElement, recovered?: string): string[] {
   const caption = captionElement(container);
   const scope: ParentNode = caption ?? container;
   const tags: string[] = [];
@@ -136,9 +192,9 @@ export function extractHashtags(container: HTMLElement): string[] {
     if (tag) tags.push(decodeTag(tag).toLowerCase());
   }
 
-  if (!tags.length && caption) {
+  if ((!tags.length || recovered) && caption) {
     // \p{M} keeps combining marks, so a non-Latin hashtag survives intact.
-    for (const match of readText(caption).matchAll(/#([\p{L}\p{N}\p{M}_]+)/gu)) {
+    for (const match of (recovered ?? readText(caption)).matchAll(/#([\p{L}\p{N}\p{M}_]+)/gu)) {
       const tag = match[1];
       if (tag) tags.push(tag.toLowerCase());
     }
@@ -218,8 +274,8 @@ export function extractAuthorHandle(container: HTMLElement): string | null {
     if (handle) return handle;
   }
 
-  for (const link of container.querySelectorAll<HTMLAnchorElement>('a[href$="/reels/"]')) {
-    const fromHref = (link.getAttribute('href') ?? '').match(/^\/([^/]+)\/reels\/$/)?.[1];
+  for (const link of container.querySelectorAll('a[href*="/reels/"]')) {
+    const fromHref = authorHandleFromHref(link.getAttribute('href'));
     if (fromHref) return fromHref;
   }
 
@@ -241,11 +297,6 @@ export function extractShortcode(container: HTMLElement): string | null {
 }
 
 /**
- * Stable-enough key for when no shortcode resolves: author handle plus the
- * video src basename. Good enough to dedupe within a session, though it will
- * not survive Instagram rotating CDN URLs.
- */
-/**
  * The identity produced when neither the author nor the video resolved —
  * i.e. the container is mounted but Instagram has not filled it in yet.
  */
@@ -258,26 +309,118 @@ export function extractVideoBasename(container: HTMLElement): string | null {
   return basename || null;
 }
 
+/** Upper bound on stored on-screen text, the same order as a short caption. */
+export const SCREEN_TEXT_MAX = 500;
+
+/**
+ * Instagram's generated image descriptions read "Photo by … May be an image
+ * of 2 people and text that says 'SALE TODAY'". Only the quoted words after
+ * "text that says" are kept: they are text Instagram read off the image. The
+ * description of people and objects before them is discarded, never stored.
+ */
+const IMAGE_TEXT = /text that says ['"\u2018\u201C](.+?)['"\u2019\u201D](?=[\s.,]|$)/iu;
+const PROFILE_PICTURE = /profile picture$/i;
+
+function imageDescriptionText(container: HTMLElement): string | null {
+  for (const img of container.querySelectorAll<HTMLImageElement>('img[alt]')) {
+    const alt = img.getAttribute('alt') ?? '';
+    if (!alt || PROFILE_PICTURE.test(alt.trim())) continue;
+    const quoted = alt.match(IMAGE_TEXT)?.[1]?.trim();
+    if (quoted) return quoted;
+  }
+  return null;
+}
+
+/** Subtitle kinds; chapters and metadata tracks are not words in the video. */
+const SUBTITLE_KINDS = new Set(['subtitles', 'captions']);
+
+/**
+ * Subtitle text the player has ALREADY loaded.
+ *
+ * A track whose mode is 'disabled' has no cues, and switching it on makes the
+ * browser fetch it. The extension never changes a mode and never fetches a
+ * track: it reads only what the page itself chose to load.
+ */
+function loadedSubtitleText(container: HTMLElement): string | null {
+  const video = container.querySelector('video');
+  const tracks = video?.textTracks;
+  if (!tracks) return null;
+  const lines: string[] = [];
+  for (let i = 0; i < tracks.length; i++) {
+    const track = tracks[i];
+    if (!track || !SUBTITLE_KINDS.has(track.kind) || track.mode === 'disabled') continue;
+    const cues = track.cues;
+    if (!cues) continue;
+    for (let j = 0; j < cues.length; j++) {
+      const cue = cues[j] as (TextTrackCue & { text?: unknown }) | undefined;
+      const text = typeof cue?.text === 'string' ? cue.text.replace(/<[^>]*>/g, ' ').trim() : '';
+      if (text && !lines.includes(text)) lines.push(text);
+      if (lines.join(' ').length >= SCREEN_TEXT_MAX) break;
+    }
+    if (lines.length) break;
+  }
+  return lines.length ? lines.join(' ') : null;
+}
+
+/**
+ * Words shown in the video, from the two sources the page already exposes as
+ * text. No pixels are read, no audio is captured and nothing is fetched: the
+ * frame and the soundtrack stay out of reach on purpose
+ * (docs/doomscroll-2/27_MEDIA_SIGNAL_FEASIBILITY.md).
+ */
+export function extractScreenText(container: HTMLElement): {
+  text: string | null;
+  source: ScreenTextSource | null;
+} {
+  const fromImage = imageDescriptionText(container);
+  if (fromImage) return { text: fromImage.slice(0, SCREEN_TEXT_MAX), source: 'image-description' };
+  const fromSubtitles = loadedSubtitleText(container);
+  if (fromSubtitles) return { text: fromSubtitles.slice(0, SCREEN_TEXT_MAX), source: 'subtitles' };
+  return { text: null, source: null };
+}
+
+/**
+ * Reads every field, each on its own: a field that throws is left empty and
+ * named in `failed`. Losing one field must not lose the view.
+ */
 export function extractReel(container: HTMLElement): ExtractedReel {
-  const authorHandle = extractAuthorHandle(container);
-  const shortcode = extractShortcode(container);
-  const audio = extractAudio(container);
-  const videoBasename = extractVideoBasename(container);
+  const failed: ReelField[] = [];
+  const read = <T>(field: ReelField, from: () => T, empty: T): T => {
+    try {
+      return from();
+    } catch {
+      failed.push(field);
+      return empty;
+    }
+  };
+  const authorHandle = read('author', () => extractAuthorHandle(container), null);
+  const shortcode = read('shortcode', () => extractShortcode(container), null);
+  const audio = read('audio', () => extractAudio(container), { name: null, channel: null });
+  const videoBasename = read('video', () => extractVideoBasename(container), null);
+  const screen = read('screenText', () => extractScreenText(container), { text: null, source: null });
+  const caption = read<ReturnType<typeof readCaption>>('caption', () => readCaption(container), {
+    text: null,
+    completeness: 'missing',
+    recovered: false,
+  });
+  const recovered = caption.recovered ? (caption.text ?? undefined) : undefined;
+  const hashtags = read('hashtags', () => extractHashtags(container, recovered), []);
 
   return {
     shortcode,
     identity: shortcode ?? `${authorHandle ?? 'unknown'}|${videoBasename ?? ''}`,
     videoBasename,
-    captionText: extractCaption(container),
-    captionCompleteness: (() => {
-      const el = captionElement(container);
-      return captionCompleteness(el ? readText(el) : null);
-    })(),
-    hashtags: extractHashtags(container),
+    captionText: caption.text,
+    captionCompleteness: caption.completeness,
+    ...(caption.recovered && { captionRecovered: true }),
+    hashtags,
     audioName: audio.name,
     authorHandle,
     shortcodeSource: shortcode ? 'fiber' : 'fallback',
     audioChannel: audio.channel,
+    screenText: screen.text,
+    screenTextSource: screen.source,
+    ...(failed.length > 0 && { failed }),
   };
 }
 
@@ -334,6 +477,7 @@ function hasUnreadAudioRow(snapshot: ExtractedReel, container: HTMLElement): boo
 }
 
 export function snapshotSettled(snapshot: ExtractedReel, container: HTMLElement): boolean {
+  if (snapshot.captionCompleteness === 'truncated' || snapshot.failed) return false;
   if (!snapshot.shortcode || !snapshot.captionText || !snapshot.videoBasename) return false;
   // Original-audio reels never grow a row, so they can settle. A row that
   // appears after the caption must still be read — dropping it is how a live
@@ -349,6 +493,8 @@ export function snapshotSettled(snapshot: ExtractedReel, container: HTMLElement)
 /** True when a snapshot is missing text or video identity a later read might supply. */
 export function isIncomplete(reel: ExtractedReel): boolean {
   return (
+    reel.failed !== undefined ||
+    reel.captionCompleteness === 'truncated' ||
     reel.captionText === null ||
     reel.audioName === null ||
     reel.hashtags.length === 0 ||
@@ -410,26 +556,39 @@ export function fillMissingFields(
   fresh: ExtractedReel,
 ): ExtractedReel {
   const shortcode = snapshot.shortcode ?? fresh.shortcode;
+  // Captions of one creator often begin alike, and a reused container can keep
+  // the last Reel's code for a frame. Another video means another caption.
+  const sameVideo = !snapshot.videoBasename || !fresh.videoBasename ||
+    snapshot.videoBasename === fresh.videoBasename;
+  const upgraded = sameVideo && snapshot.captionCompleteness === 'truncated' &&
+    fresh.captionCompleteness === 'complete' && extendsCaption(snapshot.captionText, fresh.captionText);
+  const caption = upgraded || !snapshot.captionText ? fresh : snapshot;
 
   // Identity precedence: a real shortcode, then the snapshot's own derived
   // identity — unless the snapshot never identified anything, in which case
   // the placeholder `unknown|` must give way to whatever hydration produced.
+  const failed = snapshot.failed?.filter((field) => fresh.failed?.includes(field)) ?? [];
   const identity = shortcode ?? (isUnidentified(snapshot) ? fresh.identity : snapshot.identity);
 
   return {
     shortcode,
     identity,
     videoBasename: snapshot.videoBasename ?? fresh.videoBasename ?? null,
-    captionText: snapshot.captionText ?? fresh.captionText,
-    // Follows whichever read supplied the caption text.
-    captionCompleteness: snapshot.captionText ? snapshot.captionCompleteness : fresh.captionCompleteness,
-    hashtags: snapshot.hashtags.length ? snapshot.hashtags : fresh.hashtags,
+    captionText: caption.captionText,
+    captionCompleteness: caption.captionCompleteness,
+    ...((upgraded || caption.captionRecovered) && { captionRecovered: true }),
+    hashtags: upgraded ? [...new Set([...snapshot.hashtags, ...fresh.hashtags])] :
+      snapshot.hashtags.length ? snapshot.hashtags : fresh.hashtags,
     audioName: snapshot.audioName ?? fresh.audioName,
     authorHandle: snapshot.authorHandle ?? fresh.authorHandle,
     shortcodeSource: shortcode ? 'fiber' : 'fallback',
     // Follows whichever read supplied the audio name, so the channel counters
     // describe the selector that actually produced the stored value.
     audioChannel: snapshot.audioName ? snapshot.audioChannel : fresh.audioChannel,
+    // Subtitles load as the video plays, so a later read often has them.
+    screenText: snapshot.screenText ?? fresh.screenText ?? null,
+    screenTextSource: snapshot.screenText ? snapshot.screenTextSource : (fresh.screenTextSource ?? null),
+    ...(failed.length > 0 && { failed }),
   };
 }
 
@@ -462,6 +621,7 @@ export function isSameReel(a: ExtractedReel, b: ExtractedReel): boolean {
   // when both sides carry text and it differs, these are different reels that
   // merely cannot be named — track them as such.
   if (isUnidentified(a) && isUnidentified(b)) {
+    if (a.captionCompleteness === 'truncated' && extendsCaption(a.captionText, b.captionText)) return true;
     const textA = readableText(a);
     const textB = readableText(b);
     return !textA || !textB || textA === textB;

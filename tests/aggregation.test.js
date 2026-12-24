@@ -1,3 +1,4 @@
+import { LEXICON_VERSION } from '../src/shared/lexicon.ts';
 import { describe, it, expect } from 'vitest';
 import {
   aggregateDay,
@@ -159,6 +160,7 @@ describe('aggregateDay', () => {
       avgReelsPerSec: 0,
       longestBingeMs: 0,
       categoryBreakdown: {},
+      evidence: { version: LEXICON_VERSION, counts: {} },
       sustainedReels: 0,
       uniqueReels: 0,
       legacyMeasurementReels: 0,

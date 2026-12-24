@@ -9,6 +9,7 @@
 // gap threshold governs when one scrolling session ends and the next begins,
 // and that decision is made where the reels are observed.
 
+import { DATA_NOTICE_KEY, practicesChangedSince, readDataNotice, type DataNotice } from './data-notice.js';
 import { DEFAULT_SETTINGS, MINUTE_MS, SETTING_BOUNDS } from './defaults.js';
 import { CHARGED_CATEGORIES } from './taxonomy.js';
 import { createSerialQueue } from './serial.js';
@@ -16,6 +17,10 @@ import type { UserSettings } from './types.js';
 
 /** Exported so listeners can tell a settings change from any other write. */
 export const SETTINGS_KEY = 'doomscroll:settings';
+export const RETENTION_PENDING_KEY = 'doomscroll:retentionPending';
+
+/** Year 2100: a ceiling for stored timestamps, so junk cannot pause reminders forever. */
+const MAX_EPOCH_MS = 4_102_444_800_000;
 
 /**
  * Stored settings merged over the defaults.
@@ -56,11 +61,20 @@ const serializeUpdate = createSerialQueue();
 
 export function updateSettings(patch: Partial<UserSettings>): Promise<UserSettings> {
   return serializeUpdate(async () => {
-    const next = mergeSettings(await readSettings(), patch);
-    await chrome.storage.local.set({ [SETTINGS_KEY]: next });
+    const previous = await readSettings();
+    const next = mergeSettings(previous, patch);
+    // Persist the obligation alongside the shorter policy before starting IndexedDB work.
+    await chrome.storage.local.set({
+      [SETTINGS_KEY]: next,
+      ...(next.retentionDays < previous.retentionDays && { [RETENTION_PENDING_KEY]: true }),
+    });
     return next;
   });
 }
+
+/** Whether any time or Reel limit is on, for a session or a day. */
+export const hasLimit = (s: Pick<UserSettings, 'timeReminderMinutes' | 'reelReminderCount' | 'dailyMinutes' | 'dailyReels'>): boolean =>
+  s.timeReminderMinutes > 0 || s.reelReminderCount > 0 || s.dailyMinutes > 0 || s.dailyReels > 0;
 
 /** A number inside its bounds, or the fallback when it is not a number at all. */
 function clamp(value: unknown, bounds: { min: number; max: number }, fallback: number): number {
@@ -135,13 +149,34 @@ function isLegacyRetentionVersion(version: string | undefined): boolean {
     (minor === 0 || (minor === 1 && (patch < 2 || (patch === 2 && build === 0)))));
 }
 
-export function initializeRetention(previousVersion?: string): Promise<void> {
+/** True between an update and initializeSettings: nobody has said on or off yet. */
+export async function trackingUndecided(): Promise<boolean> {
+  return (await readStoredSettings())?.trackingEnabled === undefined;
+}
+
+/**
+ * Writes down, once, the choices whose default changed between versions.
+ *
+ * Tracking used to be on without being stored. Someone who updates was already
+ * being tracked and keeps it, unless what is saved has changed since their
+ * version: then tracking waits until they answer the notice (data-notice.ts). A new install stores "off", so that a later
+ * update can tell "never started" from "started before this was asked".
+ */
+export function initializeSettings(updated: boolean, previousVersion?: string): Promise<void> {
   return serializeUpdate(async () => {
     const stored = await readStoredSettings();
-    const legacy = retentionMigration(stored);
-    if (!legacy) return;
-    const retentionDays = isLegacyRetentionVersion(previousVersion) ? 90 : DEFAULT_SETTINGS.retentionDays;
-    await chrome.storage.local.set({ [SETTINGS_KEY]: { ...stored, retentionDays } });
+    const next = { ...stored };
+    if (retentionMigration(stored))
+      next.retentionDays = isLegacyRetentionVersion(previousVersion) ? 90 : DEFAULT_SETTINGS.retentionDays;
+    if (stored?.trackingEnabled === undefined) next.trackingEnabled = updated;
+    let notice: DataNotice | undefined;
+    if (updated && practicesChangedSince(previousVersion) && !(await readDataNotice())) {
+      notice = { wasTracking: next.trackingEnabled === true };
+      next.trackingEnabled = false;
+    }
+    if (!notice && next.retentionDays === stored?.retentionDays && next.trackingEnabled === stored?.trackingEnabled) return;
+    // One write, so tracking is never off without the question that turns it on again.
+    await chrome.storage.local.set({ [SETTINGS_KEY]: next, ...(notice && { [DATA_NOTICE_KEY]: notice }) });
   });
 }
 const MODES: UserSettings['classificationMode'][] = ['local-rules', 'local-ml'];
@@ -192,13 +227,23 @@ function mergeSettings(base: UserSettings, patch: unknown): UserSettings {
   return {
     ...merged,
     trackingEnabled: bool(merged.trackingEnabled, false),
-    interventionEnabled: bool(merged.interventionEnabled, DEFAULT_SETTINGS.interventionEnabled),
+    repetitionEnabled: bool(merged.repetitionEnabled, false),
+    interventionEnabled: __DOOMSCROLL_MODEL__ && bool(merged.interventionEnabled, DEFAULT_SETTINGS.interventionEnabled),
     timeReminderMinutes: Math.round(clamp(merged.timeReminderMinutes, { min: 0, max: 180 }, 0)),
+    reelReminderCount: Math.round(clamp(merged.reelReminderCount, { min: 0, max: 500 }, 0)),
+    dailyMinutes: Math.round(clamp(merged.dailyMinutes, { min: 0, max: 720 }, 0)),
+    dailyReels: Math.round(clamp(merged.dailyReels, { min: 0, max: 5000 }, 0)),
+    dailyWarnPercent: Math.round(clamp(merged.dailyWarnPercent, { min: 0, max: 95 }, 0)),
+    dailyFirm: bool(merged.dailyFirm, false),
     debugHud: bool(merged.debugHud, DEFAULT_SETTINGS.debugHud),
+    reminderChannel: merged.reminderChannel === 'desktop' ? 'desktop' : 'page',
+    remindersPausedUntil: Math.round(clamp(merged.remindersPausedUntil, { min: 0, max: MAX_EPOCH_MS }, 0)),
     collectionMode: merged.collectionMode === 'minimal' ? 'minimal' : 'standard',
     retentionDays: RETENTION_CHOICES.includes(merged.retentionDays)
       ? merged.retentionDays
       : DEFAULT_SETTINGS.retentionDays,
+    mediaAnalysis: __DOOMSCROLL_MODEL__ && merged.collectionMode === 'standard' &&
+      merged.classificationMode === 'local-ml' && merged.mediaAnalysis === true,
     classificationMode: normalizeClassificationMode(merged.classificationMode),
     patternWindowSize: Math.round(
       clamp(

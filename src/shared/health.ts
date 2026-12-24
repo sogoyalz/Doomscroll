@@ -31,6 +31,8 @@ const MIN_SAMPLES = 10;
 /** Below this a decayed channel count is treated as gone. */
 const CHANNEL_FLOOR = 0.5;
 
+export type CaptionOutcome = 'complete' | 'truncated' | 'missing' | 'error';
+
 export interface ExtractionHealth {
   samples: number;
   missingAuthor: number;
@@ -59,6 +61,14 @@ export interface ExtractionHealth {
    * icon fallback is dead, or the row is not rendered at all.
    */
   audioChannels: Record<string, number>;
+  /**
+   * What became of the caption. `truncated` was on the page but cut off,
+   * `missing` was not there, and `error` means reading it failed. Counted only
+   * for reels reported since this was added, so shares use their own total.
+   */
+  textStates: Record<CaptionOutcome, number>;
+  /** Reels with at least one field whose read threw. */
+  readErrors: number;
   lastUpdated: number;
 }
 
@@ -70,6 +80,8 @@ const EMPTY: ExtractionHealth = {
   fallbackIdentity: 0,
   bridgeStatus: 'absent',
   audioChannels: {},
+  textStates: { complete: 0, truncated: 0, missing: 0, error: 0 },
+  readErrors: 0,
   lastUpdated: 0,
 };
 
@@ -133,7 +145,7 @@ function decayChannels(
 export async function readHealth(): Promise<ExtractionHealth> {
   try {
     const { [HEALTH_KEY]: stored } = await chrome.storage.local.get(HEALTH_KEY);
-    return isHealth(stored) ? { ...emptyHealth(), ...stored } : emptyHealth();
+    return isHealth(stored) ? { ...emptyHealth(), ...stored, textStates: { ...EMPTY.textStates, ...stored.textStates } } : emptyHealth();
   } catch {
     return emptyHealth();
   }
@@ -141,7 +153,7 @@ export async function readHealth(): Promise<ExtractionHealth> {
 
 /** A fresh record. Cloned so callers never share EMPTY's nested map. */
 function emptyHealth(): ExtractionHealth {
-  return { ...EMPTY, audioChannels: {} };
+  return { ...EMPTY, audioChannels: {}, textStates: { ...EMPTY.textStates } };
 }
 
 /**
@@ -164,11 +176,15 @@ export async function recordExtraction(outcome: {
   /** Which audio selector matched, when one did. */
   audioChannel?: string | null;
   bridgeStatus?: ExtractionHealth['bridgeStatus'];
+  caption?: CaptionOutcome;
+  readError?: boolean;
   now?: number;
 }): Promise<void> {
   const current = await readHealth();
 
   let { samples, missingAuthor, missingText, missingAudio, fallbackIdentity } = current;
+  let { readErrors } = current;
+  const textStates = { ...current.textStates };
   let audioChannels = current.audioChannels;
 
   if (samples >= SAMPLE_SIZE) {
@@ -179,7 +195,11 @@ export async function recordExtraction(outcome: {
     missingAudio = decayCount(missingAudio, decay);
     fallbackIdentity = decayCount(fallbackIdentity, decay);
     audioChannels = decayChannels(audioChannels, decay);
+    readErrors = decayCount(readErrors, decay);
+    for (const key of Object.keys(textStates) as CaptionOutcome[]) textStates[key] = decayCount(textStates[key], decay);
   }
+
+  if (outcome.caption) textStates[outcome.caption] += 1;
 
   if (outcome.audioChannel) {
     audioChannels = {
@@ -198,6 +218,8 @@ export async function recordExtraction(outcome: {
     fallbackIdentity: fallbackIdentity + (outcome.fromFiber === false ? 1 : 0),
     bridgeStatus: outcome.bridgeStatus ?? current.bridgeStatus,
     audioChannels,
+    textStates,
+    readErrors: readErrors + (outcome.readError ? 1 : 0),
     lastUpdated: outcome.now ?? Date.now(),
   };
 

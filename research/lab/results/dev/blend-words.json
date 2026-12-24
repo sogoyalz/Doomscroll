@@ -1,0 +1,54 @@
+{
+ "candidate": "blend-words",
+ "about": "mix and TF-IDF averaged",
+ "encoder": {
+  "id": "multilingual-e5-small",
+  "version": "69eefe8e0770"
+ },
+ "captions": 600,
+ "answers": 1800,
+ "right": 0.438,
+ "rightInterval": [
+  0.4021,
+  0.4782
+ ],
+ "precision": 0.4464,
+ "precisionInterval": [
+  0.4093,
+  0.4864
+ ],
+ "answered": 0.9322,
+ "macroF1": 0.4377,
+ "macroF1Interval": [
+  0.3966,
+  0.4712
+ ],
+ "group": 0.5608,
+ "silentWhenNone": 0.9333,
+ "rightOnOldTopics": 0.4532,
+ "anyTopic": {
+  "precision": 0.5024,
+  "recall": 0.4245
+ },
+ "languages": {
+  "en": 0.456,
+  "hi-deva": 0.5221,
+  "hi-latn": 0.3554
+ },
+ "tone": {
+  "macroF1": 0,
+  "watched": {
+   "k": 0,
+   "n": 0,
+   "value": null,
+   "ci": null
+  },
+  "right": null,
+  "answered": 0
+ },
+ "format": {
+  "macroF1": 0,
+  "right": null,
+  "n": 741
+ }
+}

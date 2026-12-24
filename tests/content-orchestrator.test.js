@@ -5,7 +5,7 @@
 // audit DS-TRK-002). Drives the real module with fake timers, synthetic reel
 // geometry and a recorded chrome.* surface, then asserts the exact sequence of
 // REEL_VIEW_LOGGED events the worker would persist. No Instagram, no network.
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const H = innerHeight || 800;
 const sent = [];
@@ -38,13 +38,15 @@ function buildFeed() {
   feed.id = 'feed';
   Object.defineProperty(feed, 'clientHeight', { configurable: true, get: () => H });
   Object.defineProperty(feed, 'scrollHeight', { configurable: true, get: () => H * 10 });
-  feed.append(
+  document.body.append(feed);
+  return feed;
+}
+function fillFeed(feed) {
+  feed.replaceChildren(
     reel(0, { code: 'AAAAAAAAAAA', caption: 'crying again tonight, so lonely #sad' }),
     reel(1, { code: 'BBBBBBBBBBB', caption: 'easy recipe: dal in ten minutes #food' }),
     reel(2, { code: 'CCCCCCCCCCC', caption: 'gym day, leg press pr #fitness' }),
   );
-  document.body.append(feed);
-  return feed;
 }
 
 const logged = () => sent.filter((m) => m.type === 'REEL_VIEW_LOGGED').map((m) => m.payload);
@@ -71,6 +73,7 @@ beforeAll(async () => {
     runtime: {
       id: 'ext',
       async sendMessage(message) {
+        if (message.type === 'CHECK_BUILD') return { ok: true, data: { compatible: true, build: message.payload.build } };
         sent.push(message);
         return { ok: true, data: message.type === 'REEL_VIEW_LOGGED' ? { queued: true } : { ok: true } };
       },
@@ -110,6 +113,31 @@ afterAll(() => {
   vi.useRealTimers();
 });
 
+beforeEach(async () => {
+  // Every test starts on a fresh page. Leaving and restoring it is the script's
+  // own way to drop its state: the open view, prompts, timers and break.
+  window.dispatchEvent(new Event('pagehide'));
+  history.replaceState({}, '', '/reels/start/');
+  for (const key of Object.keys(storage)) delete storage[key];
+  storage['doomscroll:settings'] = { trackingEnabled: true };
+  focused = true;
+  failSettingsReads = 0;
+  activeIndex = 0;
+  fillFeed(feed);
+  window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+  window.dispatchEvent(new Event('wheel'));
+  await tick(1100);
+  sent.length = 0;
+});
+afterEach(() => {
+  // Whatever a test did, no view it sent may be impossible.
+  for (const e of logged()) {
+    expect(e.watchDurationMs).toBeGreaterThanOrEqual(250);
+    expect(e.endedAt).toBeGreaterThanOrEqual(e.startedAt);
+    expect(e.watchDurationMs).toBeLessThanOrEqual(10 * 60_000);
+  }
+});
+
 describe('content orchestrator timeline', () => {
   it('records the reel at the midpoint with its own caption when it is left', async () => {
     await tick(4000);
@@ -123,6 +151,7 @@ describe('content orchestrator timeline', () => {
   });
 
   it('drops a flick shorter than 250 ms and records the next reel', async () => {
+    await scrollTo(feed, 1);
     await tick(2000);
     await scrollTo(feed, 2);
     await tick(100); // reel C visible for ~100 ms
@@ -152,6 +181,7 @@ describe('content orchestrator timeline', () => {
   });
 
   it('stops banking when the window loses focus', async () => {
+    await scrollTo(feed, 1);
     const before = logged().length;
     await tick(2000);
     focused = false;
@@ -167,6 +197,7 @@ describe('content orchestrator timeline', () => {
   });
 
   it('caps an unattended loop at the idle threshold', async () => {
+    await scrollTo(feed, 2);
     const before = logged().length;
     window.dispatchEvent(new Event('wheel'));
     await tick(5 * 60_000); // no interaction for five minutes
@@ -179,6 +210,7 @@ describe('content orchestrator timeline', () => {
   });
 
   it('records nothing on a private route and nothing while paused', async () => {
+    await scrollTo(feed, 1);
     const before = logged().length;
     history.pushState({}, '', '/direct/inbox/');
     await tick(3000);
@@ -196,7 +228,13 @@ describe('content orchestrator timeline', () => {
     expect(recorded.filter((e) => e.reelShortcode === 'AAAAAAAAAAA')).toHaveLength(0);
   });
 
-  it('never sends a negative or over-long duration', () => {
+  it('never sends a negative or over-long duration', async () => {
+    await scrollTo(feed, 1);
+    await tick(2 * 60_000);
+    await scrollTo(feed, 2);
+    await tick(260);
+    await scrollTo(feed, 0);
+    expect(logged()).toHaveLength(3);
     for (const e of logged()) {
       expect(e.watchDurationMs).toBeGreaterThanOrEqual(250);
       expect(e.endedAt).toBeGreaterThanOrEqual(e.startedAt);

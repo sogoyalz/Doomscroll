@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { classify, cleanCaption, hasSignal } from '../src/shared/classifier.ts';
+import { classify, classifyDetailed, cleanCaption, hasSignal } from '../src/shared/classifier.ts';
 import { LEXICON, TIE_BREAK_ORDER } from '../src/shared/lexicon.ts';
 import { CATEGORIES } from '../src/shared/taxonomy.ts';
 
@@ -157,6 +157,11 @@ describe('signal weighting', () => {
     expect(viaCaption.category).toBe('breakup');
     expect(viaAudio.category).toBe('breakup');
     expect(viaAudio.confidence).toBeLessThan(viaCaption.confidence);
+  });
+
+  it('counts two words of a sound title for one of the caption', () => {
+    const title = classify(input({ audioName: 'heartbreak breakup' }));
+    expect(title.confidence).toBeCloseTo(classify(input({ captionText: 'heartbreak' })).confidence);
   });
 
   it('will not classify on a single half-weight audio hit alone', () => {
@@ -477,7 +482,10 @@ describe('the love-song rule and the soundtrack', () => {
       hashtags: [],
       audioName: 'Romantic love song',
     });
-    expect(result.category).toBe('neutral');
+    // The soundtrack must not label the reel. Since lexicon v16 the caption's
+    // own topic is read ("dresses" reaches "dress"), which was neutral before.
+    expect(result.category).not.toBe('romantic');
+    expect(result.category).toBe('fashion');
   });
 });
 
@@ -511,5 +519,55 @@ describe('topic evidence in captions', () => {
     const tagsOnly = classify(input({ hashtags: ['singer'] }));
     expect(classify(input({ captionText: '#singer', hashtags: ['Singer'] }))).toEqual(tagsOnly);
     expect(classify(input({ captionText: '#singer' }))).toEqual(tagsOnly);
+  });
+});
+
+describe('looking terms up by the words of a text', () => {
+  const matched = (captionText, category) =>
+    [...classifyDetailed(input({ captionText })).scores.find((score) => score.category === category).matched];
+
+  // Left out: terms that begin with a negation, which cancels them.
+  const unreachable = /\b(not|never|no)\b/;
+
+  it('finds every reachable lexicon word and phrase written in a caption', () => {
+    const missed = Object.entries(LEXICON).flatMap(([category, { words, phrases }]) =>
+      [...words, ...phrases].filter((term) => !unreachable.test(term.normalize('NFD')) &&
+        !matched(`so ${term} today`, category).includes(term)));
+    expect(missed).toEqual([]);
+  });
+
+  it.each([
+    ['sad', 'आँसू', 'ग़म'], ['breakup', 'बेवफ़ा'], ['angry', 'नाराज़'], ['romantic', 'इश्क़'], ['comedy', 'मज़ाक'],
+    ['dance', 'भांगड़ा'], ['sports', 'खिलाड़ी'], ['fashion', 'साड़ी', 'कपड़े'], ['travel', 'पहाड़ों'],
+    ['entertainment', 'फ़िल्म'], ['learning', 'पढ़ाई'], ['news', 'बड़ी खबर'], ['family', 'माँ के हाथ'],
+    ['vehicles', 'नई गाड़ी', 'पुरानी गाड़ी', 'गाड़ी की सर्विस'],
+  ])('reads %s terms with and without their Hindi dots, once', (category, ...terms) => {
+    for (const term of terms) {
+      const plain = term.normalize('NFD').replace(/\u093c/g, '').replace(/\u0901/g, '\u0902').normalize('NFC');
+      for (const written of [term.normalize('NFC'), term.normalize('NFD'), plain]) {
+        expect(matched(`आज ${written} है`, category), written).toEqual([plain]);
+      }
+    }
+  });
+
+  it('reads a Hindi tag like the same word in a caption, and still respects "not"', () => {
+    expect(classify(input({ hashtags: ['साड़ी'] }))?.category).toBe('fashion');
+    expect(classify(input({ captionText: 'मैं नाराज़ हूँ' }))?.category).toBe('angry');
+    expect(classify(input({ captionText: 'नाराज़ मत हो' }))?.category).toBe('neutral');
+  });
+
+  it('finds phrases whose first word is stretched or spelled another way', () => {
+    expect(matched('miiiss you so much', 'sad')).toEqual(matched('miss you so much', 'sad'));
+    expect(matched('dil tut gaya', 'breakup')).toEqual(matched('dil toot gaya', 'breakup'));
+  });
+
+  it('gives the same answer whatever was classified before', () => {
+    const captions = ['crying again tonight', 'easy pasta recipe', 'not crying, just pasta', 'crying again tonight'];
+    const plain = (captionText) => JSON.stringify(classifyDetailed(input({ captionText })), (_, value) =>
+      value instanceof Set ? [...value] : value);
+    const first = captions.map(plain);
+    for (let i = 0; i < 700; i++) classify(input({ captionText: `caption ${i}`, hashtags: [`tag${i}`] }));
+    expect(captions.toReversed().map(plain)).toEqual(first.toReversed());
+    expect(first[0]).toBe(first[3]);
   });
 });

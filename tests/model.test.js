@@ -6,7 +6,7 @@ import {
   TOPIC_LABELS,
   TONE_LABELS,
 } from '../src/shared/model-labels.ts';
-import { classifyWithModel } from '../src/background/model.ts';
+import { CANCELLED, cancelInference, classifyWithModel, recognizeMedia } from '../src/background/model.ts';
 import { classifyReel } from '../src/background/classify.ts';
 const input = {
   captionText: 'Playing violin in the orchestra',
@@ -147,4 +147,31 @@ it('passes the model content tags once and drops discovery tags and account ment
   expect(modelText({ captionText: '#Trending #Explore', hashtags: [], audioName: null })).toBe(
     '',
   );
+});
+
+it('preserves independent English OCR alongside a Hindi transcript', async () => {
+  chrome.runtime.sendMessage.mockImplementation(async message => ({ ...message, ok:true, data:null }));
+  await classifyWithModel({ ...input, screenText: 'आज हम क्रिकेट खेलेंगे\nCooking a tasty meal' });
+  expect(chrome.runtime.sendMessage.mock.calls[0][0].input.screenText).toBe('Cooking a tasty meal');
+});
+
+it('rejects misrouted, stale and wrong-revision inference results',async()=>{
+  for (const change of [{requestId:'other'},{build:'old'},{revision:'wrong'}]) {
+    chrome.runtime.sendMessage.mockImplementation(async message => ({...message,ok:true,...change,data:{category:'pets'}}));
+    await expect(classifyWithModel(input)).rejects.toThrow('Mismatched inference response');
+  }
+});
+
+describe('cancelling', () => {
+  it('stops the running request, frees the document, and lets the next one run', async () => {
+    chrome.runtime.sendMessage.mockReturnValue(new Promise(() => {}));
+    cancelInference(); // Nothing is running: no effect.
+    const running = recognizeMedia({ audio: 'silent' });
+    await vi.waitFor(() => expect(chrome.runtime.sendMessage).toHaveBeenCalled());
+    cancelInference();
+    await expect(running).rejects.toThrow(CANCELLED);
+    expect(chrome.offscreen.closeDocument).toHaveBeenCalledTimes(1);
+    chrome.runtime.sendMessage.mockResolvedValue({ ok: false, error: 'next ran' });
+    await expect(recognizeMedia({ audio: 'silent' })).rejects.toThrow('next ran');
+  });
 });

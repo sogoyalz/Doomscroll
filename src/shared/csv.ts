@@ -2,15 +2,19 @@
 //
 // Caption text is scraped from instagram.com, so every cell is
 // attacker-controlled. Beyond quote escaping this must defend against CSV
-// formula injection: a cell starting with = + - @ (or a leading tab/CR) is
-// evaluated as a live formula by Excel, Sheets, and Numbers, so a caption
-// reading `=HYPERLINK("http://evil","click")` would execute on open.
-// Prefixing a single quote makes spreadsheets treat it as literal text.
+// formula injection: a cell starting with = + - @ (in either width, or
+// after a leading tab or line break) is evaluated as a live formula by Excel,
+// Sheets, and Numbers, so a caption reading
+// `=HYPERLINK("http://evil","click")` would execute on open. Prefixing a
+// single quote makes spreadsheets treat it as literal text.
 
+import { effectiveCategory } from './review.js';
+import { describeEvent, isCurrent } from './analysis.js';
+import { sourceOutcomes } from './provenance.js';
 import { isSustained } from './measurement.js';
 import type { DetectionLogEntry, InterventionLogEntry, ReelEvent } from './types.js';
 
-const FORMULA_TRIGGER = /^[=+\-@\t\r]/;
+const FORMULA_TRIGGER = /^[=+\-@＝＋－＠\t\r\n]/;
 
 export function escapeCSV(value: unknown): string {
   let s = (value ?? '').toString();
@@ -36,6 +40,43 @@ const MAX_TIMESTAMP = 8.64e15;
  */
 function isoOrEmpty(ms: number): string {
   return Number.isFinite(ms) && Math.abs(ms) <= MAX_TIMESTAMP ? new Date(ms).toISOString() : '';
+}
+
+// The first group describes the immutable decision. Analysis columns describe
+// the saved interpretation, which a maintenance pass can replace.
+function provenance(e: ReelEvent) {
+  const a = e.audit;
+  const r = e.mediaReport;
+  const prior = e.priorAnalysis;
+  const outcomes = sourceOutcomes(e);
+  const attempted = (value?: string) => value ? ['read','empty','timeout','failed'].includes(value) : '';
+  return {
+    captureExtension: e.contentBuild?.split('/')[0], contentBuild: e.contentBuild,
+    workerBuild: a?.worker, delivery: a?.delivery, analysisState: a?.state ?? 'legacy',
+    analyzedAt: a ? isoOrEmpty(a.at) : '', captureClassifier: a?.classifier, captureTaxonomy: a?.taxonomy,
+    captureCategory: a?.category, captureTopic: a?.topic, captureTone: a?.tone,
+    captureScore: a?.score, captureStatus: a?.status, decisionReason: a?.reason,
+    captionAvailable: a?.caption, captureCompleteness: a?.completeness, hashtagsAvailable: a?.tags,
+    mediaState: a?.media, ocrAttempted: r ? attempted(r.ocr) : a ? false : '',
+    ocrStatus: r?.ocr ?? a?.media, speechAttempted: r ? attempted(r.speech) : a ? false : '',
+    speechStatus: r?.speech ?? a?.media,
+    detectedLanguage: r?.detectedLanguage, decoderLanguage: r?.language,
+    speechTask: r?.speechTask, speechRevision: a?.speechRevision,
+    retainedChannels: r?.sources?.join(' '), semanticStatus: a?.semantic ?? r?.semantic,
+    modelRevision: a?.revision, semanticInputLength: a?.candidates?.inputLength,
+    topCandidates: a?.candidates ? JSON.stringify(a.candidates) : '',
+    cacheClassifier: e.analysis?.classifierVersion, cacheTaxonomy: e.analysis?.taxonomyVersion,
+    analysisOrigin: e.minimized ? 'minimal-snapshot' : !e.analysis ? 'not-stored' : e.mediaReport ? 'media-snapshot'
+      : !isCurrent(e.analysis) ? 'outdated-snapshot' : e.reclassifiedAt ? 'reclassified'
+      : a ? 'capture-cache' : 'legacy-cache',
+    priorClassifier: prior?.classifier, priorTaxonomy: prior?.taxonomy,
+    priorCategory: prior?.category, priorScore: prior?.score, priorTopic: prior?.topic, priorTone: prior?.tone,
+    reclassifiedAt: e.reclassifiedAt ? isoOrEmpty(e.reclassifiedAt) : '',
+    reviewed: !!e.review,
+    captionOutcome: outcomes.caption, ocrOutcome: outcomes.ocr, speechOutcome: outcomes.speech,
+    modelOutcome: outcomes.model, modelContributed: outcomes.modelContributed,
+    queueMs: a?.queueMs, processMs: a?.processMs,
+  };
 }
 
 const REEL_EVENT_HEADER = [
@@ -71,6 +112,22 @@ const REEL_EVENT_HEADER = [
   'measurementVersion',
   'sustainedExposure',
   'captionCompleteness',
+  // Analysis (see shared/analysis.ts). Appended so existing column positions
+  // do not move. analysisScore is a heuristic, not a calibrated probability.
+  'analysisStatus',
+  'analysisTopic',
+  'analysisSecondaryTopics',
+  'analysisTone',
+  'analysisToneStatus',
+  'analysisSources',
+  'analysisScript',
+  'analysisClassifierVersion',
+  'analysisTaxonomyVersion',
+  // 1.5: words shown in the video that the page exposed as text.
+  'screenText',
+  // 1.5: the person's own label where they gave one, else the stored one.
+  'effectiveCategory',
+  ...Object.keys(provenance({} as ReelEvent)),
 ];
 
 /**
@@ -118,7 +175,35 @@ export function reelEventRow(e: ReelEvent): string {
     e.measurementVersion ?? 1,
     isSustained(e.watchDurationMs),
     e.captionCompleteness ?? 'unknown',
+    ...analysisColumns(e),
+    e.screenText ?? '',
+    effectiveCategory(e) ?? '',
+    ...Object.values(provenance(e)),
   ].map(escapeCSV).join(',');
+}
+
+/**
+ * The stored analysis, never a fresh one.
+ *
+ * Reading an old record with the current word lists and exporting the answer
+ * beside its capture time made one file look like two classifiers had run at
+ * once. An outdated record is exported as it was saved, with the version that
+ * made it; a record without an analysis leaves these columns empty.
+ */
+function analysisColumns(e: ReelEvent): (string | number)[] {
+  if (!e.analysis) return Array(9).fill('');
+  const a = isCurrent(e.analysis) ? describeEvent(e) : e.analysis;
+  return [
+    a.status,
+    a.topic ?? '',
+    a.secondaryTopics.join(' '),
+    a.tone ?? '',
+    a.toneStatus,
+    a.sources.join(' '),
+    a.inputs.script ?? '',
+    a.classifierVersion,
+    a.taxonomyVersion,
+  ];
 }
 
 const DETECTION_LOG_HEADER = [
@@ -202,6 +287,12 @@ const INTERVENTION_HEADER = [
   'breakEndedEarlyAt',
   'breakHeldMs',
   'deliveredAt',
+  // Appended in 1.4: where it was delivered and how its delivery ended
+  // (empty on rows saved before delivery states existed).
+  'channel',
+  'deliveryState',
+  'deliveryReason',
+  'mechanism',
 ];
 
 /**
@@ -221,9 +312,9 @@ export function interventionLogToCSV(entries: InterventionLogEntry[]): string {
     e.sessionId,
     e.level,
     e.category ?? '',
-    e.streak,
-    e.share.toFixed(3),
-    Number.isFinite(e.ratio) ? e.ratio.toFixed(2) : 'inf',
+    e.repetition ? '' : e.streak,
+    e.repetition ? '' : e.share.toFixed(3),
+    e.repetition ? '' : Number.isFinite(e.ratio) ? e.ratio.toFixed(2) : 'inf',
     e.outcome,
     e.respondedAt === null ? '' : isoOrEmpty(e.respondedAt),
     e.respondedAt === null ? '' : e.respondedAt - e.at,
@@ -236,6 +327,10 @@ export function interventionLogToCSV(entries: InterventionLogEntry[]): string {
       ? ''
       : e.breakEndedEarlyAt - e.breakStartedAt,
     e.deliveredAt == null ? '' : isoOrEmpty(e.deliveredAt),
+    e.channel ?? '',
+    e.deliveryState ?? '',
+    e.deliveryReason ?? '',
+    e.repetition ? 'repetition' : 'personalized',
   ]);
   return toCSV(INTERVENTION_HEADER, rows);
 }

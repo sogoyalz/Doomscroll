@@ -244,5 +244,131 @@
    "status": "VERIFIED",
    "commits": "a507e4b"
   }
- ]
+ ],
+ "strategic_assessment_2026_12_23": {
+  "commit": "92a07214db297347cfcd064b7733c58b80036a0e",
+  "report": "../DOOMSCROLL_FINAL_STRATEGIC_ASSESSMENT.md",
+  "issues": [
+   {
+    "id": "SA-01",
+    "severity": "P0",
+    "title": "Chrome Web Store serves 1.1.0, which records from install without asking",
+    "status": "OPEN",
+    "evidence": "Public listing read 2026-12-23; trackingEnabled default in 1.1.0 source",
+    "next": "Replacement prepared in release/limits-first; owner live test and submission"
+   },
+   {
+    "id": "SA-02",
+    "severity": "P0",
+    "title": "No signed-in live test of the current build",
+    "status": "BLOCKED_BY_OWNER",
+    "evidence": "No export or log of one exists",
+    "next": "docs/live-session-protocol.md"
+   },
+   {
+    "id": "SA-03",
+    "severity": "P0",
+    "title": "Missed one-minute reminder in the first live test unexplained",
+    "status": "UNVERIFIED",
+    "evidence": "docs/reminder-visibility.md",
+    "next": "Repeat in SA-02"
+   },
+   {
+    "id": "SA-04",
+    "severity": "P0",
+    "title": "Public privacy page and release page do not match the build",
+    "status": "PARTLY_FIXED",
+    "evidence": "docs/release-candidate.md",
+    "next": "Release page and texts updated; owner publishes the privacy page with the release"
+   },
+   {
+    "id": "SA-05",
+    "severity": "P1",
+    "title": "Limits reset after two minutes away; no daily limit",
+    "status": "OPEN",
+    "evidence": "src/shared/defaults.ts sessionGapThresholdMs",
+    "next": "feature/daily-limit"
+   },
+   {
+    "id": "SA-06",
+    "severity": "P1",
+    "title": "No human labels, so no accuracy",
+    "status": "BLOCKED_BY_OWNER",
+    "evidence": "No label file in the pilot folder",
+    "next": "research/first-labels"
+   },
+   {
+    "id": "SA-07",
+    "severity": "P1",
+    "title": "Word lists show no measurable gain on real Reels from version 16 to 25",
+    "status": "CONFIRMED",
+    "evidence": "241 to 250 of 770; 36 to 33 of 59; reserved set 43 of 48 throughout",
+    "next": "Freeze"
+   },
+   {
+    "id": "SA-08",
+    "severity": "P1",
+    "title": "Personalized reminder cannot act on the owner's history",
+    "status": "CONFIRMED",
+    "evidence": "At most 3 strong labels in 30 Reels, needs 5",
+    "next": "Folded away as experimental in release/limits-first"
+   },
+   {
+    "id": "SA-09",
+    "severity": "P1",
+    "title": "False-reminder limit missed",
+    "status": "CONFIRMED",
+    "evidence": "Seed 1224202611: 2 of 80 above 3.5%, worst 3.6%",
+    "next": "No more tuning before labels"
+   },
+   {
+    "id": "SA-10",
+    "severity": "P1",
+    "title": "Pilot label form too large for 50 Reels",
+    "status": "OPEN",
+    "evidence": "src/shared/content-contract.ts",
+    "next": "research/first-labels"
+   },
+   {
+    "id": "SA-11",
+    "severity": "P2",
+    "title": "Three injected faults of 18 not caught by unit tests",
+    "status": "FIXED",
+    "evidence": "Report section 5",
+    "next": "release/limits-first, not merged"
+   },
+   {
+    "id": "SA-12",
+    "severity": "P2",
+    "title": "tests/pipeline.test.js can fail on a busy computer",
+    "status": "FIXED",
+    "evidence": "One failure under load, passes alone",
+    "next": "release/limits-first, not merged"
+   },
+   {
+    "id": "SA-13",
+    "severity": "P2",
+    "title": "E5 Mini build not reproducible from a clean copy; licence unstated",
+    "status": "OPEN",
+    "evidence": "scripts/prepare-model.mjs stops",
+    "next": "Publish with licence or drop"
+   },
+   {
+    "id": "SA-14",
+    "severity": "P2",
+    "title": "Two issue registers and 105 documents",
+    "status": "OPEN",
+    "evidence": "docs/",
+    "next": "chore/fewer-docs"
+   },
+   {
+    "id": "SA-15",
+    "severity": "P3",
+    "title": "Historic 176-caption benchmark cannot be reproduced",
+    "status": "CLOSED_NOT_REPRODUCIBLE",
+    "evidence": "Captions not in the repository or its history",
+    "next": "Do not quote"
+   }
+  ]
+ }
 }

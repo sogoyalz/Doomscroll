@@ -1,3 +1,6 @@
+import type { ReelAnalysis } from './analysis.js';
+import type { DeliveryReason, DeliveryState } from './notification-health.js';
+
 export type Abstention = 'unsure' | 'other';
 export interface ReelReview {
   method?: 'hidden-prediction' | 'correction';
@@ -8,7 +11,8 @@ export interface ReelReview {
   tone: string | null;
   predictedTopic: string | null;
   predictedTone: string | null;
-  version: number;
+  /** Word-list version behind the reviewed prediction. Absent when the record does not say. */
+  version?: number;
   reviewedAt: number;
 }
 
@@ -27,11 +31,52 @@ export interface CaptureCalendar {
   watchMsByDay: Record<string, number>;
 }
 
+export interface CaptureAudit {
+  worker: string;
+  at: number;
+  /** Milliseconds from arrival to the start of work, and from there to the decision. Absent on older records. */
+  queueMs?: number;
+  processMs?: number;
+  delivery: 'live' | 'recovery' | 'extension';
+  state: 'final' | 'partial';
+  caption: boolean;
+  tags: boolean;
+  completeness: string;
+  media: string;
+  semantic: string;
+  revision?: string;
+  speechRevision?: string;
+  candidates?: CandidateSummary;
+  reason: string;
+  classifier: number;
+  taxonomy: number;
+  category: string | null;
+  topic: string | null;
+  tone: string | null;
+  score: number | null;
+  status: string;
+}
+export interface CandidateSummary {
+  topic: [string, number][];
+  tone: [string, number][];
+  inputLength: number;
+}
 export interface ReelEvent {
+  contentBuild?: string;
+  audit?: CaptureAudit;
+  priorAnalysis?: { classifier?: number; taxonomy?: number; category: string | null; score: number | null; topic?: string | null; tone?: string | null };
+  reclassifiedAt?: number;
   calendar?: CaptureCalendar;
   /** Indexed local days containing the start or an eligible interval. */
   captureDays?: string[];
+  mediaReport?: import('./media.js').MediaReport;
   classificationDetails?: ClassificationDetails;
+  /**
+   * Why the reel has its label (see analysis.ts). Saved with each view and
+   * refreshed by the lexicon-version pass; recomputed on read when its
+   * versions are stale. Minimal-mode views keep the one saved at capture.
+   */
+  analysis?: ReelAnalysis;
   /** Human labels kept separate from predictions; deleted with the reel. */
   review?: ReelReview;
   id: string; // uuid v4
@@ -49,6 +94,13 @@ export interface ReelEvent {
   hashtags: string[];
   audioName: string | null;
   /**
+   * Words shown in the video that the page exposed as text: Instagram's own
+   * "text that says …" image description, or subtitle cues already loaded by
+   * the player (see extractScreenText). Absent on views recorded before 1.5
+   * and null when the reel had none. Dropped in minimal mode like the caption.
+   */
+  screenText?: string | null;
+  /**
    * Who posted it. Added after the first 90 days of history, so events older
    * than that carry null and any per-author view must say so rather than
    * treating the gap as "no author".
@@ -63,6 +115,7 @@ export interface ReelEvent {
    */
   minimized?: true;
   /** "… more" marker seen at capture (see caption.ts). Absent on older views = unknown. */
+  captionRecovered?: true;
   captionCompleteness?: 'complete' | 'truncated' | 'missing';
   /** Measurement rules this view was recorded under (see measurement.ts). Absent = 1. */
   measurementVersion?: number;
@@ -78,6 +131,12 @@ export interface Session {
   dominantCategory: string | null;
 }
 
+export interface EvidenceCounts {
+  /** Word-list version the labels were made with. */
+  version: number;
+  counts: Record<string, number>;
+}
+
 export interface DailyAggregate {
   date: string; // YYYY-MM-DD, local time
   totalReels: number;
@@ -86,6 +145,8 @@ export interface DailyAggregate {
   avgReelsPerSec: number;
   longestBingeMs: number;
   categoryBreakdown: Record<string, number>; // category -> count
+  /** Reliable labels only, for reminders (see reminder-evidence.ts). Absent on older aggregates. */
+  evidence?: EvidenceCounts;
   /** Exposures with ≥ SUSTAINED_MS focused time. Absent on older aggregates. */
   sustainedReels?: number;
   /** Distinct shortcode identities. Absent on older aggregates. */
@@ -106,7 +167,31 @@ export interface UserSettings {
    */
   trackingEnabled: boolean;
   interventionEnabled: boolean;
+  repetitionEnabled: boolean;
   timeReminderMinutes: number;
+  /** Remind after this many Reels in a session; 0 = off. Independent of what they are about. */
+  reelReminderCount: number;
+  /** The same two limits for a whole day, however many sessions it has; 0 = off. */
+  dailyMinutes: number;
+  dailyReels: number;
+  /** A small card once this share of a daily limit is used, in percent; 0 = none. */
+  dailyWarnPercent: number;
+  /** At a daily limit: wait ten seconds before "Keep scrolling", and ask again later. */
+  dailyFirm: boolean;
+  /**
+   * Where reminders appear. 'page' renders on the Instagram tab, where
+   * rendering can be confirmed; 'desktop' uses a system notification (needs
+   * the optional permission) and falls back to the page when Chrome refuses
+   * it. Chrome accepting a desktop notification does not mean anyone saw it:
+   * the operating system can silence it.
+   */
+  reminderChannel: 'page' | 'desktop';
+  /**
+   * Reminders of both kinds are held back until this epoch-ms time; 0 = not
+   * paused. A pause always ends on its own, so reminders never stay off by
+   * accident. Tracking and detection carry on underneath.
+   */
+  remindersPausedUntil: number;
   /**
    * Renders the on-page diagnostic panel while scrolling Instagram.
    *
@@ -125,6 +210,7 @@ export interface UserSettings {
    * pseudonym of the reel — no captions, hashtags, audio or creators.
    */
   collectionMode: 'standard' | 'minimal';
+  mediaAnalysis: boolean;
   classificationMode: 'local-rules' | 'local-ml';
   patternWindowSize: number; // e.g. 15
   patternDominantThreshold: number; // e.g. 0.6
@@ -140,7 +226,9 @@ export interface UserSettings {
 }
 
 export interface ClassificationResult {
+  candidates?: CandidateSummary;
   details?: ClassificationDetails;
+  analysis?: ReelAnalysis;
   category: string;
   confidence: number;
   subtags: string[];
@@ -178,6 +266,10 @@ export interface DetectionLogEntry {
   chargedSample: number;
   baselineSample: number;
   streak: number;
+  /** Reels of the category anywhere in the window. Absent on rows before 2.0. */
+  windowCount?: number;
+  /** Of the last five classified reels, how many were the category. Absent before 1.5. */
+  recentCount?: number;
   reason: string | null;
   /** Which rule fired: 'dominance', or null when none did. */
   trigger: string | null;
@@ -232,12 +324,25 @@ export interface DetectionLogEntry {
  * interruption is costing attention and buying nothing.
  */
 export interface InterventionLogEntry {
+  repetition?: boolean;
   id: string;
   at: number;
   sessionId: string;
   level: InterventionLevel;
   /** Confirmed delivery time. Undefined on legacy rows; null if delivery failed. */
   deliveredAt?: number | null;
+  /** Where it was delivered. Absent on rows from before 2.0 (desktop for notify, page otherwise). */
+  channel?: 'page' | 'desktop';
+  /**
+   * Where the reminder is in its lifecycle (see notification-health.ts):
+   * requested → api-accepted (desktop: Chrome took it, the system may have
+   * hidden it) or rendered (the page confirmed it) → one terminal state.
+   * `outcome` stays the person's answer; this is what happened to delivery.
+   * Absent on rows from before 2.0.
+   */
+  deliveryState?: DeliveryState;
+  /** Why it failed, was cancelled or expired, or why desktop delivery was not used. */
+  deliveryReason?: DeliveryReason | null;
   /** The content pattern that prompted it. Never a claim about the person. */
   category: string | null;
   streak: number;
@@ -282,5 +387,5 @@ export interface InterventionLogEntry {
 // fields, which the background worker fills in.
 export type NewReelEvent = Omit<
   ReelEvent,
-  'category' | 'categoryConfidence' | 'subtags' | 'review' | 'classificationDetails'
+  'category' | 'categoryConfidence' | 'subtags' | 'review' | 'classificationDetails' | 'analysis'
 >;

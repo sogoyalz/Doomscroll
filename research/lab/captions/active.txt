@@ -1,0 +1,125 @@
+## sports
+en: Extra time, one nil down, and the keeper comes up for the corner
+en: She ran the last lap with one shoe {uplifting}
+en: The umpire will be hearing about that one for years {angry}
+en: Under-12s final and my nerves are worse than theirs {anxious +family}
+en: Slow motion of that backhand down the line
+en: Forty thousand people and you could hear the net {uplifting}
+en: Table tennis in the garage turned serious {humorous}
+en: He has been bowling that same slower one since school
+en: Wrestling meet day, weigh-in at dawn {vlog}
+en: Best saves of the month, number three is unfair {montage}
+en: Our captain announced she is hanging up her boots {sad}
+en: Rowing crew at 5am, river like glass {uplifting}
+en: Offside explained with salt shakers {tutorial}
+en: They were bottom of the league in October {uplifting}
+en: First time on skis, second time on my back {humorous +travel}
+en: Relay baton drop, hearts drop {sad}
+hi: आखिरी ओवर में बारह रन चाहिए थे और फिर यह हुआ
+hi: गाँव की कबड्डी, मिट्टी और शोर
+hi: गोल्ड जीतकर सीधे माँ के गले लगी {uplifting +family}
+hi: हमारी टीम फिर सेमीफाइनल में बाहर {sad}
+hi: अखाड़े में सुबह चार बजे की शुरुआत {+fitness}
+hi: गली में खिड़की टूटी और सारे खिलाड़ी गायब {humorous}
+hi: भाला फेंकने की सही तकनीक {tutorial}
+hi: रेफरी का फैसला समझ से बाहर है {angry}
+hi: दौड़ में नंगे पाँव जीता यह लड़का {uplifting}
+hi: फुटबॉल का इतना सुंदर गोल पहले नहीं देखा
+hl: Last over ka thriller, dil haath mein tha
+hl: Coach ne bola tha tu nahi kar payega {uplifting}
+hl: Gully mein out hone ke baad bat leke ghar {humorous}
+hl: Kya catch pakda hai boundary pe
+hl: Badminton court mein papa ne mujhe hara diya {humorous +family}
+hl: Hockey team ki bus subah 5 baje nikli, final hai aaj {vlog}
+hl: Penalty miss ki, poori raat neend nahi aayi {sad}
+hl: State level select ho gayi meri behen {uplifting +family}
+hl: Third umpire so raha tha kya {angry}
+hl: Marathon ka 35th kilometre, pair jawab de gaye {+fitness}
+hl: Stadium ka mahaul dekho, awaaz sunke rongte {uplifting}
+hl: Spin kaise padhte hain batsman, simple trick {tutorial}
+hl: Haar gaye lekin izzat jeet li
+hl: Kushti mein pakad ka khel samjho {tutorial}
+
+## fitness
+en: Thirty push-ups a day for thirty days, honest update {vlog}
+en: Fix your squat depth with a chair {tutorial}
+en: The treadmill and I are no longer on speaking terms {humorous}
+en: She deadlifted twice her bodyweight at 58 {uplifting}
+en: No equipment, small room, twenty minutes {tutorial}
+en: Rest days are training too {talking-head}
+en: Your lower back hurts because your hips are asleep {tutorial +health}
+en: Week 1 vs week 20, same mirror {montage uplifting}
+en: When someone is doing curls in the squat rack {humorous angry}
+en: Couch to five kilometres, run number three {vlog}
+en: Resistance band routine for tight shoulders {tutorial}
+en: Protein is not magic, sleep is {talking-head +health}
+en: Pull-up progression from zero to one {tutorial}
+en: Skipping rope for a hundred seconds is evil {humorous}
+en: Trainer cancelled, did it anyway {uplifting}
+en: Morning mobility before the desk swallows me
+hi: बिना मशीन के सीना चौड़ा करने की कसरत {tutorial}
+hi: सूर्य नमस्कार के बारह चरण सही ढंग से {tutorial}
+hi: पेट कम करने का कोई शॉर्टकट नहीं है भाई {talking-head}
+hi: पहले दिन दस दंड, आज सौ {uplifting}
+hi: घुटने में दर्द हो तो यह वाली एक्सरसाइज छोड़ दो {tutorial +health}
+hi: वजन उठाते समय साँस कब छोड़ें {tutorial}
+hi: जिम का पहला महीना, सीढ़ियाँ चढ़ना भी मुश्किल {humorous}
+hi: रोज़ सुबह पाँच किलोमीटर, अब आदत बन गई {uplifting}
+hi: साठ साल की अम्मा का प्लैंक देखिए {uplifting}
+hi: पसीना बहाओ, बहाने नहीं {uplifting}
+hl: Leg day ke baad seedhiyan dushman lagti hain {humorous}
+hl: Plank ka 1 minute 1 ghante jaisa hota hai {humorous}
+hl: 90 kilo se 72, bina crash diet {uplifting montage}
+hl: Biceps nahi ban rahe? Form dekho apna {tutorial}
+hl: Subah 5 baje uthne ka mann nahi tha, phir bhi gaya {uplifting}
+hl: Surya namaskar 21 din challenge, day 9 {vlog}
+hl: Warm up skip kiya tha, ab bhugat raha hoon {humorous}
+hl: Ghar ki seedhiyon pe cardio, no gym {tutorial}
+hl: Trainer ne bola last set, jhooth tha {humorous}
+hl: Creatine lena chahiye ya nahi {talking-head +health}
+hl: Shoulder press mein yeh galti sab karte hain {tutorial}
+hl: Pair kaanp rahe hain par ek rep aur {uplifting}
+hl: Running shuru karo aise, saans nahi phoolegi {tutorial}
+hl: Gym ki membership li, gaya sirf do din {humorous}
+
+## health
+en: Signs you are low on iron, from a doctor {talking-head}
+en: What a panic attack can feel like and what helps {talking-head anxious}
+en: Physiotherapist shows how to get out of bed after surgery {tutorial}
+en: One year since my last chemo {uplifting}
+en: Please wear sunscreen, my mole was not just a mole {talking-head}
+en: How to do CPR while help is on the way {tutorial}
+en: Migraine day. Curtains closed. Phone on low. {sad}
+en: Your gut has its own nervous system {animation +science}
+en: Stop putting cotton buds in there {humorous talking-head}
+en: Living with type one diabetes, a normal Wednesday {vlog}
+en: Donate blood this Saturday at the town hall {advertisement}
+en: The waiting room at the clinic, hour three {angry}
+en: Why your eyelid twitches and when to worry {talking-head}
+en: Nurse on a night shift, what is in my pockets {vlog +careers}
+en: Therapy is not only for a crisis {talking-head}
+en: Snoring can be a warning, ask for a sleep study {talking-head}
+hi: बच्चे को तेज बुखार हो तो पहले क्या करें {tutorial +family}
+hi: शुगर के मरीज फल खा सकते हैं या नहीं {talking-head +food}
+hi: दवाई हमेशा समय पर, चाहे ठीक लगे {talking-head}
+hi: गर्मी में लू लगने के लक्षण पहचानिए {talking-head}
+hi: दादी की खाँसी का घरेलू इलाज, डॉक्टर की राय {talking-head +family}
+hi: रीढ़ का ऑपरेशन हुआ, आज पहला कदम चली {uplifting}
+hi: नींद पूरी न हो तो शरीर में क्या होता है {talking-head}
+hi: ब्लड प्रेशर घर पर सही कैसे नापें {tutorial}
+hi: अस्पताल का बिल देखकर दिल बैठ गया {sad +finance}
+hi: दाँत का दर्द रात को ही क्यों बढ़ता है {talking-head}
+hl: Dengue hua tha, platelets 20 hazaar tak gir gaye the
+hl: Doctor saab bataiye, din mein kitna paani {talking-head}
+hl: Aankhon ka number badh raha hai? Yeh aadat chhodo {talking-head}
+hl: Acidity ki goli roz lena khatarnak hai {talking-head}
+hl: Mental health pe ghar mein baat karna itna mushkil kyun hai {sad talking-head}
+hl: Vitamin D ki kami, sirf dhoop se theek hogi kya {talking-head}
+hl: Hospital ke corridor mein raat bhar, papa ab theek hain {uplifting +family}
+hl: First aid box mein yeh 6 cheezein rakho {tutorial}
+hl: Thyroid wali morning routine {vlog}
+hl: Injection se aaj bhi utna hi darr lagta hai {humorous}
+hl: Fracture ke baad pehli baar chala {uplifting}
+hl: Allergy season aa gaya, naak band {humorous}
+hl: PCOS ke baare mein yeh myths band karo {talking-head}
+hl: Baba ne ilaaj bola, doctor ne sach bataya {angry talking-head}

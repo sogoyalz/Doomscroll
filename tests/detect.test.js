@@ -7,6 +7,7 @@ import {
   recordReelView,
 } from '../src/background/db.ts';
 import { runDetection } from '../src/background/detect.ts';
+import { LEXICON_VERSION } from '../src/shared/lexicon.ts';
 import { DEFAULT_SETTINGS } from '../src/shared/defaults.ts';
 import { MIN_BASELINE_DAYS } from '../src/shared/patterns.ts';
 import { localDateKey, startOfLocalDayBefore } from '../src/shared/time.ts';
@@ -60,6 +61,7 @@ async function seedBaseline(breakdown, dayCount = MIN_BASELINE_DAYS) {
       avgReelsPerSec: 0.2,
       longestBingeMs: 60_000,
       categoryBreakdown: breakdown,
+      evidence: { version: LEXICON_VERSION, counts: breakdown },
     });
   }
 }
@@ -213,6 +215,7 @@ describe('runDetection', () => {
       avgReelsPerSec: 0.2,
       longestBingeMs: 60_000,
       categoryBreakdown: { sad: 500 },
+      evidence: { version: LEXICON_VERSION, counts: { sad: 500 } },
     });
     await seedBaseline({ joyful: 40, sad: 8 });
     await seedRecentReels('sad', 15);
@@ -338,6 +341,7 @@ describe('logged context, never acted on', () => {
         avgReelsPerSec: 0.2,
         longestBingeMs: 60_000,
         categoryBreakdown: { joyful: 45, sad: 5 },
+        evidence: { version: LEXICON_VERSION, counts: { joyful: 45, sad: 5 } },
       });
     }
     await seedRecentReels('sad', 15);

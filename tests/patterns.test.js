@@ -16,6 +16,7 @@ import {
   MAX_CLUSTERING,
   concentrationPValue,
   effectiveCounts,
+  categoryClustering,
   feedClustering,
 } from '../src/shared/patterns.ts';
 import { UNCLASSIFIED } from '../src/shared/aggregation.ts';
@@ -491,6 +492,43 @@ describe('clustered feeds', () => {
   const mixedHistory = (length) =>
     spread({ sad: 15, joyful: 15, motivational: 15, food: 25, comedy: 25, neutral: 25 }).slice(0, length);
 
+  /** Single emotional reels of every kind, and "sad" arriving four at a time: a trend misread again and again. */
+  const falseRuns = (length) => {
+    const out = [];
+    for (let b = 0; out.length < length; b++) {
+      out.push(...mixedHistory(20).filter((e) => e.category !== 'sad'), ...(b % 2 ? runOf('sad', 4) : []));
+    }
+    return out.slice(0, length);
+  };
+
+  it('discounts a category that keeps arriving in runs more than the feed as a whole', () => {
+    const history = falseRuns(400);
+    expect(categoryClustering(history, 'sad')).toBeGreaterThan(feedClustering(history) + 0.1);
+    // The others arrive singly, and are discounted no more than the feed.
+    expect(categoryClustering(history, 'joyful')).toBeCloseTo(feedClustering(history), 10);
+  });
+
+  it('never discounts less than the feed as a whole shows', () => {
+    for (const history of [stickyHistory(120), stickyHistory(600), mixedHistory(120), topicRunsHistory(300), falseRuns(200)]) {
+      for (const category of [...CHARGED, 'breakup']) {
+        const rho = categoryClustering(history, category);
+        expect(rho).toBeGreaterThanOrEqual(feedClustering(history));
+        expect(rho).toBeLessThanOrEqual(MAX_CLUSTERING);
+      }
+    }
+    expect(categoryClustering(stickyHistory(30), 'sad')).toBe(0);
+  });
+
+  it('leaves a first loop alone, but not one more run of a category that always comes in runs', () => {
+    const window = [...runOf('sad', 8), ...spread({ food: 11, comedy: 11 })];
+    const usual = days(MIN_BASELINE_DAYS, { sad: 9, joyful: 8, food: 40, comedy: 40 });
+    const judge = (clusteringHistory) => detectPattern(window, usual, { ...config, clusteringHistory });
+    const first = judge(mixedHistory(400).filter((e) => e.category !== 'sad'));
+    const again = judge(falseRuns(400));
+    expect(first.clustering).toBe(0);
+    expect(again.pValue).toBeGreaterThan(first.pValue * 2);
+  });
+
   it('estimates nothing from too little history', () => {
     expect(feedClustering([])).toBe(0);
     expect(feedClustering(stickyHistory(30))).toBe(0);
@@ -561,5 +599,18 @@ describe('clustered feeds', () => {
   it('defaults to the session beyond the window when no history is supplied', () => {
     const result = detectPattern([...window, ...stickyHistory(120)], baseline, loose);
     expect(result.clustering).toBeGreaterThan(0.3);
+  });
+});
+
+describe('recentCount', () => {
+  it('counts the category among the last five classified reels, skipping unclassified ones', async () => {
+    const { recentCount, FRESH_WINDOW } = await import('../src/shared/patterns.ts');
+    expect(FRESH_WINDOW).toBe(5);
+    // Newest first.
+    const feed = ['sad', null, 'comedy', 'sad', null, 'food', 'music', 'sad', 'sad'].map(event);
+    // Classified, newest first: sad comedy sad food music | sad sad (outside).
+    expect(recentCount(feed, 'sad')).toBe(2);
+    expect(recentCount(feed, 'comedy')).toBe(1);
+    expect(recentCount([], 'sad')).toBe(0);
   });
 });

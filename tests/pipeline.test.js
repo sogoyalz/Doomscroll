@@ -1,8 +1,10 @@
+import { BUILD } from '../src/shared/runtime.ts';
 import 'fake-indexeddb/auto';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../src/shared/defaults.ts';
 import { SETTINGS_KEY } from '../src/shared/settings.ts';
-import { keepPendingView, readPendingViews } from '../src/shared/pending-views.ts';
+import { keepPendingView, PENDING_VIEW_PREFIX, readPendingViews } from '../src/shared/pending-views.ts';
+import { LEXICON_VERSION } from '../src/shared/lexicon.ts';
 import { localDateKey, startOfLocalDayBefore } from '../src/shared/time.ts';
 import {
   closeDB,
@@ -19,6 +21,9 @@ let receive;
 let alarm;
 const notifications = [];
 const tabMessages = [];
+/** Called by the storage below when the last waiting view is taken out of it. */
+let onEmpty = null;
+const pendingKeys = () => Object.keys(store).filter((key) => key.startsWith(PENDING_VIEW_PREFIX));
 globalThis.chrome = {
   runtime: {
     id: 'test',
@@ -52,6 +57,7 @@ globalThis.chrome = {
       },
       async remove(keys) {
         for (const key of Array.isArray(keys) ? keys : [keys]) delete store[key];
+        if (!pendingKeys().length) onEmpty?.();
       },
     },
   },
@@ -97,6 +103,7 @@ function send(
   },
 ) {
   if (type === 'REEL_VIEW_LOGGED' && sender.tab) {
+    payload = { ...payload, contentBuild: BUILD };
     vi.mocked(Date.now).mockReturnValue(Math.max(Date.now(), payload.endedAt));
     sender = { ...sender, url: 'https://www.instagram.com/reels/synthetic/' };
   }
@@ -111,10 +118,11 @@ async function baseline() {
       avgReelsPerSec: 0.1,
       longestBingeMs: 60_000,
       categoryBreakdown: { joyful: 90, sad: 10 },
+      evidence: { version: LEXICON_VERSION, counts: { joyful: 90, sad: 10 } },
     });
 }
 beforeEach(async () => {
-  store = { [SETTINGS_KEY]: { ...DEFAULT_SETTINGS, interventionEnabled: true } };
+  store = { [SETTINGS_KEY]: { ...DEFAULT_SETTINGS, trackingEnabled: true, interventionEnabled: true } };
   notifications.length = 0;
   tabMessages.length = 0;
   vi.spyOn(Date, 'now').mockReturnValue(NOW);
@@ -126,6 +134,19 @@ beforeEach(async () => {
   });
 });
 afterEach(() => vi.restoreAllMocks());
+/**
+ * Fires the retry alarm and waits for the save that empties the queue, then for
+ * the rest of that save: a read is queued behind it. Nothing here watches a clock.
+ */
+async function recoverPending() {
+  expect(pendingKeys().length).toBeGreaterThan(0);
+  const empty = new Promise((resolve) => { onEmpty = resolve; });
+  alarm({ name: 'doomscroll:delivery' });
+  await empty;
+  onEmpty = null;
+  await send('GET_SESSIONS', {});
+  expect(await readPendingViews()).toHaveLength(0);
+}
 
 describe('real storage → classification → detection → intervention pipeline', () => {
   it('reaches every default intervention level within the default dominance window', async () => {
@@ -135,9 +156,10 @@ describe('real storage → classification → detection → intervention pipelin
         ok: true,
         data: { queued: true },
       });
-    expect(notifications).toHaveLength(1);
-    expect(tabMessages.map((message) => message.level)).toEqual(['overlay', 'block']);
-    expect(tabMessages[1]).toMatchObject({ tabId: 42, streak: 20 });
+    // Every level on the page by default: no desktop permission needed.
+    expect(notifications).toHaveLength(0);
+    expect(tabMessages.map((message) => message.level)).toEqual(['notify', 'overlay', 'block']);
+    expect(tabMessages[2]).toMatchObject({ tabId: 42, streak: 20 });
     expect((await getSession('session-current')).reelCount).toBe(25);
     const decisions = await getInterventionLog();
     expect(decisions).toHaveLength(3);
@@ -163,7 +185,15 @@ describe('real storage → classification → detection → intervention pipelin
       detected: false,
       reason: 'insufficient-window-sample',
     });
-    expect(tabMessages).toHaveLength(2);
+    expect(tabMessages).toHaveLength(3);
+  });
+
+  it('uses a desktop notification for the gentlest level when chosen', async () => {
+    store[SETTINGS_KEY] = { ...store[SETTINGS_KEY], reminderChannel: 'desktop' };
+    await baseline();
+    for (let i = 0; i < 25; i++) await send('REEL_VIEW_LOGGED', event(i));
+    expect(notifications).toHaveLength(1);
+    expect(tabMessages.map((message) => message.level)).toEqual(['overlay', 'block']);
   });
 
   it('deduplicates concurrent retries in events, session totals, and detection', async () => {
@@ -188,8 +218,7 @@ describe('real storage → classification → detection → intervention pipelin
   it('recovers pending views after an alarm without interrupting an unrelated tab', async () => {
     await baseline();
     for (let i = 0; i < 25; i++) await keepPendingView(event(i));
-    alarm({ name: 'doomscroll:delivery' });
-    await vi.waitFor(async () => expect(await readPendingViews()).toHaveLength(0));
+    await recoverPending();
     expect(await getAllReelEvents()).toHaveLength(25);
     expect(notifications).toHaveLength(0);
     expect(tabMessages).toHaveLength(0);
@@ -238,8 +267,7 @@ it('delivers a block when pending recovery saves the triggering view before its 
   for (let i = 0; i < 19; i++) await send('REEL_VIEW_LOGGED', event(i), extensionPage);
   const last = event(19);
   await keepPendingView(last);
-  alarm({ name: 'doomscroll:delivery' });
-  await vi.waitFor(async () => expect(await readPendingViews()).toHaveLength(0));
+  await recoverPending();
   await send('GET_STATS', { range: 'today' }, extensionPage);
   expect(await getAllReelEvents()).toHaveLength(20);
   expect(tabMessages).toHaveLength(0);

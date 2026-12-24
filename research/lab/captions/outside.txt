@@ -1,0 +1,125 @@
+# `other`: a clear subject that none of the 27 topics names. Used as out-of-scope text.
+## other
+en: Knots every sailor learns in the first week {tutorial}
+en: Pressure washing a driveway, no talking, just water
+en: How a lock is picked, shown on a clear practice lock {tutorial}
+en: Abandoned water park, thirty years later
+en: Handcuffs, zip ties and duct tape: a safety instructor explains how people get free {tutorial}
+en: The world's longest escalator, start to finish
+en: Metal detecting on a farm, look at this buckle
+en: Fire station drill, boots on in eleven seconds
+en: Counting ballots of our chess club treasurer election {humorous amb}
+en: How concrete is poured on the fortieth floor
+en: Marbles running through a wooden maze
+en: Stamp collecting is not dead, here is my album
+en: What the colours on a shipping container mean {talking-head}
+en: Letter from a prison pen pal, read aloud
+en: Card trick revealed, watch the left thumb {tutorial}
+en: Volunteers cleared nine tonnes of rubbish from the canal {uplifting}
+en: How to read a paper map and use a compass {tutorial amb}
+en: Coin spinning for four minutes straight
+en: Old lighthouse keeper logbooks from 1902
+en: Ghost caught on the corridor camera? {anxious}
+en: Your star sign and the week ahead {talking-head}
+en: Tarot pull for whoever sees this {talking-head}
+en: Moving a whole house on a lorry
+en: Sign language alphabet, slow version {tutorial amb}
+hi: कुएँ की खुदाई, बीस फुट नीचे पानी निकला
+hi: रस्सी से गाँठ बाँधने के तीन तरीके {tutorial}
+hi: इस हवेली में रात को कोई नहीं रुकता {anxious}
+hi: हाथ की सफाई, सिक्का कहाँ गया {performance}
+hi: आज का राशिफल, सिंह और कन्या {talking-head}
+hi: पुराने सिक्कों का मेरा संग्रह
+hi: ईंट भट्ठे में ईंट कैसे बनती है
+hi: पतंग का माँझा तैयार करना {tutorial}
+hi: कारखाने में माचिस कैसे बनती है
+hi: खेत में पहली बार ट्रैक्टर से जुताई, गेहूँ की बुवाई {amb}
+hi: नदी की सफाई में जुटे सौ लोग {uplifting}
+hi: घड़ी की मरम्मत करने वाले चाचा की दुकान
+hl: Magic trick ka raaz, patta kahan gaya {tutorial}
+hl: Bhoot bangla mein ek raat, asli camera footage {anxious vlog}
+hl: Factory mein pencil kaise banti hai dekho
+hl: Mithun rashi walon ke liye yeh hafta {talking-head}
+hl: Machine se borewell khodna, 300 feet
+hl: Police wale ne raste mein buzurg ko sadak paar karayi {uplifting}
+hl: Purane note aur coin ka collection dekho
+hl: Vastu ke hisaab se mukhya dwar {talking-head amb}
+hl: Domino ke 10 hazaar tukde, ek dhakka {montage}
+hl: Kabaadi wale ke paas kya kya milta hai
+hl: Crane operator ka cabin kaisa hota hai {vlog amb}
+hl: Haath dekh ke bhavishya batane wale baba {talking-head}
+en: Demolition of the old cinema tower, three seconds flat {amb}
+en: Yo-yo tricks in the rain {performance}
+en: How banknotes are printed {amb}
+en: Bottle thrown from the third floor lands upright
+en: Lost ring found by a diver after two hours {uplifting}
+en: What the tattooed numbers on this railway sleeper mean
+hi: बोतल का ढक्कन बिना हाथ लगाए खोलना
+hi: खंभे पर चढ़ने का अनोखा तरीका
+hi: गुमशुदा बुजुर्ग को घर पहुँचाया, मदद करें शेयर करें {uplifting}
+hl: Sapne mein saanp dikhe toh kya matlab {talking-head}
+hl: Rassi kood ke building se utarna, rescue training {amb}
+hl: Kagaz ka jahaz 80 meter uda
+
+# No subject can be read from the words alone.
+## no-clear-subject
+en: wait for it
+en: no words
+en: Part 2 is on my page
+en: 🔥🔥🔥
+en: Tag someone who needs to see this #viral #fyp
+en: just this
+en: Friday mood
+en: The way he looked back though
+en: follow for more #explorepage
+en: I cannot believe this happened
+en: #trending #reels
+en: Link in bio
+en: ok but why is this so true {humorous}
+en: Not me doing this again {humorous}
+en: Say less
+en: 😭😭 {amb}
+en: Day 14
+en: who else
+en: That's it, that's the caption
+en: Volume up
+hi: अंत तक जरूर देखना
+hi: बस यूँ ही
+hi: क्या बोलते हो
+hi: ❤️🙏
+hi: शेयर करो सबको
+hi: आगे क्या हुआ, अगले भाग में
+hi: कुछ बातें कही नहीं जातीं {amb}
+hi: फॉलो कर लो यार
+hi: ये देखो
+hi: सच है या झूठ
+hi: आज का दिन
+hi: कमेंट में बताओ
+hl: Last tak dekhna
+hl: Bas aise hi
+hl: Kya bolti public
+hl: Yeh toh hona hi tha
+hl: Dost ko tag karo
+hl: Sahi pakde hain {humorous}
+hl: Ruko zara, sabar karo
+hl: Bolo haan ya na
+hl: Aisa kaun karta hai bhai {humorous}
+hl: Mood 🖤 {amb}
+hl: Part 3 chahiye kya
+hl: Samajhne wale samajh gaye
+hl: Phir se wahi
+hl: Dekho dekho
+hl: Koi baat nahi
+hl: Aur batao
+en: New post soon
+en: hi
+hi: वाह
+hl: Full video YouTube pe
+en: tell me I'm wrong
+en: 10/10
+hi: रुको अभी
+hl: Itna sannata kyun hai bhai {humorous}
+en: idk what to caption this
+hi: नई वीडियो आ गई
+hl: Socha share kar doon
+en: before / after

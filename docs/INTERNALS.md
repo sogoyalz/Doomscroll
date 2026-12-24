@@ -334,20 +334,20 @@ it would be offering a setting that does nothing.
 
 | Key | Holds | Survives CLEAR_DATA |
 |---|---|---|
-| `doomscroll:settings` | User settings | **Yes** — clearing history is not asking to be re-onboarded |
-| `doomscroll:session` | Current session id | Yes |
-| `doomscroll:dirtyDays` | Days awaiting rollup | No |
-| `doomscroll:break` | Active break | No |
-| `doomscroll:interventionState` | Cooldowns, per-session firing | Yes |
-| `doomscroll:extractionHealth` | Rolling extraction counters | Yes |
-| `doomscroll:storageFailure` | The last failed write, if any | Yes |
-| `doomscroll:lexiconVersion` | Last-seen classifier fingerprint | Yes |
+| `doomscroll:settings` | User settings | **Yes**: clearing history is not asking to be re-onboarded |
+| `doomscroll:discardViewsBefore` | Views that began before this are not saved | Yes: it is the time of the deletion |
+| `doomscroll:dataNotice`, `doomscroll:reminderSetup` | A question not answered yet; whether the setup card was closed | Yes |
+| `doomscroll:lexiconVersionWithEvidence` | Last-seen classifier fingerprint | Yes |
+| `doomscroll:retentionPending` | A shorter policy or scheduled cleanup still has work pending. Retry on worker start or before the next retention change | No |
+| `doomscroll:lastPrune` | When history past its retention was last deleted | Yes |
+| `doomscroll:clearing`, `doomscroll:rebuildDays` | A deletion or recount in progress, finished by the next worker (`maintenance.ts`) | No |
+| everything else | Session, limits, breaks, cooldowns, queues, health counters | No |
 
-The two that are cleared are transient state that would otherwise outlive the
-history it refers to: a break would keep interrupting someone who just asked
-for everything to be forgotten, and the dirty-day queue would roll the deleted
-days up as **empty aggregates** on the next alarm, putting them back on the
-charts.
+`tests/interruptions.test.js` reads every key from the source and fails when a
+new one is neither deleted nor listed there. Left behind, a break would keep
+interrupting someone who asked for everything to be forgotten, and the dirty-day
+queue would roll the deleted days up as **empty aggregates**, putting them back
+on the charts.
 
 ### Aggregation
 

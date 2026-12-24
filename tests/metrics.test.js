@@ -64,3 +64,33 @@ describe('evaluation metrics', () => {
     expect(one[1]).toBeGreaterThan(0.75);
   });
 });
+
+describe('selective accuracy metrics', () => {
+  it('reports accuracy of the most confident share at each coverage level', async () => {
+    const { riskCoverage } = await import('../scripts/lib/metrics.mjs');
+    const items = [
+      { confidence: 0.9, correct: true },
+      { confidence: 0.8, correct: true },
+      { confidence: 0.4, correct: false },
+      { confidence: 0.3, correct: true },
+    ];
+    // Six labelled, two abstained: full coverage is unreachable.
+    const curve = riskCoverage(items, 6, [1 / 3, 2 / 3, 1]);
+    expect(curve[0]).toMatchObject({ answered: 2, accuracy: 1, reachable: true });
+    expect(curve[1]).toMatchObject({ answered: 4, accuracy: 0.75, reachable: true });
+    expect(curve[2]).toMatchObject({ answered: 4, accuracy: 0.75, reachable: false });
+  });
+
+  it('computes expected calibration error from binned gaps', async () => {
+    const { expectedCalibrationError } = await import('../scripts/lib/metrics.mjs');
+    // Bin [0.8,1): confidence 0.9, accuracy 1 → gap 0.1, weight 0.5.
+    // Bin [0.2,0.4): confidence 0.3, accuracy 0 → gap 0.3, weight 0.5.
+    const result = expectedCalibrationError([
+      { confidence: 0.9, correct: true },
+      { confidence: 0.3, correct: false },
+    ]);
+    expect(result.ece).toBeCloseTo(0.2, 10);
+    expect(result.bins.filter((bin) => bin.n)).toHaveLength(2);
+    expect(expectedCalibrationError([])).toBeNull();
+  });
+});

@@ -2,16 +2,29 @@ import { MIN_WINDOW_SAMPLE } from './patterns.js';
 import type { UserSettings } from './types.js';
 
 export const DEFAULT_SETTINGS: UserSettings = {
-  // On by default — the extension does nothing useful otherwise — but the
-  // user can stop it from the popup in one click without uninstalling.
-  trackingEnabled: true,
+  // Off until the person has seen what is saved and pressed "Start tracking".
+  // Installs from before this rule keep tracking: see initializeSettings.
+  trackingEnabled: false,
 
   // Off until the user has enough history for a trailing baseline to mean
   // anything. Pattern detection runs and logs from day one; it just does not
   // act. Falling back to a fixed threshold during the cold-start window would
   // reintroduce exactly the false positives the baseline exists to avoid.
   interventionEnabled: false,
+  repetitionEnabled: false,
   timeReminderMinutes: 0,
+  reelReminderCount: 0,
+  dailyMinutes: 0,
+  dailyReels: 0,
+  dailyWarnPercent: 0,
+  dailyFirm: false,
+
+  // On the page by default: it is the one channel whose rendering the
+  // extension can confirm, and it needs no extra permission.
+  reminderChannel: 'page',
+
+  // Not paused. Set from the popup for an hour or the rest of the day.
+  remindersPausedUntil: 0,
 
   // A diagnostic surface, not a feature. Off unless someone is deliberately
   // running a live validation session.
@@ -22,9 +35,10 @@ export const DEFAULT_SETTINGS: UserSettings = {
   retentionDays: 30,
 
   // Standard keeps text so reviews, creator stats and exports work. Minimal is
-  // one switch away in Settings → Privacy and data.
+  // one switch away in Settings → Tracking and your data.
   collectionMode: 'standard',
 
+  mediaAnalysis: false,
   classificationMode: 'local-rules',
 
   // Pattern detection looks at the last N reels and asks whether one category

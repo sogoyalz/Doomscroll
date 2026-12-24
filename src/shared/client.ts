@@ -15,8 +15,9 @@ type PayloadFor<T extends ExtensionMessage['type']> = Extract<
 export async function send<T extends ExtensionMessage['type']>(
   type: T,
   payload: PayloadFor<T>,
+  media?: import('./media.js').MediaSample,
 ): Promise<MessageResponses[T]> {
-  const result = (await chrome.runtime.sendMessage({ type, payload })) as
+  const result = (await chrome.runtime.sendMessage({ type, payload, ...(media ? { media } : {}) })) as
     | MessageResult<MessageResponses[T]>
     | undefined;
 

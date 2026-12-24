@@ -19,12 +19,16 @@ import {
 import {
   BASELINE_WINDOW_DAYS,
   CLUSTERING_HISTORY,
+  MIN_CHARGED_SAMPLE,
+  MIN_WINDOW_SAMPLE,
   chargedBaselineShares,
   detectPattern,
   selectClusteringHistory,
   type PatternDetection,
 } from '@shared/patterns.js';
+import { asEvidence, evidenceDays, evidenceOncePerReel, repeatedViews } from '@shared/reminder-evidence.js';
 import { localDateKey, startOfLocalDayBefore } from '@shared/time.js';
+import { isCharged } from '@shared/taxonomy.js';
 import type { DetectionLogEntry, ReelEvent, UserSettings } from '@shared/types.js';
 import { decideIntervention } from '@shared/intervene.js';
 import { isBreakActive } from '@shared/break.js';
@@ -91,7 +95,7 @@ async function resolveStreak(
   for (const event of recent) {
     if (event.category !== null && event.category !== category) return windowStreak;
   }
-  return getSessionStreak(sessionId, category);
+  return getSessionStreak(sessionId, category, evidenceOncePerReel());
 }
 
 /**
@@ -141,34 +145,47 @@ export async function runDetection(
   const longFrom = localDateKey(startOfLocalDayBefore(now, LONG_BASELINE_DAYS));
   const shortFrom = localDateKey(startOfLocalDayBefore(now, BASELINE_WINDOW_DAYS));
 
-  // The window, the clustering history and the baseline are independent
-  // reads. Waiting for one before starting the next made every reel pay
-  // several database round trips in a row.
-  //
-  // Clustering is estimated from the reels BEFORE the window, across sessions
-  // (see feedClustering): how much this feed repeats itself is a property of
-  // the feed, and an earlier session is the only history a short current
-  // session has. Detection needs a week of history, so there always is one.
-  const [recent, latest, longDays] = await Promise.all([
+  // The window and the baseline are independent reads. Waiting for one before
+  // starting the other made every reel pay several database round trips.
+  const [seen, allDays] = await Promise.all([
     getRecentSessionEvents(sessionId, settings.patternWindowSize),
-    getRecentReelEvents(settings.patternWindowSize + CLUSTERING_HISTORY),
     getDailyAggregates(longFrom, to),
   ]);
-  const clusteringHistory = selectClusteringHistory(recent, latest);
+  // Unreliable labels are left out of all three alike (see
+  // reminder-evidence.ts), so the window is compared with a history that was
+  // read the same way.
+  const recent = asEvidence(seen);
+  const longDays = evidenceDays(allDays);
   const baselineDays = longDays.filter((d) => d.date >= shortFrom);
 
-  const detection = detectPattern(
-    recent,
-    baselineDays,
-    {
-      windowSize: settings.patternWindowSize,
-      dominantThreshold: settings.patternDominantThreshold,
-      baselineMultiplier: settings.patternBaselineMultiplier,
-      watchedCategories: settings.watchedCategories,
-      clusteringHistory,
-    },
-    now,
-  );
+  const config = {
+    windowSize: settings.patternWindowSize,
+    dominantThreshold: settings.patternDominantThreshold,
+    baselineMultiplier: settings.patternBaselineMultiplier,
+    watchedCategories: settings.watchedCategories,
+  };
+  let detection = detectPattern(recent, baselineDays, { ...config, clustering: 0 }, now);
+  // Most views stop before the significance test. Only the rest need to know
+  // how much this feed repeats itself, which takes several hundred older reels
+  // to estimate: those BEFORE the window, across sessions (see
+  // categoryClustering). An earlier session is the only history a short
+  // current session has.
+  if (detection.pValue != null) {
+    const latest = await getRecentReelEvents(settings.patternWindowSize + CLUSTERING_HISTORY);
+    const clusteringHistory = selectClusteringHistory(recent, asEvidence(latest));
+    detection = detectPattern(recent, baselineDays, { ...config, clusteringHistory }, now);
+  }
+  // Too few labels because they were unreliable is a different answer from too
+  // few Reels, and the log should not confuse them.
+  const repeated = repeatedViews(seen);
+  const labelled = seen.filter((event) => event.category !== null && !repeated.has(event.id));
+  if (
+    (detection.reason === 'insufficient-window-sample' && labelled.length >= MIN_WINDOW_SAMPLE) ||
+    (detection.reason === 'insufficient-charged-sample' &&
+      labelled.filter((event) => isCharged(event.category)).length >= MIN_CHARGED_SAMPLE)
+  ) {
+    detection.reason = 'unreliable-evidence';
+  }
   detection.streak = await resolveStreak(
     sessionId,
     detection.category,
@@ -185,6 +202,8 @@ export async function runDetection(
     decideIntervention({
       detected: detection.detected,
       streak: detection.streak,
+      windowCount: detection.windowCount,
+      recentCount: detection.recentCount,
       settings,
       state: await readState(),
       sessionId,
@@ -207,6 +226,8 @@ export async function runDetection(
     // detectPattern already computes this for the category it reports; falling
     // back keeps the field populated on the early returns that name none.
     streak: detection.streak,
+    windowCount: detection.windowCount,
+    recentCount: detection.recentCount,
     reason: detection.reason,
     baselineShareLong: detection.category
       ? (chargedBaselineShares(longDays, now).shares[detection.category] ?? 0)

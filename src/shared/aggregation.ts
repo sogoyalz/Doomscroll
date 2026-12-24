@@ -5,17 +5,15 @@
 // results lives in background/aggregator.ts.
 
 import { isSustained, MEASUREMENT_VERSION, uniqueIdentity } from './measurement.js';
+import { evidenceCounts } from './reminder-evidence.js';
 import type { DailyAggregate, ReelEvent } from './types.js';
 import { localDateKey } from './time.js';
 
 /**
  * Bucket for events that have no category yet.
  *
- * Deliberately NOT 'neutral'. Neutral means the classifier looked and found
- * nothing charged; unclassified means nothing has looked yet, or there was no
- * text to look at. Collapsing the two would let a day of unreadable reels
- * masquerade as a genuinely calm one — and would poison the trailing baseline
- * that pattern detection compares against.
+ * Legacy 'neutral' denotes readable but unnamed content. Unclassified covers
+ * absent or incomplete input. Neither is evidence of neutral sentiment.
  */
 export const UNCLASSIFIED = 'unclassified';
 
@@ -109,6 +107,7 @@ export function aggregateDay(
     avgReelsPerSec: totalSeconds > 0 ? events.length / totalSeconds : 0,
     longestBingeMs: longestBingeMs(events, gapMs),
     categoryBreakdown: categoryBreakdown(events),
+    evidence: evidenceCounts(events),
     sustainedReels: events.filter((e) => isSustained(e.watchDurationMs)).length,
     uniqueReels: new Set(events.map((e) => uniqueIdentity(e.reelShortcode)).filter(Boolean)).size,
     legacyMeasurementReels: events.filter((e) => (e.measurementVersion ?? 1) < MEASUREMENT_VERSION).length,

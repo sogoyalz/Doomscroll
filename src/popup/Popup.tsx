@@ -5,19 +5,23 @@
 // statement about Instagram and is supportable. "You seem heartbroken" would
 // be a statement about the user, and this data cannot carry it.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { COUNT_REMINDER_KEY, readReelCount, SNOOZE_REELS, type ReelCount } from '@shared/count-reminder.js';
+import { DAILY_LIMIT_KEY, dailyProgress, readDailyDays, type DailyDay, type DailyProgress } from '@shared/daily-limit.js';
 import { TIME_REMINDER_KEY, readTimeBudget, type TimeBudget } from '@shared/time-reminder.js';
 import { localDateKey, startOfLocalDayBefore } from '@shared/time.js';
 import { send } from '@shared/client.js';
 import { UNCLASSIFIED } from '@shared/aggregation.js';
 import { isCharged } from '@shared/taxonomy.js';
-import { MIN_BASELINE_DAYS, baselineStatus } from '@shared/patterns.js';
+import { MIN_BASELINE_DAYS, MIN_BASELINE_SAMPLE } from '@shared/patterns.js';
+import { mayNeverStart, outlookAdvice, outlookProgress, outlookReason, reminderOutlook } from '@shared/reminder-outlook.js';
 import { colorForCategory, UNCLASSIFIED_COLOR } from '@shared/palette.js';
 import {
   chargedShareByDay,
   planTrend,
   THIN_DAY_SAMPLE,
   type DayShare,
+  type SessionSummary,
 } from '@shared/insights.js';
 import { TrendChart } from './TrendChart.js';
 import {
@@ -27,8 +31,10 @@ import {
   readHealth,
   type ExtractionHealth,
 } from '@shared/health.js';
-import { formatDuration, formatPercent } from '@shared/format.js';
+import { displayCategory, formatDuration, formatPercent } from '@shared/format.js';
+import { readDataNotice } from '@shared/data-notice.js';
 import { readStorageFailure } from '@shared/storage-health.js';
+import { pauseEnd, remindersPaused } from '@shared/intervene.js';
 import type { DailyAggregate } from '@shared/types.js';
 import './popup.css';
 
@@ -99,6 +105,65 @@ function summarize(days: DailyAggregate[]): Totals {
   };
 }
 
+/** "Paused until 9:40 PM." or "Paused for the rest of today." */
+export function describePause(until: number, now: number): string {
+  const end = new Date(until);
+  if (end.getHours() === 0 && end.getMinutes() === 0 && end.toDateString() !== new Date(now).toDateString()) {
+    return 'Paused for the rest of today.';
+  }
+  return `Paused until ${end.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`;
+}
+
+/** What is left of the time limit, and which limit is really in force. */
+export function timeLeft(ms: number, limit: number): string {
+  const set = `Your limit is ${limit} minute${limit === 1 ? '' : 's'}.`;
+  if (ms <= 0) return `${set} Time is up: the reminder appears as soon as a Reel is on screen in the window you are using.`;
+  const left = Math.ceil(ms / 60_000);
+  return `${set} ${left} active minute${left === 1 ? '' : 's'} remaining.`;
+}
+
+/** "24 of 30 minutes · 6 left", from whole minutes that always add up. */
+export function dailyText(unit: 'time' | 'count', { used, limit, reached }: Pick<DailyProgress, 'used' | 'limit' | 'reached'>): string {
+  const per = unit === 'time' ? 60_000 : 1;
+  const total = Math.round(limit / per);
+  // Rounded down, so it never claims the limit before the reminder does.
+  const done = Math.floor(used / per);
+  return `${done} of ${total} ${unit === 'time' ? `minute${total === 1 ? '' : 's'}` : 'Reels'} · ${reached ? 'limit reached' : `${total - done} left`}`;
+}
+
+function DailyRow({ unit, progress, onSnooze }: { unit: 'time' | 'count'; progress: DailyProgress; onSnooze: (id: string) => void }) {
+  const { used, limit, reached, snoozeId } = progress;
+  const text = dailyText(unit, progress);
+  return (
+    <div className={`daily${reached ? ' is-reached' : ''}`}>
+      <p>{text}</p>
+      <progress max={limit} value={Math.min(used, limit)} aria-label={unit === 'time' ? 'Viewing time today' : 'Reels today'} aria-valuetext={text} />
+      {snoozeId && (
+        <button className="link" onClick={() => onSnooze(snoozeId)}>
+          {unit === 'time' ? 'Remind me in 5 more minutes' : `Remind me in ${SNOOZE_REELS} more Reels`}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** The line under "Personalized patterns" while tracking works. `others`: any reminder that needs no history. */
+export function reminderNote(state: {
+  baselineReady: boolean; personalized: boolean; others: boolean; days: number; sample: number;
+  /** Set when waiting is not the answer (see reminder-outlook.ts). */
+  reason?: string | null; hasLimit?: boolean;
+}): string {
+  if (!state.baselineReady) {
+    const none = state.personalized || state.others ? '' : 'No reminder is switched on. Choose and save one in Settings. ';
+    if (state.reason) return `${none}This may never start for you. ${state.reason} ${outlookAdvice(state.hasLimit ?? false)}`;
+    return `${none}${outlookProgress(state)} Time, Reel limit and repetition reminders work without history.`;
+  }
+  if (state.personalized) return 'Automatic reminders are on for the categories you selected in Settings.';
+  return state.others
+    ? 'Personalized reminders are off. Other reminders work independently.'
+    : 'Automatic reminders are off. You can turn them on in Settings.';
+}
+
 /** Splits "1h 24m" so the units can be set quieter than the numbers. */
 function heroParts(ms: number): { value: string; unit: string }[] {
   return formatDuration(ms)
@@ -155,8 +220,16 @@ export function Popup() {
   const [health, setHealth] = useState<ExtractionHealth | null>(null);
   const [limit, setLimit] = useState(0);
   const [budget, setBudget] = useState<TimeBudget>();
+  const [daily, setDaily] = useState<{ minutes: number; reels: number; days: DailyDay[] }>({ minutes: 0, reels: 0, days: [] });
+  const [countLimit, setCountLimit] = useState(0);
+  const [count, setCount] = useState<ReelCount>();
   const [tracking, setTracking] = useState(true);
+  /** An update saves more than before and has not been answered yet. */
+  const [asking, setAsking] = useState(false);
   const [remindersEnabled, setRemindersEnabled] = useState(false);
+  const [repeat, setRepeat] = useState(false);
+  const [session, setSession] = useState<SessionSummary>();
+  const [pausedUntil, setPausedUntil] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [writeFailed, setWriteFailed] = useState(false);
   /** A control that did not do what it said, on a popup that still works. */
@@ -164,21 +237,33 @@ export function Popup() {
 
   const load = useCallback(async () => {
     try {
-      const [month, extraction, settings, failure] = await Promise.all([
+      const [month, extraction, settings, failure, notice] = await Promise.all([
         send('GET_STATS', { range: '30d' }),
         readHealth(),
         send('GET_SETTINGS', {}),
         readStorageFailure(),
+        readDataNotice(),
       ]);
+      setAsking(notice !== null);
       const since = localDateKey(startOfLocalDayBefore(Date.now(), { today: 0, '7d': 6, '30d': 29 }[range]));
       setDays(month.filter(day => day.date >= since));
       setHistory(month);
       setHealth(extraction);
       setTracking(settings.trackingEnabled);
       setLimit(settings.timeReminderMinutes);
-      const state = readTimeBudget((await chrome.storage.local.get(TIME_REMINDER_KEY))[TIME_REMINDER_KEY]);
+      setCountLimit(settings.reelReminderCount);
+      const saved = await chrome.storage.local.get([TIME_REMINDER_KEY, COUNT_REMINDER_KEY, DAILY_LIMIT_KEY]);
+      setDaily({ minutes: settings.dailyMinutes, reels: settings.dailyReels, days: readDailyDays(saved[DAILY_LIMIT_KEY]) });
+      const seen = readReelCount(saved[COUNT_REMINDER_KEY]);
+      setCount(seen && Date.now() - seen.lastEnd <= settings.sessionGapThresholdMs ? seen : undefined);
+      const state = readTimeBudget(saved[TIME_REMINDER_KEY]);
       setBudget(state && Date.now() - state.lastEnd <= settings.sessionGapThresholdMs ? state : undefined);
       setRemindersEnabled(settings.interventionEnabled);
+      setRepeat(settings.repetitionEnabled && settings.collectionMode === 'standard');
+      void send('GET_SESSIONS', { limit: 1 }).then(([latest]) => {
+        setSession(latest && Date.now() - latest.endedAt <= settings.sessionGapThresholdMs ? latest : undefined);
+      }).catch(() => setSession(undefined));
+      setPausedUntil(settings.remindersPausedUntil ?? 0);
       setWriteFailed(failure !== null);
       setError(null);
     } catch (err) {
@@ -207,6 +292,35 @@ export function Popup() {
     }
   }, [tracking]);
 
+  /** Pauses or resumes all reminders; the stored value is what the popup shows. */
+  // Pausing swaps the buttons, which would drop keyboard focus onto the page; move it to the
+  // button that replaces the one pressed.
+  const refocus = useRef(false);
+  const focusIfSwapped = useCallback((el: HTMLButtonElement | null) => {
+    if (el && refocus.current) {
+      refocus.current = false;
+      el.focus();
+    }
+  }, []);
+  const setPause = useCallback(async (until: number) => {
+    try {
+      refocus.current = true;
+      setPausedUntil((await send('UPDATE_SETTINGS', { remindersPausedUntil: until })).remindersPausedUntil);
+      setActionError(null);
+    } catch {
+      refocus.current = false;
+      setActionError(until ? 'Couldn’t pause reminders.' : 'Couldn’t resume reminders.');
+    }
+  }, []);
+
+  const snooze = async (id: string) => {
+    try {
+      const snoozed = await send('TIME_RESPONSE', { id, action: 'snooze' });
+      if (!snoozed) setActionError('That reminder has expired.');
+      await load();
+    } catch { setActionError('Could not snooze the reminder. Please try again.'); }
+  };
+
   useEffect(() => {
     void load();
   }, [load]);
@@ -223,10 +337,17 @@ export function Popup() {
   if (!days) return <div className="state">Loading</div>;
 
   const totals = summarize(days);
+  const now = Date.now();
+  const today = summarize(history.filter((day) => day.date === localDateKey(now)));
+  const saved = { reels: today.reels, watchMs: today.minutes * 60_000 };
+  const anyLimit = limit > 0 || countLimit > 0 || daily.minutes > 0 || daily.reels > 0;
+  // Off with nothing ever recorded: a new install, not a pause.
+  const neverStarted = !tracking && !history.some((day) => day.totalReels > 0);
   // Match the detector's horizon, activity-day guard, and charged sample guard.
-  const readiness = baselineStatus(history);
+  const readiness = reminderOutlook(history);
   const readyDays = readiness.days;
-  const baselineReady = readiness.ready;
+  const baselineReady = readiness.state === 'ready';
+  const waiting = !mayNeverStart(readiness);
   // Two different breakages, one banner: from the popup's point of view both
   // mean "the numbers below are unreliable, go read Settings". Which one it is
   // matters when fixing it, and that detail lives in the Options alerts.
@@ -264,7 +385,13 @@ export function Popup() {
       </header>
       <main>
 
-      {!tracking && (
+      {asking && (
+        <div className="state">
+          <strong>Doomscroll now saves more than before</strong>
+          Nothing new is recorded until you choose. See what changed in Settings.
+        </div>
+      )}
+      {!asking && !tracking && !neverStarted && (
         <div className="paused">
           <span className="paused-dot" />
           Tracking is paused. Nothing is being recorded.
@@ -280,26 +407,74 @@ export function Popup() {
         </div>
       )}
 
+      {(daily.minutes > 0 || daily.reels > 0) && !asking && !neverStarted && (
+        <section className="strip" aria-labelledby="daily-label">
+          <h2 className="strip-label" id="daily-label">Today’s limit</h2>
+          {daily.minutes > 0 && (
+            <DailyRow unit="time" onSnooze={(id) => void snooze(id)}
+              progress={dailyProgress(daily.days, 'time', daily.minutes * 60_000, saved, now)} />
+          )}
+          {daily.reels > 0 && (
+            <DailyRow unit="count" onSnooze={(id) => void snooze(id)}
+              progress={dailyProgress(daily.days, 'count', daily.reels, saved, now)} />
+          )}
+        </section>
+      )}
       {limit > 0 && tracking && (
         <section className="strip">
           <span className="strip-label">Reels time reminder</span>
           <p>{budget?.delivered ? 'Session reminder delivered' :
-            `${Math.ceil(Math.max(0, (budget?.targetMs ?? limit * 60000) - (budget?.spentMs ?? 0)) / 60000)} active minutes remaining`}</p>
+            timeLeft((budget?.targetMs ?? limit * 60000) - (budget?.spentMs ?? 0), limit)}</p>
           {budget?.delivered && budget.reminderId && (
-            <button className="link" onClick={async () => {
-              try {
-                const snoozed = await send('TIME_RESPONSE', { id: budget.reminderId!, action: 'snooze' });
-                if (!snoozed) setActionError('This session reminder has expired.');
-                await load();
-              } catch { setActionError('Could not snooze the reminder. Please try again.'); }
-            }}>Snooze 5 minutes</button>
+            <button className="link" onClick={() => void snooze(budget.reminderId!)}>Snooze 5 minutes</button>
           )}
         </section>
       )}
-      {totals.reels === 0 ? (
+      {countLimit > 0 && tracking && (
+        <section className="strip">
+          <span className="strip-label">Reel limit</span>
+          <p>{count?.delivered ? 'Session reminder delivered' :
+            `${Math.max(0, (count?.target ?? countLimit) - (count?.seen ?? 0))} Reels remaining`}</p>
+          {count?.delivered && count.reminderId && (
+            <button className="link" onClick={() => void snooze(count.reminderId!)}>Snooze {SNOOZE_REELS} Reels</button>
+          )}
+        </section>
+      )}
+      {tracking && (anyLimit || remindersEnabled || repeat) && (
+        <section className="strip" aria-labelledby="reminder-pause-label">
+          <span className="strip-label" id="reminder-pause-label">Reminders</span>
+          {/* Always mounted, so screen readers announce the change when it is filled. */}
+          <p role="status" className="pause-status">
+            {remindersPaused({ remindersPausedUntil: pausedUntil }, Date.now())
+              ? `${describePause(pausedUntil, Date.now())} Tracking carries on.`
+              : ''}
+          </p>
+          {remindersPaused({ remindersPausedUntil: pausedUntil }, Date.now()) ? (
+            <button className="link" ref={focusIfSwapped} onClick={() => void setPause(0)}>
+              Resume reminders now
+            </button>
+          ) : (
+            <div className="pause-actions">
+              <button
+                className="link"
+                ref={focusIfSwapped}
+                onClick={() => void setPause(pauseEnd('hour', Date.now()))}
+              >
+                Pause for 1 hour
+              </button>
+              <button className="link" onClick={() => void setPause(pauseEnd('today', Date.now()))}>
+                Pause for the rest of today
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+      {totals.reels === 0 && asking ? null : totals.reels === 0 ? (
         <div className="state">
-          <strong>Nothing tracked yet</strong>
-          {tracking
+          <strong>{neverStarted ? 'Tracking is off' : 'Nothing tracked yet'}</strong>
+          {neverStarted
+            ? 'Nothing is recorded until you start. See what is saved, then start it in Settings.'
+            : tracking
             ? 'Open instagram.com and watch a few reels — this picks up the ones you actually stop on. Nothing to configure.'
             : 'Tracking is paused, so nothing is being recorded. Resume it below when you want it back.'}
         </div>
@@ -363,13 +538,14 @@ export function Popup() {
                       className={`dot${empty ? ' is-empty' : ''}`}
                       style={{ background: colorForCategory(category) }}
                     />
-                    <span className="legend-name">{empty ? 'no text' : category}</span>
+                    <span className="legend-name">{displayCategory(category)}</span>
                     <span className="legend-count">{count}</span>
                     <span className="legend-pct">{formatPercent(share)}</span>
                   </div>
                 );
               })}
             </div>
+            <p className="trend-note">Labels are guesses from captions and hashtags.</p>
           </section>
 
           {trendPlan.drawable && trendLatest && (
@@ -388,42 +564,70 @@ export function Popup() {
         </>
       )}
 
-      <section className="strip">
-        <div className="strip-head">
-          <span className="strip-label">Pattern detection</span>
-          <span className="strip-value">
-            {!tracking
-              ? 'paused'
-              : degraded
-                ? 'needs attention'
-                : baselineReady
-                  ? 'watching'
-                  : readyDays < MIN_BASELINE_DAYS
-                    ? `${readyDays}/${MIN_BASELINE_DAYS} days`
-                    : 'more readable history needed'}
-          </span>
-        </div>
-
-        {!baselineReady && !degraded && (
-          <div className="ticks" aria-hidden="true">
-            {Array.from({ length: MIN_BASELINE_DAYS }, (_, i) => (
-              <span key={i} className={`tick${i < readyDays ? ' on' : ''}`} />
-            ))}
+      {tracking && session && (
+        <section className="strip">
+          <span className="strip-label">This session · saved views</span>
+          <p>{formatDuration(session.totalDurationMs)} focused · {session.reelCount} Reels · {session.sustained} sustained</p>
+          <p>Classified {session.analysis.classified} of {session.reelCount}.
+            {session.concentration && <> Most common label: {session.concentration.topCategory}.</>}
+            {session.themes?.[0] && <> Possible repeated theme: {session.themes[0].label}.</>}
+          </p>
+        </section>
+      )}
+      {/* The experimental reminder takes space only for people who switched it on. */}
+      {__DOOMSCROLL_MODEL__ && remindersEnabled ? (
+        <section className="strip">
+          <div className="strip-head">
+            <span className="strip-label">Personalized patterns</span>
+            <span className="strip-value">
+              {!tracking
+                ? 'paused'
+                : degraded
+                  ? 'needs attention'
+                  : baselineReady
+                    ? 'watching'
+                    : !waiting
+                      ? 'may never start'
+                      : readyDays < MIN_BASELINE_DAYS
+                        ? `${readyDays}/${MIN_BASELINE_DAYS} days`
+                        : `${readiness.sample}/${MIN_BASELINE_SAMPLE} Reels`}
+            </span>
           </div>
-        )}
 
-        <p className={`strip-note${degraded ? ' warn' : ''}`}>
-          {!tracking
-            ? 'Automatic reminders are paused while tracking is off.'
-            : degraded
+          {!baselineReady && waiting && !degraded && (
+            <div className="ticks" aria-hidden="true">
+              {Array.from({ length: MIN_BASELINE_DAYS }, (_, i) => (
+                <span key={i} className={`tick${i < readyDays ? ' on' : ''}`} />
+              ))}
+            </div>
+          )}
+
+          <p className={`strip-note${degraded ? ' warn' : ''}`}>
+            {!tracking
+              ? 'Automatic reminders are paused while tracking is off.'
+              : degraded
+                ? 'Instagram’s layout may have changed — these numbers are unreliable. See Settings.'
+                : reminderNote({
+                    baselineReady,
+                    personalized: remindersEnabled,
+                    others: repeat || anyLimit,
+                    days: readiness.days,
+                    sample: readiness.sample,
+                    reason: outlookReason(readiness),
+                    hasLimit: anyLimit,
+                  })}
+          </p>
+        </section>
+      ) : tracking && (degraded || !(repeat || anyLimit)) && (
+        <section className="strip">
+          <span className="strip-label">{degraded ? 'Needs attention' : 'Reminders'}</span>
+          <p className={`strip-note${degraded ? ' warn' : ''}`}>
+            {degraded
               ? 'Instagram’s layout may have changed — these numbers are unreliable. See Settings.'
-              : baselineReady
-                ? remindersEnabled
-                  ? 'Automatic reminders are on for the categories you selected in Settings.'
-                  : 'Automatic reminders are off. You can turn them on in Settings.'
-                : 'Compares against your own normal, so it needs a week of history first.'}
-        </p>
-      </section>
+              : 'Automatic reminders are off. You can set a time or Reel limit in Settings.'}
+          </p>
+        </section>
+      )}
 
       {actionError && <p className="action-error">{actionError}</p>}
       </main>
@@ -434,9 +638,10 @@ export function Popup() {
         </button>
         <button
           className={`link${tracking ? '' : ' is-paused'}`}
-          onClick={() => void toggleTracking()}
+          // Starting for the first time happens beside the list of what is saved.
+          onClick={() => (neverStarted || asking ? chrome.runtime.openOptionsPage() : void toggleTracking())}
         >
-          {tracking ? 'Pause tracking' : 'Resume tracking'}
+          {tracking ? 'Pause tracking' : asking ? 'See what changed' : neverStarted ? 'Start tracking' : 'Resume tracking'}
         </button>
       </footer>
     </>

@@ -1,3 +1,5 @@
+import { engineName, isModelEngine } from '@shared/engines.js';
+import { effectiveCategory, isPersonLabel } from '@shared/review.js';
 import { ReelReview } from './ReelReview.js';
 // One scrolling session at a time, with the reels in the order they came.
 //
@@ -15,7 +17,8 @@ import { ReelReview } from './ReelReview.js';
 
 import { useCallback, useRef, useState } from 'react';
 import { send } from '@shared/client.js';
-import { formatDuration, formatTimestamp } from '@shared/format.js';
+import { displayCategory, formatDuration, formatTimestamp } from '@shared/format.js';
+import { describeEvent, diagnoseReel, explainAnalysis, inputNotes, STATUS_LABELS } from '@shared/analysis.js';
 import { colorForCategory, UNCLASSIFIED_COLOR } from '@shared/palette.js';
 import { UNCLASSIFIED } from '@shared/aggregation.js';
 import { TOPICS_BAND, type SessionSummary } from '@shared/insights.js';
@@ -43,11 +46,19 @@ function colorFor(key: string): string {
   return BAND_COLORS[key] ?? colorForCategory(key);
 }
 
+/**
+ * Whether to describe picture, speech and model work for these Reels. The
+ * normal build does none, so it stays quiet unless an experimental build
+ * saved some earlier.
+ */
+const usedRecognition = (reels: ReelEvent[]): boolean =>
+  __DOOMSCROLL_MODEL__ || reels.some((r) => r.mediaReport || isModelEngine(r.classificationDetails?.engine));
+
 /** "sad ×6, joyful ×1, …": the order and runs a colour strip shows, as text. */
 export function describeRuns(reels: ReelEvent[], max = 40): string {
   const runs: { key: string; length: number }[] = [];
   for (const reel of reels) {
-    const key = reel.category ?? UNCLASSIFIED;
+    const key = effectiveCategory(reel) ?? UNCLASSIFIED;
     const last = runs[runs.length - 1];
     if (last && last.key === key) last.length++;
     else runs.push({ key, length: 1 });
@@ -65,8 +76,57 @@ export function describeMix(bands: { key: string; count: number }[]): string {
 
 function labelFor(key: string): string {
   if (key === TOPICS_BAND) return 'topics';
-  if (key === UNCLASSIFIED) return 'no text';
-  return key;
+  return displayCategory(key);
+}
+
+/** The tooltip's second line: why this reel has (or lacks) its label. */
+function analysisHint(reel: ReelEvent): string {
+  const analysis = describeEvent(reel);
+  const diagnosis = diagnoseReel(reel);
+  if (diagnosis.kind === 'model-error') return diagnosis.text;
+  const detail = [explainAnalysis(analysis), ...inputNotes(analysis)].join(' ');
+  if (analysis.status === 'classified') {
+    const parts = [
+      analysis.topic && `topic: ${analysis.topic}`,
+      analysis.tone && `tone: ${analysis.tone}`,
+    ].filter(Boolean);
+    return parts.length ? `${parts.join(' · ')}. ${detail}` : detail;
+  }
+  return `${STATUS_LABELS[analysis.status]}. ${detail}`;
+}
+
+/**
+ * How much of the session could be analysed, and whether its text repeated.
+ * Plain counts: a percentage of a small session claims more than it knows.
+ */
+export function describeUnderstanding(session: SessionSummary): string {
+  const counts = session.analysis ?? {};
+  const classified = counts.classified ?? 0;
+  const unknown = session.reelCount - classified;
+  const reasons = (Object.entries(counts) as [keyof typeof STATUS_LABELS, number][])
+    .filter(([status, n]) => status !== 'classified' && n > 0)
+    .sort((a, b) => b[1] - a[1])
+    .map(([status, n]) => `${STATUS_LABELS[status].toLowerCase()} ${n}`);
+  let text = `Classified ${classified} of ${session.reelCount} reels.`;
+  if (unknown > 0 && reasons.length) text += ` Not classified: ${reasons.join(', ')}.`;
+  const similarity = session.similarity;
+  if (!similarity) {
+    text += ' Text similarity: not available (no comparable text).';
+  } else if (similarity.longestSimilarRun >= 3) {
+    text += ` Up to ${similarity.longestSimilarRun} reels in a row had closely matching text (experimental).`;
+  } else {
+    text += ' No long runs of closely matching text (experimental).';
+  }
+  const themes = session.themes ?? [];
+  if (themes.length) {
+    text += ` Repeated themes: ${themes.map((theme) => `${theme.label} (${theme.size} reels)`).join(', ')} (experimental).`;
+  }
+  const concentration = session.concentration;
+  if (concentration) {
+    const kinds = Math.max(1, Math.round(concentration.effectiveCategories));
+    text += ` Most common label: ${concentration.topCategory}, ${concentration.classified ? Math.round(concentration.topShare * 100) : 0}% of ${concentration.classified} reels with a recognised label; about ${kinds} kind${kinds === 1 ? '' : 's'} of content in all.`;
+  }
+  return text;
 }
 
 /** First line of a caption, trimmed — the strip's tooltip, not a reader. */
@@ -169,6 +229,7 @@ export function Sessions({ sessions }: Props) {
 
             {open && (
               <div className="session-body">
+                <p className="session-understood">{describeUnderstanding(session)}</p>
                 {loading ? (
                   <p className="empty">Loading</p>
                 ) : failed ? (
@@ -179,28 +240,70 @@ export function Sessions({ sessions }: Props) {
                   </p>
                 ) : (
                   <>
+                    {usedRecognition(reels) && <p className="session-understood">
+                      Local analysis · Semantic model {reels.filter(r => (r.audit ? r.audit.semantic === 'ran' : r.mediaReport?.semantic === 'ran' || isModelEngine(r.classificationDetails?.engine))).length}
+                      {' · '}OCR read {reels.filter(r => r.mediaReport?.ocr === 'read').length}
+                      {' · '}Speech read {reels.filter(r => r.mediaReport?.speech === 'read').length}
+                      {' · '}Sample reports {reels.filter(r => r.mediaReport).length}
+                    </p>}
+                    {reels.some(r => r.mediaReport || r.audit) && (
+                      <details>
+                        <summary>Recognition by Reel</summary>
+                        <p>{usedRecognition(reels) && <>Hindi mode {reels.filter(r => r.mediaReport?.language === 'hi').length}{' · '}</>}
+                          Captions recovered {reels.filter(r => r.captionRecovered).length}
+                          {' · '}Still truncated {reels.filter(r => r.captionCompleteness === 'truncated').length}
+                        </p>
+                        <ol>
+                          {reels.map((r, i) => (
+                            <li key={r.id}>
+                              Reel {i + 1} · {(r.audit ? r.audit.semantic === 'ran' : r.mediaReport?.semantic === 'ran' || isModelEngine(r.classificationDetails?.engine)) ? engineName(r.classificationDetails?.engine) : 'Rules'}
+                              {usedRecognition(reels) && <>
+                                {' · '}OCR {r.mediaReport?.ocr ?? 'unavailable'}
+                                {' · '}Speech {r.mediaReport?.speech ?? 'unavailable'}
+                              </>}
+                              {r.mediaReport?.language && ` (${r.mediaReport.language})`}
+                              {r.mediaReport?.sources?.length ? ` · Added ${r.mediaReport.sources.join('+')}` : ''}
+                              {r.captionRecovered ? ' · Recovered' : r.captionCompleteness === 'truncated' ? ' · Partial' : ''}
+                              {' · '}{STATUS_LABELS[describeEvent(r).status]}
+                              {r.audit && <span> · {r.audit.worker} · classifier {r.audit.classifier} · {r.audit.state}
+                                {' · '}Topic {r.audit.topic ?? 'unknown'} · Tone {r.audit.tone ?? 'none established'}
+                                {' · '}{r.audit.reason}</span>}
+                            </li>
+                          ))}
+                        </ol>
+                      </details>
+                    )}
                     <p>
                       Review topics and emotional tone separately below. These are text
                       suggestions, not measured accuracy. Reviews stay on this device and are
-                      included in Export reels. They do not train a model automatically or
-                      change historical alerts.
+                      included in Export reels. A label you give replaces the automatic one in
+                      this view and in exports, marked &ldquo;your label&rdquo;. It does not teach the app, change daily
+                      totals, or change past reminders.
                     </p>
                     {/* Minimal-mode reels kept no text or link, so there is nothing to review. */}
                     {reels
                       .filter((reel) => !reel.minimized)
                       .map((reel) => (
-                        <ReelReview key={reel.id} reel={reel} />
+                        <ReelReview
+                          key={reel.id}
+                          reel={reel}
+                          onSaved={(updated) =>
+                            setReels((current) => current.map((r) => (r.id === updated.id ? updated : r)))
+                          }
+                        />
                       ))}
                     <div className="strip" role="img" aria-label={describeRuns(reels)}>
                       {reels.map((reel) => (
                         <span
                           key={reel.id}
                           className="strip-cell"
-                          style={{ background: colorFor(reel.category ?? UNCLASSIFIED) }}
+                          style={{ background: colorFor(effectiveCategory(reel) ?? UNCLASSIFIED) }}
                           title={
-                            `${labelFor(reel.category ?? UNCLASSIFIED)} · ` +
+                            `${labelFor(effectiveCategory(reel) ?? UNCLASSIFIED)}` +
+                            `${isPersonLabel(reel) ? ' (your label)' : ''} · ` +
                             `${formatDuration(reel.watchDurationMs)}` +
                             `${reel.authorHandle ? ` · @${reel.authorHandle}` : ''}\n` +
+                            `${analysisHint(reel)}\n` +
                             captionHint(reel)
                           }
                         />

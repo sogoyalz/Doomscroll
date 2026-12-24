@@ -16,7 +16,8 @@ import type {
   ReelEvent,
   Session,
 } from '@shared/types.js';
-import { localDayRange, startOfLocalDayBefore } from '@shared/time.js';
+import type { ReelAnalysis } from '@shared/analysis.js';
+import { localDateKey, localDayRange, startOfLocalDayBefore } from '@shared/time.js';
 import { aggregateDay } from '@shared/aggregation.js';
 
 const DB_NAME = 'doomscroll';
@@ -162,6 +163,8 @@ export async function getReelEvent(id: string): Promise<ReelEvent | undefined> {
 export async function recordReelViewOnce(
   event: NewReelEvent,
   classification: ClassificationResult | null = null,
+  /** Minimal-mode views only: the derived analysis, since no text is kept to re-read. */
+  analysis?: ReelAnalysis,
 ): Promise<{ event: ReelEvent; inserted: boolean }> {
   const db = await getDB();
   const tx = db.transaction(['reelEvents', 'sessions'], 'readwrite');
@@ -179,6 +182,7 @@ export async function recordReelViewOnce(
     captureDays: event.calendar ? [...new Set([event.calendar.startDay, ...Object.keys(event.calendar.watchMsByDay)])] : undefined,
     review: undefined,
     classificationDetails: classification?.details,
+    analysis: analysis ?? classification?.analysis,
     category: classification?.category ?? null,
     categoryConfidence: classification?.confidence ?? null,
     subtags: classification?.subtags ?? [],
@@ -204,13 +208,37 @@ export async function recordReelViewOnce(
         dominantCategory: null,
       };
 
-  await Promise.all([
-    tx.objectStore('reelEvents').put(reelEvent),
-    sessions.put(session),
-    tx.done,
-  ]);
+  const writes: Promise<unknown>[] = [tx.done];
+  try {
+    writes.push(tx.objectStore('reelEvents').put(reelEvent));
+    writes.push(sessions.put(session));
+  } catch (err) {
+    // A write refused outright does not end the transaction by itself: the
+    // other one would be kept, and a retry would take the view for saved.
+    tx.abort();
+    await Promise.allSettled(writes);
+    throw err;
+  }
+  await Promise.all(writes);
 
   return { event: reelEvent, inserted: true };
+}
+
+/** Saved views of one session that began at or after `since`. */
+export async function countSessionViews(sessionId: string, since: number): Promise<number> {
+  const db = await getDB();
+  return db.countFromIndex('reelEvents', 'by-session-time',
+    IDBKeyRange.bound([sessionId, since], [sessionId, Number.MAX_SAFE_INTEGER]));
+}
+
+/** What the views saved on one local day add up to, by the same rule as the day's summary. */
+export async function savedOnDay(date: string): Promise<{ reels: number; watchMs: number }> {
+  const db = await getDB();
+  const views = await db.getAllFromIndex('reelEvents', 'by-capture-day', date);
+  return {
+    reels: views.filter((view) => view.calendar?.startDay === date).length,
+    watchMs: views.reduce((sum, view) => sum + (view.calendar?.watchMsByDay[date] ?? 0), 0),
+  };
 }
 
 /** Reel events with `startedAt` in [from, to], oldest first. */
@@ -260,7 +288,8 @@ export async function getRecentSessionEvents(
 }
 
 /** Streak length is independent of the shorter dominance window. */
-export async function getSessionStreak(sessionId: string, category: string): Promise<number> {
+export async function getSessionStreak(sessionId: string, category: string,
+  categoryOf: (event: ReelEvent) => string | null = (event) => event.category): Promise<number> {
   const db = await getDB();
   const tx = db.transaction('reelEvents', 'readonly');
   const index = tx.store.index('by-session-time');
@@ -271,8 +300,9 @@ export async function getSessionStreak(sessionId: string, category: string): Pro
     cursor;
     cursor = await cursor.continue()
   ) {
-    if (cursor.value.category === category) streak++;
-    else if (cursor.value.category !== null) break;
+    const found = categoryOf(cursor.value);
+    if (found === category) streak++;
+    else if (found !== null) break;
   }
   await tx.done;
   return streak;
@@ -281,6 +311,30 @@ export async function getSessionStreak(sessionId: string, category: string): Pro
 export async function getAllReelEvents(): Promise<ReelEvent[]> {
   const db = await getDB();
   return db.getAllFromIndex('reelEvents', 'by-startedAt');
+}
+
+/**
+ * Every local day that may have events, oldest first, from the indexes alone.
+ *
+ * Each step jumps to the next day, so this takes two steps per day however
+ * many views there are. A day can turn out empty: a view captured in another
+ * time zone starts on one local day here and belongs to another.
+ */
+export async function getDaysWithEvents(): Promise<string[]> {
+  const db = await getDB();
+  const tx = db.transaction('reelEvents', 'readonly');
+  const days = new Set<string>();
+  for (let cursor = await tx.store.index('by-capture-day').openKeyCursor(); cursor;) {
+    days.add(cursor.key);
+    cursor = await cursor.continue(`${cursor.key}\0`);
+  }
+  for (let cursor = await tx.store.index('by-startedAt').openKeyCursor(); cursor;) {
+    const day = localDateKey(cursor.key);
+    days.add(day);
+    cursor = await cursor.continue(localDayRange(day).to + 1);
+  }
+  await tx.done;
+  return [...days].sort();
 }
 
 /** Position in start-time order: the last event a paged scan has seen. */
@@ -480,93 +534,114 @@ export async function getInterventionById(
 export async function pruneOldData(
   now: number = Date.now(),
   retentionDays: number = RETENTION_DAYS,
+  betweenBatches?: () => Promise<void>,
 ): Promise<number> {
   const cutoff = startOfLocalDayBefore(now, retentionDays);
+  let total = 0;
+  let from: number | undefined;
+  for (;;) {
+    const { deleted, more, next } = await pruneBatch(cutoff, from);
+    from = next;
+    total += deleted;
+    if (!more) return total;
+    await betweenBatches?.();
+  }
+}
+
+// Commit only consistent snapshots. A restart resumes from the oldest remaining
+// row, so no separate cursor or checkpoint can get ahead of the database.
+async function pruneBatch(cutoff: number, from: number | undefined) {
   const db = await getDB();
   const tx = db.transaction(
     ['reelEvents', 'sessions', 'detectionLog', 'interventionLog', 'dailyAggregates'],
     'readwrite',
   );
 
-  let deleted = 0;
-  const reels = tx.objectStore('reelEvents');
-  const events = reels.index('by-startedAt');
-  const spill = new Map<string, number>();
-  for (
-    let cursor = await events.openCursor(IDBKeyRange.upperBound(cutoff, true));
-    cursor;
-    cursor = await cursor.continue()
-  ) {
-    const calendar = cursor.value.calendar;
-    if (calendar) {
-      for (const [day, duration] of Object.entries(calendar.watchMsByDay)) {
-        if (day !== calendar.startDay && duration > 0) spill.set(day, (spill.get(day) ?? 0) + duration);
+  try {
+    let deleted = 0;
+    const reels = tx.objectStore('reelEvents');
+    const events = reels.index('by-startedAt');
+    const spill = new Map<string, number>();
+    const touched = new Set<string>();
+    const limit = 2 * WRITE_CHUNK;
+    let more = false;
+    let next = from;
+    // Skip already scanned index ranges. Keep the last timestamp inclusive: the
+    // next read sees our deletes but other rows can have the same start time.
+    for (;;) {
+      const expired = next === undefined ? IDBKeyRange.upperBound(cutoff, true)
+        : IDBKeyRange.bound(next, cutoff, false, true);
+      const batch = await events.getAll(expired, WRITE_CHUNK);
+      for (const { calendar, sessionId } of batch) {
+        touched.add(sessionId);
+        if (!calendar) continue;
+        for (const [day, duration] of Object.entries(calendar.watchMsByDay)) {
+          if (day !== calendar.startDay && duration > 0) spill.set(day, (spill.get(day) ?? 0) + duration);
+        }
+      }
+      await Promise.all(batch.map(async ({ id }) => reels.delete(id)));
+      deleted += batch.length;
+      if (batch.length < WRITE_CHUNK) break;
+      next = batch.at(-1)!.startedAt;
+      if (deleted >= limit) { more = true; break; }
+    }
+
+    const daily = tx.objectStore('dailyAggregates');
+    for (const [day, duration] of spill) {
+      const saved = await daily.get(day);
+      if (saved) {
+        await daily.put({ ...saved, archivedWatchMs: (saved.archivedWatchMs ?? 0) + duration });
+      } else {
+        const { from, to } = localDayRange(day);
+        const [legacy, captured] = await Promise.all([
+          events.getAll(IDBKeyRange.bound(from, to)),
+          reels.index('by-capture-day').getAll(day),
+        ]);
+        await daily.put(aggregateDay(day, [...legacy.filter((event) => !event.calendar), ...captured], undefined, duration));
       }
     }
-    await cursor.delete();
-    deleted++;
-  }
 
-  const daily = tx.objectStore('dailyAggregates');
-  for (const [day, duration] of spill) {
-    const saved = await daily.get(day);
-    if (saved) {
-      await daily.put({ ...saved, archivedWatchMs: (saved.archivedWatchMs ?? 0) + duration });
-    } else {
-      const { from, to } = localDayRange(day);
-      const [legacy, captured] = await Promise.all([
-        events.getAll(IDBKeyRange.bound(from, to)),
-        reels.index('by-capture-day').getAll(day),
-      ]);
-      await daily.put(aggregateDay(day, [...legacy.filter((event) => !event.calendar), ...captured], undefined, duration));
+    const sessions = tx.objectStore('sessions');
+    const range = IDBKeyRange.upperBound(cutoff, true);
+    // After the last view, also sweep orphan sessions from older installations.
+    if (!more) {
+      const old = await sessions.index('by-startedAt').getAllKeys(range, WRITE_CHUNK);
+      for (const id of old) touched.add(id);
+      more = old.length === WRITE_CHUNK;
     }
-  }
-
-  const sessions = tx.objectStore('sessions').index('by-startedAt');
-  for (
-    let cursor = await sessions.openCursor(IDBKeyRange.upperBound(cutoff, true));
-    cursor;
-    cursor = await cursor.continue()
-  ) {
-    const remaining = await reels.index('by-session').getAll(cursor.primaryKey);
-    if (!remaining.length) {
-      await cursor.delete();
-    } else {
-      const totals = remaining.reduce((summary, event) => ({
-        startedAt: Math.min(summary.startedAt, event.startedAt),
-        endedAt: Math.max(summary.endedAt, event.endedAt),
-        totalDurationMs: summary.totalDurationMs + event.watchDurationMs,
-      }), { startedAt: Infinity, endedAt: 0, totalDurationMs: 0 });
-      await cursor.update({ ...cursor.value, ...totals, reelCount: remaining.length, dominantCategory: null });
+    const bySession = reels.index('by-session');
+    for (const id of touched) {
+      const remaining = await bySession.getAll(id);
+      if (!remaining.length) {
+        await sessions.delete(id);
+      } else {
+        const session = await sessions.get(id);
+        if (!session) continue;
+        const totals = remaining.reduce((summary, event) => ({
+          startedAt: Math.min(summary.startedAt, event.startedAt),
+          endedAt: Math.max(summary.endedAt, event.endedAt),
+          totalDurationMs: summary.totalDurationMs + event.watchDurationMs,
+        }), { startedAt: Infinity, endedAt: 0, totalDurationMs: 0 });
+        await sessions.put({ ...session, ...totals, reelCount: remaining.length, dominantCategory: null });
+      }
     }
-  }
 
-  // The log outlives nothing: once the reels behind an entry are gone there is
-  // nothing left to cross-reference it against, and without this it is the one
-  // store that grows without bound.
-  const log = tx.objectStore('detectionLog').index('by-at');
-  for (
-    let cursor = await log.openCursor(IDBKeyRange.upperBound(cutoff, true));
-    cursor;
-    cursor = await cursor.continue()
-  ) {
-    await cursor.delete();
-  }
+    // Bound log-only cleanup too, including installations with no raw views.
+    for (const name of ['detectionLog', 'interventionLog'] as const) {
+      const store = tx.objectStore(name);
+      const keys = await store.index('by-at').getAllKeys(range, WRITE_CHUNK);
+      await Promise.all(keys.map(async (key) => store.delete(key)));
+      if (keys.length === WRITE_CHUNK) more = true;
+    }
 
-  // Same reasoning for interruptions: an intervention whose session and reels
-  // have been pruned can no longer be evaluated, and keeping it would leave
-  // the effectiveness figures quoting evidence that is gone.
-  const interventions = tx.objectStore('interventionLog').index('by-at');
-  for (
-    let cursor = await interventions.openCursor(IDBKeyRange.upperBound(cutoff, true));
-    cursor;
-    cursor = await cursor.continue()
-  ) {
-    await cursor.delete();
+    await tx.done;
+    return { deleted, more, next };
+  } catch (error) {
+    // Synchronous request failures do not automatically roll back queued deletes.
+    try { tx.abort(); } catch { /* already aborted by IndexedDB */ }
+    await tx.done.catch(() => {});
+    throw error;
   }
-
-  await tx.done;
-  return deleted;
 }
 
 /**

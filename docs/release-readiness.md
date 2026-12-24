@@ -1,5 +1,7 @@
 # Release readiness: 1.1.2 candidate
 
+> Historical. The current candidate is in [release-candidate.md](release-candidate.md).
+
 This is a release candidate. Automated checks validate controlled inputs and
 packaged browser behavior. They cannot certify the current live Instagram DOM,
 classifier quality across people and languages, or behavior change.
@@ -56,7 +58,8 @@ release archive.
 
 ### Desktop reminder checks for the next release
 
-1. On a fresh install, use **Settings → Interventions → Test desktop notification**.
+1. On a fresh install, set **Settings → Reminders → Show reminders** to desktop
+   notifications and use **Test desktop notification**.
    The sample should work with permission before a viewing baseline exists. Declining
    permission should leave automatic reminders, history and cooldowns alone.
 2. With a valid baseline and reminders enabled, verify that a qualifying run reaches
