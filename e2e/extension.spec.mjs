@@ -1488,6 +1488,51 @@ test('temporary inspector receives only new views and clears on minimal collecti
   expect((await send('EXPORT_DATA',{which:'reels'})).csv).not.toMatch(/Page rule points|Selection rule/);
 });
 
+test('the normal build describes no picture, speech or model work, but still shows what an earlier build saved', async () => {
+  test.skip(isModelManifest(packagedManifest()), 'rules build only');
+  const words = /\bOCR\b|speech|\bmodel\b|\btuning\b|Hindi mode|Decoder/i;
+  await openPart('Advanced');
+  expect(await options.locator('body').innerText()).not.toMatch(words);
+  await options.getByLabel(/Include private captions/).check();
+  await options.getByRole('button', { name: 'Inspect new Reels for 5 minutes' }).click();
+  await expect(options.getByText(/Waiting for a new completed/)).toBeVisible();
+  const page = await feed();
+  await page.waitForTimeout(1400);
+  await advance(page, 1);
+  await expect(options.locator('dl').filter({ hasText: 'Page rule points' })).toContainText('crying again tonight');
+  await options.bringToFront();
+  const saved = options.waitForEvent('download');
+  await options.getByRole('button', { name: /^Export diagnostics/ }).click();
+  const csv = readFileSync(await (await saved).path(), 'utf8');
+  expect(csv).toContain('crying again tonight');
+  expect(csv).not.toMatch(words);
+  expect(await options.locator('body').innerText()).not.toMatch(words);
+  await page.close();
+
+  const session = async () => {
+    await options.reload();
+    await options.locator('.session-head').first().click();
+    await options.getByText('Recognition by Reel', { exact: true }).click();
+    await expect(options.locator('.session-body')).toContainText('Reel 1');
+    return options.locator('.session-body').innerText();
+  };
+  expect(await session()).not.toMatch(words);
+  await options.evaluate(() => new Promise((done, fail) => {
+    const open = indexedDB.open('doomscroll');
+    open.onerror = () => fail(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction('reelEvents', 'readwrite');
+      const store = tx.objectStore('reelEvents');
+      store.getAll().onsuccess = (event) => store.put({ ...event.target.result[0], mediaReport: { ocr: 'read', speech: 'read' } });
+      tx.oncomplete = () => { open.result.close(); done(); };
+      tx.onerror = () => fail(tx.error);
+    };
+  }));
+  const earlier = await session();
+  expect(earlier).toContain('OCR read 1');
+  expect(earlier).toContain('Speech read');
+});
+
 test('automatic diagnostics saves ten new views once and clears the inspector', async () => {
   await openPart('Advanced');
   await options.getByLabel('Download diagnostic CSV after 10 views and stop').check();

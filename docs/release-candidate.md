@@ -26,9 +26,9 @@ Not in it: any AI model, on-screen text reading, speech, or the new insights pag
 
 | | |
 |---|---|
-| Source ID | `1.9.2/rules/capture-2/826a4d3f06be` |
-| ZIP | `doomscroll-1.9.2.zip`, 163,659 bytes |
-| SHA-256 | `6ff6c09f594b4a90f999104e938acba1027af9daa40d17bdfeedc8e06c6a1138` |
+| Source ID | `1.9.2/rules/capture-2/d046193af5fa` |
+| ZIP | `doomscroll-1.9.2.zip`, 163,777 bytes |
+| SHA-256 | `15022bcfb38d4bbe5c80eaea32460ae2254cafbde4888ca02c866cea59612a98` |
 | Classifier | word lists of version 25, read as version 27 (hidden characters, Hindi dots) |
 | Permissions | `storage`, `alarms`; `notifications` only if chosen; `https://www.instagram.com/*`. Unchanged from 1.9.2 |
 | Network requests | None. The package check refuses source that makes one |
@@ -42,8 +42,8 @@ All on one Apple M5 Mac with made-up pages.
 | Check | Result |
 |---|---|
 | Unit tests | 2,115 of 2,115 |
-| Browser tests on the packaged ZIP, with the accessibility scan | 39 passed, 10 experimental checks skipped. NLI and E5 Mini builds of the same source: 47 passed each, 2 skipped because they belong to another build |
-| The same on Chrome 116.0.5845.96, the oldest supported | 31 extension tests passed, 11 skipped: the ten above, and the update test, which that Chrome cannot run. The 2 accessibility scans were not run there |
+| Browser tests on the packaged ZIP, with the accessibility scan | 40 passed, 10 experimental checks skipped. NLI build of the same source: 47 passed, 3 skipped because they belong to another build. The E5 Mini build was last run one change earlier, with 47 passed |
+| The same on Chrome 116.0.5845.96, the oldest supported | 39 passed, 11 skipped: the ten above, and the update test, which that Chrome cannot run |
 | Update from a build of the real 1.1.0 source | Pass |
 | Types, lint, private-data scan | Pass |
 | Reproducibility | Two builds are identical. A fresh offline install gave the same ZIP on an earlier build |

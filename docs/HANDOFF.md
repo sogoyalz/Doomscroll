@@ -1,6 +1,6 @@
 # Sprint handoff · 23 December 2026
 
-Everything up to `e60e530` is in `integration/next-build` (pushed, pull request open). The newest work is one step further: branch `fix/remaining-issues` in `~/Desktop/doomscroll-model`, local only. It hides the detection log in builds that never write one, and records checks of both limits together and of the daily limit on real Instagram as a visitor.
+Everything up to `6b8ec09` is in `integration/next-build` (pushed, pull request open). The newest work is one step further: branch `fix/stale-words` in `~/Desktop/doomscroll-model`, local only. Settings no longer lists picture, speech and model results in the normal build, and a unit test that failed at random is fixed.
 
 The original Desktop/Doomscroll folder has separate owner edits, and `dist/` in `doomscroll-next` is the owner's earlier tested build. Leave both untouched. The [release candidate](release-candidate.md) identifies the tested ZIP and its checks.
 

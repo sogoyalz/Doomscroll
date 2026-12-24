@@ -751,8 +751,8 @@ export function Options() {
       <details className="advanced">
         <summary>Advanced</summary>
         <p className="section-note">
-          Tuning, technical details and checks. You do not need anything here for tracking or
-          reminders to work.
+          {__DOOMSCROLL_MODEL__ ? 'Tuning, technical details' : 'Technical details'} and checks. You
+          do not need anything here for tracking or reminders to work.
         </p>
         {__DOOMSCROLL_MODEL__ && (
         <section className="section">

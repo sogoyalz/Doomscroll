@@ -32,6 +32,34 @@ const safeFields = new Set([
   'Queue ms',
   'Source outcomes',
 ]);
+/** Rows about pictures, speech and the model. The normal build has none of them. */
+const recognitionFields = new Set([
+  'revision',
+  'Normalized semantic input',
+  'Top candidates',
+  'OCR status',
+  'Speech status',
+  'Speech task',
+  'OCR',
+  'OCR rule points',
+  'Speech',
+  'Speech rule points',
+  'Detected language',
+  'Decoder mode',
+  'Added sources',
+  'Model candidates passing thresholds',
+  'Model state',
+]);
+export const withoutRecognition = (row: Row): Row =>
+  Object.fromEntries(
+    Object.entries(row)
+      .filter(([key]) => !recognitionFields.has(key))
+      .map(([key, value]) =>
+        key === 'Source outcomes'
+          ? [key, { caption: (value as { caption?: unknown } | undefined)?.caption }]
+          : [key, value],
+      ),
+  );
 export function diagnosticCSV(rows: Row[], sensitive = false) {
   const keys = [...new Set(rows.flatMap((row) => Object.keys(row)))].filter(
     (key) => sensitive || safeFields.has(key),
@@ -62,8 +90,7 @@ export function Inspector({ download }: { download: (name: string, csv: string) 
                 result.classifier +
                 ' · taxonomy ' +
                 result.taxonomy +
-                ' · model ' +
-                (result.revision || 'off')
+                (__DOOMSCROLL_MODEL__ ? ' · model ' + (result.revision || 'off') : '')
             : 'Build mismatch. Reload Doomscroll and refresh Instagram.',
         );
       })
@@ -90,7 +117,7 @@ export function Inspector({ download }: { download: (name: string, csv: string) 
     const buffer: Row[] = [];
     port.onMessage.addListener((data) => {
       if (!live) return;
-      buffer.push(data);
+      buffer.push(__DOOMSCROLL_MODEL__ ? data : withoutRecognition(data));
       if (buffer.length > 20) buffer.shift();
       setRows([...buffer]);
       if (auto && buffer.length === 10) {
@@ -134,8 +161,9 @@ export function Inspector({ download }: { download: (name: string, csv: string) 
       </p>
       <p role="status">{notice}</p>
       <p className="section-note">
-        Shows the latest new Reel’s caption, available OCR and speech text, scores and
-        prediction here for up to five minutes. Keep this tab open. Keeps up to 20 results in
+        Shows the latest new Reel’s caption,{' '}
+        {__DOOMSCROLL_MODEL__ ? 'available OCR and speech text' : 'on-screen text from the page'},
+        scores and prediction here for up to five minutes. Keep this tab open. Keeps up to 20 results in
         memory. CSV downloads omit raw text by default. Files remain on disk after clearing.
         Standard history still applies. Opening this can bias a blind review.
       </p>
@@ -146,8 +174,9 @@ export function Inspector({ download }: { download: (name: string, csv: string) 
             checked={sensitive}
             onChange={(e) => setSensitive(e.target.checked)}
           />
-          Include private captions, Reel identifiers, timestamps, OCR, speech and model input in
-          this diagnostic export
+          Include private captions, Reel identifiers, timestamps
+          {__DOOMSCROLL_MODEL__ ? ', OCR, speech and model input' : ' and page text'} in this
+          diagnostic export
         </label>
       )}
       {!running && (
