@@ -1,6 +1,6 @@
 # Tracker
 
-The one list of roadmap work and open problems. Where to continue: [handoff](HANDOFF.md). Honest summary: [current status](CURRENT_PROJECT_STATUS.md). Update this file at each merge. Last updated 23 December 2026.
+The one list of roadmap work and open problems. Where to continue: [handoff](HANDOFF.md). Honest summary: [strategic assessment](DOOMSCROLL_FINAL_STRATEGIC_ASSESSMENT.md); older detail: [current status](CURRENT_PROJECT_STATUS.md). Update this file at each merge. Last updated 23 December 2026.
 
 **Nothing is merged into `main` and nothing is released.** Tests ran on made-up pages, apart from one [short check](release-candidate.md#first-check-on-real-instagram-without-an-account) on real Instagram as a visitor. "In the extension" means the rules build that would be released; "experimental" means a separate build or a research tool.
 
@@ -36,9 +36,13 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | # | Priority | Problem | Next step |
 |---|---|---|---|
 | 1 | P0 | The owner's missed 1-minute reminder is not explained for certain. Several real faults were fixed, but none is known to fit that session. On the real page as a visitor it appeared after 64 s | Repeat while signed in, and export settings and reminder status at once if it is missing |
+| 1a | P0 | The Chrome Web Store has version **1.1.0**, not 1.3.0: 77 MB, old model inside, records from install without asking. Updating it to this build was tested and works | Owner: leave or unpublish until `release/limits-first` replaces it. Correct the version in the [release page](release-candidate.md) |
+| 1b | P1 | Limits are per session, and two minutes away starts a new one. There is no daily limit | `feature/daily-limit` |
+| 1c | P1 | Nine versions of the word lists moved named Reels in the older history from 241 to 250 of 770 and in the live test from 36 to 33 of 59 | Freeze the lists until there are labels |
+| 1d | P1 | The pilot form asks for 28 topics, 9 tones, 12 formats and 6 languages: too much for 50 Reels | Topic group first, format left out, before labelling starts |
 | 2 | P0 | The public privacy page (24 November) does not match this build | Owner publishes the new text with the release |
 | 3 | P0 | Tried on real Instagram only as a visitor: 30 of 30 views counted, but of three Reels | 30 different Reels, signed in |
-| 3b | P1 | The release page names build `3a4d5be1f091`; the current source builds `8533d5ec9842` with the same behaviour | Refresh after the next code changes, before the final live test |
+| 3b | P1 | The release page names build `3a4d5be1f091`; the current source builds `633816cd7cc0`, with a shorter Settings page and other changes | `release/limits-first`, before the final live test |
 | 4 | P1 | Accuracy on real Reels has never been measured | Pilot labels |
 | 5 | P1 | Personalized reminders miss the 3.5% limit when false sad labels come in runs: 7 of 160 cases on two new seeds, up to 5.0% | Better labels. Counting similar wording once [was refused](reminder-reliability.md#update-23-december-2026-the-same-reel-and-similar-wording): it hid real shifts and would have changed nothing in the owner's data |
 | 5a | P1 | Personalized reminders cannot fire on the owner's history: at most 3 usable emotional labels in 30 Reels (needs 5) and 10 in 14 days (needs 20). The extension [now says so](reminder-visibility.md#whether-the-personalized-reminder-can-start) | Better labels. Do not lower the bar |
@@ -53,6 +57,9 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | 12 | P2 | Hindi tone words are few | Needs labels, because tones start reminders |
 | 12a | P2 | A confident model can never correct a wrong word-list label (test builds) | Decide with labels |
 | 12c | P3 | Five automatic update requests are open on GitHub. Two are covered here, one partly; React 19 is a large step nobody needs yet | Owner closes them after the merge into `main`, or says so |
+| 12d | P2 | Three injected faults were not noticed by the unit tests: a time limit staying due after it was shown, time reports from other extension pages, sound titles counting as full words. `tests/pipeline.test.js` can fail on a busy computer | Tests only, with the next branch |
+| 12e | P2 | The E5 Mini test build cannot be made from a clean copy: its shrunk model is not published | Publish it with a licence, or drop it |
+| 12f | P2 | Two issue registers and 105 documents; a wrong public version went unnoticed in them | `chore/fewer-docs` |
 | 13 | P3 | A page can tell that the extension is installed | Accepted for now |
 | 14 | P3 | `main` has no branch protection | Owner, in GitHub settings |
 | 15 | – | Licence of the project, its name, Instagram's terms, retention wording | [Owner decisions](implementation/14_BLOCKERS_AND_DECISIONS.md) |
@@ -61,6 +68,8 @@ Closed today: Settings long, with reminders shown twice during setup (`feature/s
 
 ## What unblocks the most
 
-1. Pilot labels → freeze the label list (B09) → first real results (B10–B13) → B14 → B18.
-2. A 30-Reel live test of the rules build → B03, B05 and B20.
-3. Next: `release/refresh-candidate`, a fresh build and release page for the live test ([plan](CURRENT_PROJECT_STATUS.md#16-next-sprint-the-ten-most-valuable-changes)). No planned feature is left that can be built without the owner.
+1. Signed-in live test (owner, 20 minutes), then `release/limits-first` replaces public 1.1.0.
+2. `feature/daily-limit`.
+3. `research/first-labels`: a smaller form, then 50 labels, then 200 (owner).
+
+Stopped until labels or users say otherwise: more words, detector tuning, speech, pictures, topic goals, new assessments. Reasons and plan: [strategic assessment](DOOMSCROLL_FINAL_STRATEGIC_ASSESSMENT.md#19-prioritised-work).
