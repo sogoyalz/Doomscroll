@@ -1,0 +1,54 @@
+{
+ "candidate": "words-letters",
+ "about": "both kinds of TF-IDF features",
+ "encoder": {
+  "id": "multilingual-e5-small",
+  "version": "69eefe8e0770"
+ },
+ "captions": 600,
+ "answers": 1800,
+ "right": 0.0749,
+ "rightInterval": [
+  0.0563,
+  0.0938
+ ],
+ "precision": 0.0853,
+ "precisionInterval": [
+  0.065,
+  0.1067
+ ],
+ "answered": 0.8339,
+ "macroF1": 0.0712,
+ "macroF1Interval": [
+  0.0508,
+  0.0882
+ ],
+ "group": 0.2012,
+ "silentWhenNone": 0.3,
+ "rightOnOldTopics": 0.083,
+ "anyTopic": {
+  "precision": 0.0986,
+  "recall": 0.0745
+ },
+ "languages": {
+  "en": 0.0693,
+  "hi-deva": 0.0699,
+  "hi-latn": 0.085
+ },
+ "tone": {
+  "macroF1": 0,
+  "watched": {
+   "k": 0,
+   "n": 0,
+   "value": null,
+   "ci": null
+  },
+  "right": null,
+  "answered": 0
+ },
+ "format": {
+  "macroF1": 0,
+  "right": null,
+  "n": 741
+ }
+}

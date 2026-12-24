@@ -1,0 +1,54 @@
+{
+ "candidate": "describe-not",
+ "about": "one sentence minus \"not about X\"",
+ "encoder": {
+  "id": "multilingual-e5-small",
+  "version": "69eefe8e0770"
+ },
+ "captions": 600,
+ "answers": 1800,
+ "right": 0.1298,
+ "rightInterval": [
+  0.1,
+  0.1524
+ ],
+ "precision": 0.1634,
+ "precisionInterval": [
+  0.1264,
+  0.1913
+ ],
+ "answered": 0.755,
+ "macroF1": 0.1247,
+ "macroF1Interval": [
+  0.0927,
+  0.1468
+ ],
+ "group": 0.2684,
+ "silentWhenNone": 0.3333,
+ "rightOnOldTopics": 0.1316,
+ "anyTopic": {
+  "precision": 0.1854,
+  "recall": 0.1269
+ },
+ "languages": {
+  "en": 0.1472,
+  "hi-deva": 0.1259,
+  "hi-latn": 0.1122
+ },
+ "tone": {
+  "macroF1": 0,
+  "watched": {
+   "k": 0,
+   "n": 0,
+   "value": null,
+   "ci": null
+  },
+  "right": null,
+  "answered": 0
+ },
+ "format": {
+  "macroF1": 0,
+  "right": null,
+  "n": 741
+ }
+}

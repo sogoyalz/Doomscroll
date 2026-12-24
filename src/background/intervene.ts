@@ -34,6 +34,9 @@ import {
   type InterventionState,
 } from '@shared/intervene.js';
 import type { PatternDetection } from '@shared/patterns.js';
+
+type ReminderEvidence = Pick<PatternDetection,
+  'detected' | 'streak' | 'windowCount' | 'recentCount' | 'category' | 'share' | 'ratio'>;
 import type { InterventionLevel, InterventionLogEntry, UserSettings } from '@shared/types.js';
 
 import { reserve } from './coordination.js';
@@ -90,7 +93,7 @@ async function writeState(state: InterventionState): Promise<void> {
  * error: most reels produce null, and that is the system working.
  */
 export async function maybeIntervene(
-  detection: PatternDetection,
+  detection: ReminderEvidence,
   settings: UserSettings,
   sessionId: string,
   tabId: number | undefined,
@@ -144,7 +147,8 @@ export async function maybeIntervene(
   if (
     typeof retryAfter?.[level] === 'number' &&
     Number.isFinite(retryAfter[level]) &&
-    now < retryAfter[level]!
+    now < retryAfter[level]! &&
+    retryAfter[level]! - now <= DELIVERY_RETRY_MS
   ) {
     return null;
   }
@@ -262,7 +266,7 @@ const DESKTOP_REASONS: Record<Exclude<NotificationResult, 'accepted'>, DeliveryR
 async function notify(
   id: string,
   tabId: number | undefined,
-  detection: PatternDetection,
+  detection: ReminderEvidence,
   channel: DeliveryChannel,
   documentId?: string,
 ): Promise<Delivery> {
@@ -291,7 +295,7 @@ async function viaPage(
   tabId: number | undefined,
   id: string,
   level: InterventionLevel,
-  detection: PatternDetection,
+  detection: ReminderEvidence,
   documentId?: string,
 ): Promise<Delivery> {
   if (tabId === undefined) return { channel: 'page', state: 'failed', reason: 'tab-unreachable' };

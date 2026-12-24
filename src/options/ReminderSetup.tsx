@@ -10,6 +10,9 @@ import { useState } from 'react';
 import { COUNT_CHOICES } from '@shared/count-reminder.js';
 import { showDesktopNotification } from '@shared/desktop-notification.js';
 import type { UserSettings } from '@shared/types.js';
+import { hasLimit } from '@shared/settings.js';
+import { DailyLimitFields } from './DailyLimitFields.js';
+import { Experimental } from './Experimental.js';
 import { PAGE_TEST_FEEDBACK, requestPageTest, type PageTestResult } from './NotificationHealthPanel.js';
 
 /** Whether the person has already made, or declined, the choice. */
@@ -30,7 +33,7 @@ export function readReminderSetup(value: unknown): ReminderSetupRecord | null {
 
 /** Shown until a choice is recorded, and never to someone who already turned a reminder on. */
 export function needsReminderSetup(settings: UserSettings, record: ReminderSetupRecord | null): boolean {
-  return record === null && !settings.interventionEnabled && !settings.repetitionEnabled && settings.timeReminderMinutes === 0 && settings.reelReminderCount === 0;
+  return record === null && !settings.interventionEnabled && !settings.repetitionEnabled && !hasLimit(settings);
 }
 
 /** How soon a personalized reminder may appear, as similar reels in the recent window. */
@@ -57,15 +60,17 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone, r
   // saved settings. A copy taken when the card opened would undo a change made
   // meanwhile somewhere else, such as a second Settings tab.
   const [changed, setChanged] = useState<
-    Partial<Pick<UserSettings, 'timeReminderMinutes' | 'reelReminderCount' | 'repetitionEnabled' | 'interventionEnabled' | 'reminderChannel'>>
+    Partial<Pick<UserSettings, 'timeReminderMinutes' | 'reelReminderCount' | 'dailyMinutes' | 'dailyReels' | 'repetitionEnabled' | 'interventionEnabled' | 'reminderChannel'>>
   >({});
+  const current = { ...settings, ...changed };
   const {
     timeReminderMinutes: minutes,
     reelReminderCount: count,
     repetitionEnabled: repeat,
     interventionEnabled: pattern,
     reminderChannel: channel,
-  } = { ...settings, ...changed };
+  } = current;
+  const limited = hasLimit(current);
   const change = (update: typeof changed) => setChanged((before) => ({ ...before, ...update }));
   const [sensitivity, setSensitivity] = useState<Sensitivity>('standard');
   const [gentleOnly, setGentleOnly] = useState(true);
@@ -101,11 +106,13 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone, r
   async function save(): Promise<void> {
     setSaving(true);
     try {
-      if (channel === 'desktop' && (minutes > 0 || count > 0 || pattern || repeat)) await requestNotifications().catch(() => false);
+      if (channel === 'desktop' && (limited || pattern || repeat)) await requestNotifications().catch(() => false);
       const levels = SENSITIVITY[sensitivity];
       await patch({
         timeReminderMinutes: minutes,
         reelReminderCount: count,
+        dailyMinutes: current.dailyMinutes,
+        dailyReels: current.dailyReels,
         repetitionEnabled: repeat,
         interventionEnabled: pattern,
         reminderChannel: channel,
@@ -126,7 +133,7 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone, r
     }
   }
 
-  const nothingChosen = minutes === 0 && count === 0 && !pattern && !repeat;
+  const nothingChosen = !limited && !pattern && !repeat;
   const saveLabel = nothingChosen ? 'Keep reminders off' : 'Save my reminders';
   const unsaved =
     (pattern && ladderTouched) ||
@@ -175,6 +182,14 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone, r
       </fieldset>
 
       <fieldset>
+        <legend>Daily limit</legend>
+        <p className="fine">
+          Adds up all sessions of the day, so coming back later does not start it again.
+        </p>
+        <DailyLimitFields settings={current} onChange={change} />
+      </fieldset>
+
+      <fieldset>
         <legend>Repetition reminder</legend>
         <p className="fine">From your first session, get a gentle prompt when five distinct recent
           Reels use similar wording. Requires standard collection. No viewing history needed.</p>
@@ -185,59 +200,6 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone, r
           <span className="toggle-text">Remind me about repeated wording</span>
         </label>
       </fieldset>
-      <fieldset>
-        <legend>Personalized content reminder</legend>
-        <p className="fine">
-          A reminder when your recent Reels lean toward sad, breakup, anxious or angry content far
-          more than your own usual mix. It describes the content, never you. It needs about a week
-          of your viewing to learn your usual mix, so it cannot appear before then. If few of your
-          Reels have words that show a clear tone, it may never start. A time or Reel limit always
-          works.
-        </p>
-        {reason && <p className="setup-warning"><strong>This may never start for you.</strong> {reason}</p>}
-        <label className="toggle">
-          <input type="checkbox" checked={pattern} onChange={(e) => change({ interventionEnabled: e.target.checked })} />
-          <span className="switch" />
-          <span className="toggle-text">Turn on once there is enough history</span>
-        </label>
-        {pattern && (
-          <>
-            <label>
-              How soon{' '}
-              <select
-                value={sensitivity}
-                onChange={(e) => {
-                  setSensitivity(e.target.value as Sensitivity);
-                  setLadderTouched(true);
-                }}
-              >
-                <option value="standard">After 5 similar Reels (standard)</option>
-                <option value="fewer">After 8 similar Reels (fewer reminders)</option>
-              </select>
-            </label>
-            <label className="toggle">
-              <input
-                type="checkbox"
-                checked={gentleOnly}
-                onChange={(e) => {
-                  setGentleOnly(e.target.checked);
-                  setLadderTouched(true);
-                }}
-              />
-              <span className="switch" />
-              <span className="toggle-text">
-                Hold back full-screen prompts
-                <span className="fine">
-                  A small card in the corner. Full-screen prompts are pushed back to 100 similar
-                  Reels in a row, the most the settings allow. Turn this off to allow them sooner
-                  when the pattern keeps going.
-                </span>
-              </span>
-            </label>
-          </>
-        )}
-      </fieldset>
-
       <fieldset>
         <legend>Where reminders appear</legend>
         <label>
@@ -260,6 +222,61 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone, r
           {preview ?? 'The preview is not recorded as a view, a reminder or a cooldown.'}
         </p>
       </fieldset>
+
+      {__DOOMSCROLL_MODEL__ && <Experimental on={settings.interventionEnabled}>
+        <fieldset>
+          <legend>Personalized content reminder</legend>
+          <p className="fine">
+            A reminder when your recent Reels lean toward sad, breakup, anxious or angry content far
+            more than your own usual mix. It describes the content, never you. It needs about a week
+            of your viewing to learn your usual mix, so it cannot appear before then. If few of your
+            Reels have words that show a clear tone, it may never start. A time or Reel limit always
+            works.
+          </p>
+          {reason && <p className="setup-warning"><strong>This may never start for you.</strong> {reason}</p>}
+          <label className="toggle">
+            <input type="checkbox" checked={pattern} onChange={(e) => change({ interventionEnabled: e.target.checked })} />
+            <span className="switch" />
+            <span className="toggle-text">Turn on once there is enough history</span>
+          </label>
+          {pattern && (
+            <>
+              <label>
+                How soon{' '}
+                <select
+                  value={sensitivity}
+                  onChange={(e) => {
+                    setSensitivity(e.target.value as Sensitivity);
+                    setLadderTouched(true);
+                  }}
+                >
+                  <option value="standard">After 5 similar Reels (standard)</option>
+                  <option value="fewer">After 8 similar Reels (fewer reminders)</option>
+                </select>
+              </label>
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={gentleOnly}
+                  onChange={(e) => {
+                    setGentleOnly(e.target.checked);
+                    setLadderTouched(true);
+                  }}
+                />
+                <span className="switch" />
+                <span className="toggle-text">
+                  Hold back full-screen prompts
+                  <span className="fine">
+                    A small card in the corner. Full-screen prompts are pushed back to 100 similar
+                    Reels in a row, the most the settings allow. Turn this off to allow them sooner
+                    when the pattern keeps going.
+                  </span>
+                </span>
+              </label>
+            </>
+          )}
+        </fieldset>
+      </Experimental>}
 
       <p className="fine">
         You can change or turn off any reminder at any time here in Settings.

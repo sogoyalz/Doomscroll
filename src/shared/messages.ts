@@ -2,6 +2,7 @@
 // contracts are its entire API surface. All background-side handlers live
 // behind a single onMessage listener in src/background/index.ts.
 
+import type { PageState } from './limit-trace.js';
 import type { CoverageReport } from './analysis.js';
 import type { DataNoticeChoice } from './data-notice.js';
 import type { DeliveryReason } from './notification-health.js';
@@ -30,6 +31,8 @@ export type ExportKind = 'reels' | 'detection' | 'interventions';
 export type ExtensionMessage =
   | { type: 'CHECK_BUILD'; payload: { build: string } }
   | { type: 'TIME_TICK'; payload: { start: number; end: number } }
+  /** What the page is doing, sent when it changes and a time limit is set. For the status page only. */
+  | { type: 'TIMER_STATE'; payload: { state: PageState } }
   | { type: 'TIME_RESPONSE'; payload: { id: string; action: 'snooze' | 'break' | 'dismiss' } }
   // A reminder the page closed without an answer: its card timed out, or the
   // situation it was about ended (tracking paused, the feed left, the
@@ -111,6 +114,7 @@ export type MessageResult<T> = { ok: true; data: T } | { ok: false; error: strin
 export interface MessageResponses {
   CHECK_BUILD: { build: string; compatible: boolean; classifier: number; taxonomy: number; revision: string };
   TIME_TICK: boolean;
+  TIMER_STATE: boolean;
   TIME_RESPONSE: boolean;
   REVIEW_REEL: ReelEvent;
   GET_SESSION_ID: { id: string };

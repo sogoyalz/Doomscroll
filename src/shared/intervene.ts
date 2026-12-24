@@ -280,7 +280,8 @@ export function decideIntervention(input: InterventionInput): InterventionDecisi
 
   const cooldown = cooldownFor(level, settings);
   const lastFired = state.lastFiredAt[level];
-  if (lastFired !== undefined && now - lastFired < cooldown) {
+  // One in the future was written before the clock was corrected.
+  if (lastFired !== undefined && now >= lastFired && now - lastFired < cooldown) {
     return { act: false, level, reason: 'cooling-down' };
   }
 

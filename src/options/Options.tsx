@@ -7,7 +7,10 @@
 // needs changing.
 
 import { ENGINE } from '@shared/runtime.js';
-import { COUNT_CHOICES } from '@shared/count-reminder.js';
+import { COUNT_CHOICES, SNOOZE_REELS } from '@shared/count-reminder.js';
+import { DAILY_WARN_CHOICES } from '@shared/daily-limit.js';
+import { hasLimit } from '@shared/settings.js';
+import { DailyLimitFields } from './DailyLimitFields.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDB } from '../background/db.js';
 import { reelEventRow, reelEventsToCSV } from '@shared/csv.js';
@@ -35,6 +38,7 @@ import { DetectionLogPanel } from './DetectionLogPanel.js';
 import { ExtractionHealthPanel } from './ExtractionHealthPanel.js';
 import { readPipelineHealth, type PipelineHealth } from '@shared/pipeline-health.js';
 import { TuningPanel } from './TuningPanel.js';
+import { Experimental } from './Experimental.js';
 import { NotificationHealthPanel } from './NotificationHealthPanel.js';
 import {
   needsReminderSetup,
@@ -359,7 +363,7 @@ export function Options() {
       <header className="masthead">
         <h1>Doomscroll</h1>
         <p>
-          Catches when the feed locks onto one kind of content and keeps serving it.
+          Counts the Reels you watch and reminds you at a limit you choose.
           <span className="fine">
             Everything stays on this machine. No account, no server, nothing sent anywhere.
           </span>
@@ -408,6 +412,7 @@ export function Options() {
           <h2 className="group-title" id="reminders-heading" tabIndex={-1}>Reminders</h2>
           <p className="section-note">Turn on only what you want. They all start off.</p>
           <div className="controls">
+            <h3 className="group-label">In one session</h3>
             <label className="choice">
               Remind me after{' '}
               <select value={settings.timeReminderMinutes}
@@ -425,6 +430,33 @@ export function Options() {
                 {COUNT_CHOICES.map((count) => <option key={count} value={count}>{count} Reels</option>)}
               </select>
             </label>
+            <h3 className="group-label">In one day</h3>
+            <DailyLimitFields settings={settings} onChange={changeReminder} />
+            {(settings.dailyMinutes > 0 || settings.dailyReels > 0) && (
+              <>
+                <label className="choice">
+                  Warn me before that{' '}
+                  <select value={settings.dailyWarnPercent}
+                    onChange={(e) => changeReminder({ dailyWarnPercent: Number(e.target.value) })}>
+                    <option value={0}>No warning</option>
+                    {DAILY_WARN_CHOICES.map((share) => <option key={share} value={share}>At {share}% of the limit</option>)}
+                  </select>
+                </label>
+                <label className="toggle">
+                  <input type="checkbox" checked={settings.dailyFirm}
+                    onChange={(e) => changeReminder({ dailyFirm: e.target.checked })} />
+                  <span className="switch" />
+                  <span className="toggle-text">
+                    Make the daily limit harder to pass
+                    <span className="fine">
+                      “Keep scrolling” waits ten seconds, and it asks again after 5 more minutes or{' '}
+                      {SNOOZE_REELS} more Reels. You can always continue.
+                    </span>
+                  </span>
+                </label>
+              </>
+            )}
+            <h3 className="group-label">Other</h3>
             <label className="toggle">
               <input type="checkbox" checked={settings.repetitionEnabled}
                 disabled={settings.collectionMode === 'minimal' && !settings.repetitionEnabled}
@@ -439,38 +471,6 @@ export function Options() {
                 </span>
               </span>
             </label>
-            <label className="toggle">
-              <input
-                type="checkbox"
-                checked={settings.interventionEnabled}
-                disabled={!baselineReady && !settings.interventionEnabled}
-                aria-describedby={baselineReady ? undefined : 'personalized-wait'}
-                onChange={(e) => changeReminder({ interventionEnabled: e.target.checked })}
-              />
-              <span className="switch" />
-              <span className="toggle-text">
-                Allow Doomscroll to interrupt me
-                <span className="fine">
-                  When sad, breakup, anxious or angry Reels run well above your own usual mix. Can include
-                  full-screen prompts.
-                </span>
-              </span>
-            </label>
-            {!baselineReady && (
-              <div className="gate" id="personalized-wait">
-                {outlookNote ? (
-                  <>
-                    <strong>The personalized reminder may never start for you.</strong> {outlookNote}{' '}
-                    {outlookAdvice(settings.timeReminderMinutes > 0 || settings.reelReminderCount > 0)}
-                  </>
-                ) : (
-                  <>
-                    <strong>Personalized reminders are waiting for more history.</strong>{' '}
-                    {outlookProgress(outlook)}
-                  </>
-                )}
-              </div>
-            )}
             <label className="choice">
               Show reminders{' '}
               <select
@@ -492,6 +492,42 @@ export function Options() {
               </p>
             )}
           </div>
+          {__DOOMSCROLL_MODEL__ && <Experimental on={settings.interventionEnabled}>
+            <div className="controls">
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={settings.interventionEnabled}
+                  disabled={!baselineReady && !settings.interventionEnabled}
+                  aria-describedby={baselineReady ? undefined : 'personalized-wait'}
+                  onChange={(e) => changeReminder({ interventionEnabled: e.target.checked })}
+                />
+                <span className="switch" />
+                <span className="toggle-text">
+                  Allow Doomscroll to interrupt me
+                  <span className="fine">
+                    When sad, breakup, anxious or angry Reels run well above your own usual mix. Can include
+                    full-screen prompts.
+                  </span>
+                </span>
+              </label>
+              {!baselineReady && (
+                <div className="gate" id="personalized-wait">
+                  {outlookNote ? (
+                    <>
+                      <strong>The personalized reminder may never start for you.</strong> {outlookNote}{' '}
+                      {outlookAdvice(hasLimit(settings))}
+                    </>
+                  ) : (
+                    <>
+                      <strong>Personalized reminders are waiting for more history.</strong>{' '}
+                      {outlookProgress(outlook)}
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          </Experimental>}
           <details className="why-box">
             <summary>How reminders work</summary>
             <ul className="why">
@@ -500,11 +536,15 @@ export function Options() {
                 counts every view saved in the session since you set it, so going back to a Reel counts again.
               </li>
               <li>
-                Each limit reminds you once per session. You can snooze it for five more minutes or
-                ten more Reels.
+                A session limit reminds you once per session, a daily limit once per day, however
+                often you come back. You can snooze either for five more minutes or ten more Reels.
               </li>
               <li>
-                Repeated wording and personalized reminders share one gentle prompt per session.
+                A day runs from midnight to midnight on this computer’s clock. Pausing tracking keeps
+                today’s total; deleting your history starts it again.
+              </li>
+              <li>
+                Repeated wording can trigger one gentle prompt per session.
               </li>
               <li>
                 Your computer’s Focus or Do Not Disturb setting can hide a desktop notification. If
@@ -619,8 +659,8 @@ export function Options() {
       <section className="section" aria-labelledby="watched-heading">
         <h2 className="group-title" id="watched-heading">What you watched</h2>
         <p className="section-note">
-          Some Reels stay “Unknown”: their words did not show a clear topic or tone, and Doomscroll
-          leaves them unlabelled rather than guess.
+          Labels are guesses from a Reel’s words, not from the video. Some Reels stay “Unknown”:
+          their words did not show a clear topic or tone, and Doomscroll leaves them unlabelled.
         </p>
         <button className="action" type="button" aria-disabled={reportsBusy}
           onClick={() => { if (!reportsBusy) void loadReports(); }}>
@@ -713,6 +753,7 @@ export function Options() {
           Tuning, technical details and checks. You do not need anything here for tracking or
           reminders to work.
         </p>
+        {__DOOMSCROLL_MODEL__ && (
         <section className="section">
           <h2 className="section-label">Categories worth flagging</h2>
           <p className="section-note">
@@ -742,6 +783,7 @@ export function Options() {
           })}
         </div>
         </section>
+        )}
         <section className="section">
           <h2 className="section-label">Diagnostic panel</h2>
           <label className="toggle">
@@ -803,6 +845,7 @@ export function Options() {
         )}
         <ExtractionHealthPanel health={health} pipeline={pipeline} />
         <section className="section">
+          {__DOOMSCROLL_MODEL__ ? <>
           <h2 className="section-label">What counts as a pattern</h2>
           <p className="section-note">
             A category is flagged only when it both dominates your recent reels and runs well
@@ -868,6 +911,7 @@ export function Options() {
             />
           </div>
 
+          </> : <h2 className="section-label">Sessions</h2>}
           <div className="field">
             <div>
               <label className="field-name" htmlFor="session-gap">
@@ -941,7 +985,7 @@ export function Options() {
           </section>
         )}
         <CoveragePanel coverage={coverage} />
-        <TuningPanel tuning={tuning} />
+        {__DOOMSCROLL_MODEL__ && <TuningPanel tuning={tuning} />}
         <DetectionLogPanel log={log} />
         <div className="row">
           <button

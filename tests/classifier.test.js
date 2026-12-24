@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { classify, cleanCaption, hasSignal } from '../src/shared/classifier.ts';
+import { classify, classifyDetailed, cleanCaption, hasSignal } from '../src/shared/classifier.ts';
 import { LEXICON, TIE_BREAK_ORDER } from '../src/shared/lexicon.ts';
 import { CATEGORIES } from '../src/shared/taxonomy.ts';
 
@@ -157,6 +157,11 @@ describe('signal weighting', () => {
     expect(viaCaption.category).toBe('breakup');
     expect(viaAudio.category).toBe('breakup');
     expect(viaAudio.confidence).toBeLessThan(viaCaption.confidence);
+  });
+
+  it('counts two words of a sound title for one of the caption', () => {
+    const title = classify(input({ audioName: 'heartbreak breakup' }));
+    expect(title.confidence).toBeCloseTo(classify(input({ captionText: 'heartbreak' })).confidence);
   });
 
   it('will not classify on a single half-weight audio hit alone', () => {
@@ -514,5 +519,36 @@ describe('topic evidence in captions', () => {
     const tagsOnly = classify(input({ hashtags: ['singer'] }));
     expect(classify(input({ captionText: '#singer', hashtags: ['Singer'] }))).toEqual(tagsOnly);
     expect(classify(input({ captionText: '#singer' }))).toEqual(tagsOnly);
+  });
+});
+
+describe('looking terms up by the words of a text', () => {
+  const matched = (captionText, category) =>
+    [...classifyDetailed(input({ captionText })).scores.find((score) => score.category === category).matched];
+
+  // Left out: terms that begin with a negation, which cancels them, and Hindi
+  // terms spelled with a nukta or chandrabindu, which captions lose on cleaning.
+  const unreachable = /\b(not|never|no)\b|[\u093c\u0901]/;
+
+  it('finds every reachable lexicon word and phrase written in a caption', () => {
+    const missed = Object.entries(LEXICON).flatMap(([category, { words, phrases }]) =>
+      [...words, ...phrases].filter((term) => !unreachable.test(term.normalize('NFD')) &&
+        !matched(`so ${term} today`, category).includes(term)));
+    expect(missed).toEqual([]);
+  });
+
+  it('finds phrases whose first word is stretched or spelled another way', () => {
+    expect(matched('miiiss you so much', 'sad')).toEqual(matched('miss you so much', 'sad'));
+    expect(matched('dil tut gaya', 'breakup')).toEqual(matched('dil toot gaya', 'breakup'));
+  });
+
+  it('gives the same answer whatever was classified before', () => {
+    const captions = ['crying again tonight', 'easy pasta recipe', 'not crying, just pasta', 'crying again tonight'];
+    const plain = (captionText) => JSON.stringify(classifyDetailed(input({ captionText })), (_, value) =>
+      value instanceof Set ? [...value] : value);
+    const first = captions.map(plain);
+    for (let i = 0; i < 700; i++) classify(input({ captionText: `caption ${i}`, hashtags: [`tag${i}`] }));
+    expect(captions.toReversed().map(plain)).toEqual(first.toReversed());
+    expect(first[0]).toBe(first[3]);
   });
 });

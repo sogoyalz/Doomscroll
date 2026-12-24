@@ -97,3 +97,24 @@ it('has three groups and keeps the rest, including the technical export, under A
   // Why a Reel has no label is said without pressing anything.
   expect(host.textContent).toContain('Some Reels stay “Unknown”');
 });
+
+it('folds the unproven reminder away, marked as experimental, in both places', async () => {
+  const folded = () => [...host.querySelectorAll('details')].find((d) => d.querySelector('summary').textContent === 'Experimental: personalized reminder');
+  await open();
+  expect(folded().open).toBe(false);
+  expect(folded().contains(label('Turn on once there is enough history')[0])).toBe(true);
+  await press('Not now');
+  expect(folded().open).toBe(false);
+  expect(folded().contains(label('Allow Doomscroll to interrupt me')[0])).toBe(true);
+  // The limits stay in sight.
+  for (const control of ['Remind me after', 'Remind me once I reach']) expect(label(control)[0].closest('details')).toBeNull();
+});
+
+it('stays open for someone who uses it, also right after they switch it off', async () => {
+  await open({ interventionEnabled: true });
+  const toggle = () => label('Allow Doomscroll to interrupt me')[0].querySelector('input');
+  expect(toggle().closest('details').open).toBe(true);
+  await act(async () => { toggle().click(); await settle(); });
+  expect(settings.interventionEnabled).toBe(false);
+  expect(toggle().closest('details').open).toBe(true);
+});

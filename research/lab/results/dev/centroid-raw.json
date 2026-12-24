@@ -1,0 +1,54 @@
+{
+ "candidate": "centroid-raw",
+ "about": "average training caption, as in predict-encoder.mjs",
+ "encoder": {
+  "id": "multilingual-e5-small",
+  "version": "69eefe8e0770"
+ },
+ "captions": 600,
+ "answers": 1800,
+ "right": 0.3129,
+ "rightInterval": [
+  0.2809,
+  0.3497
+ ],
+ "precision": 0.312,
+ "precisionInterval": [
+  0.2801,
+  0.3478
+ ],
+ "answered": 0.9528,
+ "macroF1": 0.3225,
+ "macroF1Interval": [
+  0.2879,
+  0.3497
+ ],
+ "group": 0.4889,
+ "silentWhenNone": 0.8111,
+ "rightOnOldTopics": 0.3263,
+ "anyTopic": {
+  "precision": 0.3638,
+  "recall": 0.3142
+ },
+ "languages": {
+  "en": 0.3622,
+  "hi-deva": 0.3823,
+  "hi-latn": 0.2041
+ },
+ "tone": {
+  "macroF1": 0,
+  "watched": {
+   "k": 0,
+   "n": 0,
+   "value": null,
+   "ci": null
+  },
+  "right": null,
+  "answered": 0
+ },
+ "format": {
+  "macroF1": 0,
+  "right": null,
+  "n": 741
+ }
+}

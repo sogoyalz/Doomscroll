@@ -1,0 +1,53 @@
+{
+ "candidate": "describe-several",
+ "encoder": {
+  "id": "multilingual-e5-small",
+  "version": "69eefe8e0770"
+ },
+ "captions": 600,
+ "answers": 600,
+ "right": 0.3772,
+ "rightInterval": [
+  0.3385,
+  0.4218
+ ],
+ "precision": 0.3656,
+ "precisionInterval": [
+  0.3283,
+  0.4082
+ ],
+ "answered": 0.98,
+ "macroF1": 0.374,
+ "macroF1Interval": [
+  0.3294,
+  0.4075
+ ],
+ "group": 0.5053,
+ "silentWhenNone": 0.0333,
+ "rightOnOldTopics": 0.386,
+ "anyTopic": {
+  "precision": 0.4133,
+  "recall": 0.3522
+ },
+ "languages": {
+  "en": 0.4502,
+  "hi-deva": 0.4085,
+  "hi-latn": 0.269
+ },
+ "tone": {
+  "macroF1": 0,
+  "watched": {
+   "k": 0,
+   "n": 0,
+   "value": null,
+   "ci": null
+  },
+  "right": null,
+  "answered": 0
+ },
+ "format": {
+  "macroF1": 0,
+  "right": null,
+  "n": 243
+ }
+}

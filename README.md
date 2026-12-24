@@ -4,14 +4,13 @@
 
 # Doomscroll
 
-**See what your Instagram Reels feed keeps showing you—and make room for a break.**
+**Count the Instagram Reels you watch, and get a reminder at a limit you choose.**
 
 Doomscroll counts an **exposure** after 250 ms of focused time with a reel at the centre of the screen, and a **sustained exposure** at 3 s. Focused time stops after 90 s without any scroll, key, pointer or touch activity, so an unattended looping reel isn't counted as watching. None of this measures attention. A revisit in either scroll direction counts as a repeated encounter. Definitions: [`src/shared/measurement.ts`](src/shared/measurement.ts).
 
-Doomscroll is a local Chrome extension that records focused watch time, groups
-reels by text-derived categories, and flags when your feed becomes unusually
-repetitive compared with your own recent history. A compact dashboard makes
-viewing patterns easier to inspect; optional prompts help you step away.
+Doomscroll is a local Chrome extension that counts Reels and focused watch time,
+and reminds you at your own time or Reel limit. It also guesses topics and tones
+from captions and hashtags. The personalized reminder is available only in experimental model builds.
 
 All classification and storage run on your device. The extension has no backend,
 telemetry, cloud model, or separate account. Its labels describe the content
@@ -59,8 +58,8 @@ the extension to see the current layout and motion.
 
 ![Doomscroll settings showing tracking, diagnostic, and optional intervention controls using synthetic data](store-assets/settings-demo.png)
 
-The settings page brings together tracking controls, pattern thresholds,
-watched categories, sessions, creator statistics, detection logs, intervention
+The settings page brings together tracking controls, daily and session limits,
+sessions, creator statistics, historical detection logs, intervention
 history, extraction health, and CSV exports.
 
 ## What you can do
@@ -69,8 +68,8 @@ history, extraction health, and CSV exports.
 | ----------------------- | --------------------------------------------------------------------------------------------- |
 | Track completed views   | Record the reel identifier, visible watch duration, timestamps, and available text metadata.  |
 | Understand your feed    | Browse category breakdowns, daily trends, sessions, and creator statistics.                   |
-| Spot unusual repetition | Compare recent content with a recency-weighted baseline from your own previous fourteen days. |
-| Choose interruptions    | Enable notifications, full-screen prompts, or prompts with a short dismissal delay.           |
+| Spot unusual repetition | Get a gentle reminder when multiple Reels repeat similar wording. |
+| Choose interruptions    | Choose page or desktop reminders and an optional stronger daily limit.           |
 | Reel count reminder      | Choose a number of Reels per session. It counts saved views only, whatever they are about, with a ten-Reel snooze. |
 | Reels time reminder      | Choose an active viewing limit from day one, shown on the Instagram page (or as a desktop notification if chosen) with a five-minute snooze. |
 | Pause reminders         | Hold every reminder type for an hour or the rest of the day from the popup; tracking carries on. |
@@ -124,10 +123,10 @@ Choose any combination of four reminders in Settings.
 
 - A time limit works immediately, including in minimal collection mode.
 - A Reel limit counts saved views in the session, whatever they are about, and also works in minimal collection mode.
+- A daily limit, in minutes or Reels, adds up all sessions of the day ([how it counts](docs/reel-limit.md)).
 - A gentle repetition reminder can appear when five distinct Reels among six recent views share meaningful wording in one document. It needs standard collection. Replaying one Reel or sharing hashtags alone cannot qualify. Templates can match, and different descriptions of the same subject can be missed.
-- Personalized reminders compare your current feed with your own history. They need clear labels on 7 of the last 14 days and 20 Reels with a clear emotional tone. Many Reels have no such label, so they may never start; the popup and Settings then say so.
 
-Different reminder types are spaced ten minutes apart, except that a time or Reel limit you set waits only one minute after an automatic reminder, and a time limit waits only one minute after a Reel limit. Both content reminders share a single gentle prompt per session. Only personalized patterns can escalate. A timer that comes due during a pause or cooldown waits for eligible activity.
+Different reminder types are spaced ten minutes apart, except that a limit you set waits only one minute after another reminder (the session's Reel limit waits ten after the session's time limit). Repeated wording can trigger one gentle prompt per session. A timer that comes due during a pause or cooldown waits for eligible activity.
 
 A view is recorded when it finishes, such as when you move to another reel.
 Very fast passes under **250 milliseconds** are ignored. The watch-time clock
@@ -201,7 +200,7 @@ or hearts used as decoration, does not replace that category. A caption that
 is only a heart is still romantic, and a song title is used when the caption
 names no category.
 
-### 4. Compare with your own baseline
+### 4. Compare with your own baseline (experimental builds only)
 
 Detection uses the current session's recent views and the previous fourteen
 local calendar days, excluding today. Baseline counts are weighted toward
@@ -235,7 +234,7 @@ denominator because they describe the full feed.
 The log records why detection did not fire as well as positive findings.
 Repeated matching outcomes are collapsed into entries with occurrence counts.
 
-## Optional prompts and breaks
+## Optional prompts and breaks (experimental patterns)
 
 Detection and intervention are separate. A detected pattern only leads to a
 prompt when interventions are enabled, the streak threshold is met, and the
@@ -404,9 +403,7 @@ behavior for those inputs, not compatibility with every live layout.
 | Symptom                              | What to check                                                                                                                                               |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | No reels recorded                    | Load `dist/`, enable tracking, refresh Instagram after extension reload, and keep the Reel visible in the focused window for at least 250 ms before moving on.                            |
-| Pattern detection is still learning  | It needs seven nonempty historical days and enough charged samples within the trailing fourteen days; today does not count toward that baseline.            |
-| No prompt despite a detected pattern | Check opt-in, the selected categories, streak length, current break, per-session limits, and cooldowns.                                                     |
-| Notifications do not appear          | All four reminder types start off; a new install shows a **Choose your reminders** card, which can be reopened from Settings. Open Settings → **Reminders** → **Why no reminder?** for the reasons in plain words. **Full status** shows whether each reminder type is on, whether personalized reminders have enough history, the last decision and the last delivery step. **Test reminder on the Instagram page** shows a sample on an open Instagram tab without recording anything. For desktop delivery, set **Show reminders** to desktop notifications and click **Test desktop notification**. You can run the test before you have a viewing baseline. If Chrome accepts it but no banner appears, check system notification settings for Chrome and Focus or Do Not Disturb. |
+| Notifications do not appear          | All reminder types start off; a new install shows a **Choose your reminders** card, which can be reopened from Settings. Open Settings → **Reminders** → **Why no reminder?** for the reasons in plain words. **Full status** shows whether each reminder type is on, the last decision and the last delivery step. **Test reminder on the Instagram page** shows a sample on an open Instagram tab without recording anything. For desktop delivery, set **Show reminders** to desktop notifications and click **Test desktop notification**. You can run the test before you have a viewing baseline. If Chrome accepts it but no banner appears, check system notification settings for Chrome and Focus or Do Not Disturb. |
 | Missing audio or reel identities     | A notice appears on the page when identity cannot be read. Settings still has the full extraction health. Some reels simply have no caption or song credit. |
 | Stats say saves are failing          | Inspect the storage warning and extension service-worker errors. Available disk/storage and extension reloads can affect persistence.                       |
 | Old behavior after an update         | Rebuild, reload the extension, and refresh open Instagram tabs.                                                                                             |

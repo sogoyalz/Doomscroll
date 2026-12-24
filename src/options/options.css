@@ -886,6 +886,14 @@ select {
 .why li {
   margin-bottom: 6px;
 }
+.report {
+  max-height: 320px;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  white-space: pre-wrap;
+}
 .why-title {
   margin: 0;
   font-size: 13.5px;
@@ -915,6 +923,12 @@ select {
   margin: 0 0 3px;
   font-size: 15px;
   font-weight: 600;
+}
+.group-label {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
 }
 .group-title:focus {
   outline: none;

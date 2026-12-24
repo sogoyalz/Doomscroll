@@ -36,6 +36,13 @@ describe('why no reminder', () => {
     expect(ask({ reelReminderCount: 25 }, { count: { ...count, delivered: true } })).toContain('Reel count: this session’s reminder was already given.');
     expect(ask({ reelReminderCount: 25 }, { count })).toContain('7 of 25 Reels counted.');
   });
+  it('says where today stands, and when a daily reminder can come again', () => {
+    const today = { used: 120_000, limit: 300_000, left: 180_000, reached: false, snoozeId: null, given: false };
+    const say = (change) => ask({ dailyMinutes: 5 }, { daily: { time: { ...today, ...change } } });
+    expect(say({})).toContain('Daily time: 2m of 5m used today, all sessions together. One reminder per day.');
+    expect(say({ reached: true })).toContain('appears on the next Reel in front of you');
+    expect(say({ reached: true, given: true })).toContain('It starts again at midnight.');
+  });
   it('explains only the kinds that are on', () => {
     const time = ask({ timeReminderMinutes: 5 });
     for (const other of ['Reel count:', 'Repeated wording:', 'Personalized:', 'Delivery:']) expect(time).not.toContain(other);

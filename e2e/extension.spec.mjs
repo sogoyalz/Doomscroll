@@ -180,7 +180,9 @@ test.afterEach(async () => {
 
 test('packaged popup and settings load with a working pause control', async () => {
   await showReminderControls();
-  await expect(options.getByLabel('Allow Doomscroll to interrupt me')).toBeDisabled();
+  const toggle = options.getByLabel('Allow Doomscroll to interrupt me');
+  if (packagedManifest().permissions.includes('offscreen')) await expect(toggle).toBeDisabled();
+  else await expect(toggle).toHaveCount(0);
   await options.locator('label.toggle').filter({ hasText: 'Record the reels I watch' }).click();
   await expect.poll(async () => (await send('GET_SETTINGS')).trackingEnabled).toBe(false);
   const popup = await context.newPage();
@@ -214,7 +216,27 @@ test('reminder setup turns on only what is chosen, and "not now" changes nothing
   expect(after.reminderChannel).toBe('page');
 });
 
+test('production ignores an old personalized opt-in and saves views without running the detector', async () => {
+  test.skip(packagedManifest().permissions.includes('offscreen'), 'rules build only');
+  await expect(options.getByText('Experimental: personalized reminder')).toHaveCount(0);
+  // An upgrade can inherit a raw preference written before the build restriction.
+  await options.evaluate(async () => {
+    const key = 'doomscroll:settings';
+    const saved = (await chrome.storage.local.get(key))[key];
+    await chrome.storage.local.set({ [key]: { ...saved, interventionEnabled: true, dailyMinutes: 30 } });
+  });
+  expect(await send('GET_SETTINGS')).toMatchObject({ interventionEnabled: false, dailyMinutes: 30 });
+  await send('UPDATE_SETTINGS', { interventionEnabled: true });
+  await options.reload();
+  expect(await send('GET_SETTINGS')).toMatchObject({ interventionEnabled: false, dailyMinutes: 30 });
+  await expect(options.getByText('Categories worth flagging')).toHaveCount(0);
+  const page = await feed();
+  await watchNext(page, 1);
+  expect(await send('GET_DETECTION_LOG', { limit: 1 })).toEqual([]);
+});
+
 test('reminders can be switched off after their baseline expires', async () => {
+  test.skip(!packagedManifest().permissions.includes('offscreen'), 'experimental personalized reminders');
   await send('UPDATE_SETTINGS', { interventionEnabled: true });
   await options.reload();
   const toggle = options.getByRole('checkbox', { name: /Allow Doomscroll to interrupt me/ });
@@ -299,7 +321,7 @@ test('Settings answers why there is no reminder and no label, and keeps technica
   await expect(options.getByRole('button', { name: 'Check again' })).toBeFocused();
 
   await openPart('Advanced');
-  for (const part of ['Diagnostic panel', 'Temporary classification inspector', 'What counts as a pattern', 'What Doomscroll could understand', 'Detection log'])
+  for (const part of ['Diagnostic panel', 'Temporary classification inspector', 'What Doomscroll could understand', 'Detection log'])
     await expect(options.getByRole('heading', { name: part, exact: true })).toBeVisible();
 });
 
@@ -346,6 +368,7 @@ test('real content scripts record scrolling, extract audio, and respect SPA priv
 });
 
 test('the default 20-reel block is delivered and its dismiss delay can always expire', async () => {
+  test.skip(!packagedManifest().permissions.includes('offscreen'), 'experimental personalized reminders');
   const now = Date.now();
   await options.evaluate(async ({ now, classifier }) => {
     const open = indexedDB.open('doomscroll');
@@ -409,6 +432,7 @@ test('the default 20-reel block is delivered and its dismiss delay can always ex
 });
 
 test('a history with too few clear labels is told that the personalized reminder may never start', async () => {
+  test.skip(!packagedManifest().permissions.includes('offscreen'), 'experimental personalized reminders');
   await options.evaluate(async (classifier) => {
     const open = indexedDB.open('doomscroll');
     await new Promise((done, fail) => { open.onsuccess = done; open.onerror = fail; });
@@ -508,6 +532,7 @@ async function seedSadRun(now, from, to) {
 }
 
 test('popup shows whether automatic reminders are off, enabled, or paused', async () => {
+  test.skip(!packagedManifest().permissions.includes('offscreen'), 'experimental personalized reminders');
   await seedBaselineAndSession(Date.now());
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/src/popup/index.html`);
@@ -520,7 +545,7 @@ test('popup shows whether automatic reminders are off, enabled, or paused', asyn
 });
 
 test('reminders can be paused for an hour from the popup and resumed, with tracking left on', async () => {
-  await send('UPDATE_SETTINGS', { trackingEnabled: true, interventionEnabled: true, remindersPausedUntil: 0 });
+  await send('UPDATE_SETTINGS', { trackingEnabled: true, dailyMinutes: 30, remindersPausedUntil: 0 });
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/src/popup/index.html`);
   const before = Date.now();
@@ -547,6 +572,7 @@ async function watchNext(page, index) {
 }
 
 test('interruptions stay silent when off, then escalate once per level in the packaged extension', async () => {
+  test.skip(!packagedManifest().permissions.includes('offscreen'), 'experimental personalized reminders');
   const now = Date.now();
   await seedBaselineAndSession(now);
   await seedSadRun(now, 0, 9);
@@ -602,6 +628,7 @@ test.describe('with desktop notification permission', () => {
   test.use({ notificationsGranted: true });
 
   test('a sample and an automatic reminder both reach the Chrome notifications API', async () => {
+  test.skip(!packagedManifest().permissions.includes('offscreen'), 'experimental personalized reminders');
     expect(await options.evaluate(() => chrome.permissions.contains({ permissions: ['notifications'] }))).toBe(true);
     const active = () => options.evaluate(async () => Object.keys(await chrome.notifications.getAll()));
     await chooseDesktopChannel();
@@ -617,6 +644,7 @@ test.describe('with desktop notification permission', () => {
     await seedBaselineAndSession(now);
     await options.reload();
     await chooseDesktopChannel();
+    await openPart('Experimental: personalized reminder');
     await options.locator('label.toggle').filter({ hasText: 'Allow Doomscroll to interrupt me' }).click();
     await expect.poll(async () => (await send('GET_SETTINGS')).interventionEnabled).toBe(true);
     await seedSadRun(now, 0, 7);
@@ -635,6 +663,7 @@ test.describe('with desktop notification permission', () => {
 });
 
 test('a gentle reminder card on the page is recorded as rendered, then withdrawn when tracking is paused', async () => {
+  test.skip(!packagedManifest().permissions.includes('offscreen'), 'experimental personalized reminders');
   const now = Date.now();
   await seedBaselineAndSession(now);
   await send('UPDATE_SETTINGS', { interventionEnabled: true });
@@ -1032,6 +1061,87 @@ test('a Reel limit reminds on the page after that many saved Reels, and snoozes'
   })).toEqual([false, 10]);
 });
 
+test('a deletion cut off halfway is finished when the browser starts again, and new views are kept', async () => {
+  const now = Date.now();
+  const save = (id, startedAt) => send('REEL_VIEW_LOGGED', {
+    id, reelShortcode: id, sessionId: 'earlier', startedAt, endedAt: startedAt + 1000,
+    watchDurationMs: 1000, captionText: null, hashtags: [], audioName: null, authorHandle: null,
+  });
+  await save('before', now - 60_000);
+  await expect.poll(async () => (await send('GET_SESSIONS', {})).length).toBe(1);
+  // What a worker leaves when Chrome stops it after its first step.
+  await options.evaluate(() => chrome.storage.local.set({ 'doomscroll:clearing': true }));
+  await context.close();
+  await launchProfile();
+  await expect.poll(async () => (await send('GET_SESSIONS', {})).length).toBe(0);
+  expect(await options.evaluate(async () => (await chrome.storage.local.get('doomscroll:clearing'))['doomscroll:clearing'])).toBeUndefined();
+  await save('after', Date.now() + 1);
+  await expect.poll(async () => (await send('GET_SESSIONS', {})).length).toBe(1);
+  await context.close();
+  await launchProfile();
+  await expect.poll(async () => (await send('GET_SESSIONS', {})).length).toBe(1);
+});
+
+test('a daily limit survives a new session and a browser restart, and the popup shows what is left', async () => {
+  const today = () => options.evaluate(async () => (await chrome.storage.local.get('doomscroll:dailyLimit'))['doomscroll:dailyLimit']?.days[0]);
+  await showReminderControls();
+  await options.getByLabel('Remind me each day once I reach').selectOption('10');
+  await options.getByLabel('Remind me each day after').selectOption('30');
+  await options.getByLabel('Warn me before that').selectOption('90');
+  await expect.poll(async () => (await send('GET_SETTINGS')).dailyWarnPercent).toBe(90);
+  // Seven Reels this morning, in a session that ended long ago.
+  const now = Date.now();
+  for (let i = 0; i < 7; i++) await send('REEL_VIEW_LOGGED', {
+    id: `morning-${i}`, reelShortcode: `morning-${i}`, sessionId: 'morning', startedAt: now - 1000 * (20 - i), endedAt: now - 1000 * (19 - i),
+    watchDurationMs: 1000, captionText: null, hashtags: [], audioName: null, authorHandle: null,
+    calendar: await options.evaluate((at) => {
+      const d = new Date(at), pad = (n) => String(n).padStart(2, '0');
+      const day = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      return { startDay: day, zone: Intl.DateTimeFormat().resolvedOptions().timeZone, watchMsByDay: { [day]: 1000 } };
+    }, now),
+  });
+  await options.evaluate(() => chrome.storage.local.remove('doomscroll:session'));
+  const seeThree = async () => {
+    const page = await feed();
+    await page.bringToFront();
+    for (const next of [1, 2]) {
+      await page.waitForTimeout(700);
+      await advance(page, next);
+    }
+    return page;
+  };
+  let page = await seeThree();
+  // Nine of ten: the card, not the dialog.
+  await expect(page.getByRole('status').filter({ hasText: 'Close to your daily limit' })).toContainText('9 of 10 Reels today.');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.close();
+  await context.close();
+  await launchProfile();
+  await expect.poll(async () => (await today()).reels).toBeGreaterThanOrEqual(9);
+  page = await seeThree();
+  const dialog = page.getByRole('dialog', { name: 'You reached your daily limit' });
+  await expect(dialog).toContainText('You reached 10 Reels today.');
+  await dialog.getByRole('button', { name: 'Keep scrolling' }).click();
+  await expect.poll(async () => (await today()).count).toMatchObject({ limit: 10, delivered: true, warned: true });
+  // Another tab, another Reel, another start of the browser: the day has had its reminder.
+  const second = await seeThree();
+  await expect(second.getByRole('dialog')).toHaveCount(0);
+  const popup = await context.newPage();
+  await popup.goto('chrome-extension://' + extensionId + '/src/popup/index.html');
+  await expect(popup.getByRole('heading', { name: 'Today’s limit' })).toBeVisible();
+  await expect(popup.getByText(/^\d+ of 10 Reels · limit reached$/)).toBeVisible();
+  await expect(popup.getByRole('progressbar', { name: 'Viewing time today' })).toHaveAttribute('aria-valuetext', '0 of 30 minutes · 30 left');
+  await popup.getByRole('button', { name: 'Remind me in 10 more Reels' }).click();
+  await expect.poll(async () => { const { count, reels } = await today(); return [count.delivered, count.target - reels]; }).toEqual([false, 10]);
+  if (process.env.DOOMSCROLL_DAILY_SHOT) {
+    await popup.setViewportSize({ width: 380, height: 640 });
+    await popup.screenshot({ path: `${process.env.DOOMSCROLL_DAILY_SHOT}-popup.png` });
+    await options.reload();
+    await options.getByRole('heading', { name: 'In one day' }).scrollIntoViewIfNeeded();
+    await options.screenshot({ path: `${process.env.DOOMSCROLL_DAILY_SHOT}-settings.png` });
+  }
+});
+
 test.describe('first-session desktop timer', () => {
   test.use({ notificationsGranted: true });
   test('Chrome accepts the timer without pattern reminders or viewing history', async () => {
@@ -1076,7 +1186,7 @@ test('first-day repetition uses the real page, no baseline, and one gentle slot'
 
 // Replacing the files in place is what makes Chrome report an update; a relaunch
 // reports a new install. DOOMSCROLL_OLD_BUILD can name a real older build folder.
-test('an update from 1.3.0 records nothing until the person has seen what is new', async () => {
+test('an update from the public 1.1.0 records nothing until the person has seen what is new', async () => {
   await context.close();
   const extension = join(profile, 'packaged-extension');
   const next = join(profile, 'next');
@@ -1090,7 +1200,7 @@ test('an update from 1.3.0 records nothing until the person has seen what is new
       await rm(extension, { recursive: true });
       await cp(process.env.DOOMSCROLL_OLD_BUILD, extension, { recursive: true });
     } else {
-      await writeFile(join(extension, 'manifest.json'), JSON.stringify({ ...packagedManifest(), version: '1.3.0' }));
+      await writeFile(join(extension, 'manifest.json'), JSON.stringify({ ...packagedManifest(), version: '1.1.0' }));
     }
     const started = context.waitForEvent('serviceworker');
     started.catch(() => {});
@@ -1100,9 +1210,9 @@ test('an update from 1.3.0 records nothing until the person has seen what is new
       throw error;
     });
     const old = await started;
-    expect(await old.evaluate(() => chrome.runtime.getManifest().version)).toBe('1.3.0');
+    expect(await old.evaluate(() => chrome.runtime.getManifest().version)).toBe('1.1.0');
     await old.evaluate(() => new Promise((done) => setTimeout(done, 1000)));
-    // Version 1.3.0 tracked by default and stored no choice about it.
+    // Version 1.1.0 tracked by default and stored no choice about it.
     await old.evaluate(() => chrome.storage.local.set({ 'doomscroll:settings': { retentionDays: 30 } }));
     await rm(extension, { recursive: true });
     await cp(next, extension, { recursive: true });
@@ -1210,8 +1320,17 @@ if (process.env.DOOMSCROLL_AXE) {
     await audit(options);
     const popup = await context.newPage();
     await popup.goto('chrome-extension://' + extensionId + '/src/popup/index.html');
-    await expect(popup.getByText('Personalized patterns')).toBeVisible();
+    await expect(popup.getByText('You can set a time or Reel limit in Settings.')).toBeVisible();
+    await expect(popup.getByText('Personalized patterns')).toHaveCount(0);
     await audit(popup);
+    await send('UPDATE_SETTINGS', { interventionEnabled: true, dailyMinutes: 30, dailyReels: 50 });
+    await popup.reload();
+    await expect(popup.getByText('Personalized patterns')).toHaveCount(packagedManifest().permissions.includes('offscreen') ? 1 : 0);
+    await expect(popup.getByText('0 of 50 Reels · 50 left')).toBeVisible();
+    await audit(popup);
+    await options.reload();
+    await expect(options.getByLabel('Make the daily limit harder to pass')).toBeVisible();
+    await audit(options);
   });
 }
 

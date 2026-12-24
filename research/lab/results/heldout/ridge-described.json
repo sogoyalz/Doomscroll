@@ -1,0 +1,53 @@
+{
+ "candidate": "ridge-described",
+ "encoder": {
+  "id": "multilingual-e5-small",
+  "version": "69eefe8e0770"
+ },
+ "captions": 600,
+ "answers": 600,
+ "right": 0.4702,
+ "rightInterval": [
+  0.4283,
+  0.508
+ ],
+ "precision": 0.4803,
+ "precisionInterval": [
+  0.4385,
+  0.5181
+ ],
+ "answered": 0.93,
+ "macroF1": 0.4682,
+ "macroF1Interval": [
+  0.4233,
+  0.4977
+ ],
+ "group": 0.5737,
+ "silentWhenNone": 1,
+ "rightOnOldTopics": 0.4825,
+ "anyTopic": {
+  "precision": 0.5448,
+  "recall": 0.4406
+ },
+ "languages": {
+  "en": 0.5801,
+  "hi-deva": 0.4859,
+  "hi-latn": 0.3299
+ },
+ "tone": {
+  "macroF1": 0,
+  "watched": {
+   "k": 0,
+   "n": 0,
+   "value": null,
+   "ci": null
+  },
+  "right": null,
+  "answered": 0
+ },
+ "format": {
+  "macroF1": 0,
+  "right": null,
+  "n": 243
+ }
+}

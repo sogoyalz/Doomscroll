@@ -1,0 +1,124 @@
+{
+ "computer": "Apple M5, 16 GB",
+ "browser": "160.0.8195.19",
+ "views": 30,
+ "load": "12.0",
+ "blockedOutsideRequests": 0,
+ "summary": [
+  {
+   "id": "multilingual-e5-small-en-hi-original",
+   "loadMs": [
+    365,
+    790
+   ],
+   "medianMs": [
+    40,
+    66
+   ],
+   "p95Ms": [
+    115,
+    183
+   ],
+   "addedAtPeakMB": [
+    275,
+    333
+   ],
+   "addedAfterMB": [
+    55,
+    319
+   ]
+  },
+  {
+   "id": "indic-e5-small",
+   "loadMs": [
+    411,
+    520
+   ],
+   "medianMs": [
+    47,
+    59
+   ],
+   "p95Ms": [
+    123,
+    175
+   ],
+   "addedAtPeakMB": [
+    288,
+    326
+   ],
+   "addedAfterMB": [
+    -52,
+    203
+   ]
+  },
+  {
+   "id": "multilingual-e5-small",
+   "loadMs": [
+    828,
+    1594
+   ],
+   "medianMs": [
+    42,
+    52
+   ],
+   "p95Ms": [
+    117,
+    160
+   ],
+   "addedAtPeakMB": [
+    547,
+    556
+   ],
+   "addedAfterMB": [
+    -126,
+    -21
+   ]
+  },
+  {
+   "id": "paraphrase-multilingual-MiniLM-L12-v2",
+   "loadMs": [
+    990,
+    1536
+   ],
+   "medianMs": [
+    44,
+    61
+   ],
+   "p95Ms": [
+    135,
+    197
+   ],
+   "addedAtPeakMB": [
+    330,
+    609
+   ],
+   "addedAfterMB": [
+    -156,
+    -7
+   ]
+  },
+  {
+   "id": "hinglish-embed-small",
+   "loadMs": [
+    713,
+    734
+   ],
+   "medianMs": [
+    60,
+    66
+   ],
+   "p95Ms": [
+    184,
+    194
+   ],
+   "addedAtPeakMB": [
+    141,
+    164
+   ],
+   "addedAfterMB": [
+    -132,
+    -44
+   ]
+  }
+ ]
+}

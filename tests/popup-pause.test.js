@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.stubGlobal('chrome', { runtime: { sendMessage: vi.fn() }, storage: { local: { get: vi.fn() } } });
-const { describePause, reminderNote, timeLeft } = await import('../src/popup/Popup.tsx');
+const { dailyText, describePause, reminderNote, timeLeft } = await import('../src/popup/Popup.tsx');
 
 describe('describePause', () => {
   it('names a rest-of-day pause in words and an hour pause by its end time', () => {
@@ -25,6 +25,14 @@ describe('reminderNote', () => {
 });
 
 describe('what the popup says about limits', () => {
+  it('says what is used and left today in numbers that add up, and never claims the limit early', () => {
+    const min = 60_000;
+    expect(dailyText('time', { used: 24.9 * min, limit: 30 * min, reached: false })).toBe('24 of 30 minutes · 6 left');
+    expect(dailyText('time', { used: 29.99 * min, limit: 30 * min, reached: false })).toBe('29 of 30 minutes · 1 left');
+    expect(dailyText('time', { used: 35 * min, limit: 30 * min, reached: true })).toBe('35 of 30 minutes · limit reached');
+    expect(dailyText('count', { used: 43, limit: 50, reached: false })).toBe('43 of 50 Reels · 7 left');
+  });
+
   it('says plainly when no reminder is switched on, and not when one is', () => {
     const state = { baselineReady: false, personalized: false, others: false, days: 0, sample: 0 };
     expect(reminderNote(state)).toMatch(/^No reminder is switched on\./);

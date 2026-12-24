@@ -17,7 +17,7 @@ import type {
   Session,
 } from '@shared/types.js';
 import type { ReelAnalysis } from '@shared/analysis.js';
-import { localDayRange, startOfLocalDayBefore } from '@shared/time.js';
+import { localDateKey, localDayRange, startOfLocalDayBefore } from '@shared/time.js';
 import { aggregateDay } from '@shared/aggregation.js';
 
 const DB_NAME = 'doomscroll';
@@ -208,11 +208,18 @@ export async function recordReelViewOnce(
         dominantCategory: null,
       };
 
-  await Promise.all([
-    tx.objectStore('reelEvents').put(reelEvent),
-    sessions.put(session),
-    tx.done,
-  ]);
+  const writes: Promise<unknown>[] = [tx.done];
+  try {
+    writes.push(tx.objectStore('reelEvents').put(reelEvent));
+    writes.push(sessions.put(session));
+  } catch (err) {
+    // A write refused outright does not end the transaction by itself: the
+    // other one would be kept, and a retry would take the view for saved.
+    tx.abort();
+    await Promise.allSettled(writes);
+    throw err;
+  }
+  await Promise.all(writes);
 
   return { event: reelEvent, inserted: true };
 }
@@ -222,6 +229,16 @@ export async function countSessionViews(sessionId: string, since: number): Promi
   const db = await getDB();
   return db.countFromIndex('reelEvents', 'by-session-time',
     IDBKeyRange.bound([sessionId, since], [sessionId, Number.MAX_SAFE_INTEGER]));
+}
+
+/** What the views saved on one local day add up to, by the same rule as the day's summary. */
+export async function savedOnDay(date: string): Promise<{ reels: number; watchMs: number }> {
+  const db = await getDB();
+  const views = await db.getAllFromIndex('reelEvents', 'by-capture-day', date);
+  return {
+    reels: views.filter((view) => view.calendar?.startDay === date).length,
+    watchMs: views.reduce((sum, view) => sum + (view.calendar?.watchMsByDay[date] ?? 0), 0),
+  };
 }
 
 /** Reel events with `startedAt` in [from, to], oldest first. */
@@ -294,6 +311,30 @@ export async function getSessionStreak(sessionId: string, category: string,
 export async function getAllReelEvents(): Promise<ReelEvent[]> {
   const db = await getDB();
   return db.getAllFromIndex('reelEvents', 'by-startedAt');
+}
+
+/**
+ * Every local day that may have events, oldest first, from the indexes alone.
+ *
+ * Each step jumps to the next day, so this takes two steps per day however
+ * many views there are. A day can turn out empty: a view captured in another
+ * time zone starts on one local day here and belongs to another.
+ */
+export async function getDaysWithEvents(): Promise<string[]> {
+  const db = await getDB();
+  const tx = db.transaction('reelEvents', 'readonly');
+  const days = new Set<string>();
+  for (let cursor = await tx.store.index('by-capture-day').openKeyCursor(); cursor;) {
+    days.add(cursor.key);
+    cursor = await cursor.continue(`${cursor.key}\0`);
+  }
+  for (let cursor = await tx.store.index('by-startedAt').openKeyCursor(); cursor;) {
+    const day = localDateKey(cursor.key);
+    days.add(day);
+    cursor = await cursor.continue(localDayRange(day).to + 1);
+  }
+  await tx.done;
+  return [...days].sort();
 }
 
 /** Position in start-time order: the last event a paged scan has seen. */

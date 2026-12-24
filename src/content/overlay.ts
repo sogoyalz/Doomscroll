@@ -15,6 +15,7 @@
 
 import { breakRemainingMs, type BreakState } from '@shared/break.js';
 import { SNOOZE_REELS } from '@shared/count-reminder.js';
+import { SNOOZE_MS } from '@shared/time-reminder.js';
 import type { InterventionLevel } from '@shared/types.js';
 
 import type { LimitReached } from './reminder-message.js';
@@ -169,6 +170,11 @@ function pauseVideos(): void {
   }
 }
 
+function describeAmount(limit: LimitReached): string {
+  if ('reels' in limit) return `You reached ${limit.reels} Reels`;
+  return `You reached ${limit.minutes} minute${limit.minutes === 1 ? '' : 's'} of active Reel time`;
+}
+
 /** What the pattern was, in words about the feed. */
 function describe(category: string | null, streak: number): string {
   const what = category ? `${category} content` : 'the same kind of content';
@@ -199,16 +205,15 @@ export function showOverlay(options: OverlayOptions): void {
   card.setAttribute('aria-modal', 'true');
 
   const heading = document.createElement('h2');
-  heading.textContent = options.timeLimit ? 'Time for your Reels break?' : 'Your feed has locked onto one thing';
+  const { timeLimit } = options;
+  heading.textContent = timeLimit ? timeLimit.day ? 'You reached your daily limit' : 'Time for your Reels break?' : 'Your feed has locked onto one thing';
   heading.id = 'reminder-title';
   card.setAttribute('aria-labelledby', heading.id);
 
   const body = document.createElement('p');
   // textContent throughout: the category is derived from scraped text.
-  body.textContent = options.timeLimit
-    ? 'reels' in options.timeLimit
-      ? `You reached ${options.timeLimit.reels} Reels.`
-      : `You reached ${options.timeLimit.minutes} minute${options.timeLimit.minutes === 1 ? '' : 's'} of active Reel time.`
+  body.textContent = timeLimit
+    ? `${describeAmount(timeLimit)}${timeLimit.day ? ' today.' : '.'}`
     : describe(options.category, options.streak);
 
   const actions = document.createElement('div');
@@ -226,11 +231,12 @@ export function showOverlay(options: OverlayOptions): void {
   });
 
   actions.append(take, keep);
-  if (options.timeLimit) {
+  // Firm: "Keep scrolling" already means being asked again, so there is no third choice.
+  if (timeLimit && !timeLimit.day?.firm) {
     const snooze = document.createElement('button');
     snooze.className = 'secondary';
-    snooze.textContent = 'reels' in options.timeLimit ? `Snooze ${SNOOZE_REELS} Reels` : 'Snooze 5 minutes';
-    const { onSnooze } = options.timeLimit;
+    snooze.textContent = 'reels' in timeLimit ? `Snooze ${SNOOZE_REELS} Reels` : 'Snooze 5 minutes';
+    const { onSnooze } = timeLimit;
     snooze.addEventListener('click', () => { hideOverlay(); onSnooze(); });
     actions.append(snooze);
   }
@@ -256,7 +262,9 @@ export function showOverlay(options: OverlayOptions): void {
 
     const fine = document.createElement('span');
     fine.className = 'fine';
-    fine.textContent = 'You can always continue — this just adds a few seconds.';
+    fine.textContent = timeLimit
+      ? `You can always continue. It asks again after ${'reels' in timeLimit ? `${SNOOZE_REELS} more Reels` : `${SNOOZE_MS / 60_000} more minutes`}, as you chose in Settings.`
+      : 'You can always continue — this just adds a few seconds.';
     card.append(fine);
   } else {
     keep.textContent = 'Keep scrolling';

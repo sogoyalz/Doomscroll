@@ -1,0 +1,54 @@
+{
+ "candidate": "ridge",
+ "about": "ridge regression on sentence vectors",
+ "encoder": {
+  "id": "multilingual-e5-small",
+  "version": "69eefe8e0770"
+ },
+ "captions": 600,
+ "answers": 1800,
+ "right": 0.4327,
+ "rightInterval": [
+  0.3971,
+  0.4708
+ ],
+ "precision": 0.4474,
+ "precisionInterval": [
+  0.4116,
+  0.4876
+ ],
+ "answered": 0.9189,
+ "macroF1": 0.4265,
+ "macroF1Interval": [
+  0.3854,
+  0.4561
+ ],
+ "group": 0.5579,
+ "silentWhenNone": 0.9889,
+ "rightOnOldTopics": 0.4444,
+ "anyTopic": {
+  "precision": 0.4921,
+  "recall": 0.4099
+ },
+ "languages": {
+  "en": 0.4603,
+  "hi-deva": 0.4755,
+  "hi-latn": 0.369
+ },
+ "tone": {
+  "macroF1": 0,
+  "watched": {
+   "k": 0,
+   "n": 0,
+   "value": null,
+   "ci": null
+  },
+  "right": null,
+  "answered": 0
+ },
+ "format": {
+  "macroF1": 0,
+  "right": null,
+  "n": 741
+ }
+}

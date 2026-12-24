@@ -388,11 +388,7 @@ The 50 pilot Reels are prepared in `~/doomscroll-data/pilot-1`. **No label file 
 | E. Needs permission or a decision | Merge, version, licence, privacy page, Instagram's terms, ethics advice, E5 licence |
 | F. Optional research | Pictures, sound, a second reader, a small Hinglish data set |
 
-**Exactly what the owner does for the pilot**
-1. Open `~/doomscroll-data/pilot-1/annotate.html` in Chrome.
-2. For each of the 50 Reels choose topic, tone, format and language from what is shown. Choose "unsure" when unsure. Do not look at Doomscroll's own guess.
-3. Save. The file `labels-reader-1.json` lands in Downloads. Move it into the `pilot-1` folder.
-4. Say so. Checking, scoring and comparing the models is then automatic.
+**What the owner does for the pilot:** [six steps, 10 to 15 minutes](research/ANNOTATION_WORKFLOW.md#how-to-label-the-first-50).
 
 Fifty labels show whether the label list works and roughly how wrong things are. Choosing a model needs several hundred, and a second person for part of them.
 

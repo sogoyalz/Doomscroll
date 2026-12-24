@@ -14,7 +14,7 @@ import {
   RECLASSIFY_PROGRESS_KEY,
 } from '../src/background/reclassify.ts';
 import { putReelEvents, getReelEventsPage } from '../src/background/db.ts';
-import { markDayDirty } from '../src/background/aggregator.ts';
+import { DIRTY_DAYS_KEY, markDayDirty } from '../src/background/aggregator.ts';
 import { createSerialQueue } from '../src/shared/serial.ts';
 import { classifyReel } from '../src/background/classify.ts';
 import { LEXICON_VERSION } from '../src/shared/lexicon.ts';
@@ -365,6 +365,20 @@ describe('incremental pass (does not block new views)', () => {
     expect((await getAllReelEvents()).every((e) => e.category === 'anxious')).toBe(true);
     expect(store['doomscroll:lexiconVersionWithEvidence']).toBe(LEXICON_VERSION);
     expect(store[RECLASSIFY_PROGRESS_KEY]).toBeUndefined();
+  });
+
+  it('leaves an unfinished day marked if the worker stops, and clears it when done', async () => {
+    await seedStale(pageSize * 2 + 3);
+    let steps = 0;
+    const dies = (step) => (++steps === 2 ? Promise.reject(new Error('worker terminated')) : step());
+    await expect(reclassifyIfLexiconChanged('local-rules', dies, pageSize)).rejects.toThrow();
+    // Nothing else remembers that this day's summary no longer matches its rows.
+    expect(store[DIRTY_DAYS_KEY]).toEqual(['2026-08-07']);
+
+    await reclassifyIfLexiconChanged('local-rules', undefined, pageSize);
+    expect(store[DIRTY_DAYS_KEY]).toEqual([]);
+    const [day] = await getDailyAggregates('2026-08-07', '2026-08-07');
+    expect(day.categoryBreakdown).toEqual({ anxious: pageSize * 2 + 3 });
   });
 
   it('ignores saved progress from an older lexicon version', async () => {

@@ -1,0 +1,54 @@
+{
+ "candidate": "ridge-described",
+ "about": "ridge that also learns from the four descriptions",
+ "encoder": {
+  "id": "multilingual-e5-small-en-hi",
+  "version": "ad1290abc576"
+ },
+ "captions": 600,
+ "answers": 1800,
+ "right": 0.4877,
+ "rightInterval": [
+  0.4489,
+  0.5261
+ ],
+ "precision": 0.4935,
+ "precisionInterval": [
+  0.4541,
+  0.5353
+ ],
+ "answered": 0.9389,
+ "macroF1": 0.4816,
+ "macroF1Interval": [
+  0.4422,
+  0.5124
+ ],
+ "group": 0.5947,
+ "silentWhenNone": 0.9556,
+ "rightOnOldTopics": 0.4953,
+ "anyTopic": {
+  "precision": 0.5485,
+  "recall": 0.4668
+ },
+ "languages": {
+  "en": 0.5123,
+  "hi-deva": 0.5431,
+  "hi-latn": 0.4184
+ },
+ "tone": {
+  "macroF1": 0,
+  "watched": {
+   "k": 0,
+   "n": 0,
+   "value": null,
+   "ci": null
+  },
+  "right": null,
+  "answered": 0
+ },
+ "format": {
+  "macroF1": 0,
+  "right": null,
+  "n": 741
+ }
+}

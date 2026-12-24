@@ -4,12 +4,18 @@
 // Topic answers come in three kinds: a specific topic, a broad group only, or
 // none. Only a specific topic counts as answered; a right group is reported
 // on its own and never as a right topic.
-import { ABSTAIN, classificationReport, expectedCalibrationError, riskCoverage, wilson } from './metrics.mjs';
-import { NO_TOPIC } from './annotation.mjs';
+//
+// People can answer the same way: a topic, a broad group only (pilot form), no
+// clear subject, or "cannot tell". Each Reel is scored only at the levels the
+// person answered at, so an open question is never counted as a mistake.
+import { ABSTAIN, brier, classificationReport, expectedCalibrationError, mcnemar, riskCoverage, wilson } from './metrics.mjs';
+import { answered as humanAnswer, NO_TOPIC } from './annotation.mjs';
 
 export const PREDICTION_SCHEMA = 1;
 /** Fewer samples than this are shown, but marked as too few to conclude anything. */
 export const SMALL = 30;
+/** Fewer scored answers than this say nothing about whether scores can be read as chances. */
+export const MIN_CALIBRATION = 100;
 /** Watched tones: a wrong one can lead to a wrong reminder. */
 export const WATCHED_TONES = ['sad', 'breakup', 'anxious', 'angry'];
 
@@ -69,20 +75,28 @@ const NO_EVIDENCE = new Set(['no-text', 'incomplete-text', 'unsupported-language
 /** One sample with everything the metrics need. */
 function judge(gold, labels, groupOf) {
   const { topic } = labels;
-  const hasSubject = gold.topic !== NO_TOPIC;
+  const said = humanAnswer(gold, 'topic');
+  const hasSubject = said !== null && said !== NO_TOPIC;
+  const goldGroup = hasSubject ? groupOf(said) : gold.group ?? null;
   const specific = topic.status === 'known' && topic.topic !== null;
   const group = topic.status === 'known' ? topic.group : null;
   return {
-    gold, labels, hasSubject, specific, group,
-    correct: specific && topic.topic === gold.topic,
-    groupCorrect: hasSubject && group !== null && group === groupOf(gold.topic),
+    gold, labels, hasSubject, specific, group, goldGroup,
+    /** Whether the person's answer can settle each level. */
+    judged: { topic: said !== null, group: goldGroup !== null || said === NO_TOPIC },
+    correct: hasSubject && specific && topic.topic === said,
+    groupCorrect: goldGroup !== null && group !== null && group === goldGroup,
   };
 }
 
-function headline(rows) {
+function headline(all) {
+  const rows = all.filter((r) => r.judged.topic);
   const withSubject = rows.filter((r) => r.hasSubject);
   const without = rows.filter((r) => !r.hasSubject);
   const answered = rows.filter((r) => r.specific);
+  const inGroup = all.filter((r) => r.goldGroup !== null);
+  const groupAnswered = all.filter((r) => r.judged.group && r.group !== null);
+  const groupRight = inGroup.filter((r) => r.groupCorrect).length;
   const correct = answered.filter((r) => r.correct).length;
   return {
     n: rows.length,
@@ -92,30 +106,81 @@ function headline(rows) {
     precision: rate(correct, answered.length),
     coverage: rate(answered.length, rows.length),
     /** Right broad group, from a specific or a group-only answer. */
-    group: rate(withSubject.filter((r) => r.groupCorrect).length, withSubject.length),
+    group: rate(groupRight, inGroup.length),
+    groupPrecision: rate(groupRight, groupAnswered.length),
+    groupCoverage: rate(groupAnswered.length, all.filter((r) => r.judged.group).length),
     /** Reels without a subject that were left unlabelled. */
     rightlySilent: rate(without.filter((r) => r.group === null).length, without.length),
   };
 }
 
-/** Macro F1 over topics people used. Counts wrong answers on Reels without a subject. */
-function macroF1(rows) {
+/** What the person and the classifier said at one level, as labels. Null when there was no subject or no answer. */
+const LEVELS = {
+  topic: (r) => ({ wanted: r.hasSubject ? r.gold.topic : null, given: r.specific ? r.labels.topic.topic : null }),
+  group: (r) => ({ wanted: r.goldGroup, given: r.group }),
+};
+
+/** Macro F1 over labels people used. Counts wrong answers on Reels without a subject. */
+const macroF1 = (level) => (rows) => {
   const t = {};
   const at = (label) => (t[label] ??= { tp: 0, fp: 0, fn: 0 });
   for (const r of rows) {
-    if (r.correct) { at(r.gold.topic).tp++; continue; }
-    if (r.hasSubject) at(r.gold.topic).fn++;
-    if (r.specific) at(r.labels.topic.topic).fp++;
+    if (!r.judged[level]) continue;
+    const { wanted, given } = LEVELS[level](r);
+    if (wanted !== null && wanted === given) { at(wanted).tp++; continue; }
+    if (wanted !== null) at(wanted).fn++;
+    if (given !== null) at(given).fp++;
   }
   const used = Object.values(t).filter((c) => c.tp + c.fn);
   return used.length ? sum(used.map((c) => (2 * c.tp) / (2 * c.tp + c.fp + c.fn))) / used.length : null;
+};
+
+/** Precision, recall and F1 per label and on average, and the confusion counts, at one level. */
+function perLabel(rows, level) {
+  const pairs = rows.filter((r) => r.judged[level]).map(LEVELS[level])
+    .map(({ wanted, given }) => ({ gold: wanted ?? NO_TOPIC, predicted: given ?? ABSTAIN }));
+  const { perClass, confusion } = classificationReport(pairs);
+  // Silence on a Reel without a subject is right, so it is not a label with a recall of zero.
+  delete perClass[NO_TOPIC];
+  const used = Object.values(perClass).filter((c) => c.support);
+  const average = (field) => (used.length ? sum(used.map((c) => c[field] ?? 0)) / used.length : null);
+  return { perClass, confusion, macroPrecision: average('precision'), macroRecall: average('recall') };
+}
+
+/** Right overall: the right label, or silence where the person saw no subject. */
+const rightAt = (level) => (r) => {
+  const { wanted, given } = LEVELS[level](r);
+  return wanted === given;
+};
+
+/**
+ * How far scores can be trusted at one level. Uses `best`, the answer a
+ * classifier would give if it never stayed silent, when the run records it.
+ */
+function trust(rows, level, groupOf) {
+  const judged = rows.filter((r) => r.judged[level]);
+  const items = judged.flatMap((r) => {
+    const { wanted, given } = LEVELS[level](r);
+    if (r.best) {
+      const answer = level === 'topic' ? r.best.topic : r.best.group ?? (r.best.topic && groupOf(r.best.topic));
+      return answer ? [{ confidence: r.best.score, correct: answer === wanted }] : [];
+    }
+    const { score } = r.labels.topic;
+    return given !== null && typeof score === 'number' ? [{ confidence: score, correct: given === wanted }] : [];
+  });
+  if (!items.length) return null;
+  const { ece, bins } = expectedCalibrationError(items);
+  return { n: items.length, of: judged.length, usable: items.length >= MIN_CALIBRATION, ece, brier: brier(items), bins, selective: riskCoverage(items, judged.length) };
 }
 
 const STATISTICS = {
   exact: (rows) => headline(rows).exact.value,
   precision: (rows) => headline(rows).precision.value,
   coverage: (rows) => headline(rows).coverage.value,
-  macroF1,
+  macroF1: macroF1('topic'),
+  group: (rows) => headline(rows).group.value,
+  groupPrecision: (rows) => headline(rows).groupPrecision.value,
+  groupMacroF1: macroF1('group'),
 };
 
 /** Seeded generator, so the same inputs always give the same interval. */
@@ -159,8 +224,8 @@ function clustersOf(rows, groups) {
 
 /** Tone, format or language: one closed list, abstentions kept apart. */
 function axisReport(rows, axis) {
-  // An annotator may answer "unknown" for format; there is nothing to compare with then.
-  const judged = rows.filter((r) => r.gold[axis] !== 'unknown');
+  // A person may leave this open or answer "unknown"; there is nothing to compare with then.
+  const judged = rows.filter((r) => humanAnswer(r.gold, axis) !== null);
   const pairs = judged.map((r) => ({
     gold: r.gold[axis],
     predicted: r.labels[axis].status === 'known' ? r.labels[axis][axis] : ABSTAIN,
@@ -177,7 +242,7 @@ function axisReport(rows, axis) {
   };
 }
 
-const slice = (rows) => ({ ...headline(rows), small: rows.length < SMALL });
+const slice = (rows) => ({ ...headline(rows), n: rows.length, small: rows.length < SMALL });
 
 /**
  * The full report for one run.
@@ -189,7 +254,8 @@ export function evaluate({ gold, predictions, tasks, groups, groupOf, iterations
   const predicted = new Map(predictions.rows.map((row) => [row.id, row]));
   const captionState = new Map(tasks.samples.map((s) => [s.id, s.captionState]));
   // A fixed order, so the order of lines in a file cannot change any number.
-  const rows = [...gold].sort((a, b) => (a.id < b.id ? -1 : 1)).map((g) => judge(g, predicted.get(g.id).labels, groupOf));
+  const rows = [...gold].sort((a, b) => (a.id < b.id ? -1 : 1)).map((g) => ({ ...judge(g, predicted.get(g.id).labels, groupOf), best: predicted.get(g.id).best }));
+  const topicRows = rows.filter((r) => r.judged.topic);
   const clusters = clustersOf(rows, groups);
   const by = (values) => {
     const buckets = {};
@@ -197,16 +263,16 @@ export function evaluate({ gold, predictions, tasks, groups, groupOf, iterations
     return Object.fromEntries(Object.keys(buckets).sort().map((k) => [k, slice(buckets[k])]));
   };
 
-  const topicPairs = rows.map((r) => ({ gold: r.gold.topic, predicted: r.specific ? r.labels.topic.topic : ABSTAIN }));
-  const { perClass, confusion } = classificationReport(topicPairs);
-  delete perClass[NO_TOPIC];
+  const { perClass, confusion, macroPrecision, macroRecall } = perLabel(rows, 'topic');
   const classes = Object.values(perClass);
   const [tp, fp, fn] = ['tp', 'fp', 'fn'].map((k) => sum(classes.map((c) => c[k])));
   const recalls = classes.filter((c) => c.support).map((c) => c.recall);
 
   // Every topic a Reel has, not only the main one.
   let shared = 0; let given = 0; let wanted = 0;
-  for (const r of rows) {
+  for (const r of topicRows) {
+    // A person who left "second topic" open did not say there is none, so extra topics are not marked wrong.
+    if (r.gold.secondary === null) continue;
     const g = new Set(r.hasSubject ? [r.gold.topic, ...r.gold.secondary] : []);
     const p = new Set(r.labels.topic.status === 'known' ? [r.labels.topic.topic, ...r.labels.topic.secondary].filter(Boolean) : []);
     shared += [...p].filter((t) => g.has(t)).length; given += p.size; wanted += g.size;
@@ -219,7 +285,7 @@ export function evaluate({ gold, predictions, tasks, groups, groupOf, iterations
   });
 
   const watched = rows.filter((r) => r.labels.tone.status === 'known' && WATCHED_TONES.includes(r.labels.tone.tone));
-  const scored = rows.filter((r) => r.specific && r.labels.topic.score !== null)
+  const scored = topicRows.filter((r) => r.specific && r.labels.topic.score !== null)
     .map((r) => ({ confidence: r.labels.topic.score, correct: r.correct }));
   const times = predictions.rows.map((r) => r.ms).filter((ms) => ms !== undefined).sort((a, b) => a - b);
   const at = (q) => times[Math.min(times.length - 1, Math.floor(times.length * q))];
@@ -232,15 +298,20 @@ export function evaluate({ gold, predictions, tasks, groups, groupOf, iterations
     singleAnnotator: rows.filter((r) => r.gold.status === 'single-annotator').length,
     topic: {
       ...headline(rows),
-      macroF1: macroF1(rows),
+      /** Reels left out at topic level, because the person gave only a group, or could not tell. */
+      notJudged: { groupOnly: rows.filter((r) => !r.judged.topic && r.judged.group).length, cannotTell: rows.filter((r) => !r.judged.group).length },
+      macroF1: STATISTICS.macroF1(rows), macroPrecision, macroRecall,
       microF1: 2 * tp + fp + fn ? (2 * tp) / (2 * tp + fp + fn) : null,
       balancedAccuracy: recalls.length ? sum(recalls) / recalls.length : null,
       allTopics: { precision: rate(shared, given), recall: rate(shared, wanted) },
       intervals: clusterIntervals(clusters, STATISTICS, { iterations, seed }),
       misses: count(misses),
+      trust: trust(rows, 'topic', groupOf),
       unknownReasons: count(rows.filter((r) => r.group === null).map((r) => r.labels.topic.reason)),
       perClass, confusion,
     },
+    /** The same questions one step coarser. Uses topic answers and group-only answers alike. */
+    group: { macroF1: STATISTICS.groupMacroF1(rows), trust: trust(rows, 'group', groupOf), ...perLabel(rows, 'group') },
     tone: {
       ...axisReport(rows, 'tone'),
       /** Of Reels labelled sad, breakup, anxious or angry: how many were that. */
@@ -251,11 +322,11 @@ export function evaluate({ gold, predictions, tasks, groups, groupOf, iterations
     slices: {
       language: by((r) => [r.gold.language]),
       caption: by((r) => [captionState.get(r.gold.id) ?? 'unknown']),
-      neededSignal: by((r) => (r.gold.neededSignal.length ? r.gold.neededSignal : ['none'])),
+      neededSignal: by((r) => (r.gold.neededSignal === null ? ['not-answered'] : r.gold.neededSignal.length ? r.gold.neededSignal : ['none'])),
       ambiguous: by((r) => [r.gold.ambiguous ? 'yes' : 'no']),
     },
     scores: scored.length
-      ? { n: scored.length, ece: expectedCalibrationError(scored).ece, selective: riskCoverage(scored, rows.length) }
+      ? { n: scored.length, ece: expectedCalibrationError(scored).ece, selective: riskCoverage(scored, topicRows.length) }
       : null,
     time: times.length ? { n: times.length, medianMs: at(0.5), p95Ms: at(0.95), where: predictions.run.where ?? 'not stated' } : null,
     /** These need other evidence than labels, and are not zero or fine because they are absent here. */
@@ -285,6 +356,14 @@ export function compare({ gold, baseline, candidate, groups, groupOf, iterations
   const watched = pairs.map((p) => p.b).filter((r) => r.labels.tone.status === 'known' && WATCHED_TONES.includes(r.labels.tone.tone));
   const tone = rate(watched.filter((r) => r.labels.tone.tone === r.gold.tone).length, watched.length);
 
+  /** Paired test on Reels where only one of the two was right, silence on a Reel without a subject included. */
+  const paired = (level) => {
+    const judged = pairs.filter((p) => p.a.judged[level]);
+    const right = rightAt(level);
+    const [onlyBaseline, onlyCandidate] = [judged.filter((p) => right(p.a) && !right(p.b)).length, judged.filter((p) => right(p.b) && !right(p.a)).length];
+    return { n: judged.length, onlyBaseline, onlyCandidate, p: mcnemar(onlyBaseline, onlyCandidate) };
+  };
+
   // Too little data is its own result. It is neither a pass nor a failure.
   const verdict = (n, passed) => (n < SMALL ? 'not enough data' : passed ? 'pass' : 'fail');
   const dropped = Object.values(languages).filter((l) => l.difference !== null && l.difference < -GATES.languageDrop - 1e-9);
@@ -294,6 +373,7 @@ export function compare({ gold, baseline, candidate, groups, groupOf, iterations
     onlyCandidateRight: pairs.filter((p) => p.b.correct && !p.a.correct).length,
     difference: Object.fromEntries(Object.entries(differences).map(([name, f]) => [name, { value: f(pairs), ci: intervals[name] }])),
     languages,
+    mcnemar: { topic: paired('topic'), group: paired('group') },
     gates: {
       'more topics right, interval above zero': verdict(pairs.length, intervals.exact !== null && intervals.exact[0] > 0),
       [`topic precision at least ${GATES.topicPrecision * 100}%`]: verdict(after.precision.n, after.precision.value >= GATES.topicPrecision),

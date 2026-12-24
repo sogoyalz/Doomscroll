@@ -66,6 +66,10 @@ export function updateSettings(patch: Partial<UserSettings>): Promise<UserSettin
   });
 }
 
+/** Whether any time or Reel limit is on, for a session or a day. */
+export const hasLimit = (s: Pick<UserSettings, 'timeReminderMinutes' | 'reelReminderCount' | 'dailyMinutes' | 'dailyReels'>): boolean =>
+  s.timeReminderMinutes > 0 || s.reelReminderCount > 0 || s.dailyMinutes > 0 || s.dailyReels > 0;
+
 /** A number inside its bounds, or the fallback when it is not a number at all. */
 function clamp(value: unknown, bounds: { min: number; max: number }, fallback: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
@@ -218,9 +222,13 @@ function mergeSettings(base: UserSettings, patch: unknown): UserSettings {
     ...merged,
     trackingEnabled: bool(merged.trackingEnabled, false),
     repetitionEnabled: bool(merged.repetitionEnabled, false),
-    interventionEnabled: bool(merged.interventionEnabled, DEFAULT_SETTINGS.interventionEnabled),
+    interventionEnabled: __DOOMSCROLL_MODEL__ && bool(merged.interventionEnabled, DEFAULT_SETTINGS.interventionEnabled),
     timeReminderMinutes: Math.round(clamp(merged.timeReminderMinutes, { min: 0, max: 180 }, 0)),
     reelReminderCount: Math.round(clamp(merged.reelReminderCount, { min: 0, max: 500 }, 0)),
+    dailyMinutes: Math.round(clamp(merged.dailyMinutes, { min: 0, max: 720 }, 0)),
+    dailyReels: Math.round(clamp(merged.dailyReels, { min: 0, max: 5000 }, 0)),
+    dailyWarnPercent: Math.round(clamp(merged.dailyWarnPercent, { min: 0, max: 95 }, 0)),
+    dailyFirm: bool(merged.dailyFirm, false),
     debugHud: bool(merged.debugHud, DEFAULT_SETTINGS.debugHud),
     reminderChannel: merged.reminderChannel === 'desktop' ? 'desktop' : 'page',
     remindersPausedUntil: Math.round(clamp(merged.remindersPausedUntil, { min: 0, max: MAX_EPOCH_MS }, 0)),

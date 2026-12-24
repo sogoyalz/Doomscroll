@@ -78,8 +78,11 @@ import {
 } from '@shared/pending-views.js';
 
 import { checkReelCount, endCountReminder, resetReelCount, respondToCount } from './count-reminder.js';
+import { endDay, respondToDay } from './daily-limit.js';
 import { endTimeReminder, tickBudget, respondToTimer } from './time-reminder.js';
 import { COUNT_REMINDER_KEY } from '@shared/count-reminder.js';
+import { DAILY_LIMIT_KEY } from '@shared/daily-limit.js';
+import { isPageState, LIMIT_TRACE_KEY, newLimitTrace, updateLimitTrace } from '@shared/limit-trace.js';
 import { TIME_REMINDER_KEY } from '@shared/time-reminder.js';
 import { NOTIFICATION_HEALTH_KEY, PAGE_ENDINGS, TEST_NOTICE_ENDED_KEY, TEST_NOTICE_KEY } from '@shared/notification-health.js';
 
@@ -87,6 +90,9 @@ import { createMediaSchedule, MAX_MEDIA_JOBS } from './media-schedule.js';
 import { RepetitionWindow } from '@shared/repetition.js';
 import { diagnosticTarget, listenForDiagnostic, showDiagnostic, stopDiagnostic } from './diagnostic.js';
 import { CONTACT_KEY } from './coordination.js';
+import {
+  CLEARING_KEY, discardCutoff, isMarked, LAST_PRUNE_KEY, mark, pruneAlarm, REBUILD_KEY, unmark,
+} from './maintenance.js';
 
 const serializeHistory = createSerialQueue();
 const serializeDeliveryAlarm = createSerialQueue();
@@ -101,9 +107,9 @@ async function ensureSettingsInitialized(): Promise<void> {
 const serializeCapture = createSerialQueue();
 const serializeTimer = createSerialQueue();
 
-/** Time and count reminders share one dialog; the id says which limit it was. */
+/** All limits share one dialog; the id says which one it was. */
 async function endLimitReminder(...args: Parameters<typeof endTimeReminder>): Promise<boolean> {
-  return (await endTimeReminder(...args)) || endCountReminder(...args);
+  return (await endTimeReminder(...args)) || (await endCountReminder(...args)) || endDay(...args);
 }
 listenForDiagnostic();
 let mediaInFlight = 0;
@@ -111,7 +117,6 @@ const mediaSchedule = createMediaSchedule();
 const repetition = new RepetitionWindow();
 
 const PRUNE_ALARM = 'doomscroll:prune';
-const PRUNE_PERIOD_MINUTES = 24 * 60;
 const DELIVERY_ALARM = 'doomscroll:delivery';
 
 const STATS_RANGE_DAYS: Record<'today' | '7d' | '30d', number> = {
@@ -202,10 +207,12 @@ async function detectAndRemind(
   view: NewReelEvent, settings: UserSettings, sender: chrome.runtime.MessageSender, inserted: boolean, expired: boolean,
 ): Promise<void> {
   try {
-    // Detection always runs and always logs, whether or not anything is
-    // allowed to act on it — that separation is what made the log-only
-    // period possible and is worth keeping.
-    const detection = await runDetection(view.sessionId, settings, Date.now(), inserted);
+    // Production repetition prompts need only the live wording window.
+    // Exclude the experimental detector and its history queries from this bundle.
+    if (!__DOOMSCROLL_MODEL__ && !settings.repetitionEnabled) return;
+    const detection = __DOOMSCROLL_MODEL__
+      ? await runDetection(view.sessionId, settings, Date.now(), inserted)
+      : { detected: false, streak: 0, windowCount: 0, recentCount: 0, category: null, share: 0, ratio: 0 };
 
     // Interrupting is a separate decision with its own thresholds and
     // cooldowns, and it no-ops unless the user has switched it on.
@@ -265,9 +272,15 @@ const handlers: HandlerMap = {
     await tickBudget(sender.tab.id, start, end, receivedAt, sender.documentId);
     return true;
   },
+  async TIMER_STATE({ state }, _sender, receivedAt) {
+    if (!isPageState(state)) throw new Error('Invalid timer state');
+    await updateLimitTrace((trace) => ({ ...trace, page: { state, at: receivedAt } }));
+    return true;
+  },
   async TIME_RESPONSE({ id, action }) {
     if (action !== 'snooze' && action !== 'break' && action !== 'dismiss') throw new Error('Invalid action');
-    return (await respondToTimer(boundedId(id), action)) || respondToCount(id, action);
+    return (await respondToTimer(boundedId(id), action)) || (await respondToCount(id, action)) ||
+      respondToDay(id, action, await getSettings());
   },
   async REMINDER_ENDED({ kind, id, state, reason }) {
     if (state !== 'expired' && state !== 'cancelled') throw new Error('Invalid ending');
@@ -302,9 +315,8 @@ const handlers: HandlerMap = {
     if ((await readDataNotice())?.wasTracking) throw new Error('Waiting for the data notice');
     const settings = await readSettings();
     const canSave = async () => {
-      const data = await chrome.storage.local.get(DISCARD_VIEWS_BEFORE_KEY);
-      const cutoff = data[DISCARD_VIEWS_BEFORE_KEY];
-      return cutoff === undefined || (typeof cutoff === 'number' && payload.startedAt > cutoff);
+      const cutoff = await discardCutoff(Date.now());
+      return cutoff === undefined || payload.startedAt > cutoff;
     };
     if (!settings.trackingEnabled || !(await canSave())) {
       await forgetPendingView(payload.id);
@@ -456,7 +468,7 @@ const handlers: HandlerMap = {
       // The person's own Reel limit: only the number of saved views matters, so
       // it runs before, and apart from, anything that depends on labels.
       const limitTab = sender.tab?.id;
-      if (settings.reelReminderCount && limitTab !== undefined && sender.url?.startsWith('https://www.instagram.com/')) {
+      if ((settings.reelReminderCount || settings.dailyReels || settings.dailyMinutes) && limitTab !== undefined && sender.url?.startsWith('https://www.instagram.com/')) {
         await serializeTimer(() => checkReelCount(payload, limitTab, sender.documentId)).catch((err) =>
           console.error('Doomscroll: Reel limit check failed', err));
       }
@@ -491,9 +503,8 @@ const handlers: HandlerMap = {
     ) {
       throw new Error('Invalid extraction sample');
     }
-    const data = await chrome.storage.local.get(DISCARD_VIEWS_BEFORE_KEY);
-    const cutoff = data[DISCARD_VIEWS_BEFORE_KEY];
-    if ((await getSettings()).trackingEnabled && (cutoff === undefined || (typeof cutoff === 'number' && payload.startedAt !== undefined && payload.startedAt > cutoff))) {
+    const cutoff = await discardCutoff(Date.now());
+    if ((await getSettings()).trackingEnabled && (cutoff === undefined || (payload.startedAt !== undefined && payload.startedAt > cutoff))) {
       await recordExtraction(payload);
     }
     return { ok: true as const };
@@ -529,6 +540,9 @@ const handlers: HandlerMap = {
     await ensureSettingsInitialized();
     if (payload.trackingEnabled && (await readDataNotice())) throw new Error('Answer the notice in Settings first');
     const before = await readSettings();
+    const unfinishedRebuild = await isMarked(REBUILD_KEY);
+    // Marked before the new gap is stored, so no worker can stop in between unnoticed.
+    if (payload.sessionGapThresholdMs !== undefined) await mark(REBUILD_KEY);
     const after = await updateSettings(payload);
     if (!after.trackingEnabled || after.collectionMode !== 'standard' ||
       before.mediaAnalysis !== after.mediaAnalysis || before.classificationMode !== after.classificationMode) stopDiagnostic();
@@ -546,6 +560,11 @@ const handlers: HandlerMap = {
     if (after.trackingEnabled !== before.trackingEnabled || after.reelReminderCount !== before.reelReminderCount) {
       await serializeTimer(() => resetReelCount(after.trackingEnabled ? after.reelReminderCount : 0));
     }
+    if (after.trackingEnabled !== before.trackingEnabled || after.reelReminderCount !== before.reelReminderCount ||
+        after.timeReminderMinutes !== before.timeReminderMinutes || after.dailyMinutes !== before.dailyMinutes ||
+        after.dailyReels !== before.dailyReels) {
+      await serializeTimer(() => updateLimitTrace(() => newLimitTrace(Date.now())));
+    }
     if (!after.trackingEnabled) {
       await chrome.storage.local.set({ [DISCARD_VIEWS_BEFORE_KEY]: Date.now() });
       await clearPendingViews();
@@ -554,7 +573,7 @@ const handlers: HandlerMap = {
     // Shortening retention takes effect now, not at the next daily prune.
     if (after.retentionDays < before.retentionDays) {
       await flushDirtyDays(after.sessionGapThresholdMs);
-      await pruneOldData(Date.now(), after.retentionDays);
+      await deleteOldHistory(after.retentionDays);
     }
 
     // The session gap is not only a query parameter: it is baked into every
@@ -569,9 +588,12 @@ const handlers: HandlerMap = {
     if (after.sessionGapThresholdMs !== before.sessionGapThresholdMs) {
       // Keep this inside the history queue so a later delete or write cannot
       // race a rebuild based on an older snapshot.
-      await recomputeAllDays(after.sessionGapThresholdMs).catch((err: unknown) => {
+      await rebuildDays(after.sessionGapThresholdMs).catch((err: unknown) => {
+        // The mark stays, so the next worker tries again.
         console.error('Doomscroll: rebuilding aggregates after a gap change failed', err);
       });
+    } else if (payload.sessionGapThresholdMs !== undefined && !unfinishedRebuild) {
+      await unmark(REBUILD_KEY);
     }
 
     return after;
@@ -698,9 +720,9 @@ const handlers: HandlerMap = {
     stopDiagnostic();
     if (__DOOMSCROLL_MODEL__) cancelInference();
     repetition.clear();
-    await chrome.storage.local.set({ [DISCARD_VIEWS_BEFORE_KEY]: Date.now() });
+    await chrome.storage.local.set({ [CLEARING_KEY]: true, [DISCARD_VIEWS_BEFORE_KEY]: Date.now() });
     await clearPendingViews();
-    await serializeTimer(() => chrome.storage.local.remove([TIME_REMINDER_KEY, COUNT_REMINDER_KEY]));
+    await serializeTimer(() => chrome.storage.local.remove([TIME_REMINDER_KEY, COUNT_REMINDER_KEY, DAILY_LIMIT_KEY, LIMIT_TRACE_KEY]));
     await chrome.storage.local.remove([
       CONTACT_KEY,
       SESSION_KEY,
@@ -719,8 +741,10 @@ const handlers: HandlerMap = {
       // Minimal mode's pseudonym secret. Keeping it would let pseudonyms
       // created after the wipe be matched to exports made before it.
       PSEUDONYM_KEY,
+      REBUILD_KEY,
     ]);
     await clearAllData();
+    await unmark(CLEARING_KEY);
     return { ok: true };
   },
 };
@@ -743,6 +767,7 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
     'GET_SETTINGS',
     'GET_SESSION_ID',
     'TIME_TICK',
+    'TIMER_STATE',
     'TIME_RESPONSE',
     'REEL_VIEW_LOGGED',
     'EXTRACTION_OBSERVED',
@@ -811,7 +836,7 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
   };
   let request;
   if (message.type === 'REEL_VIEW_LOGGED') request = saveView();
-  else if (message.type === 'TIME_TICK') request = serializeTimer(() => run());
+  else if (message.type === 'TIME_TICK' || message.type === 'TIMER_STATE') request = serializeTimer(() => run());
   else if (message.type === 'TIME_RESPONSE') request = serializeHistory(() => serializeTimer(() => run()));
   else if (['CHECK_BUILD', 'GET_SETTINGS', 'GET_AUTHOR_STATS', 'GET_TUNING_REPORT', 'GET_HISTORY_REPORTS', 'EXPORT_DATA'].includes(message.type))
     request = Promise.resolve().then(() => run());
@@ -830,6 +855,23 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
 async function relabelHistory(mode: UserSettings['classificationMode']): Promise<void> {
   if (await readDataNotice()) return;
   await reclassifyIfLexiconChanged(mode, serializeHistory);
+}
+
+async function rebuildDays(gapMs: number): Promise<void> {
+  await recomputeAllDays(gapMs);
+  await unmark(REBUILD_KEY);
+}
+
+/** Under the history queue. */
+async function deleteOldHistory(retentionDays: number): Promise<void> {
+  await pruneOldData(Date.now(), retentionDays);
+  await chrome.storage.local.set({ [LAST_PRUNE_KEY]: Date.now() });
+}
+
+/** Completes what a stopped worker had begun. Queued before anything else, so nothing new is deleted with the old. */
+async function finishInterrupted(): Promise<void> {
+  if (await isMarked(CLEARING_KEY)) await handlers.CLEAR_DATA!({}, {}, Date.now());
+  if (await isMarked(REBUILD_KEY)) await rebuildDays((await getSettings()).sessionGapThresholdMs);
 }
 
 async function flushPending(): Promise<void> {
@@ -854,7 +896,9 @@ async function retryPendingViews(): Promise<void> {
   const awaitingMedia = records.length > 0 && (await readSettings()).mediaAnalysis;
   const now = Date.now();
   for (const { event, queuedAt } of records) {
-    if ((event.minimized || awaitingMedia) && now - queuedAt < TEXTLESS_RECOVERY_GRACE_MS) continue;
+    // Queued "in the future": the clock was corrected since, so it has waited long enough.
+    const waited = now - queuedAt;
+    if ((event.minimized || awaitingMedia) && waited >= 0 && waited < TEXTLESS_RECOVERY_GRACE_MS) continue;
     // Recovered views update history and detection, but never interrupt a tab
     // that may now be showing unrelated content.
     try {
@@ -916,7 +960,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 // worker wakes. Browsers may discard alarms across restarts.
 async function ensureMaintenanceAlarms(): Promise<void> {
   if (!(await chrome.alarms.get(PRUNE_ALARM))) {
-    await chrome.alarms.create(PRUNE_ALARM, { periodInMinutes: PRUNE_PERIOD_MINUTES });
+    await chrome.alarms.create(PRUNE_ALARM, await pruneAlarm(Date.now()));
   }
   // The delivery alarm exists only while views are pending.
   await syncDeliveryAlarm();
@@ -925,7 +969,11 @@ async function ensureMaintenanceAlarms(): Promise<void> {
 // A worker can start after an extension reload or process eviction without
 // runtime.onStartup firing. Recover durable deliveries on every worker start;
 // transactional event IDs make overlapping startup/alarm retries safe.
+const interrupted = serializeHistory(finishInterrupted).catch((err: unknown) => {
+  console.error('Doomscroll: unfinished work could not be completed; will retry', err);
+});
 void (async () => {
+  await interrupted;
   await ensureMaintenanceAlarms();
   await retryPendingViews();
   // Not inside serializeHistory: each chunk takes the lock on its own, so new
@@ -977,8 +1025,6 @@ listenToDesktopReminders();
 chrome.permissions?.onAdded?.addListener(() => listenToDesktopReminders());
 
 chrome.runtime.onInstalled.addListener((details) => {
-  chrome.alarms.create(PRUNE_ALARM, { periodInMinutes: PRUNE_PERIOD_MINUTES });
-
   // Say something once, on a fresh install only — not on every update. The
   // exception is an update that saves more than before: see below.
   //
@@ -1040,8 +1086,9 @@ chrome.alarms.onAlarm.addListener((alarm) => {
     void serializeHistory(async () => {
       await ensureSettingsInitialized();
       const { sessionGapThresholdMs, retentionDays } = await readPruneSettings();
+      await finishInterrupted();
       await flushDirtyDays(sessionGapThresholdMs);
-      await pruneOldData(Date.now(), retentionDays);
+      await deleteOldHistory(retentionDays);
     }).catch((err: unknown) => {
       console.error('Doomscroll: prune failed', err);
     });

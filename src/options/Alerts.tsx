@@ -41,8 +41,8 @@ export function Alerts({
             Everything stays on this computer.
           </p>
           <p>
-            <strong>Reminders are off until you choose them.</strong> A personalized one also needs
-            about a week of your own history first.
+            <strong>Reminders are off until you choose them.</strong> A time or Reel limit
+            works from today.
           </p>
         </div>
       )}
