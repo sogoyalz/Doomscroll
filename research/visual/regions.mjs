@@ -3,9 +3,9 @@
 
 export const REGION = {
   cell: 8, // side of a cell, in half-size pixels
-  contrast: 120, // brightness between the lightest and darkest pixel of a cell with a letter in it
+  contrast: 75, // brightness between the lightest and darkest pixel of a cell with a letter in it
   twoTone: 0.5, // share of a cell's pixels near its lightest or darkest: letters have two tones, leaves have many
-  minCells: 4, // cells side by side that make a line
+  minCells: 5, // cells side by side that make a line
   maxHeight: 0.14, // taller than this part of the frame is texture, not a few lines of text
 };
 

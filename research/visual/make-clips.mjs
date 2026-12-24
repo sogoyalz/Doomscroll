@@ -1,6 +1,6 @@
 // Draws the made-up clips and encodes them, so frames carry real compression.
 //
-//   node research/visual/make-clips.mjs train|test
+//   node research/visual/make-clips.mjs train|test|second
 //
 // Needs ffmpeg and the pictures from fetch-pictures.mjs. Writes .dev/visual/clips.
 import { chromium } from '@playwright/test';
@@ -10,7 +10,7 @@ import { CLIP, SEEDS } from './choices.mjs';
 import { paint, planClips } from './clips.mjs';
 
 const set = process.argv[2];
-if (!SEEDS[set]) throw new Error('Say train or test');
+if (!SEEDS[set]) throw new Error('Say train, test or second');
 const pictures = JSON.parse(readFileSync(new URL('./pictures.json', import.meta.url), 'utf8')).filter((p) => p.background === set);
 const { width: W, height: H, fps, seconds, bitrate } = CLIP;
 const clips = SEEDS[set].flatMap((seed) => planClips(set, seed, pictures.map((p) => p.file)));

@@ -1,6 +1,6 @@
 // Experiment 3: preparing a frame before the existing recognizer reads it.
 //
-//   node research/visual/reading.mjs train|test [--ways "today;larger"] [--json out.json]
+//   node research/visual/reading.mjs train|test|second [--ways "today;larger"] [--json out.json]
 //
 // Reads frames taken out of the encoded clips, and plain photographs without
 // lettering, with the recognizer and data files the experimental build uses.
@@ -77,7 +77,7 @@ export async function stack(pixels, { ink, most = 6, pad = 10, yellow = false } 
   return { image, strips: boxes.map((b, i) => ({ y: (b.y + b.h / 2) / H, from: parts[i].top - 12, to: parts[i].top + strips[i].info.height + 12 })) };
 }
 
-const regionsOnly = (ink, mode = '6', more = {}) => async (read, pixels) => { const found = await stack(pixels, { ink, ...more }); return found ? confidentText(await read(found.image, mode), 'blocks') : ''; };
+const regionsOnly = (ink, mode = '6', more = {}, bar = 'blocks') => async (read, pixels) => { const found = await stack(pixels, { ink, ...more }); return found ? confidentText(await read(found.image, mode), bar) : ''; };
 const asToday = async (read, pixels) => shipped(read, await jpeg(pixels), () => nearWhite(pixels));
 export const WAYS = {
   today: asToday,
@@ -86,8 +86,10 @@ export const WAYS = {
   regions: regionsOnly(false),
   'regions, ink': regionsOnly(true),
   'regions, ink, mode 11': regionsOnly(true, '11'),
-  // Chosen on the training clips. A frame without a region is not read at all.
-  chosen: regionsOnly(true, '11', { yellow: true }),
+  // The way of the first test. A frame without a region is not read at all.
+  'first test': regionsOnly(true, '11', { yellow: true }),
+  // The same with the bar the extension uses for scattered words.
+  chosen: regionsOnly(true, '11', { yellow: true }, 'scattered'),
   'chosen, then today if empty': async (read, pixels) => (await WAYS.chosen(read, pixels)) || (findRegions(halfGray(pixels, W, H)).length ? asToday(read, pixels) : ''),
 };
 

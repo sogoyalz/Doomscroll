@@ -1,6 +1,6 @@
 // Experiment 3b and the sum of all parts: words from several frames of a clip.
 //
-//   node research/visual/whole.mjs train|test [--json out.json]
+//   node research/visual/whole.mjs train|test|second [--json out.json]
 //
 // `lines`: five frames of every clip are read, then repeated lines are joined,
 // app buttons dropped and subtitles told from static text.
@@ -14,7 +14,7 @@ import { withReaders } from './ocr.mjs';
 import { stack, WAYS } from './reading.mjs';
 import { framesOf, loadClips, report } from './video.mjs';
 
-const set = process.argv[2], { fps } = CLIP, SURE = 65;
+const set = process.argv[2], { fps } = CLIP, SURE = 80;
 
 /** The lines read from one frame, each with its height on the screen. */
 async function readLines(read, pixels, frame) {

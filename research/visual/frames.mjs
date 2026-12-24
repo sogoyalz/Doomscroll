@@ -1,6 +1,6 @@
 // Experiment 1: which frames are kept while a clip plays.
 //
-//   node research/visual/frames.mjs train|test [--json out.json]
+//   node research/visual/frames.mjs train|test|second [--json out.json]
 //
 // Compares today's fixed looks with looks that follow the picture, at the same
 // budget of frames, for viewers who stay 3, 6 and 10 seconds. Counts the

@@ -1,6 +1,6 @@
 // Experiment 2: does skipping frames without a text region lose words?
 //
-//   node research/visual/regions-check.mjs train|test [--json out.json]
+//   node research/visual/regions-check.mjs train|test|second [--json out.json]
 //
 // Needs the reads of reading.mjs for the same set. "Lost" words are ones the
 // recognizer read correctly on a frame that would have been skipped.

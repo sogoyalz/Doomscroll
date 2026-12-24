@@ -32,7 +32,7 @@ export function planClips(set, seed, photos) {
   const r = random(seed), out = [];
   const pick = (list) => list[Math.floor(r() * list.length)];
   for (const language of ['en', 'hi', 'hinglish']) {
-    const pool = SAY[set][language].map((t) => [r(), t]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    const pool = (SAY[set] ?? SAY.test)[language].map((t) => [r(), t]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
     let at = 0;
     const say = () => pool[at++ % pool.length];
     const text = (from, to, more = {}) => ({ text: say(), role: 'overlay', from, to, size: 30 + r() * 16, y: 200 + r() * 480, style: pick(['outlined', 'boxed', 'shadow', 'yellow']), turn: 0, fade: 0, ...more });
