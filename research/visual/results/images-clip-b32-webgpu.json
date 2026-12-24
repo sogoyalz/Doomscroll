@@ -1,0 +1,197 @@
+{
+ "experiment": "images",
+ "model": "clip-b32",
+ "runtime": "webgpu",
+ "fileMB": 53.3,
+ "loadMs": 1547,
+ "firstMs": 734,
+ "medianMs": 19,
+ "p95Ms": 32,
+ "memoryMB": {
+  "before": 629,
+  "peak": 1135,
+  "added": 506
+ },
+ "notMeasured": [
+  "movies",
+  "talking head",
+  "educational demo"
+ ],
+ "table": {
+  "as it is": {
+   "all": {
+    "pictures": 80,
+    "right": 73,
+    "inFirstTwo": 77,
+    "sure": 71,
+    "sureAndRight": 67
+   },
+   "food": {
+    "pictures": 9,
+    "right": 9,
+    "inFirstTwo": 9,
+    "sure": 9,
+    "sureAndRight": 9
+   },
+   "nature": {
+    "pictures": 9,
+    "right": 9,
+    "inFirstTwo": 9,
+    "sure": 8,
+    "sureAndRight": 8
+   },
+   "travel": {
+    "pictures": 9,
+    "right": 7,
+    "inFirstTwo": 8,
+    "sure": 8,
+    "sureAndRight": 7
+   },
+   "technology": {
+    "pictures": 9,
+    "right": 9,
+    "inFirstTwo": 9,
+    "sure": 9,
+    "sureAndRight": 9
+   },
+   "pets": {
+    "pictures": 9,
+    "right": 9,
+    "inFirstTwo": 9,
+    "sure": 9,
+    "sureAndRight": 9
+   },
+   "sports": {
+    "pictures": 10,
+    "right": 8,
+    "inFirstTwo": 9,
+    "sure": 8,
+    "sureAndRight": 8
+   },
+   "fashion": {
+    "pictures": 11,
+    "right": 11,
+    "inFirstTwo": 11,
+    "sure": 9,
+    "sureAndRight": 9
+   },
+   "gaming": {
+    "pictures": 5,
+    "right": 5,
+    "inFirstTwo": 5,
+    "sure": 4,
+    "sureAndRight": 4
+   },
+   "animated": {
+    "pictures": 9,
+    "right": 6,
+    "inFirstTwo": 8,
+    "sure": 7,
+    "sureAndRight": 4
+   }
+  },
+  "as a tall frame with captions": {
+   "all": {
+    "pictures": 80,
+    "right": 58,
+    "inFirstTwo": 73,
+    "sure": 53,
+    "sureAndRight": 43
+   },
+   "food": {
+    "pictures": 9,
+    "right": 9,
+    "inFirstTwo": 9,
+    "sure": 9,
+    "sureAndRight": 9
+   },
+   "nature": {
+    "pictures": 9,
+    "right": 7,
+    "inFirstTwo": 7,
+    "sure": 7,
+    "sureAndRight": 7
+   },
+   "travel": {
+    "pictures": 9,
+    "right": 6,
+    "inFirstTwo": 8,
+    "sure": 5,
+    "sureAndRight": 5
+   },
+   "technology": {
+    "pictures": 9,
+    "right": 7,
+    "inFirstTwo": 9,
+    "sure": 5,
+    "sureAndRight": 5
+   },
+   "pets": {
+    "pictures": 9,
+    "right": 9,
+    "inFirstTwo": 9,
+    "sure": 5,
+    "sureAndRight": 5
+   },
+   "sports": {
+    "pictures": 10,
+    "right": 7,
+    "inFirstTwo": 9,
+    "sure": 6,
+    "sureAndRight": 5
+   },
+   "fashion": {
+    "pictures": 11,
+    "right": 7,
+    "inFirstTwo": 9,
+    "sure": 4,
+    "sureAndRight": 3
+   },
+   "gaming": {
+    "pictures": 5,
+    "right": 5,
+    "inFirstTwo": 5,
+    "sure": 4,
+    "sureAndRight": 4
+   },
+   "animated": {
+    "pictures": 9,
+    "right": 1,
+    "inFirstTwo": 8,
+    "sure": 8,
+    "sureAndRight": 0
+   }
+  }
+ },
+ "mistakes": [
+  "nature-01.jpg (as a tall frame with captions): gaming",
+  "nature-06.jpg (as a tall frame with captions): gaming",
+  "travel-03.jpg (as a tall frame with captions): animated",
+  "travel-07.jpg (as it is): animated",
+  "travel-07.jpg (as a tall frame with captions): gaming",
+  "travel-09.jpg (as it is): gaming",
+  "travel-09.jpg (as a tall frame with captions): gaming",
+  "technology-01.jpg (as a tall frame with captions): gaming",
+  "technology-08.jpg (as a tall frame with captions): nature",
+  "sports-02.jpg (as it is): nature",
+  "sports-02.jpg (as a tall frame with captions): gaming",
+  "sports-06.jpg (as a tall frame with captions): gaming",
+  "sports-07.jpg (as it is): gaming",
+  "sports-07.jpg (as a tall frame with captions): gaming",
+  "fashion-01.jpg (as a tall frame with captions): talking head",
+  "fashion-05.jpg (as a tall frame with captions): animated",
+  "fashion-10.jpg (as a tall frame with captions): movies",
+  "fashion-11.jpg (as a tall frame with captions): travel",
+  "animated-01.jpg (as a tall frame with captions): gaming",
+  "animated-02.jpg (as a tall frame with captions): gaming",
+  "animated-03.jpg (as a tall frame with captions): gaming",
+  "animated-04.jpg (as it is): gaming",
+  "animated-04.jpg (as a tall frame with captions): gaming",
+  "animated-05.jpg (as a tall frame with captions): gaming",
+  "animated-06.jpg (as it is): gaming",
+  "animated-06.jpg (as a tall frame with captions): gaming",
+  "animated-07.jpg (as it is): gaming",
+  "animated-07.jpg (as a tall frame with captions): gaming",
+  "animated-10.jpg (as a tall frame with captions): movies"
+ ]
+}

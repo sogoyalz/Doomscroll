@@ -2,7 +2,7 @@
 //
 //   node research/visual/fetch-models.mjs
 //
-// About 730 MB. Nothing here is ever part of the extension. Files whose hash
+// About 920 MB. Nothing here is ever part of the extension. Files whose hash
 // is not pinned (tokenizer and settings) come from the same pinned revision.
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
