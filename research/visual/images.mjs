@@ -1,12 +1,13 @@
 // Experiment 4: small image-text models on a small set of openly licensed
 // pictures, run inside Chromium.
 //
-//   node research/visual/images.mjs tinyclip|clip-b32|siglip2-b16 [--gpu] [--json out.json]
+//   node research/visual/images.mjs tinyclip|clip-b32|siglip2-b16 [--gpu] [--image fp16] [--json out.json]
 //
 // The group sentences are turned into numbers once, in Node, as a product could
 // do before release. Pictures run one at a time in the page, on one WASM thread
 // or, with --gpu, on WebGPU. Each picture is scored twice: as it is, and cut to
-// a tall frame with a caption and an app's buttons over it.
+// a tall frame with a caption and an app's buttons over it. `--image` picks
+// another file of the image half: SigLIP2's small ones answer much worse.
 import { chromium } from '@playwright/test';
 import { AutoTokenizer, env } from '@huggingface/transformers';
 import { InferenceSession, Tensor } from 'onnxruntime-node';
@@ -21,7 +22,8 @@ import { report } from './video.mjs';
 const id = process.argv[2], gpu = process.argv.includes('--gpu');
 const folder = resolve('.dev/visual/models', id);
 const siglip = id.startsWith('siglip');
-const file = `onnx/vision_model_${gpu ? (id === 'tinyclip' ? 'fp16' : 'q4f16') : 'quantized'}.onnx`;
+const image = process.argv.includes('--image') ? process.argv[process.argv.indexOf('--image') + 1] : gpu ? (id === 'tinyclip' ? 'fp16' : 'q4f16') : 'quantized';
+const file = `onnx/vision_model_${image}.onnx`;
 const names = Object.keys(GROUPS);
 
 // 1. The group sentences.
@@ -52,9 +54,9 @@ async function tensor(image) {
 }
 const inputs = [];
 for (const p of pictures) {
-  const image = await sharp(`.dev/visual/pictures/${p.file}`).flatten({ background: 'white' }).png().toBuffer();
-  inputs.push({ p, look: 'as it is', data: await tensor(image) });
-  inputs.push({ p, look: 'as a tall frame with captions', data: await tensor(await sharp(image).resize(540, 960, { fit: 'cover' }).composite([{ input: overlay }]).png().toBuffer()) });
+  const picture = await sharp(`.dev/visual/pictures/${p.file}`).flatten({ background: 'white' }).png().toBuffer();
+  inputs.push({ p, look: 'as it is', data: await tensor(picture) });
+  inputs.push({ p, look: 'as a tall frame with captions', data: await tensor(await sharp(picture).resize(540, 960, { fit: 'cover' }).composite([{ input: overlay }]).png().toBuffer()) });
 }
 
 // 3. The image model, in the page. Nothing but this server can be reached.
@@ -128,4 +130,4 @@ for (const a of result.answers) for (const key of ['all', a.group]) {
 const { answers, ...speed } = result;
 console.log(id, gpu ? 'WebGPU' : 'WASM, one thread', JSON.stringify(speed));
 for (const [look, by] of Object.entries(table)) { console.log(look); console.table(by); }
-report({ experiment: 'images', model: id, runtime: gpu ? 'webgpu' : 'wasm', ...speed, notMeasured: names.filter((n) => pictures.filter((p) => p.group === n).length < MIN_PICTURES), table, mistakes: answers.filter((a) => a.first !== a.group).map((a) => `${a.file} (${a.look}): ${a.first}`) });
+report({ experiment: 'images', model: id, image, runtime: gpu ? 'webgpu' : 'wasm', ...speed, notMeasured: names.filter((n) => pictures.filter((p) => p.group === n).length < MIN_PICTURES), table, mistakes: answers.filter((a) => a.first !== a.group).map((a) => `${a.file} (${a.look}): ${a.first}`) });

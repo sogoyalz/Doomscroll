@@ -25,6 +25,7 @@
     "files": {
       "onnx/vision_model_quantized.onnx": "5f2b401c1a4fc095702a5d45348e17ad46c4f87064085365b43c6e8eaa5c0070",
       "onnx/vision_model_q4f16.onnx": "a0740d409b91ba59c273efa530b238efcf603fd968c7940bf313f071a5de27ed",
+      "onnx/vision_model_fp16.onnx": "a1959f7bd3993a607e48839f6d01e25b876fe76afda301b028b78eef68aabd95",
       "onnx/text_model_quantized.onnx": "3a0603d3a00c05a80a6ded4743c16aaac7b1e62cdcc7e362e7ce418659b96400"
     }
   }
