@@ -575,7 +575,7 @@ export function Popup() {
         </section>
       )}
       {/* The experimental reminder takes space only for people who switched it on. */}
-      {remindersEnabled ? (
+      {__DOOMSCROLL_MODEL__ && remindersEnabled ? (
         <section className="strip">
           <div className="strip-head">
             <span className="strip-label">Personalized patterns</span>

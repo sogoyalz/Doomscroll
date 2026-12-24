@@ -301,10 +301,12 @@ export function NotificationHealthPanel({ settings, outlook, latest, canNotify, 
           <dd>{dailyLine}</dd>
           <dt>Repetition reminders</dt>
           <dd>{!settings.repetitionEnabled ? 'Off' : settings.collectionMode === 'minimal' ? 'Unavailable in minimal mode' : 'On'}</dd>
+          {__DOOMSCROLL_MODEL__ && <>
           <dt>Personalized reminders</dt>
           <dd>{patternLine}</dd>
           <dt>Latest check</dt>
           <dd>{latestLine}</dd>
+          </>}
           <dt>Cooldowns</dt>
           <dd>
             {cooldowns.length
@@ -313,7 +315,7 @@ export function NotificationHealthPanel({ settings, outlook, latest, canNotify, 
                   .join(' · ')
               : 'None active'}
           </dd>
-          {(['time', 'count', 'daily-time', 'daily-count', 'repetition', 'pattern', 'test'] as const).map((kind) => (
+          {(['time', 'count', 'daily-time', 'daily-count', 'repetition', 'pattern', 'test'] as const).filter(kind => __DOOMSCROLL_MODEL__ || kind !== 'pattern').map((kind) => (
             <div key={kind} className="facts-row">
               <dt>Last {KIND_LABELS[kind].toLowerCase()}</dt>
               <dd>{kindLine(decisions[kind], deliveries[kind])}</dd>

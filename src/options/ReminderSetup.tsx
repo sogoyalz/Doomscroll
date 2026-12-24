@@ -223,7 +223,7 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone, r
         </p>
       </fieldset>
 
-      <Experimental on={settings.interventionEnabled}>
+      {__DOOMSCROLL_MODEL__ && <Experimental on={settings.interventionEnabled}>
         <fieldset>
           <legend>Personalized content reminder</legend>
           <p className="fine">
@@ -276,7 +276,7 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone, r
             </>
           )}
         </fieldset>
-      </Experimental>
+      </Experimental>}
 
       <p className="fine">
         You can change or turn off any reminder at any time here in Settings.

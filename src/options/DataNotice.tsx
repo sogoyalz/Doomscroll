@@ -28,7 +28,7 @@ export function DataNotice({ wasTracking, minimal, onAnswer }: Props) {
         <li>your progress toward a Reel limit, if you set one</li>
       </ul>
       <p>
-        If you correct a label, it now also counts toward personalized reminders.{' '}
+        {__DOOMSCROLL_MODEL__ && 'If you correct a label, it now also counts toward personalized reminders. '}
         {minimal
           ? 'You save no captions or creator names, and that stays so.'
           : 'As before, it also saves which Reels you watched, when and for how long, with their caption, hashtags, audio title and creator name.'}{' '}

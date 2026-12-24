@@ -207,10 +207,12 @@ async function detectAndRemind(
   view: NewReelEvent, settings: UserSettings, sender: chrome.runtime.MessageSender, inserted: boolean, expired: boolean,
 ): Promise<void> {
   try {
-    // Detection always runs and always logs, whether or not anything is
-    // allowed to act on it — that separation is what made the log-only
-    // period possible and is worth keeping.
-    const detection = await runDetection(view.sessionId, settings, Date.now(), inserted);
+    // Production repetition prompts need only the live wording window.
+    // Exclude the experimental detector and its history queries from this bundle.
+    if (!__DOOMSCROLL_MODEL__ && !settings.repetitionEnabled) return;
+    const detection = __DOOMSCROLL_MODEL__
+      ? await runDetection(view.sessionId, settings, Date.now(), inserted)
+      : { detected: false, streak: 0, windowCount: 0, recentCount: 0, category: null, share: 0, ratio: 0 };
 
     // Interrupting is a separate decision with its own thresholds and
     // cooldowns, and it no-ops unless the user has switched it on.

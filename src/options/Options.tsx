@@ -492,7 +492,7 @@ export function Options() {
               </p>
             )}
           </div>
-          <Experimental on={settings.interventionEnabled}>
+          {__DOOMSCROLL_MODEL__ && <Experimental on={settings.interventionEnabled}>
             <div className="controls">
               <label className="toggle">
                 <input
@@ -527,7 +527,7 @@ export function Options() {
                 </div>
               )}
             </div>
-          </Experimental>
+          </Experimental>}
           <details className="why-box">
             <summary>How reminders work</summary>
             <ul className="why">
@@ -544,7 +544,7 @@ export function Options() {
                 today’s total; deleting your history starts it again.
               </li>
               <li>
-                Repeated wording and personalized reminders share one gentle prompt per session.
+                Repeated wording can trigger one gentle prompt per session.
               </li>
               <li>
                 Your computer’s Focus or Do Not Disturb setting can hide a desktop notification. If
@@ -753,6 +753,7 @@ export function Options() {
           Tuning, technical details and checks. You do not need anything here for tracking or
           reminders to work.
         </p>
+        {__DOOMSCROLL_MODEL__ && (
         <section className="section">
           <h2 className="section-label">Categories worth flagging</h2>
           <p className="section-note">
@@ -782,6 +783,7 @@ export function Options() {
           })}
         </div>
         </section>
+        )}
         <section className="section">
           <h2 className="section-label">Diagnostic panel</h2>
           <label className="toggle">
@@ -843,6 +845,7 @@ export function Options() {
         )}
         <ExtractionHealthPanel health={health} pipeline={pipeline} />
         <section className="section">
+          {__DOOMSCROLL_MODEL__ ? <>
           <h2 className="section-label">What counts as a pattern</h2>
           <p className="section-note">
             A category is flagged only when it both dominates your recent reels and runs well
@@ -908,6 +911,7 @@ export function Options() {
             />
           </div>
 
+          </> : <h2 className="section-label">Sessions</h2>}
           <div className="field">
             <div>
               <label className="field-name" htmlFor="session-gap">
@@ -981,7 +985,7 @@ export function Options() {
           </section>
         )}
         <CoveragePanel coverage={coverage} />
-        <TuningPanel tuning={tuning} />
+        {__DOOMSCROLL_MODEL__ && <TuningPanel tuning={tuning} />}
         <DetectionLogPanel log={log} />
         <div className="row">
           <button

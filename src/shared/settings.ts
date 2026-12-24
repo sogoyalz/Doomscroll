@@ -222,7 +222,7 @@ function mergeSettings(base: UserSettings, patch: unknown): UserSettings {
     ...merged,
     trackingEnabled: bool(merged.trackingEnabled, false),
     repetitionEnabled: bool(merged.repetitionEnabled, false),
-    interventionEnabled: bool(merged.interventionEnabled, DEFAULT_SETTINGS.interventionEnabled),
+    interventionEnabled: __DOOMSCROLL_MODEL__ && bool(merged.interventionEnabled, DEFAULT_SETTINGS.interventionEnabled),
     timeReminderMinutes: Math.round(clamp(merged.timeReminderMinutes, { min: 0, max: 180 }, 0)),
     reelReminderCount: Math.round(clamp(merged.reelReminderCount, { min: 0, max: 500 }, 0)),
     dailyMinutes: Math.round(clamp(merged.dailyMinutes, { min: 0, max: 720 }, 0)),

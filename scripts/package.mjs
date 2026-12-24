@@ -148,6 +148,9 @@ if (model) {
   }
   for (const file of filesUnder(join(dist, 'assets')).filter((name) => name.endsWith('.js'))) {
     const text = readFileSync(join(dist, 'assets', file), 'utf8');
+    if (/Experimental: personalized reminder|What counts as a pattern|Allow Doomscroll to interrupt me/.test(text)) {
+      problems.push(`rules-only build contains personalized reminder controls: ${file}`);
+    }
     if (/onnxruntime|huggingface\.co|cdn\.jsdelivr/.test(text)) {
       problems.push(`rules-only build bundles model runtime code: ${file}`);
     }
