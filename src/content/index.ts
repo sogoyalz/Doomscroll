@@ -71,6 +71,7 @@ function warnStale() {
 
 import { readSettings, SETTINGS_KEY } from '@shared/settings.js';
 import { COUNT_REMINDER_KEY, readReelCount } from '@shared/count-reminder.js';
+import { DAILY_LIMIT_KEY, readDailyDays } from '@shared/daily-limit.js';
 import type { PageState } from '@shared/limit-trace.js';
 import { SAMPLE_MS, TIME_REMINDER_KEY, readTimeBudget } from '@shared/time-reminder.js';
 import { send } from '@shared/client.js';
@@ -148,7 +149,7 @@ let timeDialogId: string | null = null;
  * or ends. Whatever ends it without an answer reports how, so every reminder
  * reaches a terminal state instead of staying "showing" forever.
  */
-let activeReminder: { kind: 'pattern' | 'time'; id: string; repetition?: boolean; reels?: boolean } | null = null;
+let activeReminder: { kind: 'pattern' | 'time'; id: string; repetition?: boolean; reels?: boolean; day?: boolean; card?: boolean } | null = null;
 
 function endActiveReminder(state: 'expired' | 'cancelled', reason: DeliveryReason): void {
   const active = activeReminder;
@@ -553,8 +554,10 @@ async function applyTrackingSetting(): Promise<void> {
     return;
   }
   retryDelay = 1000;
-  if (limitMinutes !== settings.timeReminderMinutes || !settings.trackingEnabled) activeSince = null;
-  limitMinutes = settings.timeReminderMinutes;
+  // Either time limit needs the clock; which one is reached is the worker's business.
+  const timed = settings.timeReminderMinutes || settings.dailyMinutes;
+  if (limitMinutes !== timed || !settings.trackingEnabled) activeSince = null;
+  limitMinutes = timed;
   minimalCollection = settings.collectionMode === 'minimal';
   trackingEnabled = settings.trackingEnabled;
   mediaEnabled = __DOOMSCROLL_MODEL__ && trackingEnabled && !minimalCollection &&
@@ -779,9 +782,11 @@ function start(): void {
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
-    const limitChange = activeReminder?.reels ? changes[COUNT_REMINDER_KEY] : changes[TIME_REMINDER_KEY];
-    const limitState = activeReminder?.reels ? readReelCount(limitChange?.newValue) : readTimeBudget(limitChange?.newValue);
-    if (timeDialogId && limitChange && limitState?.reminderId !== timeDialogId) {
+    const limitChange = changes[activeReminder?.day ? DAILY_LIMIT_KEY : activeReminder?.reels ? COUNT_REMINDER_KEY : TIME_REMINDER_KEY];
+    const stillAsked = (id: string) => activeReminder?.day
+      ? readDailyDays(limitChange?.newValue).some((day) => day.time?.reminderId === id || day.count?.reminderId === id)
+      : (activeReminder?.reels ? readReelCount(limitChange?.newValue) : readTimeBudget(limitChange?.newValue))?.reminderId === id;
+    if (timeDialogId && limitChange && !stillAsked(timeDialogId)) {
       // Answered elsewhere (the popup's snooze): the worker recorded it.
       answeredReminder(timeDialogId);
       hideOverlay();
@@ -814,7 +819,9 @@ function start(): void {
       const off =
         activeReminder.kind === 'pattern'
           ? activeReminder.repetition ? !nextSettings.repetitionEnabled || nextSettings.collectionMode === 'minimal' : nextSettings.interventionEnabled === false
-          : (activeReminder.reels ? nextSettings.reelReminderCount : nextSettings.timeReminderMinutes) === 0;
+          : activeReminder.day
+            ? (activeReminder.reels ? nextSettings.dailyReels : nextSettings.dailyMinutes) === 0
+            : (activeReminder.reels ? nextSettings.reelReminderCount : nextSettings.timeReminderMinutes) === 0;
       if (off || (nextSettings.remindersPausedUntil ?? 0) > Date.now()) {
         if (activeReminder.kind === 'time') timeDialogId = null;
         hideOverlay();
@@ -911,15 +918,32 @@ function start(): void {
     }
     const { id, ...limit } = reminder;
     supersedeTest();
-    // The time dialog takes the screen; a gentle pattern card under it is withdrawn.
-    if (activeReminder?.kind === 'pattern') {
+    // The time dialog takes the screen; a gentle card under it is withdrawn.
+    if (activeReminder?.kind === 'pattern' || activeReminder?.card) {
       hideNotice();
       endActiveReminder('cancelled', 'superseded');
     }
+    if (limit.day?.warning) {
+      showNotice({
+        title: 'Close to your daily limit',
+        body: 'reels' in limit
+          ? `${limit.reels} of ${limit.day.limit} Reels today.`
+          : `${limit.minutes} of ${limit.day.limit} minutes of Reels today.`,
+        onDismiss: () => {
+          answeredReminder(id);
+          void send('TIME_RESPONSE', { id, action: 'dismiss' }).catch(() => undefined);
+        },
+        onTimeout: () => endActiveReminder('expired', 'timed-out'),
+      });
+      activeReminder = { kind: 'time', id, reels, day: true, card: true };
+      shownLimits.add(id);
+      respond(true);
+      return false;
+    }
     timeDialogId = id;
-    activeReminder = { kind: 'time', id, reels };
+    activeReminder = { kind: 'time', id, reels, day: !!limit.day };
     showOverlay({
-      level: 'overlay', streak: 0, category: null,
+      level: limit.day?.firm ? 'block' : 'overlay', streak: 0, category: null,
       timeLimit: { ...limit, onSnooze: () => {
         timeDialogId = null;
         answeredReminder(id);

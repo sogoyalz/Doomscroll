@@ -224,6 +224,16 @@ export async function countSessionViews(sessionId: string, since: number): Promi
     IDBKeyRange.bound([sessionId, since], [sessionId, Number.MAX_SAFE_INTEGER]));
 }
 
+/** What the views saved on one local day add up to, by the same rule as the day's summary. */
+export async function savedOnDay(date: string): Promise<{ reels: number; watchMs: number }> {
+  const db = await getDB();
+  const views = await db.getAllFromIndex('reelEvents', 'by-capture-day', date);
+  return {
+    reels: views.filter((view) => view.calendar?.startDay === date).length,
+    watchMs: views.reduce((sum, view) => sum + (view.calendar?.watchMsByDay[date] ?? 0), 0),
+  };
+}
+
 /** Reel events with `startedAt` in [from, to], oldest first. */
 export async function getReelEvents(from: number, to: number): Promise<ReelEvent[]> {
   const db = await getDB();

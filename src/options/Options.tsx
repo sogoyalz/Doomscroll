@@ -7,7 +7,10 @@
 // needs changing.
 
 import { ENGINE } from '@shared/runtime.js';
-import { COUNT_CHOICES } from '@shared/count-reminder.js';
+import { COUNT_CHOICES, SNOOZE_REELS } from '@shared/count-reminder.js';
+import { DAILY_WARN_CHOICES } from '@shared/daily-limit.js';
+import { hasLimit } from '@shared/settings.js';
+import { DailyLimitFields } from './DailyLimitFields.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDB } from '../background/db.js';
 import { reelEventRow, reelEventsToCSV } from '@shared/csv.js';
@@ -409,6 +412,7 @@ export function Options() {
           <h2 className="group-title" id="reminders-heading" tabIndex={-1}>Reminders</h2>
           <p className="section-note">Turn on only what you want. They all start off.</p>
           <div className="controls">
+            <h3 className="group-label">In one session</h3>
             <label className="choice">
               Remind me after{' '}
               <select value={settings.timeReminderMinutes}
@@ -426,6 +430,33 @@ export function Options() {
                 {COUNT_CHOICES.map((count) => <option key={count} value={count}>{count} Reels</option>)}
               </select>
             </label>
+            <h3 className="group-label">In one day</h3>
+            <DailyLimitFields settings={settings} onChange={changeReminder} />
+            {(settings.dailyMinutes > 0 || settings.dailyReels > 0) && (
+              <>
+                <label className="choice">
+                  Warn me before that{' '}
+                  <select value={settings.dailyWarnPercent}
+                    onChange={(e) => changeReminder({ dailyWarnPercent: Number(e.target.value) })}>
+                    <option value={0}>No warning</option>
+                    {DAILY_WARN_CHOICES.map((share) => <option key={share} value={share}>At {share}% of the limit</option>)}
+                  </select>
+                </label>
+                <label className="toggle">
+                  <input type="checkbox" checked={settings.dailyFirm}
+                    onChange={(e) => changeReminder({ dailyFirm: e.target.checked })} />
+                  <span className="switch" />
+                  <span className="toggle-text">
+                    Make the daily limit harder to pass
+                    <span className="fine">
+                      “Keep scrolling” waits ten seconds, and it asks again after 5 more minutes or{' '}
+                      {SNOOZE_REELS} more Reels. You can always continue.
+                    </span>
+                  </span>
+                </label>
+              </>
+            )}
+            <h3 className="group-label">Other</h3>
             <label className="toggle">
               <input type="checkbox" checked={settings.repetitionEnabled}
                 disabled={settings.collectionMode === 'minimal' && !settings.repetitionEnabled}
@@ -485,7 +516,7 @@ export function Options() {
                   {outlookNote ? (
                     <>
                       <strong>The personalized reminder may never start for you.</strong> {outlookNote}{' '}
-                      {outlookAdvice(settings.timeReminderMinutes > 0 || settings.reelReminderCount > 0)}
+                      {outlookAdvice(hasLimit(settings))}
                     </>
                   ) : (
                     <>
@@ -505,8 +536,12 @@ export function Options() {
                 counts every view saved in the session since you set it, so going back to a Reel counts again.
               </li>
               <li>
-                Each limit reminds you once per session. You can snooze it for five more minutes or
-                ten more Reels.
+                A session limit reminds you once per session, a daily limit once per day, however
+                often you come back. You can snooze either for five more minutes or ten more Reels.
+              </li>
+              <li>
+                A day runs from midnight to midnight on this computer’s clock. Pausing tracking keeps
+                today’s total; deleting your history starts it again.
               </li>
               <li>
                 Repeated wording and personalized reminders share one gentle prompt per session.

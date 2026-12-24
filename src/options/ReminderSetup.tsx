@@ -10,6 +10,8 @@ import { useState } from 'react';
 import { COUNT_CHOICES } from '@shared/count-reminder.js';
 import { showDesktopNotification } from '@shared/desktop-notification.js';
 import type { UserSettings } from '@shared/types.js';
+import { hasLimit } from '@shared/settings.js';
+import { DailyLimitFields } from './DailyLimitFields.js';
 import { Experimental } from './Experimental.js';
 import { PAGE_TEST_FEEDBACK, requestPageTest, type PageTestResult } from './NotificationHealthPanel.js';
 
@@ -31,7 +33,7 @@ export function readReminderSetup(value: unknown): ReminderSetupRecord | null {
 
 /** Shown until a choice is recorded, and never to someone who already turned a reminder on. */
 export function needsReminderSetup(settings: UserSettings, record: ReminderSetupRecord | null): boolean {
-  return record === null && !settings.interventionEnabled && !settings.repetitionEnabled && settings.timeReminderMinutes === 0 && settings.reelReminderCount === 0;
+  return record === null && !settings.interventionEnabled && !settings.repetitionEnabled && !hasLimit(settings);
 }
 
 /** How soon a personalized reminder may appear, as similar reels in the recent window. */
@@ -58,15 +60,17 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone, r
   // saved settings. A copy taken when the card opened would undo a change made
   // meanwhile somewhere else, such as a second Settings tab.
   const [changed, setChanged] = useState<
-    Partial<Pick<UserSettings, 'timeReminderMinutes' | 'reelReminderCount' | 'repetitionEnabled' | 'interventionEnabled' | 'reminderChannel'>>
+    Partial<Pick<UserSettings, 'timeReminderMinutes' | 'reelReminderCount' | 'dailyMinutes' | 'dailyReels' | 'repetitionEnabled' | 'interventionEnabled' | 'reminderChannel'>>
   >({});
+  const current = { ...settings, ...changed };
   const {
     timeReminderMinutes: minutes,
     reelReminderCount: count,
     repetitionEnabled: repeat,
     interventionEnabled: pattern,
     reminderChannel: channel,
-  } = { ...settings, ...changed };
+  } = current;
+  const limited = hasLimit(current);
   const change = (update: typeof changed) => setChanged((before) => ({ ...before, ...update }));
   const [sensitivity, setSensitivity] = useState<Sensitivity>('standard');
   const [gentleOnly, setGentleOnly] = useState(true);
@@ -102,11 +106,13 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone, r
   async function save(): Promise<void> {
     setSaving(true);
     try {
-      if (channel === 'desktop' && (minutes > 0 || count > 0 || pattern || repeat)) await requestNotifications().catch(() => false);
+      if (channel === 'desktop' && (limited || pattern || repeat)) await requestNotifications().catch(() => false);
       const levels = SENSITIVITY[sensitivity];
       await patch({
         timeReminderMinutes: minutes,
         reelReminderCount: count,
+        dailyMinutes: current.dailyMinutes,
+        dailyReels: current.dailyReels,
         repetitionEnabled: repeat,
         interventionEnabled: pattern,
         reminderChannel: channel,
@@ -127,7 +133,7 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone, r
     }
   }
 
-  const nothingChosen = minutes === 0 && count === 0 && !pattern && !repeat;
+  const nothingChosen = !limited && !pattern && !repeat;
   const saveLabel = nothingChosen ? 'Keep reminders off' : 'Save my reminders';
   const unsaved =
     (pattern && ladderTouched) ||
@@ -173,6 +179,14 @@ export function ReminderSetup({ settings, patch, requestNotifications, onDone, r
             {COUNT_CHOICES.map((n) => <option key={n} value={n}>{n} Reels</option>)}
           </select>
         </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Daily limit</legend>
+        <p className="fine">
+          Adds up all sessions of the day, so coming back later does not start it again.
+        </p>
+        <DailyLimitFields settings={current} onChange={change} />
       </fieldset>
 
       <fieldset>

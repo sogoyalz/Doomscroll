@@ -23,6 +23,8 @@ import { readTimeBudget, TIME_REMINDER_KEY, type TimeBudget } from '@shared/time
 import type { DetectionLogEntry, InterventionLevel, UserSettings } from '@shared/types.js';
 import { remindersPaused } from '@shared/intervene.js';
 import { outlookAdvice, outlookProgress, outlookReason, type ReminderOutlook } from '@shared/reminder-outlook.js';
+import { DAILY_LIMIT_KEY, dailyProgress, readDailyDays, type DailyDay } from '@shared/daily-limit.js';
+import { hasLimit } from '@shared/settings.js';
 import { LIMIT_TRACE_KEY, readLimitTrace, type LimitTrace } from '@shared/limit-trace.js';
 import { BUILD } from '@shared/runtime.js';
 import { limitFacts, reminderReport } from './limit-report.js';
@@ -87,7 +89,7 @@ export async function requestPageTest(): Promise<PageTestResult> {
   }
 }
 
-const KIND_LABELS = { time: 'Time reminder', count: 'Reel count reminder', pattern: 'Personalized reminder', repetition: 'Repetition reminder', test: 'Test' } as const;
+const KIND_LABELS = { time: 'Time reminder', count: 'Reel count reminder', 'daily-time': 'Daily time reminder', 'daily-count': 'Daily Reel reminder', pattern: 'Personalized reminder', repetition: 'Repetition reminder', test: 'Test' } as const;
 
 /** What to do next, for the endings a person can fix. */
 function adviceFor(delivery: DeliveryRecord | undefined): string | null {
@@ -124,6 +126,7 @@ export function NotificationHealthPanel({ settings, outlook, latest, canNotify, 
   const [count, setCount] = useState<ReelCount | undefined>(undefined);
   const [trace, setTrace] = useState<LimitTrace | null>(null);
   const [report, setReport] = useState<{ text: string; copied: boolean } | null>(null);
+  const [days, setDays] = useState<DailyDay[]>([]);
   const [lastFired, setLastFired] = useState<Partial<Record<InterventionLevel, number>>>({});
   const [permission, setPermission] = useState<string>('unknown');
   const [pageTest, setPageTest] = useState<PageTestResult | null>(null);
@@ -132,7 +135,8 @@ export function NotificationHealthPanel({ settings, outlook, latest, canNotify, 
 
   const refresh = useCallback(async () => {
     setHealth(await readNotificationHealth());
-    const stored = await chrome.storage.local.get([TIME_REMINDER_KEY, COUNT_REMINDER_KEY, STATE_KEY, LIMIT_TRACE_KEY]);
+    const stored = await chrome.storage.local.get([TIME_REMINDER_KEY, COUNT_REMINDER_KEY, STATE_KEY, LIMIT_TRACE_KEY, DAILY_LIMIT_KEY]);
+    setDays(readDailyDays(stored[DAILY_LIMIT_KEY]));
     setTrace(readLimitTrace(stored[LIMIT_TRACE_KEY]));
     setCount(readReelCount(stored[COUNT_REMINDER_KEY]));
     setBudget(readTimeBudget(stored[TIME_REMINDER_KEY]));
@@ -151,13 +155,14 @@ export function NotificationHealthPanel({ settings, outlook, latest, canNotify, 
 
   async function copyReport(): Promise<void> {
     await refresh();
-    const stored = await chrome.storage.local.get([TIME_REMINDER_KEY, COUNT_REMINDER_KEY, LIMIT_TRACE_KEY]);
+    const stored = await chrome.storage.local.get([TIME_REMINDER_KEY, COUNT_REMINDER_KEY, LIMIT_TRACE_KEY, DAILY_LIMIT_KEY]);
     const text = reminderReport({
       settings, permission, build: BUILD, now: Date.now(),
       trace: readLimitTrace(stored[LIMIT_TRACE_KEY]),
       health: await readNotificationHealth(),
       budget: readTimeBudget(stored[TIME_REMINDER_KEY]),
       count: readReelCount(stored[COUNT_REMINDER_KEY]),
+      days: readDailyDays(stored[DAILY_LIMIT_KEY]),
     });
     const copied = await navigator.clipboard.writeText(text).then(() => true, () => false);
     setReport({ text, copied });
@@ -212,9 +217,24 @@ export function NotificationHealthPanel({ settings, outlook, latest, canNotify, 
         ? `${count.seen} of ${count.target} Reels in the last session${count.delivered ? ' — reminder already delivered' : ''}.`
         : `Ready: one after ${settings.reelReminderCount} Reels.`;
 
+  /** The day's own counters. A day nobody has scrolled on yet reads as nothing used. */
+  const daily = (['time', 'count'] as const).flatMap((unit) => {
+    const limit = unit === 'time' ? settings.dailyMinutes * 60_000 : settings.dailyReels;
+    if (!limit) return [];
+    const progress = dailyProgress(days, unit, limit, { reels: 0, watchMs: 0 }, now);
+    return [[unit, { ...progress, given: progress.snoozeId !== null }] as const];
+  });
+  const dailyLine = !settings.trackingEnabled
+    ? 'Tracking is paused, so no reminders can be due.'
+    : daily.length === 0
+      ? 'Off.'
+      : daily.map(([unit, p]) => unit === 'time'
+        ? `${formatDuration(p.used)} of ${formatDuration(p.limit)} today${p.given ? ' — reminder already delivered' : ''}.`
+        : `${p.used} of ${p.limit} Reels today${p.given ? ' — reminder already delivered' : ''}.`).join(' ');
+
   const ready = outlook.state === 'ready';
   const reason = outlookReason(outlook);
-  const instead = outlookAdvice(settings.timeReminderMinutes > 0 || settings.reelReminderCount > 0);
+  const instead = outlookAdvice(hasLimit(settings));
   const patternLine = ready
     ? settings.interventionEnabled
       ? 'On.'
@@ -229,14 +249,15 @@ export function NotificationHealthPanel({ settings, outlook, latest, canNotify, 
 
   const decisions = health?.decisions ?? {};
   const deliveries = health?.deliveries ?? {};
-  const advice = adviceFor(deliveries.repetition) ?? adviceFor(deliveries.pattern) ?? adviceFor(deliveries.time) ?? adviceFor(deliveries.count);
+  const advice = adviceFor(deliveries.repetition) ?? adviceFor(deliveries.pattern) ?? adviceFor(deliveries.time) ?? adviceFor(deliveries.count) ??
+    adviceFor(deliveries['daily-time']) ?? adviceFor(deliveries['daily-count']);
 
   return (
     <>
       <details className="why-box" onToggle={() => void refresh().catch(() => undefined)}>
         <summary>Why no reminder?</summary>
         <ul className="why">
-          {whyNoReminder(settings, { budget, count, baselineReady: ready, canNotify, now, latest, reason: reason && `${reason} ${instead}` }).map((line) => (
+          {whyNoReminder(settings, { budget, count, daily: Object.fromEntries(daily), baselineReady: ready, canNotify, now, latest, reason: reason && `${reason} ${instead}` }).map((line) => (
             <li key={line}>{line}</li>
           ))}
           {trace && limitFacts(settings, trace, now).map((line) => <li key={line}>{line}</li>)}
@@ -276,6 +297,8 @@ export function NotificationHealthPanel({ settings, outlook, latest, canNotify, 
           <dd>{timeLine}</dd>
           <dt>Reel count reminders</dt>
           <dd>{countLine}</dd>
+          <dt>Daily limits</dt>
+          <dd>{dailyLine}</dd>
           <dt>Repetition reminders</dt>
           <dd>{!settings.repetitionEnabled ? 'Off' : settings.collectionMode === 'minimal' ? 'Unavailable in minimal mode' : 'On'}</dd>
           <dt>Personalized reminders</dt>
@@ -290,7 +313,7 @@ export function NotificationHealthPanel({ settings, outlook, latest, canNotify, 
                   .join(' · ')
               : 'None active'}
           </dd>
-          {(['time', 'count', 'repetition', 'pattern', 'test'] as const).map((kind) => (
+          {(['time', 'count', 'daily-time', 'daily-count', 'repetition', 'pattern', 'test'] as const).map((kind) => (
             <div key={kind} className="facts-row">
               <dt>Last {KIND_LABELS[kind].toLowerCase()}</dt>
               <dd>{kindLine(decisions[kind], deliveries[kind])}</dd>

@@ -44,6 +44,25 @@ it('is finished once it was shown: later time in the session asks the page nothi
   expect(store[NOTIFICATION_HEALTH_KEY]).toBeUndefined();
 });
 
+it('still appears in a session snoozed past three hours', async () => {
+  const { readTimeReminder } = await import('../src/content/reminder-message.ts');
+  chrome.tabs.sendMessage = vi.fn(async (_tab, message) => message.type !== 'SHOW_TIME_REMINDER' || readTimeReminder(message) !== null);
+  const end = Date.now();
+  store[TIME_REMINDER_KEY] = { limitMinutes: 1, spentMs: 185 * 60_000, targetMs: 185 * 60_000,
+    lastEnd: end - 1000, delivered: false, reminderId: null };
+  await tickBudget(1, end - 1000, end, end);
+  expect(store[TIME_REMINDER_KEY].delivered).toBe(true);
+});
+
+it('keeps counting after the computer’s clock was set back', async () => {
+  const end = Date.now();
+  // An hour ahead: until the fix, no time was added for that whole hour.
+  store[TIME_REMINDER_KEY] = { limitMinutes: 1, spentMs: 59000, targetMs: 60000, lastEnd: end + 3600_000,
+    finalizedBefore: end + 3580_000, recentIntervals: [], delivered: false, reminderId: null };
+  await tickBudget(1, end - 5000, end, end);
+  expect(store[TIME_REMINDER_KEY]).toMatchObject({ spentMs: 64000, delivered: true });
+});
+
 it('falls back to the page and applies a snooze only once', async () => {
   const end = Date.now();
   store[TIME_REMINDER_KEY] = { limitMinutes: 1, spentMs: 59000, targetMs: 60000,

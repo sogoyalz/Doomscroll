@@ -171,6 +171,13 @@ export interface UserSettings {
   timeReminderMinutes: number;
   /** Remind after this many Reels in a session; 0 = off. Independent of what they are about. */
   reelReminderCount: number;
+  /** The same two limits for a whole day, however many sessions it has; 0 = off. */
+  dailyMinutes: number;
+  dailyReels: number;
+  /** A small card once this share of a daily limit is used, in percent; 0 = none. */
+  dailyWarnPercent: number;
+  /** At a daily limit: wait ten seconds before "Keep scrolling", and ask again later. */
+  dailyFirm: boolean;
   /**
    * Where reminders appear. 'page' renders on the Instagram tab, where
    * rendering can be confirmed; 'desktop' uses a system notification (needs

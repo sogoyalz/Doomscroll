@@ -78,8 +78,10 @@ import {
 } from '@shared/pending-views.js';
 
 import { checkReelCount, endCountReminder, resetReelCount, respondToCount } from './count-reminder.js';
+import { endDay, respondToDay } from './daily-limit.js';
 import { endTimeReminder, tickBudget, respondToTimer } from './time-reminder.js';
 import { COUNT_REMINDER_KEY } from '@shared/count-reminder.js';
+import { DAILY_LIMIT_KEY } from '@shared/daily-limit.js';
 import { isPageState, LIMIT_TRACE_KEY, newLimitTrace, updateLimitTrace } from '@shared/limit-trace.js';
 import { TIME_REMINDER_KEY } from '@shared/time-reminder.js';
 import { NOTIFICATION_HEALTH_KEY, PAGE_ENDINGS, TEST_NOTICE_ENDED_KEY, TEST_NOTICE_KEY } from '@shared/notification-health.js';
@@ -102,9 +104,9 @@ async function ensureSettingsInitialized(): Promise<void> {
 const serializeCapture = createSerialQueue();
 const serializeTimer = createSerialQueue();
 
-/** Time and count reminders share one dialog; the id says which limit it was. */
+/** All limits share one dialog; the id says which one it was. */
 async function endLimitReminder(...args: Parameters<typeof endTimeReminder>): Promise<boolean> {
-  return (await endTimeReminder(...args)) || endCountReminder(...args);
+  return (await endTimeReminder(...args)) || (await endCountReminder(...args)) || endDay(...args);
 }
 listenForDiagnostic();
 let mediaInFlight = 0;
@@ -273,7 +275,8 @@ const handlers: HandlerMap = {
   },
   async TIME_RESPONSE({ id, action }) {
     if (action !== 'snooze' && action !== 'break' && action !== 'dismiss') throw new Error('Invalid action');
-    return (await respondToTimer(boundedId(id), action)) || respondToCount(id, action);
+    return (await respondToTimer(boundedId(id), action)) || (await respondToCount(id, action)) ||
+      respondToDay(id, action, await getSettings());
   },
   async REMINDER_ENDED({ kind, id, state, reason }) {
     if (state !== 'expired' && state !== 'cancelled') throw new Error('Invalid ending');
@@ -462,7 +465,7 @@ const handlers: HandlerMap = {
       // The person's own Reel limit: only the number of saved views matters, so
       // it runs before, and apart from, anything that depends on labels.
       const limitTab = sender.tab?.id;
-      if (settings.reelReminderCount && limitTab !== undefined && sender.url?.startsWith('https://www.instagram.com/')) {
+      if ((settings.reelReminderCount || settings.dailyReels || settings.dailyMinutes) && limitTab !== undefined && sender.url?.startsWith('https://www.instagram.com/')) {
         await serializeTimer(() => checkReelCount(payload, limitTab, sender.documentId)).catch((err) =>
           console.error('Doomscroll: Reel limit check failed', err));
       }
@@ -553,7 +556,8 @@ const handlers: HandlerMap = {
       await serializeTimer(() => resetReelCount(after.trackingEnabled ? after.reelReminderCount : 0));
     }
     if (after.trackingEnabled !== before.trackingEnabled || after.reelReminderCount !== before.reelReminderCount ||
-        after.timeReminderMinutes !== before.timeReminderMinutes) {
+        after.timeReminderMinutes !== before.timeReminderMinutes || after.dailyMinutes !== before.dailyMinutes ||
+        after.dailyReels !== before.dailyReels) {
       await serializeTimer(() => updateLimitTrace(() => newLimitTrace(Date.now())));
     }
     if (!after.trackingEnabled) {
@@ -710,7 +714,7 @@ const handlers: HandlerMap = {
     repetition.clear();
     await chrome.storage.local.set({ [DISCARD_VIEWS_BEFORE_KEY]: Date.now() });
     await clearPendingViews();
-    await serializeTimer(() => chrome.storage.local.remove([TIME_REMINDER_KEY, COUNT_REMINDER_KEY, LIMIT_TRACE_KEY]));
+    await serializeTimer(() => chrome.storage.local.remove([TIME_REMINDER_KEY, COUNT_REMINDER_KEY, DAILY_LIMIT_KEY, LIMIT_TRACE_KEY]));
     await chrome.storage.local.remove([
       CONTACT_KEY,
       SESSION_KEY,

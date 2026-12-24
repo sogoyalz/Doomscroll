@@ -100,7 +100,7 @@ describe('what the status page says', () => {
   });
   it('the report holds settings, counts and times, and no setting that hints at content', () => {
     const text = reminderReport({
-      settings: { ...settings, watchedCategories: ['sad'] }, now, build: '1.9.2/rules/test', permission: 'granted',
+      settings: { ...settings, watchedCategories: ['sad'] }, now, build: '1.9.2/rules/test', permission: 'granted', days: [],
       health: { ...emptyNotificationHealth(), deliveries: { time: { kind: 'time', at: now, channel: 'page', state: 'failed', reason: 'tab-not-ready', ref: 'secret-ref' } } },
       trace: { ...newLimitTrace(now), held: { 'time:not-shown': { count: 1, at: now } } },
       budget: { limitMinutes: 1, spentMs: 61_000, targetMs: 60_000, lastEnd: now, reminderId: 'secret-ref', delivered: false },

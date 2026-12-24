@@ -34,7 +34,7 @@ export interface LimitTrace {
 
 const REFUSED = new Set<string>(['invalid', 'late', 'before-delete', 'tracking-off', 'break'] satisfies RefusedReport[]);
 const HELD = new Set<string>(['late', 'reminders-paused', 'page-not-ready', 'too-soon', 'not-shown'] satisfies HeldBack[]);
-const TRACED_KINDS = new Set<string>(['time', 'count']);
+const TRACED_KINDS = new Set<string>(['time', 'count', 'daily-time', 'daily-count']);
 
 export const isPageState = (value: unknown): value is PageState => (PAGE_STATES as readonly unknown[]).includes(value);
 

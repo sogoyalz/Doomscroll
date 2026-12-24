@@ -4,6 +4,8 @@
 // looks at what a Reel was about, and nothing claims a cause it cannot see.
 
 import type { AnalysisStatus, CoverageReport } from '@shared/analysis.js';
+import type { DailyProgress } from '@shared/daily-limit.js';
+import { hasLimit } from '@shared/settings.js';
 import type { ReelCount } from '@shared/count-reminder.js';
 import { formatDuration, formatTimestamp } from '@shared/format.js';
 import { remindersPaused } from '@shared/intervene.js';
@@ -16,19 +18,21 @@ const minutes = (n: number) => `${n} minute${n === 1 ? '' : 's'}`;
 export function whyNoReminder(
   settings: UserSettings,
   state: {
-    budget?: TimeBudget; count?: ReelCount; baselineReady: boolean; canNotify: boolean; now: number;
+    budget?: TimeBudget; count?: ReelCount;
+    /** Today's use of each daily limit that is on, and whether its reminder was given. */
+    daily?: Partial<Record<'time' | 'count', DailyProgress & { given: boolean }>>; baselineReady: boolean; canNotify: boolean; now: number;
     /** Why the personalized reminder may never start, and what to use instead. */
     reason?: string | null;
     latest?: Pick<DetectionLogEntry, 'reason' | 'chargedSample'> | null;
   },
 ): string[] {
-  const { budget, count, baselineReady, canNotify, now, reason, latest } = state;
+  const { budget, count, daily, baselineReady, canNotify, now, reason, latest } = state;
   if (!settings.trackingEnabled) return ['Tracking is off, so nothing is counted and no reminder can appear.'];
   if (remindersPaused(settings, now)) {
     return [`You paused reminders until ${formatTimestamp(settings.remindersPausedUntil)}. You can resume them from the toolbar popup.`];
   }
   const { timeReminderMinutes: limit, reelReminderCount: reels } = settings;
-  if (!limit && !reels && !settings.repetitionEnabled && !settings.interventionEnabled) {
+  if (!hasLimit(settings) && !settings.repetitionEnabled && !settings.interventionEnabled) {
     return ['No reminder is switched on. A choice in the “Choose your reminders” box counts only after you press Save.'];
   }
 
@@ -53,6 +57,14 @@ export function whyNoReminder(
         ? `Reel count: this session’s reminder was already given. ${again}`
         : `Reel count: ${current?.seen ?? 0} of ${current?.target ?? reels} Reels counted. A Reel counts once it is saved.`,
     );
+  }
+  for (const unit of ['time', 'count'] as const) {
+    const today = daily?.[unit];
+    if (!today) continue;
+    const show = (n: number) => (unit === 'time' ? formatDuration(n) : String(n));
+    why.push(`${unit === 'time' ? 'Daily time' : 'Daily Reels'}: ${show(today.used)} of ${show(today.limit)} used today, all sessions together. ` +
+      (today.given ? 'Today’s reminder was already given. It starts again at midnight.'
+        : today.reached ? 'The reminder appears on the next Reel in front of you.' : 'One reminder per day.'));
   }
   if (settings.repetitionEnabled) {
     why.push(
@@ -81,7 +93,7 @@ export function whyNoReminder(
         : 'Delivery: Chrome has no permission for desktop notifications, so reminders appear on the Instagram page.',
     );
   }
-  why.push('Different kinds of reminder are kept ten minutes apart, but a time or Reel limit you set waits only one minute after an automatic one, and a time limit only one minute after a Reel limit.');
+  why.push('Different kinds of reminder are kept ten minutes apart, but a time, Reel or daily limit you set waits only one minute after another reminder. Only a session’s Reel limit waits the full ten after the session’s time limit.');
   return why;
 }
 

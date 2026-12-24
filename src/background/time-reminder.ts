@@ -6,93 +6,23 @@ import {
   SNOOZE_MS,
   TIME_REMINDER_KEY,
 } from '@shared/time-reminder.js';
-import { showDesktopNotification } from '@shared/desktop-notification.js';
-import {
-  noteDecision,
-  noteDelivery,
-  readNotificationHealth,
-  type DeliveryChannel,
-  type DeliveryReason,
-  type DeliveryState,
-} from '@shared/notification-health.js';
+import type { DeliveryReason } from '@shared/notification-health.js';
 import { isBreakActive } from '@shared/break.js';
 import { remindersPaused } from '@shared/intervene.js';
 import { DISCARD_VIEWS_BEFORE_KEY } from '@shared/pending-views.js';
-import { LIMIT_TRACE_KEY, noteCounted, noteHeld, noteRefused, readLimitTrace, updateLimitTrace, type HeldBack, type RefusedReport } from '@shared/limit-trace.js';
+import { LIMIT_TRACE_KEY, noteCounted, noteRefused, readLimitTrace, updateLimitTrace, type RefusedReport } from '@shared/limit-trace.js';
 import { getSettings } from '@shared/settings.js';
+import type { UserSettings } from '@shared/types.js';
 import { beginBreak, readBreak } from './intervene.js';
 
-import { reserve } from './coordination.js';
-
-export type LimitKind = 'time' | 'count';
-
-/** Written down for the status page: a due reminder was not shown, and why. */
-export const holdBack = (kind: LimitKind, reason: HeldBack, now = Date.now()): Promise<void> =>
-  updateLimitTrace((trace) => noteHeld(trace, kind, reason, now));
+import { remindDay, tickDay, warnDay } from './daily-limit.js';
+import { deliverLimit, holdBack, noteLimitEnding, pageReady } from './limit-delivery.js';
 
 /**
- * Shows a reminder for a limit the person set themselves. False means nothing
- * was shown and it is still due, so the caller tries again later.
+ * One report of viewing time from a page, for the session's limit and the
+ * day's. A daily reminder shown now also answers a session limit that is due
+ * in the same moment: two dialogs about the same minutes would say it twice.
  */
-export async function deliverLimit(reminder: {
-  kind: LimitKind;
-  id: string;
-  now: number;
-  tabId: number;
-  documentId?: string;
-  channel: DeliveryChannel;
-  message: string;
-  show: { minutes: number } | { reels: number };
-}): Promise<boolean> {
-  const { kind, id, now, tabId, documentId } = reminder;
-  const releaseFailed = await reserve(kind, now, id);
-  if (!releaseFailed) {
-    await noteDecision({ kind, at: now, outcome: 'suppressed', reason: 'cooling-down' });
-    await holdBack(kind, 'too-soon');
-    return false;
-  }
-  await noteDecision({ kind, at: Date.now(), outcome: 'eligible', reason: null });
-  await noteDelivery({ kind, at: Date.now(), channel: reminder.channel, state: 'requested', reason: null, ref: id });
-  // The page is the default and the only channel with snooze and break
-  // buttons. Desktop is used when chosen; when Chrome refuses it, the page
-  // is tried rather than letting the reminder silently vanish. Never both.
-  let channel: DeliveryChannel = 'page';
-  let desktopRefused: DeliveryReason | null = null;
-  if (reminder.channel === 'desktop') {
-    const result = await showDesktopNotification('Time for your Reels break?', reminder.message, id);
-    if (result === 'accepted') channel = 'desktop';
-    else desktopRefused = result === 'failed' ? 'api-failed' : result;
-  }
-  if (channel === 'page') {
-    const shown = await chrome.tabs
-      .sendMessage(tabId, { type: 'SHOW_TIME_REMINDER', id, ...reminder.show }, ...(documentId ? [{ documentId }] : []))
-      .catch(() => false);
-    if (shown !== true) {
-      await releaseFailed();
-      await noteDelivery({ kind, at: Date.now(), channel: 'page', state: 'failed', reason: 'tab-not-ready', ref: id });
-      await holdBack(kind, 'not-shown');
-      return false;
-    }
-  }
-  await noteDelivery({
-    kind,
-    at: Date.now(),
-    channel,
-    state: channel === 'desktop' ? 'api-accepted' : 'rendered',
-    reason: desktopRefused,
-    ref: id,
-  });
-  return true;
-}
-
-/** Records how a delivered reminder ended, on the channel it was shown on. */
-export async function noteLimitEnding(
-  kind: LimitKind, id: string, state: DeliveryState, reason: DeliveryReason | null,
-): Promise<void> {
-  const last = (await readNotificationHealth()).deliveries[kind];
-  await noteDelivery({ kind, at: Date.now(), channel: last?.ref === id ? last.channel : 'page', state, reason, ref: id });
-}
-
 export async function tickBudget(tabId: number, start: number, end: number, now = Date.now(), documentId?: string): Promise<void> {
   const refuse = (reason: RefusedReport) => updateLimitTrace((trace) => noteRefused(trace, reason, now));
   if (
@@ -106,35 +36,42 @@ export async function tickBudget(tabId: number, start: number, end: number, now 
   if (now - end > SAMPLE_MS * 2) return refuse('late');
   const settings = await getSettings();
   if (!settings.trackingEnabled) return refuse('tracking-off');
-  if (!settings.timeReminderMinutes) return;
+  if (!settings.timeReminderMinutes && !settings.dailyMinutes) return;
   if (isBreakActive(await readBreak(), now)) return refuse('break');
   const data = await chrome.storage.local.get([TIME_REMINDER_KEY, DISCARD_VIEWS_BEFORE_KEY, LIMIT_TRACE_KEY]);
   const cutoff = data[DISCARD_VIEWS_BEFORE_KEY];
   if (cutoff !== undefined && (typeof cutoff !== 'number' || !Number.isFinite(cutoff) || start <= cutoff)) return refuse('before-delete');
-  const state = addActiveTime(
-    readTimeBudget(data[TIME_REMINDER_KEY]),
-    settings.timeReminderMinutes,
-    settings.sessionGapThresholdMs,
-    start,
-    end,
-  );
-  const due = state.spentMs >= state.targetMs && !state.delivered;
+  const counted = { [LIMIT_TRACE_KEY]: noteCounted(readLimitTrace(data[LIMIT_TRACE_KEY], now), now) };
+  const tab = { tabId, documentId };
+
+  if (settings.dailyMinutes) await tickDay(start, end, now);
+  const state = settings.timeReminderMinutes
+    ? addActiveTime(readTimeBudget(data[TIME_REMINDER_KEY]), settings.timeReminderMinutes, settings.sessionGapThresholdMs, start, end, now)
+    : undefined;
+  const due = !!state && state.spentMs >= state.targetMs && !state.delivered;
   if (due) state.reminderId ??= crypto.randomUUID();
-  await chrome.storage.local.set({
-    [TIME_REMINDER_KEY]: state,
-    [LIMIT_TRACE_KEY]: noteCounted(readLimitTrace(data[LIMIT_TRACE_KEY], now), now),
-  });
-  if (!due || !state.reminderId) return;
+  await chrome.storage.local.set({ ...(state && { [TIME_REMINDER_KEY]: state }), ...counted });
+
+  if (settings.dailyMinutes && (await remindDay('time', settings, tab, end))) {
+    if (due) await chrome.storage.local.set({ [TIME_REMINDER_KEY]: { ...state, delivered: true } });
+    return;
+  }
+  if (due) await remindSession(state, settings, tab, now, end);
+  else if (settings.dailyMinutes) await warnDay('time', settings, tab);
+}
+
+async function remindSession(
+  state: TimeBudget, settings: UserSettings, { tabId, documentId }: { tabId: number; documentId?: string }, now: number, end: number,
+): Promise<void> {
+  if (!state.reminderId) return;
   if (Date.now() - end > SAMPLE_MS * 2) return holdBack('time', 'late');
   // Paused: time keeps counting and the reminder stays due, so the first
   // sample after the pause ends delivers it.
   if (remindersPaused(settings, Date.now())) return holdBack('time', 'reminders-paused');
   // Recheck the originating document before presenting a reminder.
-  const ready = await chrome.tabs
-    .sendMessage(tabId, { type: 'TIME_REMINDER_READY' }, ...(documentId ? [{ documentId }] : []))
-    .catch(() => false);
-  if (ready !== true) return holdBack('time', 'page-not-ready');
-  const minutes = Math.round(state.targetMs / 60000);
+  if (!(await pageReady(tabId, documentId, 'TIME_REMINDER_READY'))) return holdBack('time', 'page-not-ready');
+  // The page refuses more. Snoozed past it, "you reached 180 minutes" is still true, and it still appears.
+  const minutes = Math.min(180, Math.round(state.targetMs / 60000));
   if (!(await deliverLimit({
     kind: 'time', id: state.reminderId, now, tabId, documentId, channel: settings.reminderChannel,
     message: `You reached ${minutes} minute${minutes === 1 ? '' : 's'} of active Reel time. Open Doomscroll to snooze for five minutes.`,

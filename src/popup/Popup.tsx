@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { COUNT_REMINDER_KEY, readReelCount, SNOOZE_REELS, type ReelCount } from '@shared/count-reminder.js';
+import { DAILY_LIMIT_KEY, dailyProgress, readDailyDays, type DailyDay, type DailyProgress } from '@shared/daily-limit.js';
 import { TIME_REMINDER_KEY, readTimeBudget, type TimeBudget } from '@shared/time-reminder.js';
 import { localDateKey, startOfLocalDayBefore } from '@shared/time.js';
 import { send } from '@shared/client.js';
@@ -121,6 +122,31 @@ export function timeLeft(ms: number, limit: number): string {
   return `${set} ${left} active minute${left === 1 ? '' : 's'} remaining.`;
 }
 
+/** "24 of 30 minutes · 6 left", from whole minutes that always add up. */
+export function dailyText(unit: 'time' | 'count', { used, limit, reached }: Pick<DailyProgress, 'used' | 'limit' | 'reached'>): string {
+  const per = unit === 'time' ? 60_000 : 1;
+  const total = Math.round(limit / per);
+  // Rounded down, so it never claims the limit before the reminder does.
+  const done = Math.floor(used / per);
+  return `${done} of ${total} ${unit === 'time' ? `minute${total === 1 ? '' : 's'}` : 'Reels'} · ${reached ? 'limit reached' : `${total - done} left`}`;
+}
+
+function DailyRow({ unit, progress, onSnooze }: { unit: 'time' | 'count'; progress: DailyProgress; onSnooze: (id: string) => void }) {
+  const { used, limit, reached, snoozeId } = progress;
+  const text = dailyText(unit, progress);
+  return (
+    <div className={`daily${reached ? ' is-reached' : ''}`}>
+      <p>{text}</p>
+      <progress max={limit} value={Math.min(used, limit)} aria-label={unit === 'time' ? 'Viewing time today' : 'Reels today'} aria-valuetext={text} />
+      {snoozeId && (
+        <button className="link" onClick={() => onSnooze(snoozeId)}>
+          {unit === 'time' ? 'Remind me in 5 more minutes' : `Remind me in ${SNOOZE_REELS} more Reels`}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** The line under "Personalized patterns" while tracking works. `others`: any reminder that needs no history. */
 export function reminderNote(state: {
   baselineReady: boolean; personalized: boolean; others: boolean; days: number; sample: number;
@@ -194,6 +220,7 @@ export function Popup() {
   const [health, setHealth] = useState<ExtractionHealth | null>(null);
   const [limit, setLimit] = useState(0);
   const [budget, setBudget] = useState<TimeBudget>();
+  const [daily, setDaily] = useState<{ minutes: number; reels: number; days: DailyDay[] }>({ minutes: 0, reels: 0, days: [] });
   const [countLimit, setCountLimit] = useState(0);
   const [count, setCount] = useState<ReelCount>();
   const [tracking, setTracking] = useState(true);
@@ -225,7 +252,8 @@ export function Popup() {
       setTracking(settings.trackingEnabled);
       setLimit(settings.timeReminderMinutes);
       setCountLimit(settings.reelReminderCount);
-      const saved = await chrome.storage.local.get([TIME_REMINDER_KEY, COUNT_REMINDER_KEY]);
+      const saved = await chrome.storage.local.get([TIME_REMINDER_KEY, COUNT_REMINDER_KEY, DAILY_LIMIT_KEY]);
+      setDaily({ minutes: settings.dailyMinutes, reels: settings.dailyReels, days: readDailyDays(saved[DAILY_LIMIT_KEY]) });
       const seen = readReelCount(saved[COUNT_REMINDER_KEY]);
       setCount(seen && Date.now() - seen.lastEnd <= settings.sessionGapThresholdMs ? seen : undefined);
       const state = readTimeBudget(saved[TIME_REMINDER_KEY]);
@@ -288,7 +316,7 @@ export function Popup() {
   const snooze = async (id: string) => {
     try {
       const snoozed = await send('TIME_RESPONSE', { id, action: 'snooze' });
-      if (!snoozed) setActionError('This session reminder has expired.');
+      if (!snoozed) setActionError('That reminder has expired.');
       await load();
     } catch { setActionError('Could not snooze the reminder. Please try again.'); }
   };
@@ -309,6 +337,10 @@ export function Popup() {
   if (!days) return <div className="state">Loading</div>;
 
   const totals = summarize(days);
+  const now = Date.now();
+  const today = summarize(history.filter((day) => day.date === localDateKey(now)));
+  const saved = { reels: today.reels, watchMs: today.minutes * 60_000 };
+  const anyLimit = limit > 0 || countLimit > 0 || daily.minutes > 0 || daily.reels > 0;
   // Off with nothing ever recorded: a new install, not a pause.
   const neverStarted = !tracking && !history.some((day) => day.totalReels > 0);
   // Match the detector's horizon, activity-day guard, and charged sample guard.
@@ -375,6 +407,19 @@ export function Popup() {
         </div>
       )}
 
+      {(daily.minutes > 0 || daily.reels > 0) && !asking && !neverStarted && (
+        <section className="strip" aria-labelledby="daily-label">
+          <h2 className="strip-label" id="daily-label">Today’s limit</h2>
+          {daily.minutes > 0 && (
+            <DailyRow unit="time" onSnooze={(id) => void snooze(id)}
+              progress={dailyProgress(daily.days, 'time', daily.minutes * 60_000, saved, now)} />
+          )}
+          {daily.reels > 0 && (
+            <DailyRow unit="count" onSnooze={(id) => void snooze(id)}
+              progress={dailyProgress(daily.days, 'count', daily.reels, saved, now)} />
+          )}
+        </section>
+      )}
       {limit > 0 && tracking && (
         <section className="strip">
           <span className="strip-label">Reels time reminder</span>
@@ -395,7 +440,7 @@ export function Popup() {
           )}
         </section>
       )}
-      {tracking && (limit > 0 || countLimit > 0 || remindersEnabled || repeat) && (
+      {tracking && (anyLimit || remindersEnabled || repeat) && (
         <section className="strip" aria-labelledby="reminder-pause-label">
           <span className="strip-label" id="reminder-pause-label">Reminders</span>
           {/* Always mounted, so screen readers announce the change when it is filled. */}
@@ -565,15 +610,15 @@ export function Popup() {
                 : reminderNote({
                     baselineReady,
                     personalized: remindersEnabled,
-                    others: repeat || limit > 0 || countLimit > 0,
+                    others: repeat || anyLimit,
                     days: readiness.days,
                     sample: readiness.sample,
                     reason: outlookReason(readiness),
-                    hasLimit: limit > 0 || countLimit > 0,
+                    hasLimit: anyLimit,
                   })}
           </p>
         </section>
-      ) : tracking && (degraded || !(repeat || limit > 0 || countLimit > 0)) && (
+      ) : tracking && (degraded || !(repeat || anyLimit)) && (
         <section className="strip">
           <span className="strip-label">{degraded ? 'Needs attention' : 'Reminders'}</span>
           <p className={`strip-note${degraded ? ' warn' : ''}`}>

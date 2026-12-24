@@ -4,10 +4,12 @@ import { remindersPaused } from '@shared/intervene.js';
 import type { DeliveryReason } from '@shared/notification-health.js';
 import { noteView, updateLimitTrace } from '@shared/limit-trace.js';
 import { getSettings } from '@shared/settings.js';
+import type { UserSettings } from '@shared/types.js';
 
 import { countSessionViews } from './db.js';
 import { beginBreak, readBreak } from './intervene.js';
-import { deliverLimit, holdBack, noteLimitEnding } from './time-reminder.js';
+import { readDay, remindDay, warnDay } from './daily-limit.js';
+import { deliverLimit, holdBack, noteLimitEnding, pageReady } from './limit-delivery.js';
 
 /** Older views say nothing about now. Longer than a slow analysis; the page is asked as well. */
 const FRESH_MS = 60_000;
@@ -34,8 +36,22 @@ export async function checkReelCount(
   if (view.endedAt > now || now - view.endedAt > FRESH_MS) return;
   const settings = await getSettings();
   const limit = settings.reelReminderCount;
-  if (!settings.trackingEnabled || !limit) return;
+  const daily = settings.dailyMinutes > 0 || settings.dailyReels > 0;
+  if (!settings.trackingEnabled || (!limit && !daily)) return;
   if (isBreakActive(await readBreak(), now)) return;
+  const tab = { tabId, documentId };
+  // The day's totals are read back from the saved views, for both daily limits.
+  if (daily) await readDay(view.endedAt, now);
+  const covered = settings.dailyReels > 0 && (await remindDay('count', settings, tab, view.endedAt));
+  if (limit) await checkSession(view, settings, tab, now, covered);
+  if (settings.dailyReels > 0 && !covered) await warnDay('count', settings, tab);
+}
+
+async function checkSession(
+  view: { sessionId: string; endedAt: number }, settings: UserSettings,
+  { tabId, documentId }: { tabId: number; documentId?: string }, now: number, covered: boolean,
+): Promise<void> {
+  const limit = settings.reelReminderCount;
   const stored = await read();
   const previous = stored?.limit === limit ? stored : undefined;
   const state = previous?.sessionId === view.sessionId
@@ -49,11 +65,10 @@ export async function checkReelCount(
   await updateLimitTrace((trace) => noteView(trace, now));
   // Held back while paused; the next view after the pause delivers it.
   if (!due || !state.reminderId) return;
+  // The daily reminder that just appeared is about the same Reels.
+  if (covered) return write({ ...state, delivered: true });
   if (remindersPaused(settings, now)) return holdBack('count', 'reminders-paused');
-  const ready = await chrome.tabs
-    .sendMessage(tabId, { type: 'PATTERN_REMINDER_READY' }, ...(documentId ? [{ documentId }] : []))
-    .catch(() => false);
-  if (ready !== true) return holdBack('count', 'page-not-ready');
+  if (!(await pageReady(tabId, documentId, 'PATTERN_REMINDER_READY'))) return holdBack('count', 'page-not-ready');
   const delivered = await deliverLimit({
     kind: 'count', id: state.reminderId, now, tabId, documentId, channel: settings.reminderChannel,
     message: `You reached ${state.target} Reels. Open Doomscroll to snooze for ${SNOOZE_REELS} more.`,
