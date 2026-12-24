@@ -90,7 +90,7 @@ if (command === 'prepare') {
   // Files that were not made by this command are kept once, before the first change.
   const old = join(dir, page);
   if (existsSync(old) && !readEmbedded(readFileSync(old, 'utf8'))) {
-    const backup = join(dir, `backup-${new Date().toISOString().slice(0, 10)}`);
+    const backup = join(dir, `backup-${new Date().toLocaleDateString('sv')}`);
     mkdirSync(backup, { recursive: true, mode: 0o700 });
     for (const name of [page, 'HOW-TO.txt', 'tasks.json'])
       if (existsSync(join(dir, name)) && !existsSync(join(backup, name))) { copyFileSync(join(dir, name), join(backup, name)); chmodSync(join(backup, name), 0o600); }

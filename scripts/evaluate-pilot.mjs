@@ -57,6 +57,9 @@ if (tasks.guidelineVersion !== contract.CONTRACT_LABELS) fail(`These Reels were 
 if (given) {
   const file = read(given, 'The labels file');
   if (!/^[a-z0-9-]{2,20}$/.test(file.annotator ?? '')) fail('That is not a labels file from the labelling page.');
+  // A second download gets a new name, and the command from the guide still names the first one.
+  const newer = readdirSync(dirname(given)).filter((n) => n.startsWith(`labels-${file.annotator} (`) && n.endsWith('.json') && statSync(join(dirname(given), n)).mtimeMs > statSync(given).mtimeMs);
+  if (newer.length) console.log(`NOTE: there is a newer download, "${newer.sort().at(-1)}". You named an older one. To use the newer, name it in quotes after --labels.`);
   const target = path(`labels-${file.annotator}.json`);
   if (given !== target) {
     if (existsSync(target) && !readFileSync(target).equals(readFileSync(given))) {

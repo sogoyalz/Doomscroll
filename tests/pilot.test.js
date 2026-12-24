@@ -393,6 +393,8 @@ describe('the one command after labelling', () => {
     expect(r.stdout).toContain('Sample 3: no tone was chosen');
     expect(r.stdout).toContain('11 of 50 Reels have a usable label');
     expect(existsSync(join(dir, 'labels-reader-1.json'))).toBe(true);
+    writeFileSync(join(dir, '..', 'labels-reader-1 (2).json'), '{}');
+    expect(run('--labels', download, ...quick).stdout).toContain('newer download, "labels-reader-1 (2).json"');
     expect(text()).toContain('A sample that is not in this folder');
     expect(text()).toMatch(/\*\*tfidf-topic\*\* could not run: not enough labels: 30 Reels/);
     expect(text()).toContain('Under 30 labelled Reels: too few');
