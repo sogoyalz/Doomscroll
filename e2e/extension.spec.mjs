@@ -772,9 +772,13 @@ test('browser restart recovers pending views exactly once and restores missing a
   await page.waitForTimeout(400);
   await advance(page, 1);
   await expect.poll(async () => (await events()).length).toBe(1);
+  // Closing the tab saves the Reel on screen once it has been there long enough.
+  // Wait for that, or a slow computer adds it later and the counts below differ.
+  await page.waitForTimeout(700);
   await page.close();
+  await expect.poll(async () => (await events()).length).toBe(2);
   // Pending writes contain only the capture fields, never worker decisions.
-  const saved = (await events())[0];
+  const saved = (await events()).find((event) => event.reelShortcode === 'SYNTHETIC00');
   const original = Object.fromEntries(Object.entries(saved).filter(([k]) =>
     !['analysis','audit','classificationDetails','category','categoryConfidence','subtags','mediaReport','captureDays'].includes(k)));
   await options.evaluate(async (event) => {
@@ -787,7 +791,7 @@ test('browser restart recovers pending views exactly once and restores missing a
   }, original);
   await context.close();
   await launchProfile();
-  await expect.poll(async () => (await events()).length).toBe(2);
+  await expect.poll(async () => (await events()).length).toBe(3);
   expect((await events()).filter((event) => event.id === original.id)).toHaveLength(1);
   expect(
     (await events()).filter((event) => event.id === 'synthetic-restart-recovery'),
