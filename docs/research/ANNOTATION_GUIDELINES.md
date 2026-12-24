@@ -1,5 +1,7 @@
 # Annotation guidelines — caption-level content labels (v1.0)
 
+These are for the older single-label tool, `tools/label.html`. The pilot uses the short form and the [labels 2.0](ANNOTATION_WORKFLOW.md); do not mix the two.
+
 **Unit of annotation:** one exposure's *available text*: the caption as captured (often collapsed), hashtags and audio title. You label what the **text** says, not the video. Video-level labeling is a separate, later procedure (below).
 
 **Blindness:** annotate with `tools/label.html`, which never shows the classifier's prediction. Never pre-fill labels from predictions.

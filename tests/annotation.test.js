@@ -196,7 +196,7 @@ describe('annotation page', () => {
   });
 
   const fill = (w, topic = 'food') => {
-    for (const [name, value] of [['topic', topic], ['tone', 'none-evident'], ['format', 'vlog'], ['language', 'en'], ['confidence', 'high']]) choose(w, name, value);
+    for (const [name, value] of [['topic', topic], ['tone', 'none-evident'], ['format', 'vlog'], ['language', 'en'], ['confidence', 'high'], ['neededSignal', 'caption']]) choose(w, name, value);
     click(w, 'Save');
   };
   /** Opens the page again with what the browser had kept. */

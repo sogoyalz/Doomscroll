@@ -8,6 +8,7 @@
 // the split being predicted are never read. Below --accept it stays silent;
 // choose that number on dev, never on test. Scores are not calibrated.
 // Prints counts, never captions.
+import { answered } from './lib/annotation.mjs';
 import { fail, flagsOf, openRun, shortHash, unknown } from './lib/prediction-run.mjs';
 import { loadModule } from './lib/sheet.mjs';
 import { buildVocabulary, trainLogReg } from './lib/text-baseline.mjs';
@@ -27,11 +28,14 @@ const counts = train.map((g) => L.featureCounts(inputs.get(g.id)));
 const { vocabulary, idf } = buildVocabulary(counts);
 const X = counts.map((c) => L.vectorize(c, vocabulary, idf));
 const fit = (axis) => {
-  const labels = [...new Set(train.map((g) => g[axis]))].sort();
-  const y = train.map((g) => labels.indexOf(g[axis]));
+  // A question the person left open teaches nothing.
+  const used = train.flatMap((g, i) => (answered(g, axis) === null ? [] : [i]));
+  const labels = [...new Set(used.map((i) => train[i][axis]))].sort();
+  if (!labels.length) fail(`No training Reel has a ${axis}. Label more Reels first.`);
+  const y = used.map((i) => labels.indexOf(train[i][axis]));
   return L.validateModel({
     format: L.LINEAR_MODEL_FORMAT, labels, features: L.DEFAULT_FEATURES, vocabulary, idf,
-    ...trainLogReg(X, y, labels.length, idf.length, L.softmax), temperature: 1,
+    ...trainLogReg(used.map((i) => X[i]), y, labels.length, idf.length, L.softmax), temperature: 1,
   });
 };
 const models = { topic: fit('topic'), tone: fit('tone') };

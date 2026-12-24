@@ -10,6 +10,7 @@
 // they are checked against their pinned hashes and nothing is downloaded.
 // Vectors stay in memory. Prints counts, never captions.
 import { join, resolve } from 'node:path';
+import { answered } from './lib/annotation.mjs';
 import * as N from './lib/encoder.mjs';
 import { fail, flagsOf, openRun, shortHash, unknown } from './lib/prediction-run.mjs';
 import { loadModule } from './lib/sheet.mjs';
@@ -46,7 +47,7 @@ if (method === 'describe') {
     const text = modelText(inputs.get(g.id));
     if (text) rows.push({ gold: g, vector: await embed(text) });
   }
-  for (const axis of Object.keys(models)) models[axis] = N.learn(method, rows.map((r) => ({ vector: r.vector, label: r.gold[axis] })).filter((r) => r.label));
+  for (const axis of Object.keys(models)) models[axis] = N.learn(method, rows.map((r) => ({ vector: r.vector, label: answered(r.gold, axis) })).filter((r) => r.label));
   if (!models.topic) fail(`Fewer than two topics have ${N.MIN_SUPPORT} training Reels. Label more first.`);
 }
 

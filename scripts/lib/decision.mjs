@@ -5,6 +5,8 @@
 // probability. Here each is only used to look up how often such an answer was
 // right on human-labelled development Reels.
 
+import { answered } from './annotation.mjs';
+
 /** Answer only when at least this likely to be right. Same numbers as the release gates, fixed in advance. */
 export const NEEDED = { topic: 0.75, tone: 0.75, watchedTone: 0.9 };
 /** Fewer labelled cases than this say nothing about how often an answer is right. */
@@ -68,7 +70,8 @@ export function fit(samples, policy) {
   const curves = {};
   for (const axis of AXES) {
     const cases = {};
-    for (const { rules, model, gold } of samples)
+    // Where the person left this open, no answer can be called right or wrong.
+    for (const { rules, model, gold } of samples.filter((s) => answered(s.gold, axis) !== null))
       for (const o of options(axis, rules, model, policy)) (cases[o.kind] ??= []).push({ score: o.score, right: o.answer === gold[axis] });
     curves[axis] = Object.fromEntries(Object.entries(cases).sort(([a], [b]) => (a < b ? -1 : 1)).map(([kind, list]) => [kind, calibrate(list)]));
   }

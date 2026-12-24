@@ -11,7 +11,7 @@
 
 ## Procedure for a real evaluation
 1. Export reels from your **own** browser (Settings → Export reels). Keep it out of Git (`*.csv` is ignored).
-2. Have a coordinator select ~400 rows stratified by predicted class so rare charged classes have support. Keep a separate simple random sample of ≥150 to estimate natural prevalence and report it separately. The legacy `scripts/pick-to-label.mjs` sheet contains predictions and is for development use.
+2. Have a coordinator select ~400 rows stratified by predicted class so rare charged classes have support. Keep a separate simple random sample of ≥150 to estimate natural prevalence and report it separately. `scripts/pick-to-label.mjs` picks partly by classifier, so only its random part may be used for a test set.
 3. Assign about 30% to `dev` and 70% to `test`, grouping duplicate Reels together. For each selected CSV use `node scripts/eval-classifier.mjs prepare selected.csv --split test > research/raw/blind-test.json` (use `--split dev` for the development set). The JSON includes the stable event ID and classifier inputs without labels, predicted class or explicit creator column. Caption and audio text can still identify people. Annotate locally with the guidelines, keep both sets out of Git and have a second blind annotator label ≥100 test rows. Merge the labeled JSON arrays into one dataset before freezing.
 4. `node scripts/eval-classifier.mjs freeze data.csv --guideline 1.0` **before** anyone looks at classifier errors on `test`.
 5. Tune only on `dev`. Then `node scripts/eval-classifier.mjs evaluate data.csv --json report.json`.
