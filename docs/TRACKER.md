@@ -15,7 +15,7 @@ The one list of roadmap work and open problems. Where to continue: [handoff](HAN
 | B05 Capture | Implemented but not independently verified | In the extension | [results](capture-resilience.md) | 30-Reel live check | After the live check |
 | B06 Records | Completed and verified | In the extension | [description](analysis-provenance.md) | – | Yes |
 | B07 Media safety | Experimental | Model build | [results](media-benchmark.md) | Ordinary laptop | No |
-| B08 Labelling | Blocked by human-labelled data | Tool | [workflow](research/ANNOTATION_WORKFLOW.md); runs end to end on made-up data | Pilot labels, a second person, ethics review | Not part of the extension |
+| B08 Labelling | Blocked by human-labelled data | Tool | [workflow](research/ANNOTATION_WORKFLOW.md); about 6 key presses a Reel (was 67); one command compares everything | Pilot labels, a second person, ethics review | Not part of the extension |
 | B09 Label list | Partially implemented | Draft contract, used by the tools and prototype | [contract](taxonomy-contract.md) | Freeze after the pilot | No |
 | B10 Evaluation | Blocked by human-labelled data | Tool | [harness](research/EVALUATION_HARNESS.md); runs end to end | Labels | Not part of the extension |
 | B11 Baselines | Blocked by human-labelled data | Tool | [harness](research/EVALUATION_HARNESS.md#the-learned-baseline); runs end to end | Labels for any result | No |
@@ -26,7 +26,7 @@ The one list of roadmap work and open problems. Where to continue: [handoff](HAN
 | B16 On-screen text | Experimental | Model build | [which frame](media-schedule.md#which-frame-is-read), [how it is read](media-schedule.md#how-the-frame-is-read) | Permitted real frames and labels | No |
 | B17 Speech and images | Partially implemented (English speech); images not started | Model build | [limits](media-benchmark.md) | Permission for reference sound and frames; proof that text is not enough | No |
 | B18 Insights page | Experimental | Prototype outside the extension | [prototype](content-insights.md) | B14; screen reader check | No |
-| B19 Limits | Partially implemented | Reel limit in the extension | [Reel limit](reel-limit.md) | Topic goals need B14 | Reel limit: yes |
+| B19 Limits | Completed, not tried on Instagram | In the extension: time and Reels, per session and per day | [limits](reel-limit.md) | Live check; topic goals need B14 | Limits: yes |
 | B20 Release | Partially implemented | Prepared, limits first | [release candidate](release-candidate.md) | Live test on that build, owner decisions | No |
 
 Also joined, beyond the cards: a check of every source file, Start tracking on new installs, fixes from the first live test, separate corrections, [Hindi topics](hindi-topics.md), [study and work topics](student-topics.md).
@@ -37,9 +37,7 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 |---|---|---|---|
 | 1 | P0 | The owner's missed 1-minute reminder is not explained for certain. Several real faults were fixed, but none is known to fit that session. On the real page as a visitor it appeared after 64 s | Repeat while signed in, and export settings and reminder status at once if it is missing |
 | 1a | P0 | The Chrome Web Store has version **1.1.0**: 77 MB, old model inside, records from install without asking. Its [replacement](release-candidate.md) is prepared, and updating from 1.1.0 to it was tested | Owner: live test on that build, then submit. Until then, leave 1.1.0 or unpublish it |
-| 1b | P1 | Limits are per session, and two minutes away starts a new one. There is no daily limit | `feature/daily-limit` |
 | 1c | P1 | Nine versions of the word lists moved named Reels in the older history from 241 to 250 of 770 and in the live test from 36 to 33 of 59 | Freeze the lists until there are labels |
-| 1d | P1 | The pilot form asks for 28 topics, 9 tones, 12 formats and 6 languages: too much for 50 Reels | Topic group first, format left out, before labelling starts |
 | 2 | P0 | The public privacy page (24 November) was written for 1.1.0 and does not match the prepared build | Owner publishes the new text on the day of the release |
 | 3 | P0 | Tried on real Instagram only as a visitor: 30 of 30 views counted, but of three Reels | 30 different Reels, signed in |
 | 4 | P1 | Accuracy on real Reels has never been measured | Pilot labels |
@@ -62,12 +60,13 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | 14 | P3 | `main` has no branch protection | Owner, in GitHub settings |
 | 15 | – | Licence of the project, its name, Instagram's terms, retention wording | [Owner decisions](implementation/14_BLOCKERS_AND_DECISIONS.md) |
 
-Closed today: three faults the unit tests did not notice, two tests that failed by chance, a release page that named an old build (`release/limits-first`); Settings long, with reminders shown twice during setup (`feature/simple-settings`, [what moved](simple-settings.md)); "waiting for more history" shown to people whose history will never be enough (`feature/honest-reminder-status`); seven old reports in the main folder, a benchmark that stopped on E5 builds and an unclear script message (`chore/cleanup`); common student subjects unknown and one everyday Hindi word naming a topic (`feature/student-topics`); a Reel watched back and forth counted as many Reels for the personalized reminder (`fix/duplicate-evidence`); people who update from a version before 1.9.2 are now told what is newly saved, and tracking waits for their choice (`fix/update-notice`, tried in Chrome from the real 1.3.0); sleep counted as watch time; the time reminder held back ten minutes when a Reel limit was also set; reminders lost after an automatic one or a stopped worker; false reminders from repeated runs (12 → 3 cases over the limit); wrong text saying corrections do not affect reminders; topics missing in Hindi; words on solid boxes not read; labelling choices lost on Back. Older numbered issues: [register](implementation/ISSUE_REGISTER.md).
+Closed in the sprint of 23 December: no daily limit (`feature/daily-limit`); a pilot form with too many choices (`research/annotation-and-evaluation`); deletions and recounts that a stopped worker left half done, and tracking, breaks or reminders blocked for days after a clock correction (`engineering/reliability-hardening`).
+
+Closed before: three faults the unit tests did not notice, two tests that failed by chance, a release page that named an old build (`release/limits-first`); Settings long, with reminders shown twice during setup (`feature/simple-settings`, [what moved](simple-settings.md)); "waiting for more history" shown to people whose history will never be enough (`feature/honest-reminder-status`); seven old reports in the main folder, a benchmark that stopped on E5 builds and an unclear script message (`chore/cleanup`); common student subjects unknown and one everyday Hindi word naming a topic (`feature/student-topics`); a Reel watched back and forth counted as many Reels for the personalized reminder (`fix/duplicate-evidence`); people who update from a version before 1.9.2 are now told what is newly saved, and tracking waits for their choice (`fix/update-notice`, tried in Chrome from the real 1.3.0); sleep counted as watch time; the time reminder held back ten minutes when a Reel limit was also set; reminders lost after an automatic one or a stopped worker; false reminders from repeated runs (12 → 3 cases over the limit); wrong text saying corrections do not affect reminders; topics missing in Hindi; words on solid boxes not read; labelling choices lost on Back. Older numbered issues: [register](implementation/ISSUE_REGISTER.md).
 
 ## What unblocks the most
 
 1. Signed-in live test of the [prepared build](release-candidate.md) (owner, 20 minutes), then it replaces public 1.1.0.
-2. `feature/daily-limit`.
-3. `research/first-labels`: a smaller form, then 50 labels, then 200 (owner).
+2. The 50 pilot labels, 10 to 15 minutes ([how](research/ANNOTATION_WORKFLOW.md#how-to-label-the-first-50)), then 200 more from different creators (owner).
 
 Stopped until labels or users say otherwise: more words, detector tuning, speech, pictures, topic goals, new assessments. Reasons and plan: [strategic assessment](DOOMSCROLL_FINAL_STRATEGIC_ASSESSMENT.md#19-prioritised-work).

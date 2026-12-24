@@ -4,7 +4,7 @@ Prepared 23 December 2026. **Not released, not approved, not submitted.** The ve
 
 ## What is in it
 
-- **Counting and limits come first:** Reels and viewing time, a time limit, a Reel limit, snooze and pause. All reminders are off until chosen.
+- **Counting and limits come first:** Reels and viewing time, a time limit and a Reel limit for one session or [for the whole day](reel-limit.md), snooze and pause. All reminders are off until chosen.
 - **Consent first:** a new install records nothing until **Start tracking** is pressed, beside a list of what will be saved. People who update from a version before 1.9.2, including the public 1.1.0, first see what is newly saved; tracking waits for their choice.
 - The dashboard, exports and deletion.
 - Topics and tones from captions and hashtags, called guesses in the popup and Settings, with honest unknowns.
@@ -12,8 +12,6 @@ Prepared 23 December 2026. **Not released, not approved, not submitted.** The ve
 - The personalized reminder, folded away under **Experimental: personalized reminder**. It opens by itself only for people who already use it. The popup mentions it only when it is on.
 
 Not in it: any AI model, on-screen text reading, speech, or the new insights page. Do not advertise AI or an accuracy figure.
-
-**Known gap:** limits are per session, and two minutes away from Reels starts a new session. There is no daily limit yet.
 
 ## What changes for people on 1.1.0
 
@@ -70,6 +68,7 @@ Use a separate Chrome profile so old records cannot mix in. Follow the [full pro
 - [ ] Scroll 30 Reels, counting by hand. Include quick swipes, one long watch, one repeat, a tab switch and a visit to a profile. Compare with the popup.
 - [ ] With only the time limit on: the reminder at 1 minute appears; snooze and dismiss work. **If it does not appear,** go straight to Settings → **Why no reminder?** → **Copy reminder report** and keep that text. It has no Reel in it.
 - [ ] With only the Reel limit on: the reminder at 10 Reels appears once. With both on, the time reminder waits at least a minute after the Reel one.
+- [ ] With only a daily limit of 10 Reels: scroll 6, leave Reels for three minutes, scroll 4 more. The reminder says it is the daily limit, and the popup shows the whole day.
 - [ ] Desktop reminders with permission refused: a clear message, nothing lost.
 - [ ] Pause: the count stays fixed.
 - [ ] Export and delete work.
@@ -128,7 +127,7 @@ If a page changes a container in the same moment as it is scrolled to, a view of
 
 1. **The public version, 1.1.0,** until this one is ready. It records from install without asking. Keep it or unpublish it. Unlisting does not remove it from computers that have it.
 2. **Instagram's terms.** They restrict automated collection without permission. Whether reading your own page locally counts needs a qualified person. The official page could not be read by a script on 23 December 2026, so this was not rechecked.
-3. **Release date,** and the version number if 1.9.2 is not wanted. With a daily limit in the first release, merge `feature/daily-limit` before the live test.
+3. **Release date,** and the version number if 1.9.2 is not wanted.
 
 ## Store rules read on 23 December 2026
 
@@ -153,6 +152,6 @@ This is an engineer's reading, not legal advice.
 
 - Labels come from captions and hashtags and are often unknown. Real accuracy has never been measured.
 - Hindi and Hinglish topics are recognised by common words only; tones hardly at all.
-- Limits are per session, not per day.
+- A daily limit can only add up what was recorded in this Chrome profile. Another browser or the phone is not included.
 - The experimental personalized reminder can be wrong. In simulations up to 5.0% of sessions without a real change still got one, above the 3.5% limit set beforehand. It is off until chosen, and on the owner's history it could never start.
 - Instagram can change its page and stop the counting until an update.
