@@ -11,31 +11,49 @@
 // alarm fires.
 
 import {
-  getAllReelEvents,
   getDB,
   getDailyAggregates,
+  getDaysWithEvents,
   getReelEvents,
   putDailyAggregate,
   putDailyAggregates,
 } from './db.js';
-import { aggregateDay, groupByLocalDay } from '@shared/aggregation.js';
+import { aggregateDay } from '@shared/aggregation.js';
 import { localDateKey, localDayRange } from '@shared/time.js';
-import type { DailyAggregate } from '@shared/types.js';
+import type { DailyAggregate, ReelEvent } from '@shared/types.js';
 
 /** Storage key for the set of days awaiting a rollup. Exported for tests. */
 export const DIRTY_DAYS_KEY = 'doomscroll:dirtyDays';
 
-/** Recomputes one local day from its events and persists the result. */
-export async function recomputeDay(dateKey: string, gapMs?: number): Promise<DailyAggregate> {
+/** One local day's rows: those captured on it, and those saved before capture days existed. */
+async function readDay(dateKey: string, isLegacy: (event: ReelEvent) => boolean) {
   const { from, to } = localDayRange(dateKey);
   const db = await getDB();
-  const [legacy, captured, saved] = await Promise.all([getReelEvents(from, to),
-    db.getAllFromIndex('reelEvents', 'by-capture-day', dateKey), db.get('dailyAggregates', dateKey)]);
-  const events = [...legacy.filter(event => !event.calendar), ...captured];
+  const [started, captured] = await Promise.all([
+    db.countFromIndex('reelEvents', 'by-startedAt', IDBKeyRange.bound(from, to)),
+    db.getAllFromIndex('reelEvents', 'by-capture-day', dateKey)]);
+  // Older rows are found by start time only. When the first read already holds
+  // every row that began on this day, there are none.
+  const within = captured.filter(event => event.startedAt >= from && event.startedAt <= to).length;
+  const legacy = within === started ? [] : (await getReelEvents(from, to)).filter(isLegacy);
+  return [...legacy, ...captured];
+}
+
+/** Recomputes one local day from its events and persists the result. */
+export async function recomputeDay(dateKey: string, gapMs?: number): Promise<DailyAggregate> {
+  const db = await getDB();
+  const [events, saved] = await Promise.all([
+    readDay(dateKey, event => !event.calendar), db.get('dailyAggregates', dateKey)]);
   if (!events.length && saved) return saved;
   const aggregate = aggregateDay(dateKey, events, gapMs, saved?.archivedWatchMs);
   await putDailyAggregate(aggregate);
   return aggregate;
+}
+
+/** A day's rows as a pass over the whole history would group them, in start order. */
+async function eventsOfDay(dateKey: string): Promise<ReelEvent[]> {
+  return (await readDay(dateKey, event => !event.captureDays))
+    .sort((a, b) => a.startedAt - b.startedAt || (a.id < b.id ? -1 : 1));
 }
 
 async function readDirtyDays(): Promise<string[]> {
@@ -91,9 +109,12 @@ export async function restoreAggregateAlarm(): Promise<void> {
   if ((await readDirtyDays()).length) await scheduleAggregateFlush();
 }
 
-/** Called under the history queue. Keep each marker until its write commits. */
-export async function flushDirtyDays(gapMs?: number): Promise<string[]> {
-  const dirty = await readDirtyDays();
+/**
+ * Called under the history queue. Keep each marker until its write commits.
+ * `later` stays marked: its caller is about to change those days again.
+ */
+export async function flushDirtyDays(gapMs?: number, later: readonly string[] = []): Promise<string[]> {
+  const dirty = (await readDirtyDays()).filter((day) => !later.includes(day));
   for (const dateKey of dirty) {
     await recomputeDay(dateKey, gapMs);
     const current = await readDirtyDays();
@@ -103,27 +124,23 @@ export async function flushDirtyDays(gapMs?: number): Promise<string[]> {
 }
 
 /**
- * One-time rollup of days that have events but no aggregate.
+ * Rolls up days that have events but no aggregate.
  *
- * Only relevant for history recorded before this phase existed. Scans all
- * events once, which is acceptable on install but not something to run on
- * every worker start.
+ * Runs on every install and update, with new views waiting behind it, and
+ * normally finds nothing to do. So it compares dates first and reads only the
+ * days that are missing.
  */
 export async function backfillMissingAggregates(gapMs?: number): Promise<string[]> {
-  const events = await getAllReelEvents();
-  if (!events.length) return [];
-
-  const byDay = groupByLocalDay(events);
-  const keys = [...byDay.keys()].sort();
-  const first = keys[0]!;
-  const last = keys[keys.length - 1]!;
-
-  const existing = new Set((await getDailyAggregates(first, last)).map((a) => a.date));
+  const days = await getDaysWithEvents();
+  if (!days.length) return [];
+  const existing = new Set((await getDailyAggregates(days[0]!, days.at(-1)!)).map((a) => a.date));
 
   const written: string[] = [];
-  for (const [dateKey, dayEvents] of byDay) {
+  for (const dateKey of days) {
     if (existing.has(dateKey)) continue;
-    await putDailyAggregate(aggregateDay(dateKey, dayEvents, gapMs));
+    const events = await eventsOfDay(dateKey);
+    if (!events.length) continue;
+    await putDailyAggregate(aggregateDay(dateKey, events, gapMs));
     written.push(dateKey);
   }
   return written;
@@ -149,18 +166,19 @@ export async function backfillMissingAggregates(gapMs?: number): Promise<string[
  * over real history.
  */
 export async function recomputeAllDays(gapMs?: number): Promise<string[]> {
-  const events = await getAllReelEvents();
-  if (!events.length) return [];
-
-  const byDay = groupByLocalDay(events);
-  const dates = [...byDay.keys()].sort();
-  const saved = new Map((await getDailyAggregates(dates[0]!, dates.at(-1)!))
+  const days = await getDaysWithEvents();
+  if (!days.length) return [];
+  const saved = new Map((await getDailyAggregates(days[0]!, days.at(-1)!))
     .map((day) => [day.date, day.archivedWatchMs]));
+  // A day at a time: 100,000 views at once hold 135 MB in the worker.
+  const rebuilt: DailyAggregate[] = [];
+  for (const dateKey of days) {
+    const events = await eventsOfDay(dateKey);
+    if (events.length) rebuilt.push(aggregateDay(dateKey, events, gapMs, saved.get(dateKey)));
+  }
   // One transaction rather than one per day: a year of history is hundreds of
   // writes, and an MV3 worker killed partway through would leave the rebuild
   // half-applied — precisely the mixed-units state this exists to remove.
-  await putDailyAggregates(
-    [...byDay].map(([dateKey, dayEvents]) => aggregateDay(dateKey, dayEvents, gapMs, saved.get(dateKey))),
-  );
-  return [...byDay.keys()];
+  await putDailyAggregates(rebuilt);
+  return rebuilt.map((day) => day.date);
 }
