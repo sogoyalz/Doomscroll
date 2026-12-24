@@ -1,0 +1,54 @@
+{
+ "candidate": "describe-several",
+ "about": "four sentences per topic, nearest one counts",
+ "encoder": {
+  "id": "multilingual-e5-small",
+  "version": "69eefe8e0770"
+ },
+ "captions": 600,
+ "answers": 1800,
+ "right": 0.3895,
+ "rightInterval": [
+  0.3479,
+  0.4298
+ ],
+ "precision": 0.3821,
+ "precisionInterval": [
+  0.3454,
+  0.4207
+ ],
+ "answered": 0.9683,
+ "macroF1": 0.392,
+ "macroF1Interval": [
+  0.3492,
+  0.4233
+ ],
+ "group": 0.5105,
+ "silentWhenNone": 0.1667,
+ "rightOnOldTopics": 0.393,
+ "anyTopic": {
+  "precision": 0.4303,
+  "recall": 0.3776
+ },
+ "languages": {
+  "en": 0.4026,
+  "hi-deva": 0.4196,
+  "hi-latn": 0.352
+ },
+ "tone": {
+  "macroF1": 0,
+  "watched": {
+   "k": 0,
+   "n": 0,
+   "value": null,
+   "ci": null
+  },
+  "right": null,
+  "answered": 0
+ },
+ "format": {
+  "macroF1": 0,
+  "right": null,
+  "n": 741
+ }
+}

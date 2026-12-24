@@ -72,13 +72,17 @@ export function halve(samples, seed = SEED) {
   return { dev: samples.filter((s) => !heldout.has(s.group)).map((s) => s.id).sort(), heldout: samples.filter((s) => heldout.has(s.group)).map((s) => s.id).sort() };
 }
 
+// Comparing every pair for near-copies takes over a second, so it is done once per process.
+let grouped;
+
 /** The made-up set. `half` is `dev` or `heldout`; the split was written before any classifier ran on it. */
 export function madeUp(half) {
   const text = captionText();
   const locked = JSON.parse(readFileSync(url('../captions/split.json'), 'utf8'));
   if (sha(text) !== locked.captions) throw new Error('The captions changed after the split was made.');
   const ids = new Set(half ? locked[half] : [...locked.dev, ...locked.heldout]);
-  return withGroups(parseCaptions(text)).filter((s) => ids.has(s.id));
+  grouped ??= withGroups(parseCaptions(text));
+  return grouped.filter((s) => ids.has(s.id));
 }
 export const lockOf = () => { const text = captionText(); return { seed: SEED, captions: sha(text), ...halve(withGroups(parseCaptions(text))) }; };
 

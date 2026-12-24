@@ -1,0 +1,54 @@
+{
+ "candidate": "letters",
+ "about": "TF-IDF of 3 to 5 letters, softmax regression",
+ "encoder": {
+  "id": "multilingual-e5-small",
+  "version": "69eefe8e0770"
+ },
+ "captions": 600,
+ "answers": 1800,
+ "right": 0.0819,
+ "rightInterval": [
+  0.0618,
+  0.1031
+ ],
+ "precision": 0.0896,
+ "precisionInterval": [
+  0.0679,
+  0.1122
+ ],
+ "answered": 0.8683,
+ "macroF1": 0.08,
+ "macroF1Interval": [
+  0.0584,
+  0.0978
+ ],
+ "group": 0.2228,
+ "silentWhenNone": 0.2667,
+ "rightOnOldTopics": 0.0912,
+ "anyTopic": {
+  "precision": 0.1049,
+  "recall": 0.0826
+ },
+ "languages": {
+  "en": 0.0722,
+  "hi-deva": 0.0746,
+  "hi-latn": 0.0986
+ },
+ "tone": {
+  "macroF1": 0,
+  "watched": {
+   "k": 0,
+   "n": 0,
+   "value": null,
+   "ci": null
+  },
+  "right": null,
+  "answered": 0
+ },
+ "format": {
+  "macroF1": 0,
+  "right": null,
+  "n": 741
+ }
+}

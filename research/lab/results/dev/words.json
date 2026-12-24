@@ -1,0 +1,54 @@
+{
+ "candidate": "words",
+ "about": "TF-IDF of words and pairs, softmax regression",
+ "encoder": {
+  "id": "multilingual-e5-small",
+  "version": "69eefe8e0770"
+ },
+ "captions": 600,
+ "answers": 1800,
+ "right": 0.0497,
+ "rightInterval": [
+  0.0359,
+  0.0667
+ ],
+ "precision": 0.0554,
+ "precisionInterval": [
+  0.0404,
+  0.0743
+ ],
+ "answered": 0.8517,
+ "macroF1": 0.0432,
+ "macroF1Interval": [
+  0.031,
+  0.0546
+ ],
+ "group": 0.1795,
+ "silentWhenNone": 0.2556,
+ "rightOnOldTopics": 0.0544,
+ "anyTopic": {
+  "precision": 0.0646,
+  "recall": 0.0498
+ },
+ "languages": {
+  "en": 0.0577,
+  "hi-deva": 0.0606,
+  "hi-latn": 0.0323
+ },
+ "tone": {
+  "macroF1": 0,
+  "watched": {
+   "k": 0,
+   "n": 0,
+   "value": null,
+   "ci": null
+  },
+  "right": null,
+  "answered": 0
+ },
+ "format": {
+  "macroF1": 0,
+  "right": null,
+  "n": 741
+ }
+}
