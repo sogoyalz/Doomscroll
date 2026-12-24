@@ -1033,6 +1033,27 @@ test('a Reel limit reminds on the page after that many saved Reels, and snoozes'
   })).toEqual([false, 10]);
 });
 
+test('a deletion cut off halfway is finished when the browser starts again, and new views are kept', async () => {
+  const now = Date.now();
+  const save = (id, startedAt) => send('REEL_VIEW_LOGGED', {
+    id, reelShortcode: id, sessionId: 'earlier', startedAt, endedAt: startedAt + 1000,
+    watchDurationMs: 1000, captionText: null, hashtags: [], audioName: null, authorHandle: null,
+  });
+  await save('before', now - 60_000);
+  await expect.poll(async () => (await send('GET_SESSIONS', {})).length).toBe(1);
+  // What a worker leaves when Chrome stops it after its first step.
+  await options.evaluate(() => chrome.storage.local.set({ 'doomscroll:clearing': true }));
+  await context.close();
+  await launchProfile();
+  await expect.poll(async () => (await send('GET_SESSIONS', {})).length).toBe(0);
+  expect(await options.evaluate(async () => (await chrome.storage.local.get('doomscroll:clearing'))['doomscroll:clearing'])).toBeUndefined();
+  await save('after', Date.now() + 1);
+  await expect.poll(async () => (await send('GET_SESSIONS', {})).length).toBe(1);
+  await context.close();
+  await launchProfile();
+  await expect.poll(async () => (await send('GET_SESSIONS', {})).length).toBe(1);
+});
+
 test('a daily limit survives a new session and a browser restart, and the popup shows what is left', async () => {
   const today = () => options.evaluate(async () => (await chrome.storage.local.get('doomscroll:dailyLimit'))['doomscroll:dailyLimit']?.days[0]);
   await showReminderControls();
