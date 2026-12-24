@@ -553,6 +553,69 @@ describe('settings and storage failures', () => {
   });
 });
 
+describe('a page that writes its own Reel codes', () => {
+  // Watches the first Reel for five seconds while `change` runs each second,
+  // then puts the Reel back. Returns what was recorded for it.
+  async function watchWhile(change) {
+    await scrollTo(1);
+    await tick(1100);
+    const first = feed.children[0];
+    const before = logged().length;
+    change(first, 0);
+    const from = Date.now();
+    await scrollTo(0);
+    for (let second = 1; second <= 5; second++) {
+      window.dispatchEvent(new Event('wheel'));
+      await tick(1000);
+      change(first, second);
+    }
+    await scrollTo(1);
+    await tick(50);
+    const elapsed = Date.now() - from;
+    first.setAttribute('data-reel-code', 'AAAAAAAAAAA');
+    first.setAttribute('data-reel-code-src', 'fiber');
+    const views = logged().slice(before).filter((e) => e.authorHandle === 'creator_0');
+    return { views, elapsed };
+  }
+
+  it.each([
+    ['markup', '<img src=x onerror=alert(1)>'], ['a formula', '=HYPERLINK("x")'], ['a path', '../../direct/inbox'],
+    ['too long', 'A'.repeat(33)], ['too short', 'AAAAA'], ['other letters', 'ААААААААААА'], ['a line break', 'AAAAAAAAAAA\n'],
+  ])('never records %s as a Reel code', async (_, code) => {
+    const { views } = await watchWhile((el) => el.setAttribute('data-reel-code', code));
+    expect(views.map((e) => e.reelShortcode)).toEqual(['creator_0|v0.mp4']);
+  });
+
+  it('ignores a well-formed code that the bridge did not mark', async () => {
+    const { views } = await watchWhile((el) => {
+      el.setAttribute('data-reel-code', 'FALSEREEL12');
+      el.setAttribute('data-reel-code-src', 'page');
+    });
+    expect(views.map((e) => e.reelShortcode)).toEqual(['creator_0|v0.mp4']);
+  });
+
+  it('records at most the time that passed when the code keeps changing', async () => {
+    const { views, elapsed } = await watchWhile((el, second) => el.setAttribute('data-reel-code', `FALSEREEL0${second}`));
+    // A known limit: each believable code counts as another Reel.
+    expect(views.length).toBeGreaterThan(1);
+    expect(views.reduce((sum, e) => sum + e.watchDurationMs, 0)).toBeLessThanOrEqual(elapsed);
+    for (const [i, view] of views.slice(1).entries()) expect(view.startedAt).toBeGreaterThanOrEqual(views[i].endedAt);
+  });
+
+  it('still records two views when two Reels carry the same false code', async () => {
+    const second = feed.children[1];
+    second.setAttribute('data-reel-code', 'FALSEREEL12');
+    const before = logged().length;
+    await watchWhile((el) => el.setAttribute('data-reel-code', 'FALSEREEL12'));
+    await tick(1000);
+    await scrollTo(2);
+    await tick(50);
+    second.setAttribute('data-reel-code', 'BBBBBBBBBBB');
+    const both = logged().slice(before).filter((e) => e.reelShortcode === 'FALSEREEL12');
+    expect(new Set(both.map((e) => e.authorHandle))).toEqual(new Set(['creator_0', 'creator_1']));
+  });
+});
+
 describe('page lifecycle', () => {
   it('flushes the open view on pagehide and stops; resumes on a back-forward restore', async () => {
     await scrollTo(0);

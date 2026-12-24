@@ -8,6 +8,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   BRIDGE_STATUS_ATTR,
+  CAPTION_REQUEST,
+  CAPTION_RESPONSE,
   SHORTCODE_ATTR,
   SHORTCODE_SRC_ATTR,
   TRACKING_ATTR,
@@ -156,6 +158,37 @@ describe('tagContainers republishes the shortcode', () => {
     mw.tagContainers();
     expect(el.getAttribute(SHORTCODE_ATTR)).toBeNull();
     expect(el.hasAttribute(SHORTCODE_SRC_ATTR)).toBe(false);
+  });
+});
+
+describe('a page that writes its own Reel codes', () => {
+  const plant = (el, code) => {
+    el.setAttribute(SHORTCODE_ATTR, code);
+    el.setAttribute(SHORTCODE_SRC_ATTR, 'fiber');
+  };
+
+  it('puts the real code back over a false one, before and after the first pass', () => {
+    const el = container({ code: 'REALREEL123' });
+    plant(el, 'FALSEREEL12');
+    mw.tagContainers();
+    expect(el.getAttribute(SHORTCODE_ATTR)).toBe('REALREEL123');
+    plant(el, 'FALSEREEL34');
+    mw.tagContainers();
+    expect(el.getAttribute(SHORTCODE_ATTR)).toBe('REALREEL123');
+  });
+
+  it('hands out no caption for a false code', () => {
+    const el = container({ code: 'REALREEL123' });
+    el[FIBER_KEY].memoizedProps.media.caption = 'the real caption';
+    mw.tagContainers();
+    const captions = [];
+    el.addEventListener(CAPTION_RESPONSE, (event) => captions.push(event.detail));
+    const ask = () => el.dispatchEvent(new CustomEvent(CAPTION_REQUEST, { bubbles: true }));
+    ask();
+    expect(captions).toEqual(['the real caption']);
+    plant(el, 'FALSEREEL12');
+    ask();
+    expect(captions).toHaveLength(1);
   });
 });
 
