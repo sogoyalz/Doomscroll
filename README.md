@@ -125,7 +125,7 @@ Choose any combination of four reminders in Settings.
 - A time limit works immediately, including in minimal collection mode.
 - A Reel limit counts saved views in the session, whatever they are about, and also works in minimal collection mode.
 - A gentle repetition reminder can appear when five distinct Reels among six recent views share meaningful wording in one document. It needs standard collection. Replaying one Reel or sharing hashtags alone cannot qualify. Templates can match, and different descriptions of the same subject can be missed.
-- Personalized reminders compare your current feed with your own history after the baseline is ready.
+- Personalized reminders compare your current feed with your own history. They need clear labels on 7 of the last 14 days and 20 Reels with a clear emotional tone. Many Reels have no such label, so they may never start; the popup and Settings then say so.
 
 Different reminder types are spaced ten minutes apart, except that a time or Reel limit you set waits only one minute after an automatic reminder, and a time limit waits only one minute after a Reel limit. Both content reminders share a single gentle prompt per session. Only personalized patterns can escalate. A timer that comes due during a pause or cooldown waits for eligible activity.
 

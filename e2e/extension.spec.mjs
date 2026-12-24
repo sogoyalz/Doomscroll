@@ -393,6 +393,56 @@ test('the default 20-reel block is delivered and its dismiss delay can always ex
   expect(log[0].deliveredAt).toBeGreaterThan(0);
 });
 
+test('a history with too few clear labels is told that the personalized reminder may never start', async () => {
+  await options.evaluate(async (classifier) => {
+    const open = indexedDB.open('doomscroll');
+    await new Promise((done, fail) => { open.onsuccess = done; open.onerror = fail; });
+    const tx = open.result.transaction('dailyAggregates', 'readwrite');
+    for (let ago = 1; ago <= 14; ago++) {
+      const at = new Date();
+      at.setDate(at.getDate() - ago);
+      const date = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
+      const counts = { food: 4, ...(ago <= 10 && { sad: 1 }) };
+      tx.objectStore('dailyAggregates').put({ date, totalReels: 60, totalMinutes: 10, avgReelsPerSec: 0.1, longestBingeMs: 60_000,
+        categoryBreakdown: { ...counts, neutral: 40 }, evidence: { version: classifier, counts } });
+    }
+    await new Promise((done, fail) => { tx.oncomplete = done; tx.onerror = fail; });
+    open.result.close();
+  }, classifier);
+  await send('UPDATE_SETTINGS', { interventionEnabled: true });
+  await options.reload();
+  const said = 'Of 840 Reel views in the last 14 days, 10 had a clear emotional tone. It needs 20.';
+  const advice = 'Use a time or Reel limit instead';
+  await expect(options.locator('.gate')).toContainText(said);
+  await expect(options.locator('.gate')).toContainText(advice);
+  await openPart('Why no reminder\\?');
+  await openPart('Full status');
+  await expect(options.getByText('On, but not working yet.')).toContainText(said);
+  const popup = await context.newPage();
+  await popup.setViewportSize({ width: 380, height: 760 });
+  await popup.goto('chrome-extension://' + extensionId + '/src/popup/index.html');
+  await expect(popup.getByText('may never start', { exact: true })).toBeVisible();
+  await expect(popup.locator('.strip-note')).toContainText(`${said} Labels Doomscroll is not sure of do not count. ${advice}`);
+  await expect(popup.locator('.ticks')).toHaveCount(0);
+  for (const page of [options, popup]) {
+    if (process.env.DOOMSCROLL_AXE) {
+      await page.evaluate(readFileSync(process.env.DOOMSCROLL_AXE, 'utf8'));
+      expect(await page.evaluate(async () => (await window.axe.run()).violations.map((v) => [v.id, v.nodes.map((n) => n.target)]))).toEqual([]);
+    }
+  }
+  if (process.env.DOOMSCROLL_OUTLOOK_SHOT) {
+    await popup.screenshot({ path: `${process.env.DOOMSCROLL_OUTLOOK_SHOT}-popup.png`, fullPage: true });
+    await options.getByText('On, but not working yet.').scrollIntoViewIfNeeded();
+    await options.screenshot({ path: `${process.env.DOOMSCROLL_OUTLOOK_SHOT}-status.png` });
+    await options.locator('.gate').scrollIntoViewIfNeeded();
+    await options.screenshot({ path: `${process.env.DOOMSCROLL_OUTLOOK_SHOT}-gate.png` });
+  }
+  // Setting a limit changes the advice, not the finding.
+  await send('UPDATE_SETTINGS', { reelReminderCount: 30 });
+  await options.reload();
+  await expect(options.locator('.gate')).toContainText('Your time or Reel limit needs no history.');
+});
+
 async function seedBaselineAndSession(now) {
   await options.evaluate(async ({ now, classifier }) => {
     const open = indexedDB.open('doomscroll');

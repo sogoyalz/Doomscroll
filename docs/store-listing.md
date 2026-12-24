@@ -66,7 +66,7 @@ are rejected.
 >
 > Choose a Reels time limit to get a break reminder from your first session. The timer counts active viewing and offers a five-minute snooze. You can also choose a number of Reels per session, with a ten-Reel snooze. Reminders can be paused for an hour or the rest of the day from the toolbar popup.
 >
-> You can choose which types of emotionally charged content to watch for. When one repeats unusually often compared with your own recent history, Doomscroll can suggest a break. It needs about a week of history for that comparison. Break reminders are off until you turn them on.
+> You can choose which types of emotionally charged content to watch for. When one repeats unusually often compared with your own recent history, Doomscroll can suggest a break. It needs about a week of history and enough Reels with a clear emotional tone for that comparison; if your feed has too few, it says so and suggests a time or Reel limit. Break reminders are off until you turn them on.
 >
 > Nothing is sent anywhere. There is no account, no server, and no analytics. Tracking is disabled on Instagram direct messages and account settings, and it does not read your login or cookies.
 >
