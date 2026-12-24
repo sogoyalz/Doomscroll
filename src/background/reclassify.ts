@@ -13,7 +13,7 @@ import {
   putReelEvents,
   type EventCursor,
 } from './db.js';
-import { flushDirtyDays, markDayDirty } from './aggregator.js';
+import { flushDirtyDays, stageDirtyDays } from './aggregator.js';
 import { classifyReel } from './classify.js';
 import { classify } from '@shared/classifier.js';
 import { isModelEngine } from '@shared/engines.js';
@@ -212,15 +212,16 @@ async function reclassifyStep(
   // summaries a previous worker left stale after committing new labels, which
   // is invisible from the labels alone. Chunks follow start time, so this is
   // one or two days per step.
-  for (const day of new Set(page.flatMap((e) => e.captureDays ?? [localDateKey(e.startedAt)]))) {
-    await markDayDirty(0, day);
-  }
+  const daysOf = (event: ReelEvent) => event.captureDays ?? [localDateKey(event.startedAt)];
+  await stageDirtyDays(new Set(page.flatMap(daysOf)));
   await putReelEvents(rewrites);
-  await flushDirtyDays(gapMs);
-
   const last = page.at(-1);
   const next = last ? { startedAt: last.startedAt, id: last.id } : after;
   const done = page.length < pageSize;
+  // The next step usually goes on with the same day. Rebuilding a busy day once
+  // per step read it many times over; its marker stays until the day is finished.
+  await flushDirtyDays(gapMs, last && !done ? daysOf(last) : []);
+
   if (!done) {
     await chrome.storage.local.set({
       [RECLASSIFY_PROGRESS_KEY]: { version: LEXICON_VERSION, after: next },
