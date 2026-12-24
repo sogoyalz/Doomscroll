@@ -107,7 +107,7 @@ function readText(el: Element): string {
  * username, the separator, "Follow", and audio attribution. Only the div
  * variant is the caption.
  */
-function captionElement(container: HTMLElement): HTMLElement | null {
+export function captionElement(container: HTMLElement): HTMLElement | null {
   return container.querySelector<HTMLElement>(CAPTION_SELECTOR);
 }
 
@@ -115,7 +115,8 @@ function compact(text: string) {
   return text.normalize('NFC').replace(/[\u200b\u200e\u200f]/gu, '').replace(/\s+/gu, ' ').trim();
 }
 
-function extendsCaption(prefix: string | null, next: string | null): next is string {
+/** Whether `next` is a whole caption that begins with every word already visible. */
+export function extendsCaption(prefix: string | null, next: string | null): next is string {
   if (!prefix || !next || next.length > 30000 || captionCompleteness(next) !== 'complete') return false;
   const start = compact(prefix);
   const full = compact(next);
@@ -555,7 +556,11 @@ export function fillMissingFields(
   fresh: ExtractedReel,
 ): ExtractedReel {
   const shortcode = snapshot.shortcode ?? fresh.shortcode;
-  const upgraded = snapshot.captionCompleteness === 'truncated' &&
+  // Captions of one creator often begin alike, and a reused container can keep
+  // the last Reel's code for a frame. Another video means another caption.
+  const sameVideo = !snapshot.videoBasename || !fresh.videoBasename ||
+    snapshot.videoBasename === fresh.videoBasename;
+  const upgraded = sameVideo && snapshot.captionCompleteness === 'truncated' &&
     fresh.captionCompleteness === 'complete' && extendsCaption(snapshot.captionText, fresh.captionText);
   const caption = upgraded || !snapshot.captionText ? fresh : snapshot;
 

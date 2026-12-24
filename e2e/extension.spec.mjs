@@ -862,6 +862,42 @@ test('numeric media IDs in the new Instagram player layout remain stable while s
     .toBe(true);
 });
 
+test('a cut-off caption is completed from its own component or when a person opens it, never from another Reel', async () => {
+  const page = await feed();
+  await page.evaluate(() => {
+    // Not the first Reel: it is on screen, and being recorded, before this change.
+    const whole = ['Save this\n\neasy pasta recipe #food', 'Save this\n\nplaces to visit in the alps #travel', null, 'Save this\n\nleg day workout #fitness'];
+    for (const [i, el] of [...document.querySelectorAll('[data-reel]')].slice(1, 5).entries()) {
+      const caption = el.querySelector('div[dir="auto"]');
+      caption.innerHTML = 'Save this<span>… </span><span role="button">more</span>';
+      // The third holds nothing. The fourth holds nothing either, but is opened below.
+      let node = { memoizedProps: i < 2 ? { text: whole[i], collapsedLines: 1 } : { text: 'unrelated words' }, return: { memoizedProps: {}, stateNode: el, return: null } };
+      for (let depth = 0; depth < 5; depth++) node = { memoizedProps: {}, return: node };
+      caption.__reactFiber$fixture = node;
+    }
+    document.querySelectorAll('[data-reel]')[4].querySelector('[role="button"]').addEventListener('click', (e) => {
+      const caption = e.target.closest('div[dir="auto"]');
+      caption.innerHTML = 'Save this<br><br>leg day workout <a href="/explore/tags/fitness/">#fitness</a>';
+      setTimeout(() => { caption.textContent = 'Save this… more'; }, 150);
+    });
+  });
+  for (let i = 1; i < 5; i++) {
+    await advance(page, i);
+    await page.waitForTimeout(500);
+    if (i === 4) { await page.locator('[data-reel="4"] [role="button"]').evaluate((button) => button.click()); await page.waitForTimeout(400); }
+  }
+  await advance(page, 5);
+  const stored = async () => Object.fromEntries((await events()).filter((e) => e.reelShortcode > 'SYNTHETIC00' && e.reelShortcode < 'SYNTHETIC05').map((e) => [e.reelShortcode, e]));
+  await expect.poll(async () => Object.keys(await stored()).length).toBe(4);
+  const by = await stored();
+  expect(by.SYNTHETIC01).toMatchObject({ captionCompleteness: 'complete', captionRecovered: true, hashtags: ['food'] });
+  expect(by.SYNTHETIC01.captionText).toContain('easy pasta recipe');
+  expect(by.SYNTHETIC02.captionText).toContain('places to visit in the alps');
+  expect(by.SYNTHETIC03).toMatchObject({ captionText: 'Save this', captionCompleteness: 'truncated' });
+  expect(by.SYNTHETIC04).toMatchObject({ captionCompleteness: 'complete', hashtags: ['fitness'] });
+  expect(by.SYNTHETIC04.captionText).toContain('leg day workout');
+});
+
 test('human topic and tone reviews persist through reload and appear in export', async () => {
   const page = await feed();
   await page.waitForTimeout(400);
