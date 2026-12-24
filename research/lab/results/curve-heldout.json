@@ -1,0 +1,162 @@
+{
+ "centroid": {
+  "1": {
+   "mean": 0.0933,
+   "lowest": 0.0667,
+   "highest": 0.1111,
+   "draws": 10
+  },
+  "3": {
+   "mean": 0.1633,
+   "lowest": 0.1444,
+   "highest": 0.1963,
+   "draws": 10
+  },
+  "5": {
+   "mean": 0.2126,
+   "lowest": 0.1796,
+   "highest": 0.2407,
+   "draws": 10
+  },
+  "10": {
+   "mean": 0.3078,
+   "lowest": 0.2778,
+   "highest": 0.3389,
+   "draws": 10
+  },
+  "20": {
+   "mean": 0.4315,
+   "lowest": 0.4315,
+   "highest": 0.4315,
+   "draws": 1
+  }
+ },
+ "mix": {
+  "1": {
+   "mean": 0.4633,
+   "lowest": 0.4481,
+   "highest": 0.4852,
+   "draws": 10
+  },
+  "3": {
+   "mean": 0.4619,
+   "lowest": 0.4389,
+   "highest": 0.4722,
+   "draws": 10
+  },
+  "5": {
+   "mean": 0.462,
+   "lowest": 0.4352,
+   "highest": 0.4815,
+   "draws": 10
+  },
+  "10": {
+   "mean": 0.4628,
+   "lowest": 0.4463,
+   "highest": 0.4741,
+   "draws": 10
+  },
+  "20": {
+   "mean": 0.4963,
+   "lowest": 0.4963,
+   "highest": 0.4963,
+   "draws": 1
+  }
+ },
+ "neighbours": {
+  "1": {
+   "mean": 0.0933,
+   "lowest": 0.0667,
+   "highest": 0.1111,
+   "draws": 10
+  },
+  "3": {
+   "mean": 0.1237,
+   "lowest": 0.0944,
+   "highest": 0.1519,
+   "draws": 10
+  },
+  "5": {
+   "mean": 0.1367,
+   "lowest": 0.1241,
+   "highest": 0.1537,
+   "draws": 10
+  },
+  "10": {
+   "mean": 0.157,
+   "lowest": 0.1352,
+   "highest": 0.1704,
+   "draws": 10
+  },
+  "20": {
+   "mean": 0.15,
+   "lowest": 0.15,
+   "highest": 0.15,
+   "draws": 1
+  }
+ },
+ "ridge": {
+  "1": {
+   "mean": 0.1085,
+   "lowest": 0.0759,
+   "highest": 0.1352,
+   "draws": 10
+  },
+  "3": {
+   "mean": 0.2007,
+   "lowest": 0.1741,
+   "highest": 0.2426,
+   "draws": 10
+  },
+  "5": {
+   "mean": 0.2624,
+   "lowest": 0.2352,
+   "highest": 0.3074,
+   "draws": 10
+  },
+  "10": {
+   "mean": 0.3572,
+   "lowest": 0.3333,
+   "highest": 0.3926,
+   "draws": 10
+  },
+  "20": {
+   "mean": 0.4444,
+   "lowest": 0.4444,
+   "highest": 0.4444,
+   "draws": 1
+  }
+ },
+ "softmax": {
+  "1": {
+   "mean": 0.0926,
+   "lowest": 0.0759,
+   "highest": 0.1148,
+   "draws": 10
+  },
+  "3": {
+   "mean": 0.1869,
+   "lowest": 0.1667,
+   "highest": 0.2241,
+   "draws": 10
+  },
+  "5": {
+   "mean": 0.2576,
+   "lowest": 0.2259,
+   "highest": 0.2889,
+   "draws": 10
+  },
+  "10": {
+   "mean": 0.3569,
+   "lowest": 0.3222,
+   "highest": 0.3907,
+   "draws": 10
+  },
+  "20": {
+   "mean": 0.4426,
+   "lowest": 0.4426,
+   "highest": 0.4426,
+   "draws": 1
+  }
+ }
+}

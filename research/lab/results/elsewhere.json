@@ -31,8 +31,8 @@
       "ruleRight": 122,
       "modelRight": 90,
       "conflicts": 35,
-      "onlyRule": 32,
-      "onlyModel": 2,
+      "onlyRule": 31,
+      "onlyModel": 1,
       "neither": 2
      },
      "byEvidence": {
@@ -41,8 +41,8 @@
        "ruleRight": 45,
        "modelRight": 29,
        "conflicts": 20,
-       "onlyRule": 17,
-       "onlyModel": 2,
+       "onlyRule": 16,
+       "onlyModel": 1,
        "neither": 2
       },
       "phrase or two words (2 points)": {
@@ -68,8 +68,8 @@
        "ruleRight": 109,
        "modelRight": 80,
        "conflicts": 31,
-       "onlyRule": 29,
-       "onlyModel": 2,
+       "onlyRule": 28,
+       "onlyModel": 1,
        "neither": 1
       },
       "another label matched too": {
@@ -360,8 +360,8 @@
       "ruleRight": 122,
       "modelRight": 94,
       "conflicts": 34,
-      "onlyRule": 30,
-      "onlyModel": 3,
+      "onlyRule": 29,
+      "onlyModel": 2,
       "neither": 2
      },
      "byEvidence": {
@@ -370,8 +370,8 @@
        "ruleRight": 45,
        "modelRight": 32,
        "conflicts": 20,
-       "onlyRule": 16,
-       "onlyModel": 3,
+       "onlyRule": 15,
+       "onlyModel": 2,
        "neither": 2
       },
       "phrase or two words (2 points)": {
@@ -397,8 +397,8 @@
        "ruleRight": 109,
        "modelRight": 83,
        "conflicts": 31,
-       "onlyRule": 28,
-       "onlyModel": 3,
+       "onlyRule": 27,
+       "onlyModel": 2,
        "neither": 1
       },
       "another label matched too": {
@@ -1351,8 +1351,8 @@
       "ruleRight": 216,
       "modelRight": 169,
       "conflicts": 55,
-      "onlyRule": 49,
-      "onlyModel": 4,
+      "onlyRule": 48,
+      "onlyModel": 3,
       "neither": 3
      },
      "byEvidence": {
@@ -1361,8 +1361,8 @@
        "ruleRight": 91,
        "modelRight": 69,
        "conflicts": 29,
-       "onlyRule": 24,
-       "onlyModel": 3,
+       "onlyRule": 23,
+       "onlyModel": 2,
        "neither": 3
       },
       "phrase or two words (2 points)": {
@@ -1388,8 +1388,8 @@
        "ruleRight": 190,
        "modelRight": 150,
        "conflicts": 44,
-       "onlyRule": 41,
-       "onlyModel": 3,
+       "onlyRule": 40,
+       "onlyModel": 2,
        "neither": 1
       },
       "another label matched too": {
@@ -1680,8 +1680,8 @@
       "ruleRight": 216,
       "modelRight": 170,
       "conflicts": 56,
-      "onlyRule": 48,
-      "onlyModel": 5,
+      "onlyRule": 47,
+      "onlyModel": 4,
       "neither": 4
      },
      "byEvidence": {
@@ -1690,8 +1690,8 @@
        "ruleRight": 91,
        "modelRight": 71,
        "conflicts": 30,
-       "onlyRule": 23,
-       "onlyModel": 4,
+       "onlyRule": 22,
+       "onlyModel": 3,
        "neither": 4
       },
       "phrase or two words (2 points)": {
@@ -1717,8 +1717,8 @@
        "ruleRight": 190,
        "modelRight": 150,
        "conflicts": 46,
-       "onlyRule": 41,
-       "onlyModel": 4,
+       "onlyRule": 40,
+       "onlyModel": 3,
        "neither": 2
       },
       "another label matched too": {

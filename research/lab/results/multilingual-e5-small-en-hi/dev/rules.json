@@ -1,0 +1,57 @@
+{
+ "candidate": "rules",
+ "about": "the word lists of the extension, unchanged",
+ "encoder": {
+  "id": "multilingual-e5-small-en-hi",
+  "version": "ad1290abc576"
+ },
+ "captions": 600,
+ "answers": 1800,
+ "right": 0.1228,
+ "rightInterval": [
+  0.0952,
+  0.1521
+ ],
+ "precision": 0.5645,
+ "precisionInterval": [
+  0.4803,
+  0.6532
+ ],
+ "answered": 0.2067,
+ "macroF1": 0.1815,
+ "macroF1Interval": [
+  0.1391,
+  0.2116
+ ],
+ "group": 0.1772,
+ "silentWhenNone": 0.9667,
+ "rightOnOldTopics": 0.1526,
+ "anyTopic": {
+  "precision": 0.7068,
+  "recall": 0.142
+ },
+ "languages": {
+  "en": 0.0909,
+  "hi-deva": 0.0839,
+  "hi-latn": 0.1888
+ },
+ "tone": {
+  "macroF1": 0.1416,
+  "watched": {
+   "k": 6,
+   "n": 18,
+   "value": 0.3333,
+   "ci": [
+    0.1628,
+    0.5625
+   ]
+  },
+  "right": 0.601,
+  "answered": 0.9817
+ },
+ "format": {
+  "macroF1": 0,
+  "right": null,
+  "n": 741
+ }
+}
