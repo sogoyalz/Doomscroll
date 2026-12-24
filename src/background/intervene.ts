@@ -144,7 +144,8 @@ export async function maybeIntervene(
   if (
     typeof retryAfter?.[level] === 'number' &&
     Number.isFinite(retryAfter[level]) &&
-    now < retryAfter[level]!
+    now < retryAfter[level]! &&
+    retryAfter[level]! - now <= DELIVERY_RETRY_MS
   ) {
     return null;
   }

@@ -208,11 +208,18 @@ export async function recordReelViewOnce(
         dominantCategory: null,
       };
 
-  await Promise.all([
-    tx.objectStore('reelEvents').put(reelEvent),
-    sessions.put(session),
-    tx.done,
-  ]);
+  const writes: Promise<unknown>[] = [tx.done];
+  try {
+    writes.push(tx.objectStore('reelEvents').put(reelEvent));
+    writes.push(sessions.put(session));
+  } catch (err) {
+    // A write refused outright does not end the transaction by itself: the
+    // other one would be kept, and a retry would take the view for saved.
+    tx.abort();
+    await Promise.allSettled(writes);
+    throw err;
+  }
+  await Promise.all(writes);
 
   return { event: reelEvent, inserted: true };
 }

@@ -48,6 +48,9 @@ export function newBreak(
   return { startedAt: now, endsAt: now + minutes * 60_000, interventionId };
 }
 
+/** A break that begins later than this was written before the computer's clock was set back, and is over. */
+const CLOCK_SLACK_MS = 60_000;
+
 /**
  * Whether a break is still running.
  *
@@ -56,7 +59,7 @@ export function newBreak(
  * is a worse trade than a stale key.
  */
 export function isBreakActive(state: BreakState | null, now: number): boolean {
-  return state !== null && now < state.endsAt;
+  return state !== null && now >= state.startedAt - CLOCK_SLACK_MS && now < state.endsAt;
 }
 
 export function breakRemainingMs(state: BreakState, now: number): number {

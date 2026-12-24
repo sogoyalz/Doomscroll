@@ -23,7 +23,8 @@ export async function reserve(kind: Kind, now: number, id: string) {
   const short = isLimit(kind) && !(kind === 'count' && last?.kind === 'time');
   const spacing = short ? SHORT_SPACING_MS : SPACING_MS;
   // Personalized escalation and time snooze keep their own same-kind rules.
-  if (last && (last.kind !== kind || kind === 'repetition') && last.id !== id && now - last.at < spacing) return false;
+  // A last reminder in the future means the clock was corrected; waiting for it could take days.
+  if (last && (last.kind !== kind || kind === 'repetition') && last.id !== id && now >= last.at && now - last.at < spacing) return false;
   await chrome.storage.local.set({ [CONTACT_KEY]: { at: now, kind, id } });
   return async () => { await chrome.storage.local.set({ [CONTACT_KEY]: last ?? null }); };
 }
