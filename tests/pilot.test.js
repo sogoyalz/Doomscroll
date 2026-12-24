@@ -421,7 +421,7 @@ describe('the one command after labelling', () => {
     const all = report();
     expect(all.runs.map((x) => x.name)).toEqual(['rules', 'most-common-group', 'most-common-topic', 'tfidf-group', 'tfidf-topic', 'always-food']);
     expect(Object.fromEntries(all.failed.map((f) => [f.name, f.reason]))).toMatchObject({
-      deberta: expect.stringContaining('not on this computer'), 'e5-small': expect.stringContaining('not on this computer'), 'e5-mini': expect.stringContaining('not on this computer'),
+      deberta: expect.stringContaining('not on this computer'), 'e5-small': expect.stringContaining('not on this computer'), 'e5-mini': expect.stringContaining('not on this computer'), 'e5-described': expect.stringContaining('not on this computer'),
       'other-data': expect.stringContaining('different version'), short: expect.stringContaining('have no prediction'), broken: expect.stringContaining('not JSON'),
     });
     // 30 to 34 of the 50 have an exact topic; "always food" is right exactly on the food ones.

@@ -2,7 +2,7 @@
 // can run here, and writes one report into the private folder.
 //
 //   node scripts/evaluate-pilot.mjs DIR [--labels ~/Downloads/labels-reader-1.json]
-//        [--models FOLDER] [--only rules,tfidf,deberta,e5-small,e5-mini]
+//        [--models FOLDER] [--only rules,tfidf,deberta,e5-small,e5-mini,e5-described]
 //
 // Reads DIR/tasks.json, DIR/labels-*.json and extra predictions in
 // DIR/predictions/*.jsonl (format: docs/research/EVALUATION_HARNESS.md).
@@ -169,24 +169,32 @@ for (const [name, fit, needs] of [['most-common', P.mostCommon, false], ['tfidf'
     score(`${name}-${level}`, { run: header({ engine: `${name}, ${report.folds.length} parts`, version: '1', config: shortHash([P.MIN_PER_LABEL, gold.map((g) => [g.id, g.topic, g.group])]), where: 'Node, not a browser' }), rows }, level);
   }
 }
+/** Model answers do not depend on the labels, so they are kept for the next run. */
+async function kept(name, run, answer) {
+  const file = path('pilot-runs', `${name}.jsonl`);
+  let saved = null;
+  try { saved = E.parsePredictions(readFileSync(file, 'utf8')); } catch { /* none yet, or damaged: run again */ }
+  if (JSON.stringify(saved?.run) !== JSON.stringify(run) || saved.rows.length !== tasks.samples.length) {
+    saved = { run, rows: await answer() };
+    writeFileSync(file, [{ schema: E.PREDICTION_SCHEMA, run }, ...saved.rows].map((l) => JSON.stringify(l)).join('\n') + '\n', { mode: 0o600 });
+  }
+  return saved;
+}
 for (const model of N.MODEL_KEYS) {
   const name = N.MODEL_NAMES[model];
   if (!chosen(name)) continue;
   try {
-    // Model answers do not depend on the labels, so they are kept for the next run.
-    const file = path('pilot-runs', `${name}.jsonl`);
     const engine = await N.modelEngine(model, models);
-    try {
-      const run = header(engine.run);
-      let saved = null;
-      try { saved = E.parsePredictions(readFileSync(file, 'utf8')); } catch { /* none yet, or damaged: run again */ }
-      if (JSON.stringify(saved?.run) !== JSON.stringify(run) || saved.rows.length !== tasks.samples.length) {
-        saved = { run, rows: await N.runEngine(engine, tasks.samples) };
-        writeFileSync(file, [{ schema: E.PREDICTION_SCHEMA, run }, ...saved.rows].map((l) => JSON.stringify(l)).join('\n') + '\n', { mode: 0o600 });
-      }
-      score(name, saved);
-    } finally { await engine.close(); }
+    try { score(name, await kept(name, header(engine.run), () => N.runEngine(engine, tasks.samples))); } finally { await engine.close(); }
   } catch (error) { missed(name, error.message); }
+}
+// The lab's best candidate that needs no labels: four sentences per topic, averaged. It always names a topic.
+if (chosen('e5-described')) {
+  try {
+    const { describeAll } = await import('../research/lab/lib/unlabelled.mjs');
+    const lab = await describeAll(tasks.samples.map((t) => ({ id: t.id, input: N.inputOf(t) })), models);
+    score('e5-described', await kept('e5-described', header(lab.run), lab.answer));
+  } catch (error) { missed('e5-described', error.message); }
 }
 const extra = existsSync(path('predictions')) ? readdirSync(path('predictions')).filter((n) => n.endsWith('.jsonl')).sort() : [];
 for (const name of extra) {

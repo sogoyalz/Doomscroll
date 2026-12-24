@@ -18,6 +18,7 @@ It works with 0, some or all labels, from any folder. It checks the labels, name
 | `most-common` | Always the most common label: the floor | Labels |
 | `tfidf` | Word statistics with logistic regression | 30 labels, and 2 labels with 5 Reels each |
 | `deberta`, `e5-small`, `e5-mini` | The three models of the test builds, with their own thresholds | Their files in `public/models` or `.dev/model-cache`, or `--models FOLDER` |
+| `e5-described` | E5 Small with four sentences per topic, averaged: the best [lab](RECOGNITION_LAB.md) candidate that needs no labels. It almost always names a topic | The files of `e5-small` |
 | any other name | `DIR/predictions/NAME.jsonl`, in the format below, with split `dev` | One line per labelled Reel |
 
 `most-common` and `tfidf` learn from the pilot itself in five parts. Linked Reels (one creator, near-copies) are never in two parts, so no Reel is judged by a model that saw its creator. What cannot run is listed with the reason.

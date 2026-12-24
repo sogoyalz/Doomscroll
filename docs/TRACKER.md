@@ -20,6 +20,7 @@ The one list of roadmap work and open problems. Where to continue: [handoff](HAN
 | B10 Evaluation | Blocked by human-labelled data | Tool | [harness](research/EVALUATION_HARNESS.md); runs end to end | Labels | Not part of the extension |
 | B11 Baselines | Blocked by human-labelled data | Tool | [harness](research/EVALUATION_HARNESS.md#a-dataset-with-splits); runs end to end | Labels for any result | No |
 | B12 Language models | Experimental | Tool, and two engines in test builds | [candidates](research/TEXT_MODELS.md), [engines](recognition-engines.md), [small copy](research/SMALL_TEXT_MODEL.md) | Labels for any choice | No. The E5 copy states no licence |
+| B12b Recognition lab | Experimental | `research/lab`, not in the extension | [23 candidates compared](research/RECOGNITION_LAB.md) on made-up captions | Labels: whether real captions look like the lists (rules win) or not (meaning wins) | No |
 | B13 Confidence | Blocked by human-labelled data | Tool | [decisions](research/DECISIONS.md); runs end to end | Labels for any fit | No |
 | B14 New recognition engine | Partially implemented | One interface for engines, and [save first](save-first.md) | `tests/engines.test.js` | A candidate that passes the gate | No |
 | B15 Media schedule | Experimental | Model build | [schedule](media-schedule.md) | Ordinary laptop; labels to show it helps | No |
@@ -52,7 +53,7 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 | 11 | P2 | Reminders after five Reels with similar wording also fire on templates | Needs real examples |
 | 11a | P2 | Older topic phrases such as "job interview" outrank one emotional word, so "anxiety before every job interview" is learning | Decide with labels: it changes what counts toward reminders |
 | 12 | P2 | Hindi tone words are few | Needs labels, because tones start reminders |
-| 12a | P2 | A confident model can never correct a wrong word-list label (test builds) | Decide with labels |
+| 12a | P2 | A confident model can never correct a wrong word-list label (test builds) | The lab says: do not let it overrule. Test silence when they disagree, with labels |
 | 12c | P3 | Five automatic update requests are open on GitHub. Two are covered here, one partly; React 19 is a large step nobody needs yet | Owner closes them after the merge into `main`, or says so |
 | 12e | P2 | The E5 Mini test build cannot be made from a clean copy: its shrunk model is not published | Publish it with a licence, or drop it |
 | 12f | P2 | Two issue registers and 105 documents; a wrong public version went unnoticed in them | `chore/fewer-docs` |
