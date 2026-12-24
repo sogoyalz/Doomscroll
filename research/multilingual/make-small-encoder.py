@@ -14,13 +14,8 @@ NAME = 'multilingual-e5-small-en-hi-original'
 LATIN = 75000
 REPOSITORY = 'https://huggingface.co/intfloat/multilingual-e5-small/resolve'
 REVISION = '614241f622f53c4eeff9890bdc4f31cfecc418b3'  # MIT, read 23 December 2026
-SOURCE = {
-    'config.json': '69137736cab8b8903a07fe8afaafdda25aac55415a12a55d1bffa9f581abf959',
-    'tokenizer.json': '0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39',
-    'tokenizer_config.json': 'a1d6bc8734a6f635dc158508bef000f8e2e5a759c7d92f984b2c86e5ff53425b',
-    'onnx/model.onnx': 'ca456c06b3a9505ddfd9131408916dd79290368331e7d76bb621f1cba6bc8665',
-}
-QUANTIZED = 'f96cd792597e0b3eb5d34225936bdb4fbc0c6f89a652b21f4b0d323b4e78cb9c'
+SOURCE = json.loads(Path(__file__).with_name('original-files.json').read_text(encoding='utf-8'))
+QUANTIZED = SOURCE.pop('onnx/model_quantized.onnx')
 ROOT = Path(__file__).resolve().parents[2]
 
 

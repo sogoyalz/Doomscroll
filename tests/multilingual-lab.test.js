@@ -24,3 +24,22 @@ describe('the made-up caption set', () => {
     expect(new Set(all).size).toBe(all.length);
   });
 });
+
+import { twins, steadiness } from '../research/multilingual/lib/measure.mjs';
+import { splitTags, noZeroWidth } from '../research/multilingual/lib/clean.mjs';
+
+describe('multilingual lab safeguards', () => {
+  it('rejects tied nearest neighbours in every direction', () => {
+    expect(twins(items.slice(0, 2), () => [1]).mean).toBe(0);
+    const first = new Set([items[0].en, items[0].hi, items[0].roman]);
+    expect(twins(items.slice(0, 2), (text) => first.has(text) ? [1, 0] : [0, 1]).mean).toBe(100);
+  });
+  it('separates topic stability from semantic ordering', () => {
+    const row = { roman: 'base', same: { spelling: 'rewrite' }, changed: { subject: 'edit' } };
+    expect(steadiness([row], () => [1], () => 'same')).toMatchObject({ topicKept: 100, topicMoved: 0, orderRight: 0 });
+  });
+  it('keeps emoji joiners and uses complete hashtag segmentations', () => {
+    expect(noZeroWidth('ka\u200bl 👩‍💻')).toBe('kal 👩‍💻');
+    expect(splitTags('#matchday #matchzz', (word) => ({ match: 1, day: 1, matchday: 3 })[word])).toBe('match day matchzz');
+  });
+});
