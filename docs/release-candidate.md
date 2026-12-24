@@ -54,8 +54,8 @@ All on one Apple M5 Mac with made-up pages.
 
 ## Blockers
 
-1. **Live test.** Follow the steps below on this exact build.
-2. **The 1-minute reminder** did not appear in the owner's own test on an earlier build. Faults that could lose a reminder are now fixed, but none matches that session, so it is [not explained for certain](reminder-visibility.md). The reminder did appear on the real page [for a visitor](#first-check-on-real-instagram-without-an-account); it still has to be seen while signed in.
+1. **Live test:** the core of it [passed while signed in](#signed-in-check-by-the-owner) on 24 December 2026. The open boxes below remain.
+2. **The 1-minute reminder** now appeared for the owner while signed in, on this build. Why it was missing in the first test, on an earlier build, is [still not explained for certain](reminder-visibility.md).
 3. **The public privacy page must change together with the store version.** It is the text of 24 November 2026, written for 1.1.0, and it follows `main`. Publish it when this version goes public, not weeks before.
 4. **Owner decisions** below.
 
@@ -74,6 +74,21 @@ Use a separate Chrome profile so old records cannot mix in. Follow the [full pro
 - [ ] Export and delete work.
 
 Thirty Reels check that it works. They do not measure accuracy.
+
+### Signed-in check by the owner
+
+24 December 2026, on exactly this build. The owner scrolled their own feed; only counts and times were kept here.
+
+| Check | Result |
+|---|---|
+| Reels counted by hand / saved | 30 / 31. All 31 different, no double, one session. The one extra is not explained; four views were under a second and are easy to miss by hand |
+| 1-minute reminder | **Appeared**, after about 63 s of counted viewing. Time stopped while it was open, and scrolling on was still recorded |
+| Creator / whole caption / sound name | 31 / 10 / 10 of 31. The page showed only the start of the other 21 captions |
+| Topic named | 11 of 31. Not a measure of accuracy |
+| Time | 1.3 minutes counted of 5.8. The rest includes switching to other windows, which was not timed separately |
+| Export | Worked twice; the second file held all 18 earlier views |
+
+Not tried while signed in: Reel limit, daily limit, refused desktop permission, pause, delete, a repeat on purpose. The first two, pause and delete worked for a visitor.
 
 ### First check on real Instagram, without an account
 

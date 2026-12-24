@@ -2,9 +2,7 @@
 
 The one list of roadmap work and open problems. Where to continue: [handoff](HANDOFF.md). Which page to read: [index](README.md). Update this file at each merge. Last updated 24 December 2026.
 
-**Nothing is merged into `main` and nothing is released.** Tests ran on made-up pages, apart from one [short check](release-candidate.md#first-check-on-real-instagram-without-an-account) on real Instagram as a visitor. "In the extension" means the rules build that would be released; "experimental" means a separate build or a research tool.
-
-The local follow-up `engineering/retention-performance` retries interrupted retention changes and [allows live saves during cleanup](research/PERFORMANCE.md#live-saves-during-retention-cleanup). It passed 2,077 unit tests and 37 browser tests with 10 experimental skips. The signed-in check remains pending.
+**Nothing is merged into `main` and nothing is released.** Tests ran on made-up pages, apart from [checks on real Instagram](release-candidate.md#signed-in-check-by-the-owner) as a visitor and by the owner. "In the extension" means the rules build that would be released; "experimental" means a separate build or a research tool.
 
 ## Cards
 
@@ -39,11 +37,11 @@ Also joined, beyond the cards: a check of every source file, Start tracking on n
 
 | # | Priority | Problem | Next step |
 |---|---|---|---|
-| 1 | P0 | The owner's missed 1-minute reminder is not explained for certain. Several real faults were fixed, but none is known to fit that session. On the real page as a visitor it appeared both times, after 64 s and, on the current build, 62 s | Repeat while signed in, and export settings and reminder status at once if it is missing |
+| 1 | P1 | The owner's first missed 1-minute reminder is not explained for certain. On the current build it [appeared while signed in](release-candidate.md#signed-in-check-by-the-owner), after about 63 s, and both times as a visitor | Nothing to do unless it goes missing again; then copy the reminder report at once |
 | 1a | P0 | The Chrome Web Store has version **1.1.0**: 77 MB, old model inside, records from install without asking. Its [replacement](release-candidate.md) is prepared, and updating from 1.1.0 to it was tested | Owner: live test on that build, then submit. Until then, leave 1.1.0 or unpublish it |
 | 1c | P1 | Nine versions of the word lists moved named Reels in the older history from 241 to 250 of 770 and in the live test from 36 to 33 of 59 | Freeze the lists until there are labels |
 | 2 | P0 | The public privacy page (24 November) was written for 1.1.0 and does not match the prepared build | Owner publishes the new text on the day of the release |
-| 3 | P0 | Tried on real Instagram only as a visitor: 30 of 30 views counted twice, limits, pause, export and delete work, but on at most five Reels | 30 different Reels, signed in |
+| 3 | P2 | Signed in, 31 Reels were saved against 30 counted by hand, all different. Reel limit, daily limit, pause and delete were tried on Instagram only as a visitor; refused desktop permission only on made-up pages | Try them once in normal use |
 | 4 | P1 | Accuracy on real Reels has never been measured | Pilot labels |
 | 5 | P1 | Personalized reminders miss the 3.5% limit when false sad labels come in runs: 7 of 160 cases on two new seeds, up to 5.0% | Better labels. Counting similar wording once [was refused](reminder-reliability.md#update-23-december-2026-the-same-reel-and-similar-wording): it hid real shifts and would have changed nothing in the owner's data |
 | 5a | P1 | Personalized reminders cannot fire on the owner's history: at most 3 usable emotional labels in 30 Reels (needs 5) and 10 in 14 days (needs 20). The extension [now says so](reminder-visibility.md#whether-the-personalized-reminder-can-start) | Better labels. Do not lower the bar |

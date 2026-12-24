@@ -1,6 +1,6 @@
 # Sprint handoff · 23 December 2026
 
-Everything up to `6b8ec09` is in `integration/next-build` (pushed, pull request open). The newest work is one step further: branch `fix/stale-words` in `~/Desktop/doomscroll-model`, local only. Settings no longer lists picture, speech and model results in the normal build, and a unit test that failed at random is fixed.
+Everything up to `38285d2` is in `integration/next-build` (pushed, pull request open, all checks passed). The owner's signed-in check passed on that build on 24 December 2026. What is left before a release is the owner's: privacy page, store page, version and date.
 
 The original Desktop/Doomscroll folder has separate owner edits, and `dist/` in `doomscroll-next` is the owner's earlier tested build. Leave both untouched. The [release candidate](release-candidate.md) identifies the tested ZIP and its checks.
 
