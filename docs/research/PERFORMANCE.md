@@ -46,6 +46,12 @@ browser messaging. It measures throughput on those captions only.
   results. The harness now simulates wheel input even when recycled DOM keeps
   scroll position fixed, disables the count reminder for sustained scrolling
   and fails if a whole segment has no new saves.
+- One later run per build scrolled 1,000 Reels at 400 ms and left and re-entered
+  the feed four times. Both saved all 1,011 views. From the first measurement to
+  the last, page heap went from 1.74 to 1.86–1.87 MiB and worker heap from 1.51
+  to 1.69 before and 1.66 to 1.84 after. DOM nodes (about 2,535), listeners (13)
+  and extension storage keys (7) stayed level, with no long tasks. This is about
+  seven minutes of fast scrolling, not hours of real use.
 
 ## Reproduce
 
