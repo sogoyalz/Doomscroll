@@ -227,6 +227,28 @@ describe('pruneOldData', () => {
     expect(await pruneOldData(now, 7)).toBe(0);
   });
 
+  it('resumes after a committed batch without losing a concurrent view or archiving spill twice', async () => {
+    const now = new Date(2026, 5, 15, 12).getTime();
+    const cutoff = new Date(2026, 5, 8).getTime();
+    const day = '2026-06-08';
+    const old = Array.from({ length: 1003 }, () => makeEvent({
+      startedAt: cutoff - 1000, captureDays: ['2026-06-07', day],
+      calendar: { startDay: '2026-06-07', zone: 'UTC', watchMsByDay: { '2026-06-07': 1000, [day]: 4000 } },
+    }));
+    await putReelEvents(old);
+    const kept = makeEvent({ startedAt: cutoff });
+    await recordReelView(kept);
+    await expect(pruneOldData(now, 7, async () => {
+      expect(await getSession(kept.sessionId)).toMatchObject({ reelCount: 4, totalDurationMs: 20000 });
+      await recordReelView(makeEvent({ startedAt: now }));
+      throw new Error('worker stopped');
+    })).rejects.toThrow('worker stopped');
+    await closeDB();
+    expect(await pruneOldData(now, 7)).toBe(3);
+    expect(await getSession(kept.sessionId)).toMatchObject({ reelCount: 2, totalDurationMs: 10000 });
+    expect((await getDailyAggregates(day, day))[0].archivedWatchMs).toBe(1003 * 4000);
+  });
+
   it('deletes raw history past the retention window', async () => {
     const now = Date.now();
     const old = now - (RETENTION_DAYS + 5) * DAY_MS;

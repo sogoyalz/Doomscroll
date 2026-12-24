@@ -4,7 +4,7 @@ The one list of roadmap work and open problems. Where to continue: [handoff](HAN
 
 **Nothing is merged into `main` and nothing is released.** Tests ran on made-up pages, apart from one [short check](release-candidate.md#first-check-on-real-instagram-without-an-account) on real Instagram as a visitor. "In the extension" means the rules build that would be released; "experimental" means a separate build or a research tool.
 
-The local follow-up `engineering/retention-performance` retries interrupted retention changes and [reduces cleanup time](research/PERFORMANCE.md#shortening-retention-during-a-save). It passed 2,072 unit tests and 37 browser tests with 10 experimental skips. The signed-in check remains pending.
+The local follow-up `engineering/retention-performance` retries interrupted retention changes and [allows live saves during cleanup](research/PERFORMANCE.md#live-saves-during-retention-cleanup). It passed 2,077 unit tests and 37 browser tests with 10 experimental skips. The signed-in check remains pending.
 
 ## Cards
 

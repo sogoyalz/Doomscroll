@@ -133,6 +133,48 @@ describe('work cut off halfway is finished by the next worker', () => {
     });
   }
 
+  it('holds an export until the last cleanup batch commits', async () => {
+    const old = view({ startedAt: now - 20 * DAY, captionText: 'expired caption' });
+    await save(old);
+    const original = db.pruneOldData;
+    let started, resume;
+    const entered = new Promise(resolve => { started = resolve; });
+    const gate = new Promise(resolve => { resume = resolve; });
+    vi.spyOn(db, 'pruneOldData').mockImplementationOnce(async (...args) => {
+      started();
+      await gate;
+      return original(...args);
+    });
+    const pruning = call('UPDATE_SETTINGS', { retentionDays: 7 });
+    await entered;
+    const read = vi.spyOn(db, 'getAllReelEvents');
+    const report = call('EXPORT_DATA', { which: 'reels' });
+    await Promise.resolve();
+    const earlyReads = read.mock.calls.length;
+    resume();
+    expect((await pruning).ok).toBe(true);
+    const result = await report;
+    expect(earlyReads).toBe(0);
+    expect(result.ok).toBe(true);
+    expect(result.data.csv).not.toContain('expired caption');
+  });
+
+  it('resumes a failed scheduled cleanup even if the next alarm is a day away', async () => {
+    await save(view({ startedAt: now - 40 * DAY }));
+    const remove = IDBObjectStore.prototype.delete;
+    const fault = vi.spyOn(IDBObjectStore.prototype, 'delete').mockImplementation(function (key) {
+      if (this.name === 'reelEvents') throw new Error('interrupted daily prune');
+      return remove.call(this, key);
+    });
+    onAlarm({ name: 'doomscroll:prune' });
+    await call('GET_SESSIONS', {});
+    fault.mockRestore();
+    expect(store['doomscroll:retentionPending']).toBe(true);
+    await startWorker();
+    expect(await db.getAllReelEvents()).toHaveLength(0);
+    expect(store['doomscroll:retentionPending']).toBeUndefined();
+  });
+
   it('deletes old history soon after Chrome lost the daily alarm, not a day later', async () => {
     onAlarm({ name: 'doomscroll:prune' });
     await call('GET_SESSIONS', {});

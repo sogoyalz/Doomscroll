@@ -8,7 +8,7 @@
 // dist folder and run them in turn with --dist. Numbers describe this computer.
 //
 //   history   loading, saving, export, pruning, relabelling and deletion with a large history
-//   retention shortening history to 30 days while a fresh view arrives
+//   retention shortening history to 30 days during live saves (--arrivals 20 for 10/s)
 //   views     1,000 views in a row, bursts from one and five tabs, memory before and after
 //   page      cost to the page while scrolling, and growth over a long session (--reels 1000)
 //   recovery  worker stopped with views waiting; every view must be saved exactly once
@@ -153,7 +153,9 @@ async function retention(build, templates) {
     await seed(bench, templates, size);
     const tab = await bench.feed();
     const before = await rowCount();
-    const inspect = () => storage((id) => new Promise((resolve, reject) => {
+    const arrivals = Number(flag('--arrivals', 1));
+    if (!Number.isInteger(arrivals) || arrivals < 1) throw new Error('Invalid --arrivals');
+    const inspect = () => storage(([start, count]) => new Promise((resolve, reject) => {
       const request = indexedDB.open('doomscroll');
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
@@ -164,21 +166,21 @@ async function retention(build, templates) {
         cutoff.setHours(0, 0, 0, 0);
         cutoff.setDate(cutoff.getDate() - 30);
         const expired = rows.index('by-startedAt').count(IDBKeyRange.upperBound(+cutoff, true));
-        const saved = rows.getKey(id);
-        tx.oncomplete = () => { db.close(); resolve({ expired: expired.result, saved: saved.result === id }); };
+        const saved = Array.from({ length: count }, (_, i) => rows.getKey(`view-${start + i}`));
+        tx.oncomplete = () => { db.close(); resolve({ expired: expired.result, saved: saved.every(key => key.result !== undefined) }); };
         tx.onabort = () => { db.close(); reject(tx.error); };
       };
-    }), `view-${size}`);
+    }), [size, arrivals]);
     const expected = await inspect();
     const pruning = ask('UPDATE_SETTINGS', { retentionDays: 30 });
     await control.waitForTimeout(100);
-    const save = saveFromTab(tab, { from: size, count: 1, everyMs: 0, wait: true, build, prefix: PENDING });
+    const save = saveFromTab(tab, { from: size, count: arrivals, everyMs: arrivals > 1 ? 100 : 0, wait: true, build, prefix: PENDING });
     const [{ ms }, { times, errors }] = await Promise.all([pruning, save]);
     const after = await rowCount();
     const actual = await inspect();
     if (errors.length || before !== size || !expected.expired || actual.expired || !actual.saved ||
-        after !== before + 1 - expected.expired) throw new Error('Unexpected retention or save result');
-    report(`retention ${size}`, { pruneMs: round(ms), concurrentSaveMs: round(times[0]), removed: before + 1 - after });
+        times.length !== arrivals || after !== before + arrivals - expected.expired) throw new Error('Unexpected retention or save result');
+    report(`retention ${size}`, { pruneMs: round(ms), arrivals, concurrentSaveMs: spread(times), removed: before + arrivals - after });
     await tab.page.close();
   }
 }

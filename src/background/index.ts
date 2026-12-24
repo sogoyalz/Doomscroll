@@ -93,8 +93,9 @@ import { CONTACT_KEY } from './coordination.js';
 import {
   CLEARING_KEY, discardCutoff, isMarked, LAST_PRUNE_KEY, mark, pruneAlarm, REBUILD_KEY, unmark,
 } from './maintenance.js';
+import { createHistoryQueue } from './history-queue.js';
 
-const serializeHistory = createSerialQueue();
+const { enqueue: serializeHistory, yieldToCaptures } = createHistoryQueue();
 const serializeDeliveryAlarm = createSerialQueue();
 let settingsInitialization: { updated: boolean; previousVersion?: string } | null = null;
 
@@ -477,7 +478,9 @@ const handlers: HandlerMap = {
       if (!inserted && !isFreshTabDelivery()) return { queued: true };
       await detectAndRemind(payload, settings, sender, inserted, expired);
       return { queued: true };
-    });
+    // Admit only recent live writes during cleanup. Recovered and historical
+    // rows must never be inserted behind an advancing retention cursor.
+    }, delivery === 'live' && payload.startedAt >= startOfLocalDayBefore(Date.now(), 1));
   },
 
   async EXTRACTION_OBSERVED(payload) {
@@ -576,7 +579,6 @@ const handlers: HandlerMap = {
     if (after.retentionDays < before.retentionDays) {
       await flushDirtyDays(after.sessionGapThresholdMs);
       await deleteOldHistory(after.retentionDays);
-      await unmark(RETENTION_PENDING_KEY);
     }
 
     // The session gap is not only a query parameter: it is baked into every
@@ -842,9 +844,12 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
   if (message.type === 'REEL_VIEW_LOGGED') request = saveView();
   else if (message.type === 'TIME_TICK' || message.type === 'TIMER_STATE') request = serializeTimer(() => run());
   else if (message.type === 'TIME_RESPONSE') request = serializeHistory(() => serializeTimer(() => run()));
-  else if (['CHECK_BUILD', 'GET_SETTINGS', 'GET_AUTHOR_STATS', 'GET_TUNING_REPORT', 'GET_HISTORY_REPORTS', 'EXPORT_DATA'].includes(message.type))
+  else if (['CHECK_BUILD', 'GET_SETTINGS'].includes(message.type))
     request = Promise.resolve().then(() => run());
-  else request = serializeHistory(() => run());
+  else if (['GET_AUTHOR_STATS', 'GET_TUNING_REPORT', 'GET_HISTORY_REPORTS', 'EXPORT_DATA'].includes(message.type))
+    // A report requested during pruning must not see a partially pruned snapshot.
+    request = Promise.resolve(activePrune).then(() => run());
+  else request = serializeHistory(() => run(), message.type === 'EXTRACTION_OBSERVED');
   request
     .then((result) => sendResponse({ ok: true, data: result }))
     .catch((err: unknown) => {
@@ -866,10 +871,18 @@ async function rebuildDays(gapMs: number): Promise<void> {
   await unmark(REBUILD_KEY);
 }
 
+let activePrune: Promise<number> | undefined;
+
 /** Under the history queue. */
 async function deleteOldHistory(retentionDays: number): Promise<void> {
-  await pruneOldData(Date.now(), retentionDays);
-  await chrome.storage.local.set({ [LAST_PRUNE_KEY]: Date.now() });
+  activePrune = pruneOldData(Date.now(), retentionDays, yieldToCaptures);
+  try {
+    await activePrune;
+    await chrome.storage.local.set({ [LAST_PRUNE_KEY]: Date.now() });
+    await unmark(RETENTION_PENDING_KEY);
+  } finally {
+    activePrune = undefined;
+  }
 }
 
 async function finishRetentionChange(): Promise<void> {
@@ -877,7 +890,6 @@ async function finishRetentionChange(): Promise<void> {
   const { sessionGapThresholdMs, retentionDays } = await readPruneSettings();
   await flushDirtyDays(sessionGapThresholdMs);
   await deleteOldHistory(retentionDays);
-  await unmark(RETENTION_PENDING_KEY);
 }
 
 /** Completes what a stopped worker had begun. Queued before anything else, so nothing new is deleted with the old. */
@@ -957,7 +969,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
     if (fullCopy) {
       void serializeHistory(async () => {
         if ((await readSettings()).collectionMode === 'minimal') await scrubPendingViews();
-      })
+      }, true)
         .catch(() => undefined);
     }
   }
@@ -965,7 +977,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   // queued a moment before the switch.
   const settings = changes[SETTINGS_KEY]?.newValue as { collectionMode?: unknown } | undefined;
   if (settings?.collectionMode === 'minimal') {
-    void serializeHistory(scrubPendingViews).catch(() => undefined);
+    void serializeHistory(scrubPendingViews, true).catch(() => undefined);
   }
 });
 
@@ -1101,6 +1113,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
       await ensureSettingsInitialized();
       const { sessionGapThresholdMs, retentionDays } = await readPruneSettings();
       await finishInterrupted();
+      await mark(RETENTION_PENDING_KEY);
       await flushDirtyDays(sessionGapThresholdMs);
       await deleteOldHistory(retentionDays);
     }).catch((err: unknown) => {
