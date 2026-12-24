@@ -1033,6 +1033,66 @@ test('a Reel limit reminds on the page after that many saved Reels, and snoozes'
   })).toEqual([false, 10]);
 });
 
+test('a daily limit survives a new session and a browser restart, and the popup shows what is left', async () => {
+  const today = () => options.evaluate(async () => (await chrome.storage.local.get('doomscroll:dailyLimit'))['doomscroll:dailyLimit']?.days[0]);
+  await showReminderControls();
+  await options.getByLabel('Remind me each day once I reach').selectOption('10');
+  await options.getByLabel('Remind me each day after').selectOption('30');
+  await options.getByLabel('Warn me before that').selectOption('90');
+  await expect.poll(async () => (await send('GET_SETTINGS')).dailyWarnPercent).toBe(90);
+  // Seven Reels this morning, in a session that ended long ago.
+  const now = Date.now();
+  for (let i = 0; i < 7; i++) await send('REEL_VIEW_LOGGED', {
+    id: `morning-${i}`, reelShortcode: `morning-${i}`, sessionId: 'morning', startedAt: now - 1000 * (20 - i), endedAt: now - 1000 * (19 - i),
+    watchDurationMs: 1000, captionText: null, hashtags: [], audioName: null, authorHandle: null,
+    calendar: await options.evaluate((at) => {
+      const d = new Date(at), pad = (n) => String(n).padStart(2, '0');
+      const day = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      return { startDay: day, zone: Intl.DateTimeFormat().resolvedOptions().timeZone, watchMsByDay: { [day]: 1000 } };
+    }, now),
+  });
+  await options.evaluate(() => chrome.storage.local.remove('doomscroll:session'));
+  const seeThree = async () => {
+    const page = await feed();
+    await page.bringToFront();
+    for (const next of [1, 2]) {
+      await page.waitForTimeout(700);
+      await advance(page, next);
+    }
+    return page;
+  };
+  let page = await seeThree();
+  // Nine of ten: the card, not the dialog.
+  await expect(page.getByRole('status').filter({ hasText: 'Close to your daily limit' })).toContainText('9 of 10 Reels today.');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.close();
+  await context.close();
+  await launchProfile();
+  await expect.poll(async () => (await today()).reels).toBeGreaterThanOrEqual(9);
+  page = await seeThree();
+  const dialog = page.getByRole('dialog', { name: 'You reached your daily limit' });
+  await expect(dialog).toContainText('You reached 10 Reels today.');
+  await dialog.getByRole('button', { name: 'Keep scrolling' }).click();
+  await expect.poll(async () => (await today()).count).toMatchObject({ limit: 10, delivered: true, warned: true });
+  // Another tab, another Reel, another start of the browser: the day has had its reminder.
+  const second = await seeThree();
+  await expect(second.getByRole('dialog')).toHaveCount(0);
+  const popup = await context.newPage();
+  await popup.goto('chrome-extension://' + extensionId + '/src/popup/index.html');
+  await expect(popup.getByRole('heading', { name: 'Today’s limit' })).toBeVisible();
+  await expect(popup.getByText(/^\d+ of 10 Reels · limit reached$/)).toBeVisible();
+  await expect(popup.getByRole('progressbar', { name: 'Viewing time today' })).toHaveAttribute('aria-valuetext', '0 of 30 minutes · 30 left');
+  await popup.getByRole('button', { name: 'Remind me in 10 more Reels' }).click();
+  await expect.poll(async () => { const { count, reels } = await today(); return [count.delivered, count.target - reels]; }).toEqual([false, 10]);
+  if (process.env.DOOMSCROLL_DAILY_SHOT) {
+    await popup.setViewportSize({ width: 380, height: 640 });
+    await popup.screenshot({ path: `${process.env.DOOMSCROLL_DAILY_SHOT}-popup.png` });
+    await options.reload();
+    await options.getByRole('heading', { name: 'In one day' }).scrollIntoViewIfNeeded();
+    await options.screenshot({ path: `${process.env.DOOMSCROLL_DAILY_SHOT}-settings.png` });
+  }
+});
+
 test.describe('first-session desktop timer', () => {
   test.use({ notificationsGranted: true });
   test('Chrome accepts the timer without pattern reminders or viewing history', async () => {
@@ -1214,10 +1274,14 @@ if (process.env.DOOMSCROLL_AXE) {
     await expect(popup.getByText('You can set a time or Reel limit in Settings.')).toBeVisible();
     await expect(popup.getByText('Personalized patterns')).toHaveCount(0);
     await audit(popup);
-    await send('UPDATE_SETTINGS', { interventionEnabled: true });
+    await send('UPDATE_SETTINGS', { interventionEnabled: true, dailyMinutes: 30, dailyReels: 50 });
     await popup.reload();
     await expect(popup.getByText('Personalized patterns')).toBeVisible();
+    await expect(popup.getByText('0 of 50 Reels · 50 left')).toBeVisible();
     await audit(popup);
+    await options.reload();
+    await expect(options.getByLabel('Make the daily limit harder to pass')).toBeVisible();
+    await audit(options);
   });
 }
 

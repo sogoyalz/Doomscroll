@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add a daily limit in minutes, in Reels, or both. It adds up every session of the day, so coming back later does not start it again. Optional: a warning at 50, 75 or 90%, and a harder-to-pass dialog. The popup shows what is used and left today. Off by default. See [limits](docs/reel-limit.md).
+- After the computer's clock was set back, viewing time was not counted until it caught up. Fixed for every limit.
+- **Why no reminder?** now names what stopped the clock or held a due reminder back, and **Copy reminder report** gives the same as text: settings, counts and times only.
 - Limits first: Settings, the popup, the store text and the privacy page now lead with counting Reels and your own time or Reel limit. The personalized reminder is folded away as **experimental**, and the popup mentions it only when it is on. Topics and tones are called guesses. No setting was removed, and nothing about when a reminder fires changed. See the [release candidate](docs/release-candidate.md).
 - Settings is shorter: three groups (**Reminders**, **Tracking and your data**, **What you watched**), with everything else under **Advanced**. The setup box now takes the place of the reminder controls instead of repeating them, one test button follows the place you chose, and the page says why some Reels stay "Unknown". No setting was removed or changed. See [what moved](docs/simple-settings.md).
 - Say plainly when the personalized reminder may never start: the popup, Settings, the setup box and **Why no reminder?** give the counts and suggest a time or Reel limit instead of "waiting for more history". When the reminder fires is unchanged. See [whether it can start](docs/reminder-visibility.md#whether-the-personalized-reminder-can-start).

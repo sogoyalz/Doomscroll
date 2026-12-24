@@ -62,7 +62,7 @@ are rejected.
 >
 > After you press Start tracking, Doomscroll records which Instagram Reels you watch and how long each one stays on screen. The toolbar popup shows your time and Reels for today, the week and the month.
 >
-> Choose a Reels time limit, a number of Reels, or both. Limits work from your first session. They apply to one session: after about two minutes away from Reels a new one starts. The timer counts active viewing. You can snooze for five minutes or ten Reels, and pause all reminders for an hour or the rest of the day. All reminders are off until you turn them on.
+> Choose a Reels time limit, a number of Reels, or both. Limits work from your first session. Set them for one session, for the whole day, or both. A session ends after about two minutes away from Reels; a daily limit adds up all of them. The timer counts active viewing. You can snooze for five minutes or ten Reels, and pause all reminders for an hour or the rest of the day. All reminders are off until you turn them on.
 >
 > It also guesses what each Reel was about, in 29 text-based categories (7 emotional tones and 22 topics), and shows the mix.
 >

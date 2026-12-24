@@ -230,6 +230,14 @@ describe('daily time', () => {
     await watch(MIN);
     expect(shown).toHaveLength(3);
   });
+  it('switched on in the evening, it knows the time of the morning', async () => {
+    await set({ dailyMinutes: 0 });
+    for (let i = 0; i < 40; i++) await reel(); // Two minutes.
+    now += 60 * MIN;
+    await set({ dailyMinutes: 5 });
+    await watch(5000);
+    expect(day().spentMs).toBe(2 * MIN + 5000);
+  });
   it('snoozes for five minutes of viewing, again and again', async () => {
     await watch(5 * MIN);
     expect((await answer('snooze')).data).toBe(true);
@@ -317,7 +325,9 @@ describe('daily Reels', () => {
   });
   it('shows one dialog when the session limit is reached by the same Reel', async () => {
     await set({ reelReminderCount: 10 });
-    for (let i = 0; i < 15; i++) await reel();
+    for (let i = 0; i < 12; i++) await reel();
+    now += 90_000; // Past the minute between two reminders, still the same session.
+    await reel();
     expect(shown.map((s) => !!s.day)).toEqual([true]);
   });
   it('switched on in the evening, it knows the Reels of the morning', async () => {
@@ -328,6 +338,11 @@ describe('daily Reels', () => {
     await reel();
     expect(shown).toHaveLength(1);
     expect(day()).toMatchObject({ reels: 13, spentMs: 13 * 3000 });
+  });
+  it('a Reel running over midnight belongs to the evening; its time is shared', async () => {
+    now = new Date(2026, 9, 14, 23, 59, 58).getTime();
+    await reel({ calendar: { startDay: '2026-10-14', zone: 'x', watchMsByDay: { '2026-10-14': 2000, '2026-10-15': 1000 } } });
+    expect(day()).toMatchObject({ date: '2026-10-15', reels: 0, spentMs: 1000 });
   });
   it('works without any text to label', async () => {
     for (let i = 0; i < 10; i++) await reel({ captionText: null, hashtags: [], captionCompleteness: 'missing' });

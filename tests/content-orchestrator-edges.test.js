@@ -358,6 +358,69 @@ describe('time limit', () => {
   });
 });
 
+describe('the daily limit', () => {
+  const day = (change = {}) => ({ limit: 30, firm: false, warning: false, ...change });
+  const show = (id, change, minutes = 30) => dispatch({ type: 'SHOW_TIME_REMINDER', id, minutes, day: day(change) });
+  const card = () => document.getElementById('reel-notice')?.shadowRoot;
+
+  it('runs the clock without a session limit, and says it is about the whole day', async () => {
+    await setSettings({ timeReminderMinutes: 0, dailyMinutes: 30 });
+    window.dispatchEvent(new Event('wheel'));
+    const before = sentOfType('TIME_TICK').length;
+    await tick(6100);
+    expect(sentOfType('TIME_TICK').length).toBeGreaterThan(before);
+    expect(show('d-1')).toEqual([true]);
+    expect(overlayRoot().textContent).toContain('You reached your daily limit');
+    expect(overlayRoot().textContent).toContain('You reached 30 minutes of active Reel time today.');
+    clickButton('Snooze 5 minutes');
+    await tick(50);
+    expect(sentOfType('TIME_RESPONSE').at(-1).payload).toEqual({ id: 'd-1', action: 'snooze' });
+  });
+
+  it('warns with a card that leaves the Reel running, and the dialog replaces it', async () => {
+    await tick(1100);
+    expect(show('d-2', { warning: true }, 27)).toEqual([true]);
+    expect(card().textContent).toContain('27 of 30 minutes of Reels today.');
+    expect(overlayRoot()).toBeNull();
+    expect(dispatch({ type: 'TIME_REMINDER_READY' })).toEqual([true]);
+    expect(show('d-3')).toEqual([true]);
+    expect(card()).toBeFalsy();
+    expect(sentOfType('REMINDER_ENDED').at(-1).payload).toMatchObject({ id: 'd-2', state: 'cancelled', reason: 'superseded' });
+  });
+
+  it('stays while the day keeps counting, and closes once it is answered elsewhere', async () => {
+    const saved = (reminderId) => chrome.storage.local.set({ 'doomscroll:dailyLimit': { days: [{ date: '2026-10-14', reels: 1, spentMs: 5, lastEnd: 1,
+      time: { limit: 1, target: 1, reminderId, delivered: false, warningId: null, warned: false } }] } });
+    await saved('d-3');
+    await tick(50);
+    expect(overlayRoot()).not.toBeNull();
+    await saved(null);
+    await tick(50);
+    expect(overlayRoot()).toBeNull();
+  });
+
+  it('made harder to pass: ten seconds before it can be closed, and it says that it will ask again', async () => {
+    await tick(1100);
+    expect(show('d-4', { firm: true })).toEqual([true]);
+    const buttons = () => [...overlayRoot().querySelectorAll('button')].map((b) => [b.textContent, b.disabled]);
+    expect(buttons()).toEqual([['Take a break', false], ['Keep scrolling (10)', true]]);
+    expect(overlayRoot().textContent).toContain('It asks again after 5 more minutes');
+    await tick(10_100);
+    clickButton('Keep scrolling');
+    await tick(50);
+    expect(sentOfType('TIME_RESPONSE').at(-1).payload).toEqual({ id: 'd-4', action: 'dismiss' });
+  });
+
+  it('is withdrawn when the daily limit is switched off', async () => {
+    await tick(1100);
+    expect(show('d-5')).toEqual([true]);
+    await setSettings({ dailyMinutes: 0 });
+    await tick(50);
+    expect(overlayRoot()).toBeNull();
+    expect(sentOfType('REMINDER_ENDED').at(-1).payload).toMatchObject({ id: 'd-5', reason: 'reminders-off' });
+  });
+});
+
 describe('the Reel limit dialog', () => {
   const show = (id, reels = 25) => dispatch({ type: 'SHOW_TIME_REMINDER', id, reels });
 
