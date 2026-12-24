@@ -18,7 +18,7 @@ The original Desktop/Doomscroll folder has separate owner edits, and `dist/` in 
 
 ## Next checks
 
-1. In a separate Chrome profile load `dist/` from this worktree and follow the [signed-in 30-Reel check](release-candidate.md#live-test-30-reels). If the one-minute reminder is missed, copy the reminder report immediately. The original incident remains unexplained.
+1. The [signed-in check](release-candidate.md#signed-in-check-by-the-owner) passed. If a reminder is ever missed, copy the reminder report immediately: the original incident remains unexplained.
 2. Once the pilot is labelled, run the command below from this worktree. Use the 50 examples to improve the taxonomy and tooling. Reserve new creator-separated examples for independent evaluation.
 3. Keep the [recognition lab](research/RECOGNITION_LAB.md), [multilingual experiments](research/MULTILINGUAL.md) and [visual experiments](research/VISUAL.md) outside production. An ordinary laptop and a real screen reader still need checks. The [tracker](TRACKER.md) lists open work.
 

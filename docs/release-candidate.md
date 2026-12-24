@@ -81,7 +81,7 @@ Thirty Reels check that it works. They do not measure accuracy.
 
 | Check | Result |
 |---|---|
-| Reels counted by hand / saved | 30 / 31. All 31 different, no double, one session. The one extra is not explained; four views were under a second and are easy to miss by hand |
+| Reels counted by hand / saved | 31 / 31. All different, no double, one session. The owner first said 30 and corrected it to 31 after seeing the saved number, so this is not a blind count |
 | 1-minute reminder | **Appeared**, after about 63 s of counted viewing. Time stopped while it was open, and scrolling on was still recorded |
 | Creator / whole caption / sound name | 31 / 10 / 10 of 31. The page showed only the start of the other 21 captions |
 | Topic named | 11 of 31. Not a measure of accuracy |
