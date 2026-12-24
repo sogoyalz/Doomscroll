@@ -80,6 +80,7 @@ import {
 import { checkReelCount, endCountReminder, resetReelCount, respondToCount } from './count-reminder.js';
 import { endTimeReminder, tickBudget, respondToTimer } from './time-reminder.js';
 import { COUNT_REMINDER_KEY } from '@shared/count-reminder.js';
+import { isPageState, LIMIT_TRACE_KEY, newLimitTrace, updateLimitTrace } from '@shared/limit-trace.js';
 import { TIME_REMINDER_KEY } from '@shared/time-reminder.js';
 import { NOTIFICATION_HEALTH_KEY, PAGE_ENDINGS, TEST_NOTICE_ENDED_KEY, TEST_NOTICE_KEY } from '@shared/notification-health.js';
 
@@ -263,6 +264,11 @@ const handlers: HandlerMap = {
   async TIME_TICK({ start, end }, sender, receivedAt) {
     if (sender.tab?.id === undefined || !sender.url?.startsWith('https://www.instagram.com/')) return false;
     await tickBudget(sender.tab.id, start, end, receivedAt, sender.documentId);
+    return true;
+  },
+  async TIMER_STATE({ state }, _sender, receivedAt) {
+    if (!isPageState(state)) throw new Error('Invalid timer state');
+    await updateLimitTrace((trace) => ({ ...trace, page: { state, at: receivedAt } }));
     return true;
   },
   async TIME_RESPONSE({ id, action }) {
@@ -546,6 +552,10 @@ const handlers: HandlerMap = {
     if (after.trackingEnabled !== before.trackingEnabled || after.reelReminderCount !== before.reelReminderCount) {
       await serializeTimer(() => resetReelCount(after.trackingEnabled ? after.reelReminderCount : 0));
     }
+    if (after.trackingEnabled !== before.trackingEnabled || after.reelReminderCount !== before.reelReminderCount ||
+        after.timeReminderMinutes !== before.timeReminderMinutes) {
+      await serializeTimer(() => updateLimitTrace(() => newLimitTrace(Date.now())));
+    }
     if (!after.trackingEnabled) {
       await chrome.storage.local.set({ [DISCARD_VIEWS_BEFORE_KEY]: Date.now() });
       await clearPendingViews();
@@ -700,7 +710,7 @@ const handlers: HandlerMap = {
     repetition.clear();
     await chrome.storage.local.set({ [DISCARD_VIEWS_BEFORE_KEY]: Date.now() });
     await clearPendingViews();
-    await serializeTimer(() => chrome.storage.local.remove([TIME_REMINDER_KEY, COUNT_REMINDER_KEY]));
+    await serializeTimer(() => chrome.storage.local.remove([TIME_REMINDER_KEY, COUNT_REMINDER_KEY, LIMIT_TRACE_KEY]));
     await chrome.storage.local.remove([
       CONTACT_KEY,
       SESSION_KEY,
@@ -743,6 +753,7 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
     'GET_SETTINGS',
     'GET_SESSION_ID',
     'TIME_TICK',
+    'TIMER_STATE',
     'TIME_RESPONSE',
     'REEL_VIEW_LOGGED',
     'EXTRACTION_OBSERVED',
@@ -811,7 +822,7 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
   };
   let request;
   if (message.type === 'REEL_VIEW_LOGGED') request = saveView();
-  else if (message.type === 'TIME_TICK') request = serializeTimer(() => run());
+  else if (message.type === 'TIME_TICK' || message.type === 'TIMER_STATE') request = serializeTimer(() => run());
   else if (message.type === 'TIME_RESPONSE') request = serializeHistory(() => serializeTimer(() => run()));
   else if (['CHECK_BUILD', 'GET_SETTINGS', 'GET_AUTHOR_STATS', 'GET_TUNING_REPORT', 'GET_HISTORY_REPORTS', 'EXPORT_DATA'].includes(message.type))
     request = Promise.resolve().then(() => run());

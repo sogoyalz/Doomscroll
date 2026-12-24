@@ -23,6 +23,9 @@ import { readTimeBudget, TIME_REMINDER_KEY, type TimeBudget } from '@shared/time
 import type { DetectionLogEntry, InterventionLevel, UserSettings } from '@shared/types.js';
 import { remindersPaused } from '@shared/intervene.js';
 import { outlookAdvice, outlookProgress, outlookReason, type ReminderOutlook } from '@shared/reminder-outlook.js';
+import { LIMIT_TRACE_KEY, readLimitTrace, type LimitTrace } from '@shared/limit-trace.js';
+import { BUILD } from '@shared/runtime.js';
+import { limitFacts, reminderReport } from './limit-report.js';
 import { whyNoReminder } from './why.js';
 
 const STATE_KEY = 'doomscroll:interventionState';
@@ -119,6 +122,8 @@ export function NotificationHealthPanel({ settings, outlook, latest, canNotify, 
   const [health, setHealth] = useState<NotificationHealth | null>(null);
   const [budget, setBudget] = useState<TimeBudget | undefined>(undefined);
   const [count, setCount] = useState<ReelCount | undefined>(undefined);
+  const [trace, setTrace] = useState<LimitTrace | null>(null);
+  const [report, setReport] = useState<{ text: string; copied: boolean } | null>(null);
   const [lastFired, setLastFired] = useState<Partial<Record<InterventionLevel, number>>>({});
   const [permission, setPermission] = useState<string>('unknown');
   const [pageTest, setPageTest] = useState<PageTestResult | null>(null);
@@ -127,7 +132,8 @@ export function NotificationHealthPanel({ settings, outlook, latest, canNotify, 
 
   const refresh = useCallback(async () => {
     setHealth(await readNotificationHealth());
-    const stored = await chrome.storage.local.get([TIME_REMINDER_KEY, COUNT_REMINDER_KEY, STATE_KEY]);
+    const stored = await chrome.storage.local.get([TIME_REMINDER_KEY, COUNT_REMINDER_KEY, STATE_KEY, LIMIT_TRACE_KEY]);
+    setTrace(readLimitTrace(stored[LIMIT_TRACE_KEY]));
     setCount(readReelCount(stored[COUNT_REMINDER_KEY]));
     setBudget(readTimeBudget(stored[TIME_REMINDER_KEY]));
     const state = stored[STATE_KEY] as { lastFiredAt?: Partial<Record<InterventionLevel, number>> } | undefined;
@@ -142,6 +148,20 @@ export function NotificationHealthPanel({ settings, outlook, latest, canNotify, 
   useEffect(() => {
     void refresh().catch(() => undefined);
   }, [refresh, canNotify]);
+
+  async function copyReport(): Promise<void> {
+    await refresh();
+    const stored = await chrome.storage.local.get([TIME_REMINDER_KEY, COUNT_REMINDER_KEY, LIMIT_TRACE_KEY]);
+    const text = reminderReport({
+      settings, permission, build: BUILD, now: Date.now(),
+      trace: readLimitTrace(stored[LIMIT_TRACE_KEY]),
+      health: await readNotificationHealth(),
+      budget: readTimeBudget(stored[TIME_REMINDER_KEY]),
+      count: readReelCount(stored[COUNT_REMINDER_KEY]),
+    });
+    const copied = await navigator.clipboard.writeText(text).then(() => true, () => false);
+    setReport({ text, copied });
+  }
 
   async function testOnPage(): Promise<void> {
     setPageTest(null);
@@ -219,7 +239,17 @@ export function NotificationHealthPanel({ settings, outlook, latest, canNotify, 
           {whyNoReminder(settings, { budget, count, baselineReady: ready, canNotify, now, latest, reason: reason && `${reason} ${instead}` }).map((line) => (
             <li key={line}>{line}</li>
           ))}
+          {trace && limitFacts(settings, trace, now).map((line) => <li key={line}>{line}</li>)}
         </ul>
+        <button className="action" type="button" onClick={() => void copyReport().catch(() => undefined)}>
+          Copy reminder report
+        </button>
+        <p className="section-note" role="status">
+          {report
+            ? report.copied ? 'Copied. This is what it says:' : 'Chrome did not allow copying. Select the text below.'
+            : 'Settings, counts and times only: nothing about the Reels. It stays on this computer unless you paste it somewhere.'}
+        </p>
+        {report && <pre className="report" tabIndex={0} aria-label="Reminder report">{report.text}</pre>}
       </details>
       <details className="why-box">
         <summary>Full status</summary>

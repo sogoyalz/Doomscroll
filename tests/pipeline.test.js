@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../src/shared/defaults.ts';
 import { SETTINGS_KEY } from '../src/shared/settings.ts';
-import { keepPendingView, readPendingViews } from '../src/shared/pending-views.ts';
+import { keepPendingView, PENDING_VIEW_PREFIX, readPendingViews } from '../src/shared/pending-views.ts';
 import { LEXICON_VERSION } from '../src/shared/lexicon.ts';
 import { localDateKey, startOfLocalDayBefore } from '../src/shared/time.ts';
 import {
@@ -21,6 +21,9 @@ let receive;
 let alarm;
 const notifications = [];
 const tabMessages = [];
+/** Called by the storage below when the last waiting view is taken out of it. */
+let onEmpty = null;
+const pendingKeys = () => Object.keys(store).filter((key) => key.startsWith(PENDING_VIEW_PREFIX));
 globalThis.chrome = {
   runtime: {
     id: 'test',
@@ -54,6 +57,7 @@ globalThis.chrome = {
       },
       async remove(keys) {
         for (const key of Array.isArray(keys) ? keys : [keys]) delete store[key];
+        if (!pendingKeys().length) onEmpty?.();
       },
     },
   },
@@ -130,9 +134,19 @@ beforeEach(async () => {
   });
 });
 afterEach(() => vi.restoreAllMocks());
-// Up to 25 saves behind one alarm. The default second is not enough on a busy computer.
-const drained = () => vi.waitFor(async () => expect(await readPendingViews()).toHaveLength(0), { timeout: 15_000 });
-vi.setConfig({ testTimeout: 30_000 });
+/**
+ * Fires the retry alarm and waits for the save that empties the queue, then for
+ * the rest of that save: a read is queued behind it. Nothing here watches a clock.
+ */
+async function recoverPending() {
+  expect(pendingKeys().length).toBeGreaterThan(0);
+  const empty = new Promise((resolve) => { onEmpty = resolve; });
+  alarm({ name: 'doomscroll:delivery' });
+  await empty;
+  onEmpty = null;
+  await send('GET_SESSIONS', {});
+  expect(await readPendingViews()).toHaveLength(0);
+}
 
 describe('real storage → classification → detection → intervention pipeline', () => {
   it('reaches every default intervention level within the default dominance window', async () => {
@@ -204,8 +218,7 @@ describe('real storage → classification → detection → intervention pipelin
   it('recovers pending views after an alarm without interrupting an unrelated tab', async () => {
     await baseline();
     for (let i = 0; i < 25; i++) await keepPendingView(event(i));
-    alarm({ name: 'doomscroll:delivery' });
-    await drained();
+    await recoverPending();
     expect(await getAllReelEvents()).toHaveLength(25);
     expect(notifications).toHaveLength(0);
     expect(tabMessages).toHaveLength(0);
@@ -254,8 +267,7 @@ it('delivers a block when pending recovery saves the triggering view before its 
   for (let i = 0; i < 19; i++) await send('REEL_VIEW_LOGGED', event(i), extensionPage);
   const last = event(19);
   await keepPendingView(last);
-  alarm({ name: 'doomscroll:delivery' });
-  await drained();
+  await recoverPending();
   await send('GET_STATS', { range: 'today' }, extensionPage);
   expect(await getAllReelEvents()).toHaveLength(20);
   expect(tabMessages).toHaveLength(0);

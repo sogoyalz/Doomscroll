@@ -18,12 +18,17 @@ import {
 import { isBreakActive } from '@shared/break.js';
 import { remindersPaused } from '@shared/intervene.js';
 import { DISCARD_VIEWS_BEFORE_KEY } from '@shared/pending-views.js';
+import { LIMIT_TRACE_KEY, noteCounted, noteHeld, noteRefused, readLimitTrace, updateLimitTrace, type HeldBack, type RefusedReport } from '@shared/limit-trace.js';
 import { getSettings } from '@shared/settings.js';
 import { beginBreak, readBreak } from './intervene.js';
 
 import { reserve } from './coordination.js';
 
 export type LimitKind = 'time' | 'count';
+
+/** Written down for the status page: a due reminder was not shown, and why. */
+export const holdBack = (kind: LimitKind, reason: HeldBack, now = Date.now()): Promise<void> =>
+  updateLimitTrace((trace) => noteHeld(trace, kind, reason, now));
 
 /**
  * Shows a reminder for a limit the person set themselves. False means nothing
@@ -43,6 +48,7 @@ export async function deliverLimit(reminder: {
   const releaseFailed = await reserve(kind, now, id);
   if (!releaseFailed) {
     await noteDecision({ kind, at: now, outcome: 'suppressed', reason: 'cooling-down' });
+    await holdBack(kind, 'too-soon');
     return false;
   }
   await noteDecision({ kind, at: Date.now(), outcome: 'eligible', reason: null });
@@ -64,6 +70,7 @@ export async function deliverLimit(reminder: {
     if (shown !== true) {
       await releaseFailed();
       await noteDelivery({ kind, at: Date.now(), channel: 'page', state: 'failed', reason: 'tab-not-ready', ref: id });
+      await holdBack(kind, 'not-shown');
       return false;
     }
   }
@@ -87,21 +94,23 @@ export async function noteLimitEnding(
 }
 
 export async function tickBudget(tabId: number, start: number, end: number, now = Date.now(), documentId?: string): Promise<void> {
+  const refuse = (reason: RefusedReport) => updateLimitTrace((trace) => noteRefused(trace, reason, now));
   if (
     !Number.isFinite(start) ||
     !Number.isFinite(end) ||
     end <= start ||
     end - start > SAMPLE_MS * 2 ||
-    end > now ||
-    now - end > SAMPLE_MS * 2
+    end > now
   )
-    return;
+    return refuse('invalid');
+  if (now - end > SAMPLE_MS * 2) return refuse('late');
   const settings = await getSettings();
-  if (!settings.trackingEnabled || !settings.timeReminderMinutes) return;
-  if (isBreakActive(await readBreak(), now)) return;
-  const data = await chrome.storage.local.get([TIME_REMINDER_KEY, DISCARD_VIEWS_BEFORE_KEY]);
+  if (!settings.trackingEnabled) return refuse('tracking-off');
+  if (!settings.timeReminderMinutes) return;
+  if (isBreakActive(await readBreak(), now)) return refuse('break');
+  const data = await chrome.storage.local.get([TIME_REMINDER_KEY, DISCARD_VIEWS_BEFORE_KEY, LIMIT_TRACE_KEY]);
   const cutoff = data[DISCARD_VIEWS_BEFORE_KEY];
-  if (cutoff !== undefined && (typeof cutoff !== 'number' || !Number.isFinite(cutoff) || start <= cutoff)) return;
+  if (cutoff !== undefined && (typeof cutoff !== 'number' || !Number.isFinite(cutoff) || start <= cutoff)) return refuse('before-delete');
   const state = addActiveTime(
     readTimeBudget(data[TIME_REMINDER_KEY]),
     settings.timeReminderMinutes,
@@ -111,16 +120,20 @@ export async function tickBudget(tabId: number, start: number, end: number, now 
   );
   const due = state.spentMs >= state.targetMs && !state.delivered;
   if (due) state.reminderId ??= crypto.randomUUID();
-  await chrome.storage.local.set({ [TIME_REMINDER_KEY]: state });
-  if (!due || !state.reminderId || Date.now() - end > SAMPLE_MS * 2) return;
+  await chrome.storage.local.set({
+    [TIME_REMINDER_KEY]: state,
+    [LIMIT_TRACE_KEY]: noteCounted(readLimitTrace(data[LIMIT_TRACE_KEY], now), now),
+  });
+  if (!due || !state.reminderId) return;
+  if (Date.now() - end > SAMPLE_MS * 2) return holdBack('time', 'late');
   // Paused: time keeps counting and the reminder stays due, so the first
   // sample after the pause ends delivers it.
-  if (remindersPaused(settings, Date.now())) return;
+  if (remindersPaused(settings, Date.now())) return holdBack('time', 'reminders-paused');
   // Recheck the originating document before presenting a reminder.
   const ready = await chrome.tabs
     .sendMessage(tabId, { type: 'TIME_REMINDER_READY' }, ...(documentId ? [{ documentId }] : []))
     .catch(() => false);
-  if (ready !== true) return;
+  if (ready !== true) return holdBack('time', 'page-not-ready');
   const minutes = Math.round(state.targetMs / 60000);
   if (!(await deliverLimit({
     kind: 'time', id: state.reminderId, now, tabId, documentId, channel: settings.reminderChannel,

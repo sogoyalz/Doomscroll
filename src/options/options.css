@@ -886,6 +886,14 @@ select {
 .why li {
   margin-bottom: 6px;
 }
+.report {
+  max-height: 320px;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  white-space: pre-wrap;
+}
 .why-title {
   margin: 0;
   font-size: 13.5px;

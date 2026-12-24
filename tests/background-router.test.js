@@ -809,6 +809,22 @@ it('takes viewing time only from an Instagram page, not from one of its own', as
   expect(store['doomscroll:timeReminder'].spentMs).toBe(1000);
 });
 
+it('keeps only known words about what the page was doing, and forgets them with the history', async () => {
+  const page = { id: 'test', url: 'https://www.instagram.com/reels/example/', tab: { id: 7 } };
+  const say = (state) => send({ type: 'TIMER_STATE', payload: { state } }, page);
+  const kept = () => store['doomscroll:limitTrace']?.page?.state;
+  expect((await say('other-window')).ok).toBe(true);
+  expect(kept()).toBe('other-window');
+  expect((await say('watching something private')).ok).toBe(false);
+  expect(kept()).toBe('other-window');
+  // A new limit starts a new record, so an old reason is not blamed for it.
+  await send({ type: 'UPDATE_SETTINGS', payload: { timeReminderMinutes: 1 } });
+  expect(store['doomscroll:limitTrace'].page).toBeNull();
+  await say('idle');
+  await send({ type: 'CLEAR_DATA', payload: {} });
+  expect(store['doomscroll:limitTrace']).toBeUndefined();
+});
+
 it('stores an older first delivery without raising a desktop reminder', async () => {
   await send({ type: 'UPDATE_SETTINGS', payload: { interventionEnabled: true } });
   detect.runDetection.mockResolvedValueOnce({ detected: true, category: 'sad', streak: 8 });

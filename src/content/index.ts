@@ -71,6 +71,7 @@ function warnStale() {
 
 import { readSettings, SETTINGS_KEY } from '@shared/settings.js';
 import { COUNT_REMINDER_KEY, readReelCount } from '@shared/count-reminder.js';
+import type { PageState } from '@shared/limit-trace.js';
 import { SAMPLE_MS, TIME_REMINDER_KEY, readTimeBudget } from '@shared/time-reminder.js';
 import { send } from '@shared/client.js';
 import { ACTIVITY_EVENTS, createIdleClock } from './idle.js';
@@ -221,6 +222,27 @@ function timerEligible(): boolean {
   return limitMinutes > 0 && focusedExposure() && tracker.currentTarget() !== null;
 }
 
+let reportedState: PageState | null = null;
+
+/** Why the clock runs or stands still, for the status page. Sent only when it changes. */
+function reportTimerState(now: number): void {
+  if (!limitMinutes || !trackingEnabled) {
+    reportedState = null;
+    return;
+  }
+  const state: PageState = document.hidden ? 'hidden'
+    : !document.hasFocus() ? 'other-window'
+    : !isTrackingSurface(location.pathname) ? 'not-reels'
+    : activeBreak && now < activeBreak.endsAt ? 'break'
+    : isOverlayShowing() ? 'covered'
+    : idle.isIdle(now) ? 'idle'
+    : timerEligible() ? 'counting' : 'no-reel';
+  // A tab opened in the background says nothing about the one being watched.
+  if (state === reportedState || (reportedState === null && state === 'hidden')) return;
+  reportedState = state;
+  void send('TIMER_STATE', { state }).catch(() => undefined);
+}
+
 // Flush on blur/hide as well as heartbeat, so short foreground visits count.
 // Discard long gaps left by a sleeping device.
 function syncTimeBudget(now: number): void {
@@ -233,6 +255,7 @@ function syncTimeBudget(now: number): void {
     }
   }
   if (eligible) activeSince ??= now;
+  reportTimerState(now);
 }
 
 

@@ -68,7 +68,7 @@ Use a separate Chrome profile so old records cannot mix in. Follow the [full pro
 - [ ] Settings says tracking is off. Scroll two Reels: nothing is counted. Press **Start tracking**.
 - [ ] Settings → **Advanced** shows the source ID above.
 - [ ] Scroll 30 Reels, counting by hand. Include quick swipes, one long watch, one repeat, a tab switch and a visit to a profile. Compare with the popup.
-- [ ] With only the time limit on: the reminder at 1 minute appears; snooze and dismiss work.
+- [ ] With only the time limit on: the reminder at 1 minute appears; snooze and dismiss work. **If it does not appear,** go straight to Settings → **Why no reminder?** → **Copy reminder report** and keep that text. It has no Reel in it.
 - [ ] With only the Reel limit on: the reminder at 10 Reels appears once. With both on, the time reminder waits at least a minute after the Reel one.
 - [ ] Desktop reminders with permission refused: a clear message, nothing lost.
 - [ ] Pause: the count stays fixed.

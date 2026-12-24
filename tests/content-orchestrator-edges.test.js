@@ -310,6 +310,18 @@ describe('time limit', () => {
     window.dispatchEvent(new Event('focus'));
   });
 
+  it('says once why the clock stopped, and once that it runs again', async () => {
+    await tick(2000);
+    const before = sentOfType('TIMER_STATE').length;
+    focused = false;
+    window.dispatchEvent(new Event('blur'));
+    await tick(20_000);
+    focused = true;
+    window.dispatchEvent(new Event('focus'));
+    await tick(3000);
+    expect(sentOfType('TIMER_STATE').slice(before).map((m) => m.payload.state)).toEqual(['other-window', 'counting']);
+  });
+
   it('answers the readiness probe and shows the reminder; snooze is reported', async () => {
     await tick(1100);
     expect(dispatch({ type: 'TIME_REMINDER_READY' })).toEqual([true]);

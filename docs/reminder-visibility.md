@@ -35,6 +35,10 @@ Neither fault explains the first test: no automatic reminder was due in it, and 
 
 By design, a reminder also does not appear when Instagram is not the window in use, after 90 seconds without moving the pointer, typing or scrolling, or a second time in one session.
 
+## If it happens again
+
+The extension now writes down why the clock stood still or a due reminder was not shown: which of eight things the page was doing, five reasons for refusing a time report, five for holding back a reminder, each with a count and the last time (`src/shared/limit-trace.ts`). **Why no reminder?** says it in words, and **Copy reminder report** gives it as text with the settings. If no limit was saved, the report says so in its first lines, which would settle the first test's question.
+
 ## Found on the way
 
 Small reminder cards opened behind the diagnostic panel, which covers the same corner. The panel is now below every reminder and warning. The full-screen time and Reel-limit reminders share its old layer, so this does not explain the missing one.
