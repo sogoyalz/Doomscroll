@@ -23,6 +23,7 @@ import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { auditSourceTree } from './lib/store-permissions.mjs';
 import { archiveName, engineOf, isModelManifest, modelEnabled, textModel, TEXT_MODELS } from './lib/build-variant.mjs';
+import { NOTICES_FILE } from './lib/notices.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const dist = join(root, 'dist');
@@ -63,6 +64,7 @@ function inspect(directory, prefix = '') {
         path === 'manifest.json' ||
         textFiles.has(path) ||
         /^runtime\/ort-wasm-simd-threaded\.(?:mjs|wasm)$/.test(path) ||
+        path === 'THIRD-PARTY-NOTICES.txt' ||
         path === 'MODEL-LICENSE.txt' ||
         path === 'WHISPER-LICENSE.txt' ||
         /^runtime\/(?:ocr-worker\.js|ocr-core\.wasm\.js|(?:eng|hin)\.traineddata\.gz|TESSERACT-LICENSE\.txt)$/.test(
@@ -155,6 +157,11 @@ if (model) {
       problems.push(`rules-only build bundles model runtime code: ${file}`);
     }
   }
+}
+
+const notices = existsSync(join(dist, NOTICES_FILE)) ? readFileSync(join(dist, NOTICES_FILE), 'utf8') : '';
+for (const name of ['react', 'react-dom', 'scheduler', 'idb', ...(model ? ['@huggingface/transformers', 'onnxruntime-web'] : [])]) {
+  if (!notices.includes(`\n${name} `)) problems.push(`no licence notice for ${name}`);
 }
 
 if (manifest.version !== pkg.version) {

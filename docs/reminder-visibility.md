@@ -18,7 +18,7 @@ In the owner's first live test (rules build `de228e3c8312`) a 1-minute reminder 
 
 Both lose a correctly saved limit. Each was reproduced in Chromium for 95 seconds with a 1-minute limit, then fixed.
 
-On 23 December 2026 the 1-minute reminder [appeared on the real page](release-candidate.md#first-check-on-real-instagram-without-an-account) after 64 seconds, for a visitor without an account.
+On 23 December 2026 the 1-minute reminder appeared on the real page after 64 seconds, for a visitor without an account.
 
 | Situation | Before (`b13f122d8c2a`) | After |
 |---|---|---|
@@ -58,7 +58,7 @@ It compares recent Reels with the previous 14 days, and needs reliable labels on
 | Too few days | Two weeks of history with Reels on fewer than 7 days | The same, and that there is no reason to watch more |
 | Ready | Both numbers reached | What it still needs: 5 clearly emotional Reels among the latest 30, and how many the last check found |
 
-Days whose labels are still being read again after an update are not judged. Nothing about when the reminder fires has changed, and the bar was not lowered: that would let single-word mistakes in ([why](DOOMSCROLL_FINAL_STRATEGIC_ASSESSMENT.md#11-notifications)).
+Days whose labels are still being read again after an update are not judged. Nothing about when the reminder fires has changed, and the bar was not lowered: that would let single-word mistakes in.
 
 Replayed on the owner's older history (826 views on 26 days, counts only), the message would have changed from "learning" to "may never start" on day 9 and stayed there.
 

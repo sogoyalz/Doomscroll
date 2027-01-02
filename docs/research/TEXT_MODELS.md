@@ -9,7 +9,7 @@ Status: tools and speed only. **No model has been chosen**, because no human-lab
 | multilingual-e5-small | 135 MB | MIT | yes |
 | paraphrase-multilingual-MiniLM-L12-v2 | 135 MB | Apache-2.0 | yes |
 | all-MiniLM-L6-v2 | 24 MB | Apache-2.0 | no |
-| nli-deberta-v3-xsmall (used by the experimental build today) | see `scripts/model-assets.json` | see `docs/doomscroll-2/05_MODEL_RESEARCH.md` | no |
+| nli-deberta-v3-xsmall (used by the experimental build today) | see `scripts/model-assets.json` | see [earlier notes](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/docs/doomscroll-2/05_MODEL_RESEARCH.md) | no |
 
 Revisions and file hashes are pinned in `scripts/encoder-models.json`. The first two converted copies state no licence of their own. Settle that before shipping either.
 
@@ -27,7 +27,7 @@ Made-up captions up to about 350 characters, one WASM thread in a worker as in t
 - Today's model misses the time budget by about ten times: it reads each caption once per label. The others read it once.
 - Memory is the cost of the two multilingual models: almost 1 GB at peak.
 - An ordinary 8 GB laptop was **not** measured. It will be slower.
-- Speed is not quality. An [earlier check](../doomscroll-2/25_SEMANTIC_MODEL_FEASIBILITY.md) on developer-written captions found that the embedding models without training were *worse* than the rules in English and that E5 was better on eight Hindi and Hinglish sentences. That method is `describe` below; the two trained methods have no real result.
+- Speed is not quality. An [earlier check](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/docs/doomscroll-2/25_SEMANTIC_MODEL_FEASIBILITY.md) on developer-written captions found that the embedding models without training were *worse* than the rules in English and that E5 was better on eight Hindi and Hinglish sentences. That method is `describe` below; the two trained methods have no real result.
 
 ```sh
 node scripts/bench-encoder.mjs --models FOLDER --model multilingual-e5-small --views 90

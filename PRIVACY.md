@@ -2,6 +2,10 @@
 
 **Last updated:** 24 December 2026
 
+This page describes **version 1.9.2 and later**. Your version is shown at
+`chrome://extensions` under Details. Version 1.1.0 saves and asks differently:
+read [its policy](docs/privacy-1.1.0.md) until your copy updates.
+
 Doomscroll is a Chrome extension that counts the Instagram Reels you watch and,
 when you ask it to, reminds you at your own time or Reel limit, or when recent
 Reels repeat similar wording.
@@ -40,8 +44,9 @@ in Settings. New installs default to 30 days; installs updated from version
 category) are kept until you delete history.
 
 **Minimal collection mode.** Off by default (Settings → Tracking and your data). When
-on, each new reel is classified on your device and then saved with only its
-category, confidence, timings and session. The caption, on-screen text, hashtags, audio name,
+on, each new reel is classified on your device and then saved with its category
+(topic or tone), scores, timings, time zone and session, and how the label was made:
+the versions used, which kinds of text were present, and why there is no label. The caption, on-screen text, hashtags, audio name,
 creator handle and matched keywords are not saved. The reel itself is stored as
 a keyed pseudonym (HMAC-SHA-256 with a random secret kept in this browser), so
 repeat views can be counted without storing the reel's ID. This is

@@ -32,6 +32,9 @@ try {
       ['so happy and grateful today, best day', 'blessed'],
       ['easy paneer recipe for dinner', 'streetfood'],
       ['quick python coding tutorial', 'programming'],
+      // No clear topic: the picture must not promise that every Reel gets a label.
+      ['you have to see this one', 'fyp'],
+      ['wait for the end', 'reels'],
     ];
     for (let i = 0; i < 48; i++) {
       const [captionText, tag] = examples[i % examples.length];
@@ -59,12 +62,15 @@ try {
       const banner = document.createElement('div');
       banner.textContent = 'DEMONSTRATION — SYNTHETIC DATA • No personal viewing history';
       banner.style.cssText =
-        'position:fixed;bottom:0;left:0;right:0;z-index:2147483647;background:#17261f;color:#fff;padding:12px;text-align:center;font:14px system-ui;';
+        'position:fixed;inset:auto 0 0 0;margin:0;border:0;width:100%;box-sizing:border-box;background:#17261f;color:#fff;padding:12px;text-align:center;font:14px system-ui;';
       document.body.append(banner);
+      // Above the reminder too, which Chrome draws over everything else.
+      banner.popover = 'manual';
+      banner.showPopover();
     });
   };
   await page.evaluate(async () => {
-    const result = await chrome.runtime.sendMessage({type: 'UPDATE_SETTINGS', payload: {timeReminderMinutes: 10}});
+    const result = await chrome.runtime.sendMessage({type: 'UPDATE_SETTINGS', payload: {timeReminderMinutes: 10, dailyMinutes: 30, dailyReels: 100, dailyWarnPercent: 75}});
     if (!result?.ok) throw new Error('Could not set the synthetic time goal');
   });
   await page.reload();
@@ -79,7 +85,24 @@ try {
   });
   await label(popup);
   await popup.screenshot({ animations: 'disabled', path: join(output, 'dashboard-demo.png') });
-  console.log('Saved two 1280×800 screenshots of the packaged UI using synthetic data only.');
+  // The reminder, on a made-up page: no Instagram design, account or video.
+  await context.route('https://www.instagram.com/**', (route) => route.fulfill({ contentType: 'text/html', body: `<!doctype html>
+<meta charset="utf-8"><title>Demonstration</title><style>html,body{margin:0;background:#0d0d10;color:#edecef;font:16px system-ui}
+#feed{height:100vh;overflow-y:auto}section{height:100vh;position:relative}.wrap{height:0}
+[aria-label="Video player"]{position:absolute;left:440px;top:40px;width:400px;height:660px;border-radius:12px;background:linear-gradient(#27374d,#526d82)}
+video{width:400px;height:660px}p,a{color:inherit}</style><div id="feed">${[0, 1].map((i) => `<section data-reel="${i}"><div class="wrap">
+<div aria-label="Video player"><video preload="none" src="https://media.example.invalid/${i}.mp4"></video></div></div>
+<a aria-label="demo_creator reels" href="/demo_creator/reels/">demo_creator</a><div dir="auto">weekend trip to the mountains</div></section>`).join('')}</div>` }));
+  await context.route('https://media.example.invalid/**', (route) => route.abort());
+  await page.evaluate(() => chrome.storage.local.set({ 'doomscroll:timeReminder': {
+    limitMinutes: 10, spentMs: 598_000, targetMs: 600_000, lastEnd: Date.now(), reminderId: null, delivered: false } }));
+  const reel = await context.newPage();
+  await reel.goto('https://www.instagram.com/reels/demo/');
+  await reel.bringToFront();
+  await reel.getByRole('dialog', { name: 'Time for your Reels break?' }).waitFor({ timeout: 30_000 });
+  await label(reel);
+  await reel.screenshot({ animations: 'disabled', path: join(output, 'reminder-demo.png') });
+  console.log('Saved three 1280×800 screenshots of the packaged UI using synthetic data only.');
 } finally {
   await context.close();
   await rm(profile, { recursive: true, force: true });

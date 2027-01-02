@@ -4,7 +4,7 @@ Word list version 25, 23 December 2026. Made-up captions show coverage, not accu
 
 ## Problem
 
-In the [assessment](CURRENT_PROJECT_STATUS.md), 18 of 27 examples of the owner's usual subjects got no topic: college admissions, internships, coding, film edits. Separately, one everyday Hindi word could name a Reel: "khana kha liya?" was food.
+In the [assessment](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/docs/CURRENT_PROJECT_STATUS.md), 18 of 27 examples of the owner's usual subjects got no topic: college admissions, internships, coding, film edits. Separately, one everyday Hindi word could name a Reel: "khana kha liya?" was food.
 
 ## Change
 

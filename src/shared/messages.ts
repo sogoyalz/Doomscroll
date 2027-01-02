@@ -46,7 +46,7 @@ export type ExtensionMessage =
         reason: DeliveryReason;
       };
     }
-  | { type: 'REVIEW_REEL'; payload: { id: string; topic: string | null; tone: string | null; topicAbstention?: string; toneAbstention?: string } }
+  | { type: 'REVIEW_REEL'; payload: { id: string; topic: string | null; tone: string | null; topicAbstention?: string; toneAbstention?: string; labelShown?: boolean } }
   | { type: 'GET_SESSION_ID'; payload: { startedAt: number; endedAt: number } }
   | { type: 'REEL_VIEW_LOGGED'; payload: NewReelEvent; media?: import('./media.js').MediaSample }
   | {

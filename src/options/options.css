@@ -750,6 +750,9 @@ summary:focus-visible {
   border-bottom: 1px solid currentColor;
   overflow-wrap: anywhere;
 }
+.reel-review a {
+  color: var(--accent);
+}
 .reel-review summary {
   cursor: pointer;
 }
@@ -844,6 +847,19 @@ select {
 }
 .setup-unsaved:empty {
   display: none;
+}
+/* A choice made at the top of the card is lost without Save, so Save follows
+   the person until it is pressed or the choice is put back. */
+.setup-footer.is-unsaved {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+/* So the bar never covers a control reached with Tab. */
+html:has(.setup-footer.is-unsaved) {
+  scroll-padding-bottom: 130px;
 }
 .setup-warning {
   margin: 0 0 10px;

@@ -1,6 +1,6 @@
 # Media schedule (experimental build)
 
-See [save first](save-first.md) for how a view is stored before any of this runs.
+A view is saved with the rules before any of this runs.
 
 Reading a frame and five seconds of sound takes seconds, and views are processed one after another. Before, the first three waiting views were always read, useful or not. Text is unaffected: it always runs, and every view is saved.
 

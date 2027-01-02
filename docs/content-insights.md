@@ -2,7 +2,7 @@
 
 Roadmap B18, step 1. **Not in the extension.** It joins the settings page only after the recognition branch (B14) stores contract records. A test fails if it is imported early.
 
-Try it with made-up Reels: `npx vite -c prototypes/content-insights/vite.config.ts`
+The [page to try it with made-up Reels](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/prototypes/content-insights/main.tsx) was removed; Git history keeps it.
 
 ## What it shows
 

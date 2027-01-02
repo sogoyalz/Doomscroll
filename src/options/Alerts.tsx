@@ -13,6 +13,10 @@ import type { StorageFailure } from '@shared/storage-health.js';
 interface AlertsProps {
   /** Nothing observed and nothing rolled up, and we know that rather than having failed to ask. */
   brandNew: boolean;
+  /** History was deleted on this page a moment ago. */
+  deleted: boolean;
+  /** A limit or reminder is switched on. */
+  remindersOn: boolean;
   writeFailure: StorageFailure | null;
   health: ExtractionHealth | null;
   drifting: boolean;
@@ -24,6 +28,8 @@ interface AlertsProps {
 
 export function Alerts({
   brandNew,
+  deleted,
+  remindersOn,
   writeFailure,
   health,
   drifting,
@@ -33,7 +39,18 @@ export function Alerts({
 }: AlertsProps) {
   return (
     <>
-      {brandNew && (
+      {deleted && (
+        <div className="alert info" id="deleted" role="status" tabIndex={-1}>
+          <h2>Your history is deleted.</h2>
+          <p>
+            Your settings are kept.{' '}
+            {remindersOn
+              ? 'Your limits and reminders stay on, and today’s count starts again at zero.'
+              : 'Reminders stay off.'}
+          </p>
+        </div>
+      )}
+      {brandNew && !deleted && (
         <div className="alert info welcome" id="welcome" tabIndex={-1}>
           <h2>You&rsquo;re set up. Tracking has started.</h2>
           <p>
@@ -41,8 +58,14 @@ export function Alerts({
             Everything stays on this computer.
           </p>
           <p>
-            <strong>Reminders are off until you choose them.</strong> A time or Reel limit
-            works from today.
+            {remindersOn ? (
+              'Your limits and reminders are on.'
+            ) : (
+              <>
+                <strong>Reminders are off until you choose them.</strong> A time or Reel limit
+                works from today.
+              </>
+            )}
           </p>
         </div>
       )}

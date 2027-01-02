@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { classifyDimensions } from '@shared/classifier.js';
 import { TOPIC_CATEGORIES, CHARGED_CATEGORIES } from '@shared/taxonomy.js';
 import { send } from '@shared/client.js';
@@ -14,6 +14,13 @@ export function ReelReview({ reel, onSaved }: { reel: ReelEvent; onSaved?: (upda
   const [tone, setTone] = useState(reel.review?.tone ?? (reel.review?.toneAbstention === 'other' ? '__other' : ''));
   const [status, setStatus] = useState(reel.review ? 'Saved review' : '');
   const [busy, setBusy] = useState(false);
+  const [labelShown, setLabelShown] = useState(false);
+  const showsLabel = labelShown || status === 'Saved review';
+  const label = useRef<HTMLParagraphElement>(null);
+  // The pressed button is gone; continue at what it showed.
+  useEffect(() => {
+    if (labelShown) label.current?.focus();
+  }, [labelShown]);
   async function save() {
     setBusy(true);
     try {
@@ -21,6 +28,7 @@ export function ReelReview({ reel, onSaved }: { reel: ReelEvent; onSaved?: (upda
         topic: topic === '__other' ? null : topic || null, tone: tone === '__other' ? null : tone || null,
         topicAbstention: topic === '__other' ? 'other' : 'unsure',
         toneAbstention: tone === '__other' ? 'other' : 'unsure',
+        labelShown,
       });
       setStatus('Saved review');
       onSaved?.(updated);
@@ -40,7 +48,7 @@ export function ReelReview({ reel, onSaved }: { reel: ReelEvent; onSaved?: (upda
       <p>{reel.captionText}</p>
       <p>
         Hashtags: {reel.hashtags.join(' ') || 'None'} · Audio: {reel.audioName || 'Unknown'}
-        {/* Facts about the inputs only; the prediction stays hidden until reviewed. */}
+        {/* Facts about the inputs only; the prediction stays hidden until asked for or reviewed. */}
         {inputNotes(analysis).length > 0 && (
           <span className="analysis-note">{inputNotes(analysis).join(' ')}</span>
         )}
@@ -62,12 +70,19 @@ export function ReelReview({ reel, onSaved }: { reel: ReelEvent; onSaved?: (upda
       </p>
       {/* Only what does not depend on the result: a model failure, or a reel
           with no text at all. Whether the classifier named a label or
-          abstained is a prediction, and stays hidden until the review is
-          saved (input facts are already listed above). */}
+          abstained is a prediction, and stays hidden until the person asks
+          for it or saves a review (input facts are already listed above). */}
       {(diagnosis.kind === 'model-error' || analysis.status === 'missing-metadata') && (
         <p className="analysis-note">{diagnosis.text}</p>
       )}
-      {status === 'Saved review' && <p>
+      {/* Hidden at first, so a review can be an independent judgement. Looking
+          first is fine, and the review is then marked as made with it shown. */}
+      {!showsLabel && (
+        <button className="link" type="button" onClick={() => setLabelShown(true)}>
+          Show Doomscroll&rsquo;s label and why
+        </button>
+      )}
+      {showsLabel && <p ref={label} tabIndex={-1}>
         Suggested topic: <strong>{predicted.topic ?? 'Uncertain'}</strong> · Suggested tone:{' '}
         <strong>{predicted.tone ?? 'Uncertain'}</strong>
         <span className="analysis-note">{explainAnalysis(analysis)}</span>

@@ -3,7 +3,8 @@ import type { DeliveryReason, DeliveryState } from './notification-health.js';
 
 export type Abstention = 'unsure' | 'other';
 export interface ReelReview {
-  method?: 'hidden-prediction' | 'correction';
+  /** 'shown-prediction': the person looked at the label first, so it is no independent judgement. */
+  method?: 'hidden-prediction' | 'shown-prediction' | 'correction';
   topicAbstention?: Abstention;
   toneAbstention?: Abstention;
   engine?: string;

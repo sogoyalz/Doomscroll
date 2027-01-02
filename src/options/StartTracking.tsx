@@ -18,7 +18,12 @@ export function StartTracking({ retentionDays, onStart }: Props) {
       </p>
       <ul>
         <li>which Reels you watched, when, and for how long</li>
-        <li>their caption, hashtags, on-screen text, audio title and creator name</li>
+        <li>
+          their caption, hashtags, on-screen text, audio title and creator name. The caption
+          includes the part behind &ldquo;more&rdquo; when the page already holds it
+        </li>
+        <li>the topic and tone it guesses from that text, and why</li>
+        <li>which reminders appeared, and what you answered</li>
       </ul>
       <p>
         It uses this to show you your viewing and, only if you choose, to remind you. Nothing is

@@ -105,6 +105,18 @@ describe('daily time', () => {
     expect(shown).toEqual([expect.objectContaining({ minutes: 5, day: { limit: 5, firm: false, warning: false }, tab: 1 })]);
     expect(day()).toMatchObject({ spentMs: 5 * MIN, time: { delivered: true } });
   });
+  it('a report that waited too long in a busy worker is counted, but reminds only with the next one', async () => {
+    await watch(4 * MIN + 55_000);
+    const start = now;
+    now += 5000;
+    const answered = call('TIME_TICK', { start, end: now }, 1);
+    now += 30_000; // Received in time, handled late: the person may have left.
+    await answered;
+    expect(day().spentMs).toBe(5 * MIN);
+    expect(shown).toEqual([]);
+    await watch(5000);
+    expect(shown).toHaveLength(1);
+  });
   it('is independent of the session limit: each has its own answer', async () => {
     await set({ timeReminderMinutes: 1 });
     await watch(MIN);

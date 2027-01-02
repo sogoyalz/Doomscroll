@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The package now carries the licence notices of the open-source software inside it, and a build without them is refused.
+- A reminder chosen in the setup card is harder to lose: **Save** stays in view until you press it or put the choice back.
+- After deleting history, Settings says that it is deleted and whether your limits stay on. It used to say that reminders were off even when a limit was on.
+- An opened Reel has a button that shows its label and the reason. A review saved after that is marked `shown-prediction` in exports, so it is not counted as an independent judgement.
+- The Start tracking card also names the guessed topic and tone, the caption text behind "more", and the reminder record. The text on minimal collection says what is still saved.
+- The link to a Reel is readable on the dark page, and saving reminders no longer loses the keyboard position.
 - Captions that Instagram cuts off at "more" are completed when the page already holds the rest, or when you open them yourself. Nothing is clicked or requested for you, and a caption that cannot be completed stays marked as cut off. Not yet confirmed on a signed-in page. See [what changed](docs/dom-notes.md#december-2026-captions-cut-at-the-first-line).
 - Opened sessions and the inspector no longer list picture, speech and model results that the normal build never makes. Results saved by an earlier experimental build are still shown.
 - Settings no longer offers an empty detection log. The normal build stopped running that check, but still said "Scroll some reels and come back". Entries from an earlier build can still be read and exported.
@@ -12,7 +18,7 @@
 - If Chrome stops the extension in the middle of deleting everything, or of recounting past days after a session-gap change, the work is finished the next time it starts. Old history is also deleted on time when Chrome loses its daily alarm.
 - After the computer's clock was ahead and then corrected, tracking, a break, a cooldown or a limit reminder could stay blocked until the wrong date arrived. Fixed.
 - **Why no reminder?** now names what stopped the clock or held a due reminder back, and **Copy reminder report** gives the same as text: settings, counts and times only.
-- The [release candidate](docs/release-candidate.md) puts limits first and calls topic and tone labels guesses. Personalized detection missed its false-reminder target, so only experimental builds include it. Production ignores earlier opt-ins.
+- The release candidate puts limits first and calls topic and tone labels guesses. Personalized detection missed its false-reminder target, so only experimental builds include it. Production ignores earlier opt-ins.
 - [Performance](docs/research/PERFORMANCE.md) improvements reduce the wait after updates and speed up relabelling large histories.
 - Settings is shorter: three groups (**Reminders**, **Tracking and your data**, **What you watched**), with everything else under **Advanced**. The setup box now takes the place of the reminder controls instead of repeating them, one test button follows the place you chose, and the page says why some Reels stay "Unknown". No setting was removed or changed. See [what moved](docs/simple-settings.md).
 - Say plainly when the personalized reminder may never start: the popup, Settings, the setup box and **Why no reminder?** give the counts and suggest a time or Reel limit instead of "waiting for more history". When the reminder fires is unchanged. See [whether it can start](docs/reminder-visibility.md#whether-the-personalized-reminder-can-start).
@@ -21,8 +27,8 @@
 - People who update from a version before 1.9.2 are shown once what is newly saved. Tracking waits until they choose to continue, to save no text, or to stay off. This replaces "updates keep tracking as it was" for those versions.
 - Experimental builds only: English speech is read about 44% faster with the same answers, by encoding the sound once instead of twice. Smaller speech models were tried and were not good enough. See [results](docs/research/SMALL_SPEECH_MODEL.md).
 - Experimental builds only: a smaller runtime, and an optional smaller text model that answers like E5 Small with half the memory. See [results](docs/research/SMALL_TEXT_MODEL.md).
-- Watch time no longer includes time the computer was asleep with a Reel on screen. It could add up to ten minutes to that Reel. See [harder situations](docs/release-candidate.md#harder-situations).
-- With both limits set, the time reminder now comes at least one minute after the Reel reminder instead of ten. Found in a [30-Reel rehearsal](docs/release-candidate.md#rehearsal-on-a-made-up-page).
+- Watch time no longer includes time the computer was asleep with a Reel on screen. It could add up to ten minutes to that Reel.
+- With both limits set, the time reminder now comes at least one minute after the Reel reminder instead of ten.
 - A time or Reel limit you set is no longer held back ten minutes by an automatic reminder, or lost when Chrome stops the background worker at the wrong moment. The popup names the limit in force. See [the 1-minute reminder](docs/reminder-visibility.md).
 - Fewer false personalized reminders: a tone that always arrives in runs is no longer news. See [results and costs](docs/reminder-reliability.md#update-23-december-2026-repeated-runs).
 - Name topics in Hindi captions: every topic has everyday words in Hindi script and Hinglish. Tones are unchanged. Classifier version 24; stored labels are re-read where their text is still available. See [Hindi topics](docs/hindi-topics.md).
@@ -31,14 +37,14 @@
 - A new install records nothing until you press **Start tracking**, beside a list of what will be saved. Updates keep tracking as it was.
 - Settings keeps tuning, diagnostics and logs under **Advanced**, and answers "Why no reminder?" and "Why no label?" in plain words. Switches in the reminder setup box no longer cover their text, and small headings have readable contrast.
 - Keep reminder cards in front of the diagnostic panel, and mark unsaved reminder choices more clearly. See [the 1-minute reminder](docs/reminder-visibility.md).
-- Update build and test tools to clear six high-severity advisories. Packages are byte-identical. See [dependency audit](docs/dependency-audit.md).
+- Update build and test tools to clear six high-severity advisories. Packages are byte-identical.
 - Words with everyday literal uses ("broken", "closure", "stress", "left me") no longer give a Reel an emotional label unless the caption is about feelings. Hindi "mat" now negates. Classifier version 22; stored labels are re-read where their text is still available. See [evidence and limits](docs/tone-precision.md).
 - Find Reels without relying on English interface labels, keep a view when one field cannot be read, and count cut-off, missing and unreadable captions separately. See [capture resilience](docs/capture-resilience.md).
 - One uncertain label no longer cancels a pattern reminder. Uncertain labels are left out of both the recent window and the history, and your own corrections count. See [results and limits](docs/reminder-reliability.md).
 - Exports show each saved analysis with the version that made it and never re-read old records. Builds carry a source ID, and Settings shows processing delay and the last problem. See [analysis provenance](docs/analysis-provenance.md).
 - Experimental build only: stop using Hindi speech as evidence and say why; repair the media benchmark. See [media safety and benchmark](docs/media-benchmark.md).
-- Stop reading 📈, 📉 and 🖤 as evidence, need a person after "in love with", and recognize breakup captions that borrow romance words. Classifier version 23. The reminder setup box offers 1 minute and says when choices are not saved. See [live test fixes](docs/live-test-label-fixes.md).
-- Experimental build only: save a view at once with the rules and improve its labels afterwards, so slow analysis no longer delays counting. See [save first](docs/save-first.md).
+- Stop reading 📈, 📉 and 🖤 as evidence, need a person after "in love with", and recognize breakup captions that borrow romance words. Classifier version 23. The reminder setup box offers 1 minute and says when choices are not saved.
+- Experimental build only: save a view at once with the rules and improve its labels afterwards, so slow analysis no longer delays counting.
 - Add an optional Reel limit per session, beside the time reminder. It counts saved views and does not depend on labels. Off by default. See [Reel limit](docs/reel-limit.md).
 - Experimental build only: look at the picture three times and read the one frame most likely to show words, instead of always the first. See [media schedule](docs/media-schedule.md#which-frame-is-read).
 - Experimental build only: read image and sound only when a view lasted long enough and its text says little, give up after a long wait, pause after repeated failures, and stop at once when switched off. See [media schedule](docs/media-schedule.md).
@@ -61,7 +67,7 @@
 - Added event and genre terms, Hindi food and fitness words, and safeguards for weak or contradictory media evidence.
 - Added a five-minute settings inspector. Diagnostic text stays in memory and is excluded from exports.
 - Moved experimental inference to a dedicated worker. Limited queued media and rejected speech under two seconds.
-- Added freshness and evidence checks for personalized interventions. See [validation](docs/v1.9.0.md).
+- Added freshness and evidence checks for personalized interventions. See [validation](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/docs/v1.9.0.md).
 
 
 ## 1.8.0 — experimental local build
@@ -93,7 +99,7 @@
 - Updated Hindi negation, spelling and duplicate text handling in lexicon v17. The 29 categories are unchanged.
 - Isolated queue timing tests and updated Vite and semver in the lockfile.
 
-See the [status at that time](docs/archive/PROJECT_STATUS.md) for evidence and release gates.
+See the [status at that time](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/docs/archive/PROJECT_STATUS.md) for evidence and release gates.
 
 ## 1.5.0 — unreleased
 
@@ -102,7 +108,7 @@ defaults to "not paused", and stored views are re-analysed once with lexicon v16
 
 ### Reminders
 - **Pause reminders** from the popup, for 1 hour or the rest of today, without pausing tracking. A time reminder that falls due during a pause waits until it ends. Reminder status shows the pause.
-- **Fresher pattern reminders.** "5 of the last 30" now also needs at least 2 of the last 5 classified reels to be in the category, so a reminder is not shown long after the pattern has stopped. In simulation, late reminders after a pattern ended fell from 181 to 98 (dev seeds) and 187 to 112 (validation seeds), median 8 → 5–6 reels late; sudden-shift sessions reminded fell by 1.4–2 points. A run of 5 in a row is unchanged. See docs/doomscroll-2/22_REMINDER_TRADEOFF.md §6.
+- **Fresher pattern reminders.** "5 of the last 30" now also needs at least 2 of the last 5 classified reels to be in the category, so a reminder is not shown long after the pattern has stopped. In simulation, late reminders after a pattern ended fell from 181 to 98 (dev seeds) and 187 to 112 (validation seeds), median 8 → 5–6 reels late; sudden-shift sessions reminded fell by 1.4–2 points. A run of 5 in a row is unchanged. See [the comparison](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/docs/doomscroll-2/22_REMINDER_TRADEOFF.md) §6.
 - **Multiple tabs:** dismissing a test reminder in one tab removes it from every tab; a test reminder replaced by a real one is recorded as cancelled, not as no response; taking a break from another tab withdraws an open pattern reminder.
 
 ### Classification (lexicon v16)
@@ -136,7 +142,7 @@ compatible (stored data is migrated in place), so it is not a major version.
 - A reminder is shown on one channel only; if Chrome refuses a desktop notification, the page card is shown instead and the record says why.
 - Reminder status in Settings reports each kind separately, in plain language.
 - New installs get a "Choose your reminders" card: both kinds explained, time limit, personalized reminders with a sensitivity, where reminders appear, a preview and how to turn them off. Nothing is enabled unless chosen; "Not now" changes no settings. It can be reopened from Settings and starts from the current settings.
-- The gentlest personalized reminder can be earned by 5 reels of the category in the 30-reel window once a pattern is detected, not only 5 in a row. In simulation with realistic session lengths it reaches about half of sudden-shift sessions (most of those with 50 or more reels after the shift); see docs/doomscroll-2/22_REMINDER_TRADEOFF.md.
+- The gentlest personalized reminder can be earned by 5 reels of the category in the 30-reel window once a pattern is detected, not only 5 in a row. In simulation with realistic session lengths it reaches about half of sudden-shift sessions (most of those with 50 or more reels after the shift); see [the comparison](https://github.com/sogoyalz/Doomscroll/blob/3e758cdd465a7c985c4f99774576b56a9df031d9/docs/doomscroll-2/22_REMINDER_TRADEOFF.md).
 - A retried reminder records the evidence it was shown for.
 
 ### Classification (lexicon v15, taxonomy v2)

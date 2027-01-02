@@ -10,7 +10,7 @@ August 2026
 > examples (95% CI 57–100%). No real-world accuracy has been established, and no
 > 88% figure is supported by this repository. The detector described in §6 has
 > since gained a statistical significance gate validated in simulation only. See
-> `docs/research/EVALUATION.md` and `docs/implementation/`.
+> `docs/research/EVALUATION.md` and `docs/implementation/06_DETECTOR_VALIDATION.md`.
 >
 > **Status note.** This paper describes the system as of the log-only staging
 > phase. The intervention ladder described as future work in §9 has since been
