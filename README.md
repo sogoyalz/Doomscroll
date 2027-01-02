@@ -17,6 +17,10 @@ telemetry, cloud model, or separate account. Its labels describe the content
 shown in your feed, not your mood or mental health. Doomscroll is not
 affiliated with Instagram, Meta, or Google.
 
+**Demo video:** a 38-second tour with sound, recorded with version 1.9.2 and made-up sample data.
+
+https://github.com/user-attachments/assets/5dc47904-2cb2-4487-af4f-424209f686f5
+
 Publishing to the Chrome Web Store follows [docs/store-listing.md](docs/store-listing.md).
 Copy that listing as written. Do not add claims the privacy policy does not
 already make.
